@@ -148,6 +148,12 @@ On first launch the setup reads the chip of your earbuds and shows what they sup
 
 FlyEQ is GPL-licensed and therefore not on the App Store. Install **`FlyEQ-<version>.ipa`** from the [latest release](../../releases/latest) with [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or another signing service. With a free Apple ID the app has to be refreshed every 7 days; AltStore and SideStore do that for you.
 
+To get updates right in the app, add the FlyEQ source to AltStore, SideStore or any app that reads AltStore sources:
+
+```
+https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/altstore/source.json
+```
+
 The widgets need an App Group. The IPA carries one; if your signing service replaces it, FlyEQ uses the group the service hands out instead. Should the widget still say "No App Group", the Dynamic Island keeps working.
 
 <a name="earbuds"></a>

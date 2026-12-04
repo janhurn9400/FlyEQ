@@ -52,4 +52,8 @@ codesign -f -s - --entitlements FlyEQ/Sources/FlyEQ-iOS.entitlements $IOSAPP
 (cd $WORK/ipa && zip -qry $OUT/FlyEQ-$VERSION.ipa Payload)
 
 (cd $OUT && shasum -a 256 *.dmg *.ipa > SHA256SUMS.txt)
+
+# App source for AltStore/SideStore: points at the IPA of the GitHub release v$VERSION. Commit it with the release.
+# Pass the release notes to use them as the update text: RELEASE_NOTES=notes.md scripts/release.sh
+python3 scripts/update-altstore-source.py ${RELEASE_NOTES:-}
 echo "\nDone:"; ls -lh $OUT

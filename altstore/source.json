@@ -1,0 +1,50 @@
+{
+  "name": "FlyEQ",
+  "identifier": "io.github.flyeq.source",
+  "subtitle": "Controller for Airoha earbuds",
+  "description": "FlyEQ controls earbuds with an Airoha AB157x chip: battery, noise control and a real equalizer.",
+  "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/FlyEQ/Assets.xcassets/AppIcon.appiconset/ios-1024.png",
+  "headerURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/banner.png",
+  "website": "https://github.com/janhurn9400/FlyEQ",
+  "tintColor": "#7B6CFF",
+  "news": [],
+  "apps": [
+    {
+      "name": "FlyEQ",
+      "bundleIdentifier": "io.github.flyeq.FlyEQ",
+      "developerName": "FlyEQ contributors",
+      "subtitle": "Battery, noise control and a real EQ for Airoha earbuds",
+      "localizedDescription": "FlyEQ controls earbuds with an Airoha AB157x chip. Battery for both buds and the case, noise control, the factory EQ presets and your own EQs (10 bands or fully parametric). Share EQs as a QR code, card or file, and switch them from the widgets or the Dynamic Island. Open source (GPL-3.0).",
+      "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/FlyEQ/Assets.xcassets/AppIcon.appiconset/ios-1024.png",
+      "tintColor": "#7B6CFF",
+      "category": "utilities",
+      "screenshots": [
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/iphone-home.png",
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/iphone-simple.png",
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/iphone-eqs.png",
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/share.png"
+      ],
+      "appPermissions": {
+        "entitlements": [
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {
+          "NSBluetoothAlwaysUsageDescription": "FlyEQ verbindet sich per Bluetooth mit deinen Earbuds, um Akku, Noise Control und EQ zu steuern.",
+          "NSCameraUsageDescription": "FlyEQ nutzt die Kamera, um QR-Codes geteilter EQ-Presets zu scannen.",
+          "NSPhotoLibraryAddUsageDescription": "FlyEQ sichert die Karte eines geteilten EQs als Bild in deiner Fotomediathek."
+        }
+      },
+      "versions": [
+        {
+          "version": "0.3.7",
+          "buildVersion": "10",
+          "date": "2026-12-05",
+          "localizedDescription": "## iPhone\n\n- New tab bar at the bottom (Liquid Glass): **Overview** with battery, noise control and game mode, **Equalizer** in the middle with the presets and your own EQs, and **Settings** with the rest.\n\nThe Mac app is unchanged apart from the version number.\n\n**Install:** Mac → `FlyEQ-0.3.7.dmg`, iPhone → `FlyEQ-0.3.7.ipa` via AltStore or SideStore. Details in the README.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.3.7/FlyEQ-0.3.7.ipa",
+          "size": 2908125,
+          "minOSVersion": "26.0"
+        }
+      ]
+    }
+  ]
+}
