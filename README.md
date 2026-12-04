@@ -132,6 +132,12 @@ On the Mac, FlyEQ is a menu bar app: battery, noise control and your EQs one cli
 - **Lock screen widgets**: the curve and the name of your EQ
 - **Live Activity**: your EQ and battery in the Dynamic Island and on the lock screen, with buttons to switch between your own EQs. Turn it on in Settings → *In the Dynamic Island*
 
+<p align="center">
+  <img src="docs/images/widget-small.png" alt="Small widget: the active EQ with arrows to switch" width="230">
+  &nbsp;&nbsp;
+  <img src="docs/images/widget-medium.png" alt="Medium widget: the active EQ and buttons for your own EQs" width="467">
+</p>
+
 ## 🧪 Helps with other earbuds too
 
 The first-launch setup reads the chip and shows what your earbuds support. Earbuds with an untested chip get a short guided **function test**: you start each step and tap what you hear, and the report helps add support for your model.
