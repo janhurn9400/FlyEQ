@@ -24,7 +24,7 @@ Both apps share one codebase and the same features. Your earbuds stay connected 
 <p align="center">
   <a href="#iphone"><img src="docs/images/iphone-home.png" alt="FlyEQ on the iPhone" width="250"></a>
   &nbsp;&nbsp;&nbsp;
-  <a href="#mac"><img src="docs/images/mac-menu.png" alt="FlyEQ in the Mac menu bar" width="300"></a>
+  <a href="#mac"><img src="docs/images/mac-menu-zoom.png" alt="FlyEQ in the Mac menu bar" width="300"></a>
 </p>
 
 <p align="center">
@@ -110,7 +110,11 @@ Home screen widgets in two sizes show the active EQ with its curve: the small on
 FlyEQ sits in the menu bar. Click it for battery, noise control, the factory presets and your own EQs. Turn on **Open at login** and forget about it.
 
 <p align="center">
-  <img src="docs/images/mac-menu.png" alt="FlyEQ in the Mac menu bar" width="340">
+  <img src="docs/images/mac-desktop.png" alt="FlyEQ open in the Mac menu bar" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/images/mac-open.gif" alt="Opening the menu and the EQ editor" width="400">
 </p>
 
 ### The same editor, right in the menu
@@ -118,7 +122,7 @@ FlyEQ sits in the menu bar. Click it for battery, noise control, the factory pre
 The EQ editor grows out of the menu: simple, 10-band and parametric, with exact values to type in. Sharing works just like on the iPhone, as an image, a file or a link.
 
 <p align="center">
-  <img src="docs/images/mac-editor.png" alt="The parametric EQ editor on the Mac" width="520">
+  <img src="docs/images/mac-editor-zoom.png" alt="The EQ editor grows out of the menu" width="520">
 </p>
 
 ### Import with the webcam or by drag and drop
