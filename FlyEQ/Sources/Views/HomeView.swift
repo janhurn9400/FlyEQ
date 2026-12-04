@@ -10,20 +10,45 @@ struct HomeView: View {
     @State private var importRoute: PresetImportRoute?
 
     var body: some View {
+        TabView {
+            Tab("Übersicht", systemImage: "earbuds") { overview }
+            Tab("Equalizer", systemImage: "slider.vertical.3") { equalizer }
+            Tab("Einstellungen", systemImage: "gearshape") {
+                NavigationStack {
+                    BudsSettingsView()
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                NavigationLink { LogView() } label: {
+                                    Label("Debug-Log", systemImage: "list.bullet.rectangle")
+                                }
+                            }
+                        }
+                }
+            }
+        }
+        .modifier(SharingSheets(sharing: $sharing))
+        // From Files, the camera or Photos: parsed and checked, then shown in the import preview.
+        .modifier(PresetImportMenu(route: $importRoute))
+    }
+
+    @ViewBuilder private var statusSections: some View {
+        Section {
+            StatusHeader()
+            if !model.isUnsupported, model.hint != nil || model.readOnlyNotice != nil || model.experimentalNotice != nil { HintText() }
+        }
+        .auraRows()
+        if model.errorMessage != nil {
+            Section { ErrorBanner() }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+        }
+    }
+
+    /// Quick settings: battery, noise control and the most used switches.
+    private var overview: some View {
         NavigationStack {
             List {
-                Section {
-                    StatusHeader()
-                    if !model.isUnsupported, model.hint != nil || model.readOnlyNotice != nil || model.experimentalNotice != nil { HintText() }
-                }
-                .auraRows()
-
-                if model.errorMessage != nil {
-                    Section { ErrorBanner() }
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                }
-
+                statusSections
                 if model.isUnsupported {
                     Section { UnsupportedCard().padding(.vertical, 6) }.auraRows()
                 } else {
@@ -32,7 +57,6 @@ struct HomeView: View {
                             .padding(.vertical, 6)
                     }
                     .auraRows()
-
                     Section("Noise Control") {
                         NoiseControlPicker()
                             .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
@@ -42,52 +66,8 @@ struct HomeView: View {
                         OptionToggle(option: .conversationAwareness, showsDetail: false)
                     }
                     .auraRows()
-
                     Section {
                         OptionToggle(option: .gameMode, showsDetail: false)
-                        NavigationLink {
-                            BudsSettingsView()
-                        } label: {
-                            Label("Weitere Einstellungen", systemImage: "gearshape")
-                        }
-                    }
-                    .auraRows()
-
-                    Section("Equalizer") {
-                        ForEach(EQPreset.allCases) { preset in
-                            Button { model.setEQ(preset) } label: {
-                                EQRowLabel(title: model.presetName(preset), symbol: preset.symbol,
-                                           selected: model.eqChoice == .preset(preset), pending: model.pendingEQ == preset)
-                            }
-                            .disabled(!model.canWrite)
-                        }
-                    }
-                    .auraRows()
-
-                    Section {
-                        ForEach(model.customEQs) { eq in
-                            customRow(eq)
-                        }
-                        Button {
-                            editing = model.newCustom()
-                        } label: {
-                            Label("Neuer EQ", systemImage: "plus.circle.fill")
-                                .font(.app(.body, weight: .demiBold))
-                                .foregroundStyle(.tint)
-                        }
-                        .disabled(model.customEQs.count >= 30)
-                        Menu {
-                            PresetImportItems(route: $importRoute)
-                        } label: {
-                            Label("Preset importieren", systemImage: "square.and.arrow.down")
-                                .font(.app(.body, weight: .demiBold))
-                                .foregroundStyle(.tint)
-                        }
-                        .disabled(model.customEQs.count >= 30)
-                    } header: {
-                        Text("Eigene EQs")
-                    } footer: {
-                        Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
                     }
                     .auraRows()
                 }
@@ -95,23 +75,65 @@ struct HomeView: View {
             .listStyle(.insetGrouped)
             .auraPage()
             .animation(.smooth, value: model.errorMessage)
-            .animation(.smooth, value: model.customEQs)
-            .sensoryFeedback(.selection, trigger: model.eqChoice)
             .refreshable { await model.refreshNow() }
             .navigationTitle("FlyEQ")
-            .navigationDestination(item: $editing) { id in EQEditorView(id: id) }
-            .modifier(SharingSheets(sharing: $sharing))
-            // From Files, the camera or Photos: parsed and checked, then shown in the import preview.
-            .modifier(PresetImportMenu(route: $importRoute))
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        LogView()
-                    } label: {
-                        Label("Debug-Log", systemImage: "list.bullet.rectangle")
+        }
+    }
+
+    /// Factory presets and the user's own EQs.
+    private var equalizer: some View {
+        NavigationStack {
+            List {
+                if model.errorMessage != nil {
+                    Section { ErrorBanner() }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
+                Section("Presets") {
+                    ForEach(EQPreset.allCases) { preset in
+                        Button { model.setEQ(preset) } label: {
+                            EQRowLabel(title: model.presetName(preset), symbol: preset.symbol,
+                                       selected: model.eqChoice == .preset(preset), pending: model.pendingEQ == preset)
+                        }
+                        .disabled(!model.canWrite)
                     }
                 }
+                .auraRows()
+
+                Section {
+                    ForEach(model.customEQs) { eq in
+                        customRow(eq)
+                    }
+                    Button {
+                        editing = model.newCustom()
+                    } label: {
+                        Label("Neuer EQ", systemImage: "plus.circle.fill")
+                            .font(.app(.body, weight: .demiBold))
+                            .foregroundStyle(.tint)
+                    }
+                    .disabled(model.customEQs.count >= 30)
+                    Menu {
+                        PresetImportItems(route: $importRoute)
+                    } label: {
+                        Label("Preset importieren", systemImage: "square.and.arrow.down")
+                            .font(.app(.body, weight: .demiBold))
+                            .foregroundStyle(.tint)
+                    }
+                    .disabled(model.customEQs.count >= 30)
+                } header: {
+                    Text("Eigene EQs")
+                } footer: {
+                    Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
+                }
+                .auraRows()
             }
+            .listStyle(.insetGrouped)
+            .auraPage()
+            .animation(.smooth, value: model.errorMessage)
+            .animation(.smooth, value: model.customEQs)
+            .sensoryFeedback(.selection, trigger: model.eqChoice)
+            .navigationTitle("Equalizer")
+            .navigationDestination(item: $editing) { id in EQEditorView(id: id) }
         }
     }
 
