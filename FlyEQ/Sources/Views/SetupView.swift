@@ -24,6 +24,7 @@ struct SetupView: View {
     @AppStorage(AppStyle.themeKey) private var auraIndex = 0
     @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
     @AppStorage(AppearanceMode.key) private var mode: AppearanceMode = .system
+    @Environment(\.colorScheme) private var scheme
     @State private var step = Step.welcome
     var onDone: () -> Void
 
@@ -59,7 +60,11 @@ struct SetupView: View {
     private var background: some View {
         if let theme = auraTheme {
             // Same as the app: dark aura, or bright frosted glass over the colours in light mode.
-            AppAuraBackground(theme: theme)
+            ZStack {
+                AuraBlobs(theme: theme)
+                if scheme == .light { Color.white.opacity(0.45) }
+            }
+            .ignoresSafeArea()
         } else {
             #if os(macOS)
             Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
