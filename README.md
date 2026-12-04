@@ -95,9 +95,9 @@ Two looks, **Standard** (native) and **Aura** (frosted glass with a colour glow,
 Home screen widgets in two sizes show the active EQ with its curve: the small one steps through your EQs with arrows, the medium one has a button for each. Lock screen widgets show the curve and the name. The **Live Activity** puts your EQ and the battery into the Dynamic Island and onto the lock screen, with buttons to switch between your own EQs (Settings → *In the Dynamic Island*).
 
 <p align="center">
-  <img src="docs/images/widget-small.png" alt="Small widget: the active EQ with arrows to switch" width="230">
+  <img src="docs/images/widget-small.png" alt="Small widget: the active EQ with arrows to switch" width="220">
   &nbsp;&nbsp;
-  <img src="docs/images/widget-medium.png" alt="Medium widget: the active EQ and buttons for your own EQs" width="467">
+  <img src="docs/images/widget-medium.png" alt="Medium widget: the active EQ and buttons for your own EQs" width="474">
 </p>
 
 <a name="mac"></a>
