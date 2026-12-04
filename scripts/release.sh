@@ -42,6 +42,13 @@ xcodebuild -project FlyEQ/FlyEQ.xcodeproj -scheme FlyEQ -configuration Release \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build -quiet
 mkdir -p $WORK/ipa/Payload
 cp -R $WORK/dd-ios/Build/Products/Release-iphoneos/FlyEQ.app $WORK/ipa/Payload/
+# Ad-hoc signature carrying the entitlements (App Group for the widgets): signing services such as AltStore,
+# SideStore or FlareStore re-sign the app and take the entitlements from the binary. Extension first, then the app.
+IOSAPP=$WORK/ipa/Payload/FlyEQ.app
+for appex in $IOSAPP/PlugIns/*.appex(N); do
+  codesign -f -s - --entitlements FlyEQ/Widgets/FlyEQWidgets.entitlements $appex
+done
+codesign -f -s - --entitlements FlyEQ/Sources/FlyEQ-iOS.entitlements $IOSAPP
 (cd $WORK/ipa && zip -qry $OUT/FlyEQ-$VERSION.ipa Payload)
 
 (cd $OUT && shasum -a 256 *.dmg *.ipa > SHA256SUMS.txt)
