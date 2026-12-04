@@ -12,6 +12,12 @@ enum AppStyle: String, CaseIterable, Identifiable {
     /// How much of the aura shows through cards and panels, 0 (calm, dark) to 1 (vivid, clear).
     static let glowKey = "appearance.auraGlow"
     static let defaultGlow = 0.6
+
+    /// Mac menu panel in the Aura look: how opaque the dark base behind the blobs is, and how strongly the blobs
+    /// glow. Shared by the menu and the preview next to the "Durchsicht" slider, so both look the same.
+    /// The default glow (0.6) gives base 0.88 and intensity 0.7.
+    static func menuBaseOpacity(_ glow: Double) -> Double { 1 - 0.2 * glow }
+    static func menuIntensity(_ glow: Double) -> Double { 0.4 + 0.5 * glow }
     /// Theme index for the user's own colours.
     static let customIndex = -1
 
@@ -66,6 +72,23 @@ struct AppearanceSection: View {
     @AppStorage(AppStyle.themeKey) private var theme = 0
     @AppStorage(AppStyle.customKey) private var custom = AuraColors.default
     @AppStorage(AppStyle.glowKey) private var glow = AppStyle.defaultGlow
+    #if DEBUG
+    /// Screenshot hook: `-previewGlow` shows the slider's preview without dragging.
+    @State private var previewing = ProcessInfo.processInfo.arguments.contains("-previewGlow")
+    #else
+    @State private var previewing = false
+    #endif
+    @State private var dragging = false
+    @State private var hideTask: Task<Void, Never>?
+
+    /// Hides the slider preview 1.5 s after the last change, unless the slider is still held.
+    private func hidePreviewSoon() {
+        hideTask?.cancel()
+        hideTask = Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled, !dragging { previewing = false }
+        }
+    }
 
     var body: some View {
         Section {
@@ -81,14 +104,29 @@ struct AppearanceSection: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
+                    #if os(iOS)
+                    // The Mac form shows the slider's own label; iOS hides it.
                     Text("Durchsicht")
+                    #endif
                     Slider(value: $glow, in: 0...1) {
                         Text("Durchsicht")
                     } minimumValueLabel: {
                         Image(systemName: "circle.fill").font(.caption2).foregroundStyle(.secondary)
                     } maximumValueLabel: {
                         Image(systemName: "sparkles").font(.caption).foregroundStyle(.secondary)
+                    } onEditingChanged: { editing in
+                        dragging = editing
+                        if editing { previewing = true } else { hidePreviewSoon() }
                     }
+                    #if os(macOS)
+                    // The settings window covers the menu, so a small copy of it shows the result while dragging,
+                    // and stays a moment after the last change (also for arrow keys).
+                    .onChange(of: glow) { previewing = true; hidePreviewSoon() }
+                    .popover(isPresented: $previewing, arrowEdge: .bottom) {
+                        MenuAuraPreview(theme: AppStyle.auraTheme(index: theme, custom: custom), glow: glow)
+                            .padding(12)
+                    }
+                    #endif
                 }
             }
         } header: {
@@ -265,3 +303,48 @@ struct AuraColorEditor: View {
         active = min(active, c.entries.count - 1)
     }
 }
+
+#if os(macOS)
+/// A small copy of the menu panel in the Aura look: same glass, base and blobs as the real menu, with a few
+/// sample rows, so the "Durchsicht" slider shows what it does.
+struct MenuAuraPreview: View {
+    let theme: PresetTheme
+    let glow: Double
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "earbuds").foregroundStyle(.tint)
+                Text("Earbuds").fontWeight(.semibold)
+                Spacer()
+                Text("95 %").foregroundStyle(.secondary).monospacedDigit()
+            }
+            .padding(10)
+            .background(AppColor.card, in: .rect(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 6) {
+                Label("SL EQ", systemImage: "slider.horizontal.3")
+                Label("HiFi", systemImage: "music.note")
+                Label("Ultra Bass", systemImage: "speaker.wave.3")
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(AppColor.card, in: .rect(cornerRadius: 10))
+        }
+        .font(.app(.callout, weight: .medium))
+        .padding(12)
+        .frame(width: 230)
+        .clipShape(shape)
+        .glassEffect(.clear.tint(.black.opacity(0.3)), in: shape)
+        .background {
+            ZStack {
+                AuraBlobs.base(.dark).opacity(AppStyle.menuBaseOpacity(glow))
+                AuraBlobs(theme: theme, showsBase: false, intensity: AppStyle.menuIntensity(glow))
+            }
+            .clipShape(shape)
+        }
+        .environment(\.colorScheme, .dark)
+        .accessibilityHidden(true)
+    }
+}
+#endif

@@ -237,9 +237,9 @@ struct PanelRoot: View {
         .background {
             if let theme = auraTheme {
                 ZStack {
-                    // "Durchsicht" setting: the default (0.6) gives base 0.88 and intensity 0.7.
-                    AuraBlobs.base(.dark).opacity(1 - 0.2 * auraGlow)
-                    AuraBlobs(theme: theme, showsBase: false, intensity: state.importing == nil ? 0.4 + 0.5 * auraGlow : 1)
+                    // "Durchsicht" setting, shared with the preview next to the slider.
+                    AuraBlobs.base(.dark).opacity(AppStyle.menuBaseOpacity(auraGlow))
+                    AuraBlobs(theme: theme, showsBase: false, intensity: state.importing == nil ? AppStyle.menuIntensity(auraGlow) : 1)
                 }
                 .clipShape(BubbleShape(arrowX: arrowInBubble))
                     .transition(.opacity.animation(.easeInOut(duration: 0.35 * MenuPanelState.slow)))
