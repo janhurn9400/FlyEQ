@@ -1,0 +1,54 @@
+import RaceKit
+import SwiftUI
+
+@main
+struct FlyEQApp: App {
+    @State private var model: AppModel
+    #if os(macOS)
+    @State private var menuBar: MenuBarController
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
+    #endif
+
+    init() {
+        let model = AppModel()
+        model.start()
+        _model = State(initialValue: model)
+        #if os(macOS)
+        _menuBar = State(initialValue: MenuBarController(model: model))
+        #endif
+        #if os(iOS)
+        // Segmented controls (noise control): the selected icon takes the accent colour, the others stay neutral.
+        let segmented = UISegmentedControl.appearance()
+        segmented.setTitleTextAttributes([.foregroundColor: UIColor(AppColor.accent)], for: .selected)
+        segmented.setTitleTextAttributes([.foregroundColor: UIColor.secondaryLabel], for: .normal)
+        #endif
+    }
+
+    #if os(iOS)
+    @Environment(\.scenePhase) private var scenePhase
+    #endif
+
+    var body: some Scene {
+        #if os(macOS)
+        // The menu bar item is AppKit (status item + popover, see MenuBarController); a scene is still required.
+        Settings { EmptyView() }
+        #else
+        WindowGroup {
+            HomeView()
+                .environment(model)
+                .onOpenURL { model.open($0) }
+                .tint(AppColor.accent)
+                .onChange(of: scenePhase, initial: true) { _, phase in model.setVisible(phase == .active) }
+        }
+        #endif
+    }
+}
+
+#if os(macOS)
+/// Receives `flyeq://` links and `.flyeq` files (the app has no window scene for `onOpenURL`).
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated { MenuBarController.shared?.handleOpen(urls) }
+    }
+}
+#endif

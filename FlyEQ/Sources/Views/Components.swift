@@ -1,0 +1,500 @@
+import RaceKit
+import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
+
+// MARK: - Status
+
+/// Earbuds icon on glass, device name and connection state.
+struct StatusHeader: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "earbuds")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(model.isReady ? AppColor.accent : .secondary)
+                .symbolEffect(.pulse, isActive: !model.isReady)
+                .frame(width: 42, height: 42)
+                .glassEffect(.regular, in: .circle)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.deviceName)
+                    .font(.app(.headline, weight: .demiBold))
+                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(model.isReady ? AppColor.good : AppColor.warn)
+                        .frame(width: 6, height: 6)
+                    Text(model.statusText)
+                        .font(.app(.footnote, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.opacity)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .animation(.smooth, value: model.statusText)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Help text while not connected, or when the buds' chip is not verified (read-only mode).
+struct HintText: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let notice = model.readOnlyNotice {
+            Label {
+                Text(notice)
+                    .font(.app(.footnote, weight: .medium))
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "lock.fill")
+            }
+            .foregroundStyle(AppColor.warn)
+        } else if let notice = model.experimentalNotice {
+            Label {
+                Text(notice)
+                    .font(.app(.footnote, weight: .medium))
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "flask")
+            }
+            .foregroundStyle(.secondary)
+        } else if let hint = model.hint {
+            Label {
+                Text(hint)
+                    .font(.app(.footnote))
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "info.circle")
+            }
+            .foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct ErrorBanner: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let message = model.errorMessage {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(AppColor.warn)
+                Text(message)
+                    .font(.app(.footnote, weight: .medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                #if os(macOS)
+                Button("Meldung schließen", systemImage: "xmark") {
+                    withAnimation(.smooth) { model.errorMessage = nil }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Meldung schließen")
+                #else
+                Button("Meldung schließen", systemImage: "xmark") {
+                    withAnimation(.smooth) { model.errorMessage = nil }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.small)
+                #endif
+            }
+            #if os(iOS)
+            .padding(10)
+            .glassEffect(.regular.tint(AppColor.warn.opacity(0.25)), in: .rect(cornerRadius: 16))
+            .transition(.blurReplace)
+            #else
+            .transition(.opacity)
+            #endif
+        }
+    }
+}
+
+// MARK: - Battery
+
+struct BatteryRow: View {
+    let battery: Battery?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            BatteryGauge(label: "Links", symbol: "earbud.left", level: battery?.left)
+            BatteryGauge(label: "Rechts", symbol: "earbud.right", level: battery?.right)
+            BatteryGauge(label: "Case", symbol: "earbuds.case", level: battery?.caseLevel,
+                         detail: battery.map { $0.lidOpen ? "offen" : "zu" })
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Native capacity gauge with a charging badge.
+struct BatteryGauge: View {
+    let label: String
+    let symbol: String
+    let level: Level?
+    var detail: String?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Gauge(value: Double(level?.percent ?? 0), in: 0...100) {
+                Image(systemName: symbol)
+            } currentValueLabel: {
+                Text(level.map { "\($0.percent)" } ?? "–")
+                    .font(.app(.headline, weight: .demiBold))
+                    .contentTransition(.numericText())
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .tint(level.map { AppColor.battery($0.percent) } ?? .secondary)
+            .overlay(alignment: .topTrailing) {
+                if level?.charging == true {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(AppColor.good)
+                        .frame(width: 20, height: 20)
+                        .glassEffect(.regular, in: .circle)
+                        .offset(x: 4, y: -4)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.smooth, value: level)
+
+            Text(detail.map { "\(label) · \($0)" } ?? label)
+                .font(.app(.caption, weight: .medium))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(level.map { "\($0.percent) Prozent\($0.charging ? ", lädt" : "")" } ?? "unbekannt")
+    }
+}
+
+// MARK: - Noise control
+
+/// Noise control: the system segmented control with one icon per mode, the mode's name below it.
+struct NoiseControlPicker: View {
+    @Environment(AppModel.self) private var model
+
+    private var current: NoiseControl? { model.pendingNoise ?? model.session.noiseControl }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            bar
+            // Plain text swap, no cross-fade (two overlapping words looked broken).
+            Text(current?.displayName ?? "–")
+                .font(.app(.footnote, weight: .demiBold))
+                .foregroundStyle(.secondary)
+                .transaction { $0.animation = nil }
+        }
+        .disabled(!model.canWrite)
+        .sensoryFeedback(.selection, trigger: model.session.noiseControl)
+    }
+
+    #if os(macOS)
+    /// AppKit's own segmented control, stretched over the full width.
+    private var bar: some View {
+        MacSegmentedControl(symbols: NoiseControl.allCases.map(\.symbol),
+                            labels: NoiseControl.allCases.map(\.displayName),
+                            selected: current.flatMap { NoiseControl.allCases.firstIndex(of: $0) }) { i in
+            model.setNoise(NoiseControl.allCases[i])
+        }
+        .frame(height: 30)
+    }
+    #else
+    /// The system segmented control (Liquid Glass lens on iOS 26).
+    private var bar: some View {
+        Picker("Noise Control", selection: Binding<NoiseControl?>(
+            get: { current },
+            set: { if let option = $0 { model.setNoise(option) } })) {
+            ForEach(NoiseControl.allCases) { option in
+                Image(systemName: option.symbol)
+                    .accessibilityLabel(option.displayName)
+                    .tag(Optional(option))
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.large)
+    }
+    #endif
+}
+
+#if os(macOS)
+/// NSSegmentedControl with one SF Symbol per segment, segments filling the width equally.
+struct MacSegmentedControl: NSViewRepresentable {
+    let symbols: [String]
+    let labels: [String]
+    let selected: Int?
+    var onSelect: (Int) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onSelect: onSelect) }
+
+    func makeNSView(context: Context) -> NSSegmentedControl {
+        let images = zip(symbols, labels).map { NSImage(systemSymbolName: $0, accessibilityDescription: $1) ?? NSImage() }
+        let control = NSSegmentedControl(images: images, trackingMode: .selectOne,
+                                         target: context.coordinator, action: #selector(Coordinator.changed(_:)))
+        control.segmentDistribution = .fillEqually
+        control.controlSize = .large
+        for (i, label) in labels.enumerated() { control.setToolTip(label, forSegment: i) }
+        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return control
+    }
+
+    func updateNSView(_ control: NSSegmentedControl, context: Context) {
+        context.coordinator.onSelect = onSelect
+        let want = selected ?? -1
+        if control.selectedSegment != want { control.selectedSegment = want }
+    }
+
+    final class Coordinator: NSObject {
+        var onSelect: (Int) -> Void
+        init(onSelect: @escaping (Int) -> Void) { self.onSelect = onSelect }
+        @objc func changed(_ control: NSSegmentedControl) {
+            if control.selectedSegment >= 0 { onSelect(control.selectedSegment) }
+        }
+    }
+}
+#endif
+
+// MARK: - EQ presets
+
+/// Flycc presets and the user's custom EQs, laid out like a macOS menu: a checkmark column,
+/// a hover highlight and plain items (no custom glass, no sliding highlight).
+struct EQPresetList: View {
+    @Environment(AppModel.self) private var model
+    var onEdit: (UUID) -> Void = { _ in }
+    var onNew: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(EQPreset.allCases) { preset in
+                EQMenuRow(title: model.presetName(preset), symbol: preset.symbol,
+                          selected: model.eqChoice == .preset(preset)) { model.setEQ(preset) }
+                    .disabled(!model.canWrite)
+            }
+            Text("Eigene")
+                .font(.app(.caption, weight: .demiBold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 8)
+                .padding(.top, 10)
+                .padding(.bottom, 3)
+            ForEach(model.customEQs) { eq in
+                // Only applying needs the buds; editing, sharing and deleting work without them.
+                EQMenuRow(title: eq.name, symbol: "waveform.path.ecg",
+                          selected: model.eqChoice == .custom(eq.id),
+                          applyEnabled: model.canWrite,
+                          onEdit: { onEdit(eq.id) },
+                          onShare: share(eq.id),
+                          onDelete: { withAnimation(.smooth) { model.deleteCustom(eq.id) } }) { model.applyCustom(eq.id) }
+                    .contextMenu {
+                        Button("Bearbeiten …", systemImage: "slider.horizontal.3") { onEdit(eq.id) }
+                        Button("Duplizieren", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
+                        #if os(macOS)
+                        Button("Teilen …", systemImage: "square.and.arrow.up") { MenuBarController.shared?.showShare(eq.id) }
+                        #endif
+                        Divider()
+                        Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
+                    }
+            }
+            EQMenuRow(title: "Neuer EQ …", symbol: "plus", selected: false, action: onNew)
+                .disabled(model.customEQs.count >= 30)
+        }
+        .sensoryFeedback(.selection, trigger: model.eqChoice)
+    }
+
+    private func share(_ id: UUID) -> ((CGRect?) -> Void)? {
+        #if os(macOS)
+        { frame in MenuBarController.shared?.showShare(id, from: frame) }
+        #else
+        nil
+        #endif
+    }
+}
+
+/// One item: checkmark column, icon, title; hover highlight like a menu item.
+/// Custom EQs get a borderless edit button on the right.
+private struct EQMenuRow: View {
+    let title: String
+    let symbol: String
+    let selected: Bool
+    var applyEnabled = true
+    var onEdit: (() -> Void)?
+    /// Opens the share popup at the given button frame (panel coordinates).
+    var onShare: ((CGRect?) -> Void)?
+    var onDelete: (() -> Void)?
+    let action: () -> Void
+    @State private var hovered = false
+    /// Debug: `-rowShareButtons` keeps the share buttons visible (to test the popup without hovering).
+    #if DEBUG
+    private static let debugShowShare = ProcessInfo.processInfo.arguments.contains("-rowShareButtons")
+    #else
+    private static let debugShowShare = false
+    #endif
+    /// Swiped to the left (two fingers on the trackpad): the delete button shows.
+    @State private var revealed = false
+    @State private var shareFrame: CGRect?
+    @State private var swipe = SwipeTracker()
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button(action: action) {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .frame(width: 14)
+                        .opacity(selected ? 1 : 0)
+                    Image(systemName: symbol)
+                        .frame(width: 20)
+                        .foregroundStyle(.secondary)
+                    Text(title)
+                        .font(.app(.body, weight: selected ? .demiBold : .regular))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 5)
+                .padding(.leading, 6)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(!applyEnabled)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+
+            if hovered || Self.debugShowShare, !revealed, let onShare {
+                Button("Teilen", systemImage: "square.and.arrow.up") { onShare(shareFrame) }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .help("Teilen")
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shareFrame = $0 }
+                    .transition(.opacity)
+            }
+            if let onEdit, !revealed {
+                Button("Bearbeiten", systemImage: "slider.horizontal.3", action: onEdit)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .help("Bearbeiten")
+                    .padding(.trailing, 8)
+            }
+            if revealed, let onDelete {
+                Button(role: .destructive) {
+                    revealed = false
+                    onDelete()
+                } label: {
+                    Label("Löschen", systemImage: "trash")
+                        .font(.app(.callout, weight: .demiBold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .frame(maxHeight: .infinity)
+                        .background(AppColor.low, in: .rect(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .background(hovered && enabled ? Color.primary.opacity(0.09) : .clear, in: .rect(cornerRadius: 6))
+        .animation(.smooth(duration: 0.22), value: revealed)
+        .animation(.smooth(duration: 0.15), value: hovered)
+        .onDisappear { swipe.stop() }
+        .onHover { inside in
+            hovered = inside
+            #if os(macOS)
+            if inside, onDelete != nil {
+                swipe.start { left in revealed = left }
+            } else {
+                swipe.stop()
+                revealed = false
+            }
+            #endif
+        }
+    }
+}
+
+/// Two-finger horizontal swipe over a row (trackpad scroll events): left reveals delete, right hides it.
+@MainActor
+private final class SwipeTracker {
+    #if os(macOS)
+    private var monitor: Any?
+    private var distance: CGFloat = 0
+
+    func start(_ onSwipe: @escaping (Bool) -> Void) {
+        stop()
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            guard let self, event.hasPreciseScrollingDeltas, abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return event }
+            if event.phase == .began { self.distance = 0 }
+            self.distance += event.scrollingDeltaX * (event.isDirectionInvertedFromDevice ? 1 : -1)
+            if self.distance < -40 { onSwipe(true); self.distance = 0 }
+            if self.distance > 40 { onSwipe(false); self.distance = 0 }
+            return event
+        }
+    }
+
+    func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        distance = 0
+    }
+    #else
+    func start(_ onSwipe: @escaping (Bool) -> Void) {}
+    func stop() {}
+    #endif
+}
+
+struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.app(.caption, weight: .demiBold))
+            .tracking(0.8)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Debug log
+
+struct LogView: View {
+    @Environment(AppModel.self) private var model
+
+    private static let time: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss.SSS"
+        return f
+    }()
+
+    var body: some View {
+        List(model.session.log.reversed()) { entry in
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(Self.time.string(from: entry.date)).monospacedDigit()
+                    Text(entry.direction.rawValue)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(entry.direction == .tx ? AppColor.warn : entry.direction == .rx ? AppColor.good : .secondary)
+                    Text(entry.text)
+                }
+                .font(.app(.footnote, weight: .medium))
+                if !entry.bytes.isEmpty {
+                    Text(hexString(entry.bytes))
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+        .overlay {
+            if model.session.log.isEmpty {
+                ContentUnavailableView("Noch keine Pakete", systemImage: "antenna.radiowaves.left.and.right")
+            }
+        }
+        .navigationTitle("Debug-Log")
+    }
+}

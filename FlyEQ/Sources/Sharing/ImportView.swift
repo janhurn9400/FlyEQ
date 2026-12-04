@@ -1,0 +1,83 @@
+import RaceKit
+import SwiftUI
+
+/// Preview of a received preset in the same look as the share panel. Nothing is stored or sent before the
+/// user confirms.
+struct ImportView: View {
+    @Environment(AppModel.self) private var model
+    let preset: SharedPreset
+    var onDone: () -> Void
+
+    var body: some View {
+        let theme = PresetTheme.at(preset.theme)
+        #if os(macOS)
+        stack(theme)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+        #else
+        ScrollView {
+            stack(theme).padding(.horizontal, 20).padding(.vertical, 24)
+        }
+        .scrollIndicators(.hidden)
+        #endif
+    }
+
+    private func stack(_ theme: PresetTheme) -> some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 12) {
+                PosterHeader(preset: preset)
+                Text(preset.name)
+                    .font(.custom("AvenirNext-Bold", size: 26))
+                    .multilineTextAlignment(.center)
+                PosterSubtitle(preset: preset)
+                PosterCurve(bands: preset.displayBands, theme: theme)
+                    .frame(height: 70)
+                    .padding(.vertical, 4)
+                Text("Wird als eigener EQ gespeichert. Das Preset enthält nur EQ-Werte; FlyEQ prüft und begrenzt sie vor dem Senden.")
+                    .font(.app(.footnote))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !preset.matchesChip {
+                    Label("Erstellt für \(preset.chip). Auf deinen Earbuds kann es anders klingen.", systemImage: "exclamationmark.triangle")
+                        .font(.app(.footnote, weight: .medium))
+                        .foregroundStyle(AppColor.warn)
+                } else if preset.base != nil {
+                    Text("Die Basis ist eine Werks-Abstimmung und kann auf anderen Earbuds anders klingen.")
+                        .font(.app(.footnote))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.bottom, 6)
+
+            GlassEffectContainer(spacing: 10) {
+                HStack(spacing: 10) {
+                    Button(role: .cancel) { onDone() } label: {
+                        Text("Abbrechen").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass)
+                    Button {
+                        model.importPreset(preset)
+                        onDone()
+                    } label: {
+                        Text("Hinzufügen").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass)
+                    Button {
+                        let id = model.importPreset(preset)
+                        model.applyCustom(id)
+                        onDone()
+                    } label: {
+                        Label("Anhören", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(!model.canWrite)
+                }
+                .controlSize(.large)
+                .font(.app(.body, weight: .demiBold))
+            }
+        }
+    }
+}

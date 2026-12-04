@@ -1,0 +1,77 @@
+import Foundation
+import Testing
+@testable import RaceKit
+
+/// Phase 5: export → import gives the same preset; broken and manipulated input is rejected or clamped.
+@Suite struct SharedPresetTests {
+    static let samples: [SharedPreset] = [
+        SharedPreset(name: "Warm Vocals", author: "u/beispiel", base: 2, curve: .basic([2, 1, -1]), theme: 3),
+        SharedPreset(name: "Bass Boost", base: nil, curve: .graphic([6, 6, 4, 0, 0, 0, 0, 0, -3, -3]), theme: 0),
+        SharedPreset(name: "Präzise Höhen 🎧", base: 0, curve: .parametric([
+            PEQBand(frequency: 120, gain: 4.5, q: 0.8), PEQBand(frequency: 3150, gain: -2.3, q: 2.25),
+            PEQBand(frequency: 12000, gain: 1, q: 0.7),
+        ]), theme: 7),
+    ]
+
+    @Test(arguments: samples) func linkRoundTrip(_ p: SharedPreset) throws {
+        let url = try p.link()
+        #expect(url.absoluteString.hasPrefix("flyeq://preset?d="))
+        #expect(try SharedPreset(link: url) == p)
+    }
+
+    @Test(arguments: samples) func fileRoundTrip(_ p: SharedPreset) throws {
+        #expect(try SharedPreset(fileData: p.fileData()) == p)
+    }
+
+    @Test func largestLinkStaysSmall() throws {
+        let bands = (0..<10).map { PEQBand(frequency: 20 * pow(1000, Double($0) / 9), gain: -11.9, q: 9.99) }
+        let p = SharedPreset(name: String(repeating: "W", count: 40), base: 4, curve: .parametric(bands), theme: 5)
+        let url = try p.link().absoluteString
+        #expect(url.count < 180)
+    }
+
+    @Test func rejectsTamperedLink() throws {
+        var bytes = try Self.samples[0].binary()
+        bytes[5] ^= 0x01
+        #expect(throws: PresetError.checksum) { try SharedPreset(binary: bytes) }
+        #expect(throws: PresetError.notAPreset) { try SharedPreset(link: URL(string: "flyeq://preset?d=%%%")!) }
+        #expect(throws: PresetError.notAPreset) { try SharedPreset(link: URL(string: "https://example.com/preset?d=AAAA")!) }
+    }
+
+    @Test func rejectsWrongVersionAndCounts() throws {
+        var bytes = try Self.samples[0].binary()
+        bytes[0] = 2
+        bytes[bytes.count - 1] = SharedPreset.crc8(Array(bytes.dropLast()))
+        #expect(throws: PresetError.unsupportedVersion(2)) { try SharedPreset(binary: bytes) }
+        let json = #"{"format":"flyeq-preset","version":1,"name":"x","mode":"graphic","gains":[1,2,3]}"#
+        #expect(throws: PresetError.invalid("10-Band braucht 10 Werte, nicht 3")) { try SharedPreset(fileData: Data(json.utf8)) }
+        let tooMany = #"{"format":"flyeq-preset","version":1,"name":"x","mode":"parametric","bands":[]}"#
+        #expect(throws: PresetError.invalid("0 Bänder (1–10 erlaubt)")) { try SharedPreset(fileData: Data(tooMany.utf8)) }
+        #expect(throws: PresetError.notAPreset) { try SharedPreset(fileData: Data("{}".utf8)) }
+        let v2 = #"{"format":"flyeq-preset","version":2,"name":"x","mode":"basic","tone":[0,0,0]}"#
+        #expect(throws: PresetError.unsupportedVersion(2)) { try SharedPreset(fileData: Data(v2.utf8)) }
+    }
+
+    @Test func clampsOutOfRangeValuesAndCleansNames() throws {
+        let json = #"{"format":"flyeq-preset","version":1,"name":"  Loud\u0007 ","mode":"parametric","base":null,"bands":[{"frequency":5,"gain":40,"q":99}]}"#
+        let p = try SharedPreset(fileData: Data(json.utf8))
+        #expect(p.name == "Loud")
+        #expect(p.base == nil)
+        #expect(p.curve == .parametric([PEQBand(frequency: 20, gain: 12, q: 10)]))
+        let basic = #"{"format":"flyeq-preset","version":1,"name":"b","mode":"basic","tone":[9,-9,3]}"#
+        #expect(try SharedPreset(fileData: Data(basic.utf8)).curve == .basic([6, -6, 3]))
+    }
+
+    @Test func rawRaceBytesHaveNoPlaceInTheFormat() throws {
+        // Extra fields (e.g. someone adding "race": "05 5A …") are ignored; only parameters are read.
+        let json = #"{"format":"flyeq-preset","version":1,"name":"x","mode":"basic","tone":[0,0,0],"race":"055a0600000a0100"}"#
+        let p = try SharedPreset(fileData: Data(json.utf8))
+        #expect(p.curve == .basic([0, 0, 0]))
+        #expect(!String(decoding: try p.fileData(), as: UTF8.self).contains("race"))
+    }
+
+    @Test func otherChipIsFlagged() throws {
+        let json = #"{"format":"flyeq-preset","version":1,"chip":"AB1562","name":"x","mode":"basic","tone":[0,0,0]}"#
+        #expect(try SharedPreset(fileData: Data(json.utf8)).matchesChip == false)
+    }
+}

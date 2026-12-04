@@ -1,0 +1,493 @@
+import Foundation
+import Observation
+
+public enum BudsError: Error, Equatable, Sendable {
+    case notConnected
+    case blocked(String)
+    case timeout
+    case rejected
+    case verificationFailed(String)
+    /// The buds report a chip the write commands were not verified on; the session stays read only.
+    case unverifiedChip(String)
+}
+
+/// What the buds report about themselves (NVKEY `0x1002` chip name, `0xFC06` firmware, read only).
+public struct ChipInfo: Equatable, Sendable {
+    public var name: String
+    public var firmware: String?
+
+    public init(name: String, firmware: String? = nil) {
+        self.name = name
+        self.firmware = firmware
+    }
+
+    public static let nameKey: UInt16 = 0x1002
+    public static let firmwareKey: UInt16 = 0xFC06
+
+    /// Chip families whose write commands (Flycc channel `0x2100`, `0x0E03`) were verified on real buds.
+    /// AB1571AM was tested; Flycc and the Airoha SDK treat the whole AB157x family the same way.
+    public static let verifiedFamilies = ["AB157"]
+
+    /// Writes are allowed only for a verified family.
+    public var isVerified: Bool {
+        Self.verifiedFamilies.contains { name.uppercased().hasPrefix($0) }
+    }
+
+    /// Short form for the UI, e.g. "AB1571AM" from "AB1571AM_Earbuds".
+    public var shortName: String {
+        String(name.split(separator: "_").first ?? Substring(name))
+    }
+
+    static func text(_ bytes: [UInt8]) -> String? {
+        let trimmed = bytes.prefix { $0 != 0 }
+        guard !trimmed.isEmpty, trimmed.allSatisfy({ $0 >= 0x20 && $0 < 0x7F }) else { return nil }
+        return String(decoding: trimmed, as: UTF8.self)
+    }
+}
+
+public struct LogEntry: Identifiable, Sendable {
+    public enum Direction: String, Sendable { case tx = "TX", rx = "RX", info = "INFO" }
+    public let id = UUID()
+    public let date: Date
+    public let direction: Direction
+    public let text: String
+    public let bytes: [UInt8]
+}
+
+/// State and commands for one pair of buds. UI-free, observable from SwiftUI.
+@MainActor
+@Observable
+public final class BudsSession {
+    public private(set) var isReady = false
+    public private(set) var battery: Battery?
+    public private(set) var settings: DeviceSettings?
+    public private(set) var log: [LogEntry] = []
+    public var onLog: ((LogEntry) -> Void)?
+
+    /// The custom EQ curve currently on the buds (sent with `0x0E03`), nil while a preset is active.
+    /// Not readable from the buds: it is what this session last sent successfully.
+    public private(set) var customEQ: [PEQBand]?
+    /// Chip name and firmware, read once per connection before anything is written.
+    public private(set) var chip: ChipInfo?
+    /// Set when the chip could not be read; writes stay blocked then as well.
+    public private(set) var chipUnknown = false
+    /// Called each time the link is ready and the first refresh finished (also after reconnects).
+    public var onConnected: (() -> Void)?
+
+    public var noiseControl: NoiseControl? { settings?.noiseControl }
+    public var eqPreset: EQPreset? { settings?.eqPreset }
+
+    /// Re-read settings this often while connected (buds go quiet when idle). 0 = off.
+    public var keepAliveInterval: Duration = .seconds(30)
+    public var requestTimeout: Duration = .seconds(3)
+    public var logLimit = 500
+
+    @ObservationIgnored private let transport: RaceTransport
+    @ObservationIgnored private var stream = RaceStream()
+    @ObservationIgnored private var waiters: [(id: UUID, match: (FlyccMessage) -> Bool, cont: CheckedContinuation<FlyccMessage, Error>)] = []
+    @ObservationIgnored private var keepAlive: Task<Void, Never>?
+    @ObservationIgnored private var batteryTask: Task<Void, Error>?
+    @ObservationIgnored private var refreshTask: Task<Void, Error>?
+    @ObservationIgnored private var chipTask: Task<Void, Never>?
+    /// NVKEY answers do not name their key, so NVKEY reads run one after another (never two in flight).
+    @ObservationIgnored private var nvkeyChain: Task<Void, Never>?
+
+    public init(transport: RaceTransport) {
+        self.transport = transport
+        transport.onReady = { [weak self] in self?.linkReady() }
+        transport.onData = { [weak self] in self?.receive($0) }
+        transport.onDisconnect = { [weak self] in self?.linkLost() }
+        if transport.isReady { linkReady() }
+    }
+
+    // MARK: - Public API
+
+    /// Reads device info (incl. battery) and all settings, as Flycc does on connect.
+    /// Concurrent calls share one read instead of sending the requests twice.
+    public func refresh() async throws {
+        if let running = refreshTask { return try await running.value }
+        let task = Task { try await self.performRefresh() }
+        refreshTask = task
+        defer { refreshTask = nil }
+        try await task.value
+    }
+
+    private func performRefresh() async throws {
+        await ensureChip()
+        try await readBattery()
+        try await readSettings()
+    }
+
+    /// Reads only the device info (battery levels and the case lid), read-only.
+    /// Concurrent calls share one read.
+    public func readBattery() async throws {
+        if let running = batteryTask { return try await running.value }
+        let task = Task {
+            let info = try await self.request(FlyccCommand.requestInfo()) { if case .info = $0 { true } else { false } }
+            if case .info(let d) = info, let b = FlyccMessage.battery(fromInfo: d) { self.battery = b }
+        }
+        batteryTask = task
+        defer { batteryTask = nil }
+        try await task.value
+    }
+
+    @discardableResult
+    public func readSettings() async throws -> DeviceSettings {
+        let msg = try await request(FlyccCommand.requestSettings()) { if case .settings = $0 { true } else { false } }
+        guard case .settings(let s) = msg else { throw BudsError.rejected }
+        settings = s
+        return s
+    }
+
+    /// Reads the chip once per connection; concurrent callers share one read.
+    private func ensureChip() async {
+        guard chip == nil, !chipUnknown else { return }
+        if let running = chipTask { return await running.value }
+        let task = Task { await self.readChip() }
+        chipTask = task
+        await task.value
+        chipTask = nil
+    }
+
+    /// Reads chip name and firmware (both read only). A failure leaves the session read only.
+    private func readChip() async {
+        do {
+            guard let name = ChipInfo.text(try await readNVKey(ChipInfo.nameKey)) else { throw BudsError.rejected }
+            var info = ChipInfo(name: name)
+            if let f = try? await readNVKey(ChipInfo.firmwareKey) { info.firmware = ChipInfo.text(f) }
+            chip = info
+            chipUnknown = false
+            append(.info, "Chip \(info.name), Firmware \(info.firmware ?? "?")\(info.isVerified ? "" : " (nicht verifiziert)")", [])
+        } catch BudsError.timeout {
+            // No answer (yet): leave it open, the next refresh or write asks again.
+            append(.info, "Chip noch nicht gelesen (keine Antwort)", [])
+        } catch {
+            chipUnknown = true
+            append(.info, "Chip nicht lesbar, nur lesen", [])
+        }
+    }
+
+    /// How far this session may write: verified chip, another chip that speaks the Flycc channel
+    /// (experimental, every write is read back), or read only.
+    public enum WriteAccess: String, Equatable, Sendable {
+        case verified, experimental, readOnly
+    }
+
+    public var writeAccess: WriteAccess {
+        guard let chip else { return .readOnly }
+        if chip.isVerified { return .verified }
+        return settings?.looksLikeFlycc == true ? .experimental : .readOnly
+    }
+
+    /// Writes go to a verified chip, or experimentally to another chip whose settings answer has the Flycc layout.
+    private func checkWritable() async throws {
+        await ensureChip()
+        if chip == nil, !chipUnknown { throw BudsError.timeout }  // buds did not answer; not a verdict on the chip
+        guard let chip else { throw BudsError.unverifiedChip("unbekannt") }
+        if chip.isVerified { return }
+        if settings == nil { _ = try? await readSettings() }
+        guard settings?.looksLikeFlycc == true else { throw BudsError.unverifiedChip(chip.shortName) }
+    }
+
+    // MARK: - Diagnostics (read only)
+
+    /// NVKEYs read for the diagnostic export: chip and firmware, plus the keys the Airoha SDK uses for settings on
+    /// AB155x/AB1562 (from AirReps156X `libmmi`), so their layout can be checked before anything is ever written.
+    public static let diagnosticNVKeys: [(key: UInt16, label: String)] = [
+        (ChipInfo.nameKey, "Chip"),
+        (ChipInfo.firmwareKey, "Firmware"),
+        (0xF202, "Gerätename (Standard)"),
+        (0xF203, "Gerätename (Nutzer)"),
+        (0xF2F0, "Ohrerkennung (SDK AB155x)"),
+        (0xF2F3, "Touch an/aus (SDK AB155x)"),
+        (0xF2E7, "Tastenbelegung (SDK AB155x)"),
+        (0xF2EA, "Sprachassistent (SDK AB155x/1562)"),
+        (0xE18C, "Konfiguration (SDK AB155x)"),
+    ]
+
+    /// Module ids for `0x2C83` GET_MMI_COMMON_CONFIG (SDK AB1568 branch; AB157x/158x reportedly use it too).
+    public static let diagnosticMMIModules: [(module: UInt16, label: String)] = [
+        (0, "Touch an/aus"), (1, "Auto-Power-Off"), (2, "Ohrerkennung / Auto-Pause"), (12, "Share-Mode"),
+    ]
+
+    /// Reads everything for a diagnostic report. Only read commands; unanswered reads are recorded as such.
+    public func collectDiagnostics() async -> Diagnostics {
+        await ensureChip()
+        var report = Diagnostics(created: Date(), chip: chip?.name, firmware: chip?.firmware,
+                                 access: writeAccess.rawValue)
+        if case .info(let d)? = try? await request(FlyccCommand.requestInfo(), matching: {
+            if case .info = $0 { true } else { false }
+        }) { report.info = hexString(d) }
+        if let s = try? await readSettings() { report.settings = hexString(s.raw) }
+        report.access = writeAccess.rawValue
+        let short = min(requestTimeout, .milliseconds(1500))
+        for (key, label) in Self.diagnosticNVKeys {
+            let name = String(format: "0x%04X %@", key, label)
+            do {
+                let v = try await readNVKey(key, timeout: short)
+                report.nvkeys[name] = v.isEmpty ? "leer" : hexString(v)
+            } catch {
+                report.nvkeys[name] = "keine Antwort"
+            }
+        }
+        for (module, label) in Self.diagnosticMMIModules {
+            let name = "Modul \(module) \(label)"
+            do {
+                let msg = try await request(FlyccCommand.requestMMIConfig(module), timeout: short) {
+                    if case .other(let p) = $0 { p.id == RaceID.mmiConfigGet } else { false }
+                }
+                if case .other(let p) = msg { report.mmiConfig[name] = hexString(p.payload) }
+            } catch {
+                report.mmiConfig[name] = "keine Antwort"
+            }
+        }
+        report.log = log.suffix(200).map { e in
+            "\(e.date.formatted(.iso8601)) \(e.direction.rawValue) \(e.text)\(e.bytes.isEmpty ? "" : " | " + hexString(e.bytes))"
+        }
+        return report
+    }
+
+    /// Sets noise control and verifies it by reading the settings back.
+    public func setNoiseControl(_ value: NoiseControl) async throws {
+        try await checkWritable()
+        try await setAndVerify(FlyccCommand.set(value), setting: SettingID.noiseControl, label: value.displayName) {
+            $0.noiseControl == value
+        }
+    }
+
+    /// Sets the EQ preset and verifies it by reading the settings back. Replaces an active custom EQ:
+    /// if the buds still report the same preset, it switches via a neighbour so the firmware reloads it.
+    public func setEQPreset(_ value: EQPreset) async throws {
+        try await checkWritable()
+        if customEQ != nil, settings?.eqPreset == value {
+            let all = EQPreset.allCases
+            let other = all[(all.firstIndex(of: value)! + 1) % all.count]
+            try await setAndVerify(FlyccCommand.set(other), setting: SettingID.eqPreset, label: other.displayName) {
+                $0.eqPreset == other
+            }
+        }
+        try await setAndVerify(FlyccCommand.set(value), setting: SettingID.eqPreset, label: value.displayName) {
+            $0.eqPreset == value
+        }
+        customEQ = nil
+    }
+
+    /// Sets a further setting and verifies it by reading the settings back.
+    /// Refused unless the setting is approved in `OutgoingGuard` (tested with the CLI first).
+    public func setOption(_ option: BudsOption, value: UInt8) async throws {
+        try await checkWritable()
+        guard option.choices.contains(where: { $0.value == value }) else { throw BudsError.rejected }
+        let label = "\(option.title) → \(option.choices.first { $0.value == value }?.name ?? "\(value)")"
+        try await setAndVerify(FlyccCommand.set(option, value: value), setting: option.rawValue, label: label) {
+            $0.value(option) == value
+        }
+    }
+
+    /// Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00.
+    /// The coefficients are computed off the main actor.
+    public func setCustomEQ(_ bands: [PEQBand], masterGain: Double = 0) async throws {
+        try await checkWritable()
+        let frame = try await Task.detached(priority: .userInitiated) {
+            try FlyccCommand.realtimePEQ(bands, masterGain: masterGain)
+        }.value
+        let ack = try await request(frame) { if case .peqAck = $0 { true } else { false } }
+        guard case .peqAck(let ok) = ack, ok else { throw BudsError.rejected }
+        customEQ = bands
+    }
+
+    /// Reads a preset's factory tuning (NVKEY `0xE410 + preset`, `0x0A00`, read only).
+    public func readStockCurve(_ preset: EQPreset) async throws -> StockCurve {
+        let key = StockCurve.nvkeyBase + UInt16(preset.rawValue)
+        guard let curve = StockCurve(nvkeyValue: try await readNVKey(key)) else { throw BudsError.rejected }
+        return curve
+    }
+
+    // MARK: - Internals
+
+    /// One NVKEY read (`0x0A00`), queued behind any other NVKEY read.
+    private func readNVKey(_ key: UInt16, timeout: Duration? = nil) async throws -> [UInt8] {
+        let previous = nvkeyChain
+        let task = Task { () async throws -> [UInt8] in
+            await previous?.value
+            let msg = try await self.request(FlyccCommand.requestNVKey(key), timeout: timeout) {
+                if case .nvkeyValue = $0 { true } else { false }
+            }
+            guard case .nvkeyValue(let v) = msg else { throw BudsError.rejected }
+            return v
+        }
+        nvkeyChain = Task { _ = try? await task.value }
+        return try await task.value
+    }
+
+    private func setAndVerify(_ frame: [UInt8], setting: UInt8, label: String,
+                              check: (DeviceSettings) -> Bool) async throws {
+        let ack = try await request(frame) {
+            if case .setAck(let s, _) = $0 { s == setting } else { false }
+        }
+        guard case .setAck(_, let ok) = ack, ok else { throw BudsError.rejected }
+        let after = try await readSettings()
+        guard check(after) else { throw BudsError.verificationFailed("\(label) nicht übernommen") }
+    }
+
+    private func request(_ frame: [UInt8], timeout: Duration? = nil,
+                         matching: @escaping (FlyccMessage) -> Bool) async throws -> FlyccMessage {
+        let id = UUID()
+        let timeout = timeout ?? requestTimeout
+        return try await withCheckedThrowingContinuation { cont in
+            waiters.append((id, matching, cont))
+            do {
+                try send(frame)
+            } catch {
+                finish(id, with: .failure(error))
+                return
+            }
+            Task { [weak self] in
+                try? await Task.sleep(for: timeout)
+                self?.finish(id, with: .failure(BudsError.timeout))
+            }
+        }
+    }
+
+    private func finish(_ id: UUID, with result: Result<FlyccMessage, Error>) {
+        guard let i = waiters.firstIndex(where: { $0.id == id }) else { return }
+        waiters.remove(at: i).cont.resume(with: result)
+    }
+
+    private func send(_ frame: [UInt8]) throws {
+        let verdict = OutgoingGuard.check(frame)
+        guard verdict.allowed else { throw BudsError.blocked(verdict.reason) }
+        do {
+            try transport.write(frame)
+        } catch .blocked(let reason) {
+            throw BudsError.blocked(reason)
+        } catch {
+            throw BudsError.notConnected
+        }
+        let text = (try? RaceFrame.decode(frame)).map(Self.describe) ?? "?"
+        append(.tx, text, frame)
+    }
+
+    private func receive(_ chunk: [UInt8]) {
+        for item in stream.feed(chunk) {
+            switch item {
+            case .packet(let p):
+                let msg = FlyccMessage(p)
+                append(.rx, Self.describe(p), p.bytes)
+                apply(msg)
+                if let i = waiters.firstIndex(where: { $0.match(msg) }) {
+                    waiters.remove(at: i).cont.resume(returning: msg)
+                }
+            case .junk(let b), .incomplete(let b):
+                append(.rx, "Kein vollständiger RACE-Frame", b)
+            }
+        }
+    }
+
+    /// Status event `0D 06`: case lid / case state changed (sonabud).
+    static let caseEvent: UInt8 = 0x06
+
+    private func apply(_ msg: FlyccMessage) {
+        switch msg {
+        case .battery(let b): battery = b
+        case .settings(let s): settings = s
+        case .noiseControlChanged:
+            // Pushed when changed on the bud itself; re-read to keep the whole state consistent.
+            Task { try? await self.readSettings() }
+        case .statusEvent(Self.caseEvent):
+            // Lid opened or closed (or buds in/out of the case): the push carries no levels, so read them.
+            Task { try? await self.readBattery() }
+        default: break
+        }
+    }
+
+    private func linkReady() {
+        isReady = true
+        stream.reset()
+        append(.info, "Verbunden", [])
+        Task {
+            // Right after connecting the buds sometimes miss the first request; try the initial read a few times
+            // before the app starts sending (it re-sends the active custom EQ on `onConnected`).
+            for attempt in 0..<3 {
+                do {
+                    try await refresh()
+                    break
+                } catch {
+                    guard attempt < 2, isReady else { break }
+                    try? await Task.sleep(for: .milliseconds(600))
+                }
+            }
+            guard isReady else { return }
+            onConnected?()
+        }
+        keepAlive?.cancel()
+        let interval = keepAliveInterval
+        guard interval > .zero else { return }
+        keepAlive = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: interval)
+                guard let self, self.isReady else { return }
+                _ = try? await self.readSettings()
+            }
+        }
+    }
+
+    private func linkLost() {
+        isReady = false
+        customEQ = nil  // unknown after a reconnect (RAM only); the app re-sends its choice
+        chip = nil  // other buds may connect next
+        chipUnknown = false
+        keepAlive?.cancel()
+        append(.info, "Verbindung getrennt", [])
+        for w in waiters { w.cont.resume(throwing: BudsError.notConnected) }
+        waiters.removeAll()
+    }
+
+    private func append(_ dir: LogEntry.Direction, _ text: String, _ bytes: [UInt8]) {
+        let e = LogEntry(date: Date(), direction: dir, text: text, bytes: bytes)
+        log.append(e)
+        if log.count > logLimit { log.removeFirst(log.count - logLimit) }
+        onLog?(e)
+    }
+
+    static func describe(_ p: RacePacket) -> String {
+        let prefix = "\(p.type.shortName) 0x\(String(format: "%04X", p.id))"
+        if p.type == .command, p.id == RaceID.vendor, p.payload.first == VendorSub.set, p.payload.count >= 5 {
+            let v = p.payload[4]
+            switch p.payload[1] {
+            case SettingID.noiseControl: return "\(prefix) Noise Control → \(NoiseControl(rawValue: v)?.displayName ?? "\(v)")"
+            case SettingID.eqPreset: return "\(prefix) EQ-Preset → \(EQPreset(rawValue: v)?.displayName ?? "\(v)")"
+            default:
+                if let o = BudsOption(rawValue: p.payload[1]) {
+                    return "\(prefix) \(o.title) → \(o.choices.first { $0.value == v }?.name ?? "\(v)")"
+                }
+                return "\(prefix) Setting 0x\(String(format: "%02X", p.payload[1])) → \(v)"
+            }
+        }
+        if p.type == .command {
+            switch p.payload.first {
+            case VendorSub.info: return "\(prefix) Geräteinfo abfragen"
+            case VendorSub.settings: return "\(prefix) Einstellungen lesen"
+            default: break
+            }
+            if p.id == RaceID.peqRealtime, let blocks = AirohaPEQ.parseRealtimePayload(p.payload) {
+                return "\(prefix) Custom EQ: \(blocks.first?.shorts.first ?? 0) Band/Bänder, \(blocks.count) Raten"
+            }
+            return prefix
+        }
+        switch FlyccMessage(p) {
+        case .battery(let b):
+            func f(_ l: Level) -> String { "\(l.percent) %\(l.charging ? " ⚡" : "")" }
+            return "\(prefix) Akku L \(f(b.left)), R \(f(b.right)), Case \(f(b.caseLevel)), Deckel \(b.lidOpen ? "offen" : "zu")"
+        case .settings(let s):
+            return "\(prefix) Einstellungen: \(s.noiseControl?.displayName ?? "?"), EQ \(s.eqPreset?.displayName ?? "?")"
+        case .setAck(let id, let ok): return "\(prefix) Setzen 0x\(String(format: "%02X", id)): \(ok ? "OK" : "abgelehnt")"
+        case .noiseControlChanged(let n): return "\(prefix) Noise Control am Bud → \(n.displayName)"
+        case .gameModeChanged(let on): return "\(prefix) Gaming-Modus \(on ? "an" : "aus")"
+        case .statusEvent(let e): return "\(prefix) Status-Event 0x\(String(format: "%02X", e))"
+        case .info: return "\(prefix) Geräteinfo"
+        case .nvkeyValue(let v): return "\(prefix) NVKEY-Wert (\(v.count) Byte)"
+        case .peqAck(let ok): return "\(prefix) Custom EQ: \(ok ? "OK" : "abgelehnt")"
+        case .other: return prefix
+        }
+    }
+}

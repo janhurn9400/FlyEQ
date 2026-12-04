@@ -1,0 +1,420 @@
+import Foundation
+import Observation
+import RaceKit
+
+/// Owns the Bluetooth link and the session; UI actions go through here.
+@MainActor
+@Observable
+final class AppModel {
+    let session: BudsSession
+    private let transport: RaceTransport
+    private let link: CoreBluetoothLink?
+
+    private(set) var linkState: CoreBluetoothLink.State = .idle
+    private(set) var pendingNoise: NoiseControl?
+    private(set) var pendingEQ: EQPreset?
+    private(set) var pendingOption: BudsOption?
+    var errorMessage: String?
+
+    // Custom EQ
+    private let store = CustomEQStore()
+    var customEQs: [CustomEQ] { didSet { store.save(customEQs) } }
+    /// The user's choice: a custom curve (nil = Flycc preset). Re-sent on every connect (the buds keep it in RAM only).
+    private(set) var activeCustomID: UUID? { didSet { store.activeID = activeCustomID } }
+    private(set) var isSendingCustom = false
+    @ObservationIgnored private var queuedCurve: CustomEQ?
+    /// Factory tuning per preset, read from the buds (NVKEY, read only) and cached.
+    private(set) var stockCurves: [EQPreset: StockCurve] { didSet { store.saveStock(stockCurves) } }
+    @ObservationIgnored private var lastFit: [PEQBand]?
+    @ObservationIgnored private var sendLoop: Task<Void, Never>?
+
+    init() {
+        let list = store.load()
+        customEQs = list
+        activeCustomID = store.activeID.flatMap { id in list.contains { $0.id == id } ? id : nil }
+        stockCurves = store.loadStock()
+        #if DEBUG
+        if DemoBuds.isRequested {
+            let demo = DemoBuds()
+            transport = demo
+            link = nil
+            session = BudsSession(transport: demo)
+            session.onConnected = { [weak self] in self?.connected() }
+            return
+        }
+        #endif
+        let link = CoreBluetoothLink()
+        self.link = link
+        transport = link
+        session = BudsSession(transport: link)
+        session.onConnected = { [weak self] in self?.connected() }
+        link.onStateChange = { [weak self] in self?.linkState = $0 }
+    }
+
+    func start() {
+        if let link {
+            link.start()
+        } else {
+            linkState = .ready("Demo-Buds")
+            transport.onReady?()
+        }
+    }
+
+    var isReady: Bool { session.isReady && transport.isReady }
+
+    /// Connected, and the chip is verified or speaks the Flycc channel (experimental). Everything else is read only.
+    var canWrite: Bool { isReady && session.writeAccess != .readOnly }
+
+    /// Explains the read-only mode for buds whose chip could not be matched.
+    var readOnlyNotice: String? {
+        guard isReady else { return nil }
+        if session.chipUnknown {
+            return "Der Chip dieser Earbuds ließ sich nicht lesen. FlyEQ zeigt nur an und sendet keine Einstellungen."
+        }
+        if let chip = session.chip, session.writeAccess == .readOnly {
+            return "Diese Earbuds (\(chip.shortName)) antworten nicht wie Flycc-Earbuds. FlyEQ zeigt nur an und sendet nichts. "
+                + "Ein Diagnose-Export (Einstellungen) hilft, sie freizuschalten."
+        }
+        return nil
+    }
+
+    /// Shown for other chips that speak the Flycc channel: writes are allowed and read back.
+    var experimentalNotice: String? {
+        guard isReady, session.writeAccess == .experimental, let chip = session.chip else { return nil }
+        return "Experimentell: \(chip.shortName) ist nicht getestet. Jede Änderung wird zurückgelesen; "
+            + "nicht unterstützte Funktionen meldet FlyEQ als nicht übernommen."
+    }
+
+    /// Preset name: the Flycc table for the tested AB157x buds, neutral numbers for other chips
+    /// (Flycc picks one of several name tables per product, see docs/protocol.md).
+    func presetName(_ preset: EQPreset) -> String {
+        session.chip?.isVerified == true ? preset.displayName : "Preset \(Int(preset.rawValue) + 1)"
+    }
+
+    /// Diagnostic report (read only) as a JSON document for export.
+    func makeDiagnostics() async -> DiagnosticsDocument? {
+        guard isReady, let data = try? await session.collectDiagnostics().jsonData() else { return nil }
+        let report = try? JSONDecoder.iso.decode(Diagnostics.self, from: data)
+        return DiagnosticsDocument(data: data, fileName: report?.fileName ?? "FlyEQ-Diagnose.json")
+    }
+
+    var deviceName: String {
+        switch linkState {
+        case .connecting(let n), .ready(let n): n
+        default: "Earbuds"
+        }
+    }
+
+    var statusText: String {
+        switch linkState {
+        case .idle: "Startet …"
+        case .bluetoothOff: "Bluetooth ist aus"
+        case .unauthorized: "Keine Bluetooth-Berechtigung"
+        case .unsupported: "Bluetooth wird nicht unterstützt"
+        case .searching: "Suche Earbuds …"
+        case .connecting: "Verbinde …"
+        case .ready: session.chip.map { "Verbunden · \($0.shortName)" } ?? "Verbunden"
+        case .disconnected: "Getrennt, verbinde neu …"
+        }
+    }
+
+    /// Shown under the status when not connected.
+    var hint: String? {
+        switch linkState {
+        case .unauthorized:
+            "Erlaube FlyEQ den Bluetooth-Zugriff in den Systemeinstellungen unter Datenschutz & Sicherheit."
+        case .searching, .disconnected:
+            "Earbuds aus dem Case nehmen und mit diesem Gerät verbinden. Die Flycc-App darf nicht gleichzeitig offen sein."
+        default:
+            nil
+        }
+    }
+
+    func setNoise(_ value: NoiseControl) {
+        guard pendingNoise == nil, value != session.noiseControl else { return }
+        pendingNoise = value
+        Task {
+            defer { pendingNoise = nil }
+            do {
+                try await session.setNoiseControl(value)
+                errorMessage = nil
+            } catch {
+                errorMessage = Self.message(for: error)
+            }
+        }
+    }
+
+    /// A further setting can be changed: buds writable and the command approved (tested with the CLI).
+    func optionWritable(_ option: BudsOption) -> Bool { canWrite && OutgoingGuard.isApproved(option) }
+
+    /// Further settings that are shown but cannot be changed yet.
+    var unapprovedOptions: [BudsOption] { BudsOption.allCases.filter { !OutgoingGuard.isApproved($0) } }
+
+    func setOption(_ option: BudsOption, _ value: UInt8) {
+        guard pendingOption == nil, session.settings?.value(option) != value else { return }
+        pendingOption = option
+        Task {
+            defer { pendingOption = nil }
+            do {
+                try await session.setOption(option, value: value)
+                errorMessage = nil
+            } catch {
+                errorMessage = Self.message(for: error)
+            }
+        }
+    }
+
+    func setEQ(_ value: EQPreset) {
+        guard pendingEQ == nil, value != session.eqPreset || activeCustomID != nil else { return }
+        pendingEQ = value
+        Task {
+            defer { pendingEQ = nil }
+            do {
+                // A custom curve still on its way would land after the preset and override it: drop the queued one
+                // and let the one in flight finish first.
+                queuedCurve = nil
+                await sendLoop?.value
+                try await session.setEQPreset(value)
+                activeCustomID = nil
+                errorMessage = nil
+            } catch {
+                errorMessage = Self.message(for: error)
+            }
+        }
+    }
+
+    // MARK: - Custom EQ
+
+    enum EQChoice: Hashable {
+        case preset(EQPreset)
+        case custom(UUID)
+    }
+
+    /// What the EQ list shows as selected.
+    var eqChoice: EQChoice? {
+        if let p = pendingEQ { return .preset(p) }
+        if let id = activeCustomID { return .custom(id) }
+        return session.eqPreset.map(EQChoice.preset)
+    }
+
+    func customEQ(_ id: UUID) -> CustomEQ? { customEQs.first { $0.id == id } }
+
+    /// Makes a custom curve the active EQ and sends it.
+    func applyCustom(_ id: UUID) {
+        guard let eq = customEQ(id), pendingEQ == nil else { return }
+        activeCustomID = id
+        send(eq)
+    }
+
+    /// Stores an edited curve; sends it right away when it is the active one (coalesced while dragging).
+    func updateCustom(_ eq: CustomEQ) {
+        let clean = eq.sanitized
+        guard let i = customEQs.firstIndex(where: { $0.id == clean.id }) else { return }
+        customEQs[i] = clean
+        if activeCustomID == clean.id { send(clean) }
+    }
+
+    @discardableResult
+    func newCustom() -> UUID {
+        var n = customEQs.count + 1
+        while customEQs.contains(where: { $0.name == "Mein EQ \(n)" }) { n += 1 }
+        // Same starting point as what plays now: the active custom EQ's base, else the preset the buds report.
+        let base = activeCustomID.flatMap { customEQ($0)?.base } ?? session.eqPreset ?? .slEQ
+        let eq = CustomEQ.new(named: "Mein EQ \(n)", base: base)
+        customEQs.append(eq)
+        return eq.id
+    }
+
+    /// Name or theme only: stored, not re-sent (the curve is unchanged).
+    func renameCustom(_ id: UUID, to name: String) {
+        guard let i = customEQs.firstIndex(where: { $0.id == id }) else { return }
+        customEQs[i].name = name
+    }
+
+    func setTheme(_ id: UUID, _ theme: Int) {
+        guard let i = customEQs.firstIndex(where: { $0.id == id }) else { return }
+        customEQs[i].theme = theme
+    }
+
+    // MARK: Shared presets
+
+    /// A preset received by link, QR code or file, waiting for confirmation (`ImportView`).
+    var incomingPreset: IncomingPreset?
+
+    /// `flyeq://preset?d=…` or a `.flyeq` file. Only parses and validates; nothing is stored or sent yet.
+    func open(_ url: URL) {
+        do throws(PresetError) {
+            let preset: SharedPreset
+            if url.isFileURL {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                // A preset file is a few hundred bytes; don't read anything big into memory.
+                let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                guard size <= SharedPreset.maxFileSize, let data = try? Data(contentsOf: url) else { throw .notAPreset }
+                preset = try SharedPreset(fileData: data)
+            } else {
+                preset = try SharedPreset(link: url)
+            }
+            incomingPreset = IncomingPreset(preset: preset)
+        } catch {
+            errorMessage = SharedPreset.message(for: error)
+        }
+    }
+
+    /// Stores a confirmed preset as a new custom EQ (name made unique).
+    @discardableResult
+    func importPreset(_ preset: SharedPreset) -> UUID {
+        var eq = CustomEQ(preset)
+        var name = eq.name, n = 2
+        while customEQs.contains(where: { $0.name == name }) { name = "\(eq.name) \(n)"; n += 1 }
+        eq.name = name
+        customEQs.append(eq)
+        incomingPreset = nil
+        return eq.id
+    }
+
+    func duplicateCustom(_ id: UUID) {
+        guard let eq = customEQ(id) else { return }
+        var copy = CustomEQ(name: "\(eq.name) Kopie", bands: eq.bands, mode: eq.mode, tone: eq.tone, base: eq.base)
+        copy.theme = eq.theme
+        customEQs.append(copy)
+    }
+
+    /// Deletes a curve. If it was active, the buds go back to the preset they report.
+    func deleteCustom(_ id: UUID) {
+        customEQs.removeAll { $0.id == id }
+        guard activeCustomID == id else { return }
+        if canWrite, let preset = session.eqPreset {
+            setEQ(preset)
+        } else {
+            // Not connected: nothing to switch back on the buds (the curve was RAM only), just forget the choice.
+            activeCustomID = nil
+        }
+    }
+
+    private func connected() {
+        Task {
+            await readStockCurves()
+            if let id = activeCustomID, let eq = customEQ(id) { send(eq) }
+        }
+    }
+
+    /// Reads the factory tuning of every preset the app does not know yet (NVKEY `0xE410 + n`, read only).
+    private func readStockCurves() async {
+        guard let chip = session.chip, chip.isVerified else { return }  // NVKEY layout only known for AB157x
+        // The cached curves belong to one pair of buds: other buds (or new firmware) may be tuned differently.
+        let owner = "\(chip.name) \(chip.firmware ?? "?")"
+        if store.stockOwner != owner {
+            stockCurves = [:]
+            store.stockOwner = owner
+        }
+        for preset in EQPreset.allCases where stockCurves[preset] == nil {
+            for _ in 0..<2 where stockCurves[preset] == nil {
+                if let curve = try? await session.readStockCurve(preset) { stockCurves[preset] = curve }
+            }
+        }
+    }
+
+    /// What is actually sent: the factory tuning plus the user's curve, fitted into ≤ 10 bands, and the master
+    /// gain that keeps it at the level of the factory tuning (unchanged custom EQ = same loudness as the preset).
+    /// Without a base (or before its curve is known) the user's bands alone, levelled around 0 dB.
+    nonisolated private static func curveToSend(_ eq: CustomEQ, base: StockCurve?,
+                                                warmStart: [PEQBand]?) -> (bands: [PEQBand], master: Double) {
+        let bands = base.map { PEQFit.tuned(base: $0, user: eq.bands, warmStart: warmStart) } ?? eq.bands
+        let master = PEQFit.levelMatchedMaster(bands, targetDB: PEQFit.targetDB(base: base, user: eq.bands))
+        return (bands, master)
+    }
+
+    /// Sends the newest curve; while one is in flight only the latest waiting curve is kept.
+    private func send(_ eq: CustomEQ) {
+        guard canWrite else { return }  // re-sent by connected()
+        queuedCurve = eq
+        guard sendLoop == nil else { return }
+        isSendingCustom = true
+        sendLoop = Task {
+            while let next = queuedCurve {
+                queuedCurve = nil
+                let base = next.base.flatMap { stockCurves[$0] }
+                if next.base != nil, base == nil {
+                    errorMessage = session.chip?.isVerified == true
+                        ? "Die Werks-Abstimmung ist noch nicht gelesen. Gesendet wird nur deine Kurve."
+                        : "Die Werks-Abstimmungen dieser Earbuds sind nicht bekannt. Gesendet wird nur deine Kurve (wie „Flach“)."
+                }
+                let warm = lastFit
+                let (bands, master) = await Task.detached(priority: .userInitiated) {
+                    Self.curveToSend(next, base: base, warmStart: warm)
+                }.value
+                if base != nil { lastFit = bands }
+                do {
+                    do {
+                        try await session.setCustomEQ(bands, masterGain: master)
+                    } catch BudsError.timeout {
+                        // One retry: a single missed answer should not show an error.
+                        try await Task.sleep(for: .milliseconds(400))
+                        try await session.setCustomEQ(bands, masterGain: master)
+                    }
+                    if base != nil || next.base == nil { errorMessage = nil }
+                } catch {
+                    errorMessage = Self.message(for: error)
+                }
+            }
+            isSendingCustom = false
+            sendLoop = nil
+        }
+    }
+
+    /// While the UI is on screen the battery and case lid are read every few seconds (read-only), so opening or
+    /// closing the lid shows up right away. The buds announce lid changes only now and then.
+    func setVisible(_ visible: Bool) {
+        livePoll?.cancel()
+        livePoll = nil
+        guard visible else { return }
+        livePoll = Task { [weak self] in
+            while !Task.isCancelled {
+                if let self, self.isReady { try? await self.session.readBattery() }
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
+    }
+
+    @ObservationIgnored private var livePoll: Task<Void, Never>?
+
+    /// Re-reads battery and settings; without a connection it starts a new connection attempt instead.
+    func refresh() {
+        Task { await refreshNow() }
+    }
+
+    func refreshNow() async {
+        guard isReady else {
+            errorMessage = nil
+            link?.reconnect()
+            return
+        }
+        do {
+            try await session.refresh()
+            errorMessage = nil
+        } catch {
+            errorMessage = Self.message(for: error)
+        }
+    }
+
+    static func message(for error: Error) -> String {
+        switch error as? BudsError {
+        case .notConnected: "Nicht verbunden."
+        case .timeout: "Die Earbuds antworten nicht. Ist die Flycc-App noch offen?"
+        case .rejected: "Die Earbuds haben den Befehl abgelehnt."
+        case .verificationFailed(let what): "\(what). Bitte erneut versuchen."
+        case .blocked(let reason): "Blockiert: \(reason)"
+        case .unverifiedChip(let chip): "Nur lesen: Der Chip \(chip) ist noch nicht getestet, FlyEQ sendet deshalb nichts."
+        case nil:
+            if case .invalid(let why)? = error as? PEQError { "EQ ungültig: \(why)" }
+            else if case .libraryRefused? = error as? PEQError { "Diese EQ-Kurve lässt sich nicht berechnen." }
+            else { error.localizedDescription }
+        }
+    }
+}
+
+struct IncomingPreset: Identifiable {
+    let id = UUID()
+    let preset: SharedPreset
+}

@@ -1,0 +1,666 @@
+{
+  "description": "Echte RACE-Frames aus dem iOS-Flycc-Mitschnitt vom 2026-12-03 (AB1571AM, FW V310.1.705.59). Gemeinsame Testvektoren f\u00fcr Web (TS) und iOS (Swift).",
+  "source": "captures/mitschnitt.pklg (dekodiert mit tools/parse_pklg.py)",
+  "frames": [
+    {
+      "time": "20:56:17.237",
+      "dir": "TX",
+      "hex": "055a0200000d",
+      "type": "CMD",
+      "id": "0x0D00",
+      "payload": ""
+    },
+    {
+      "time": "20:56:17.297",
+      "dir": "RX",
+      "hex": "055b0400000d0506",
+      "type": "RSP",
+      "id": "0x0D00",
+      "payload": "0506"
+    },
+    {
+      "time": "20:56:17.302",
+      "dir": "TX",
+      "hex": "055a0600000a0210e803",
+      "type": "CMD",
+      "id": "0x0A00",
+      "payload": "0210e803"
+    },
+    {
+      "time": "20:56:17.356",
+      "dir": "RX",
+      "hex": "055b1400000a1000414231353731414d5f45617262756473",
+      "type": "RSP",
+      "id": "0x0A00",
+      "payload": "1000414231353731414d5f45617262756473"
+    },
+    {
+      "time": "20:56:17.368",
+      "dir": "TX",
+      "hex": "055a0600000a3d18e803",
+      "type": "CMD",
+      "id": "0x0A00",
+      "payload": "3d18e803"
+    },
+    {
+      "time": "20:56:17.432",
+      "dir": "RX",
+      "hex": "055b3400000a3000400d20aa3f013211070d20b612331107010d53b3ed6556a1769701850cb3a9a808000000000000000000000000000000",
+      "type": "RSP",
+      "id": "0x0A00",
+      "payload": "3000400d20aa3f013211070d20b612331107010d53b3ed6556a1769701850cb3a9a808000000000000000000000000000000"
+    },
+    {
+      "time": "20:56:17.440",
+      "dir": "TX",
+      "hex": "055a160000210e0201003187457d8dac76b9fdc862bd40dc0f09",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0e0201003187457d8dac76b9fdc862bd40dc0f09"
+    },
+    {
+      "time": "20:56:17.441",
+      "dir": "TX",
+      "hex": "055a0800300e000100000000",
+      "type": "CMD",
+      "id": "0x0E30",
+      "payload": "000100000000"
+    },
+    {
+      "time": "20:56:17.477",
+      "dir": "RX",
+      "hex": "055b0c00300e00010104000001000002",
+      "type": "RSP",
+      "id": "0x0E30",
+      "payload": "00010104000001000002"
+    },
+    {
+      "time": "20:56:17.477",
+      "dir": "RX",
+      "hex": "055b160000210e020100f1332377b663fad499a214184eccc2b9",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0e020100f1332377b663fad499a214184eccc2b9"
+    },
+    {
+      "time": "20:56:17.481",
+      "dir": "TX",
+      "hex": "055a0900002109444556494345",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "09444556494345"
+    },
+    {
+      "time": "20:56:17.515",
+      "dir": "RX",
+      "hex": "055b0f0000210991ad636321001b005c5e0105",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0991ad636321001b005c5e0105"
+    },
+    {
+      "time": "20:56:17.518",
+      "dir": "TX",
+      "hex": "055a030000210a",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0a"
+    },
+    {
+      "time": "20:56:17.552",
+      "dir": "RX",
+      "hex": "055b290000210a0100000201020201035200010101010164642001000100000000ffffff01ffff0200ffff00ff",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0a0100000201020201035200010101010164642001000100000000ffffff01ffff0200ffff00ff"
+    },
+    {
+      "time": "20:56:17.554",
+      "dir": "RX",
+      "hex": "055b050000210d0400",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0d0400"
+    },
+    {
+      "time": "20:56:17.555",
+      "dir": "TX",
+      "hex": "055a0600000a14fb0400",
+      "type": "CMD",
+      "id": "0x0A00",
+      "payload": "14fb0400"
+    },
+    {
+      "time": "20:56:17.592",
+      "dir": "RX",
+      "hex": "055b0800000a0400250319aa",
+      "type": "RSP",
+      "id": "0x0A00",
+      "payload": "0400250319aa"
+    },
+    {
+      "time": "20:56:19.068",
+      "dir": "TX",
+      "hex": "055a0600000a06fc0200",
+      "type": "CMD",
+      "id": "0x0A00",
+      "payload": "06fc0200"
+    },
+    {
+      "time": "20:56:19.115",
+      "dir": "RX",
+      "hex": "055b1100000a0d00563331302e312e3730352e3539",
+      "type": "RSP",
+      "id": "0x0A00",
+      "payload": "0d00563331302e312e3730352e3539"
+    },
+    {
+      "time": "20:56:42.468",
+      "dir": "RX",
+      "hex": "055b080000210d005b5e0105",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0d005b5e0105"
+    },
+    {
+      "time": "20:56:42.509",
+      "dir": "RX",
+      "hex": "055b080000210d005b5d0105",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0d005b5d0105"
+    },
+    {
+      "time": "20:56:55.374",
+      "dir": "TX",
+      "hex": "055a070000210f09000002",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f09000002"
+    },
+    {
+      "time": "20:56:55.491",
+      "dir": "RX",
+      "hex": "055b070000210f09010000",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f09010000"
+    },
+    {
+      "time": "20:57:13.071",
+      "dir": "TX",
+      "hex": "055a070000210f09000003",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f09000003"
+    },
+    {
+      "time": "20:57:13.209",
+      "dir": "RX",
+      "hex": "055b070000210f09010000",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f09010000"
+    },
+    {
+      "time": "20:57:30.369",
+      "dir": "TX",
+      "hex": "055a070000210f09000004",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f09000004"
+    },
+    {
+      "time": "20:57:30.491",
+      "dir": "RX",
+      "hex": "055b070000210f09010000",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f09010000"
+    },
+    {
+      "time": "20:57:42.474",
+      "dir": "RX",
+      "hex": "055b080000210d005a5d0105",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0d005a5d0105"
+    },
+    {
+      "time": "20:57:42.524",
+      "dir": "RX",
+      "hex": "055b080000210d005a5c0105",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0d005a5c0105"
+    },
+    {
+      "time": "20:57:44.585",
+      "dir": "TX",
+      "hex": "055a070000210f09000001",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f09000001"
+    },
+    {
+      "time": "20:57:44.670",
+      "dir": "RX",
+      "hex": "055b070000210f09010000",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f09010000"
+    },
+    {
+      "time": "20:58:08.736",
+      "dir": "TX",
+      "hex": "055a070000210f08000002",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f08000002"
+    },
+    {
+      "time": "20:58:09.066",
+      "dir": "RX",
+      "hex": "055b070000210f08010000",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f08010000"
+    },
+    {
+      "time": "20:58:27.406",
+      "dir": "TX",
+      "hex": "055a070000210f08000003",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f08000003"
+    },
+    {
+      "time": "20:58:27.786",
+      "dir": "RX",
+      "hex": "055b070000210f08010000",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f08010000"
+    },
+    {
+      "time": "20:58:42.628",
+      "dir": "RX",
+      "hex": "055b080000210d00595c0105",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0d00595c0105"
+    },
+    {
+      "time": "20:58:42.660",
+      "dir": "RX",
+      "hex": "055b080000210d00595b0105",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0d00595b0105"
+    },
+    {
+      "time": "20:58:50.087",
+      "dir": "TX",
+      "hex": "055a070000210f08000001",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f08000001"
+    },
+    {
+      "time": "20:58:50.120",
+      "dir": "RX",
+      "hex": "055b070000210f08010000",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f08010000"
+    },
+    {
+      "time": "20:59:06.046",
+      "dir": "TX",
+      "hex": "055a070000210f21000001",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f21000001"
+    },
+    {
+      "time": "20:59:06.626",
+      "dir": "RX",
+      "hex": "055b070000210f21010000",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f21010000"
+    },
+    {
+      "time": "20:59:35.549",
+      "dir": "TX",
+      "hex": "055a070000210f0a000000",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f0a000000"
+    },
+    {
+      "time": "20:59:36.128",
+      "dir": "RX",
+      "hex": "055b080000210f0a01000052",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f0a01000052"
+    },
+    {
+      "time": "20:59:53.386",
+      "dir": "TX",
+      "hex": "055a070000210f0a000001",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f0a000001"
+    },
+    {
+      "time": "20:59:54.126",
+      "dir": "RX",
+      "hex": "055b080000210f0a01000051",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f0a01000051"
+    },
+    {
+      "time": "21:00:20.571",
+      "dir": "TX",
+      "hex": "055a070000210f0a000002",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f0a000002"
+    },
+    {
+      "time": "21:00:21.126",
+      "dir": "RX",
+      "hex": "055b080000210f0a01000051",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f0a01000051"
+    },
+    {
+      "time": "21:00:38.160",
+      "dir": "TX",
+      "hex": "055a070000210f0a000003",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f0a000003"
+    },
+    {
+      "time": "21:00:39.128",
+      "dir": "RX",
+      "hex": "055b080000210f0a01000052",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f0a01000052"
+    },
+    {
+      "time": "21:00:53.226",
+      "dir": "TX",
+      "hex": "055a070000210f0a000004",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f0a000004"
+    },
+    {
+      "time": "21:00:54.126",
+      "dir": "RX",
+      "hex": "055b080000210f0a01000053",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f0a01000053"
+    },
+    {
+      "time": "21:01:15.624",
+      "dir": "TX",
+      "hex": "055a070000210f01000000",
+      "type": "CMD",
+      "id": "0x2100",
+      "payload": "0f01000000"
+    },
+    {
+      "time": "21:01:16.629",
+      "dir": "RX",
+      "hex": "055b070000210f01010000",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0f01010000"
+    },
+    {
+      "time": "21:01:42.628",
+      "dir": "RX",
+      "hex": "055b080000210d005a5b0105",
+      "type": "RSP",
+      "id": "0x2100",
+      "payload": "0d005a5b0105"
+    }
+  ],
+  "setSetting": [
+    {
+      "time": "20:56:55.374",
+      "command": "setSetting",
+      "setting": 9,
+      "settingName": "noiseControl",
+      "value": 2,
+      "hex": "055a070000210f09000002"
+    },
+    {
+      "time": "20:57:13.071",
+      "command": "setSetting",
+      "setting": 9,
+      "settingName": "noiseControl",
+      "value": 3,
+      "hex": "055a070000210f09000003"
+    },
+    {
+      "time": "20:57:30.369",
+      "command": "setSetting",
+      "setting": 9,
+      "settingName": "noiseControl",
+      "value": 4,
+      "hex": "055a070000210f09000004"
+    },
+    {
+      "time": "20:57:44.585",
+      "command": "setSetting",
+      "setting": 9,
+      "settingName": "noiseControl",
+      "value": 1,
+      "hex": "055a070000210f09000001"
+    },
+    {
+      "time": "20:58:08.736",
+      "command": "setSetting",
+      "setting": 8,
+      "settingName": "ancFilter",
+      "value": 2,
+      "hex": "055a070000210f08000002"
+    },
+    {
+      "time": "20:58:27.406",
+      "command": "setSetting",
+      "setting": 8,
+      "settingName": "ancFilter",
+      "value": 3,
+      "hex": "055a070000210f08000003"
+    },
+    {
+      "time": "20:58:50.087",
+      "command": "setSetting",
+      "setting": 8,
+      "settingName": "ancFilter",
+      "value": 1,
+      "hex": "055a070000210f08000001"
+    },
+    {
+      "time": "20:59:06.046",
+      "command": "setSetting",
+      "setting": 33,
+      "settingName": "conversationAwareness",
+      "value": 1,
+      "hex": "055a070000210f21000001"
+    },
+    {
+      "time": "20:59:35.549",
+      "command": "setSetting",
+      "setting": 10,
+      "settingName": "eqPreset",
+      "value": 0,
+      "hex": "055a070000210f0a000000"
+    },
+    {
+      "time": "20:59:53.386",
+      "command": "setSetting",
+      "setting": 10,
+      "settingName": "eqPreset",
+      "value": 1,
+      "hex": "055a070000210f0a000001"
+    },
+    {
+      "time": "21:00:20.571",
+      "command": "setSetting",
+      "setting": 10,
+      "settingName": "eqPreset",
+      "value": 2,
+      "hex": "055a070000210f0a000002"
+    },
+    {
+      "time": "21:00:38.160",
+      "command": "setSetting",
+      "setting": 10,
+      "settingName": "eqPreset",
+      "value": 3,
+      "hex": "055a070000210f0a000003"
+    },
+    {
+      "time": "21:00:53.226",
+      "command": "setSetting",
+      "setting": 10,
+      "settingName": "eqPreset",
+      "value": 4,
+      "hex": "055a070000210f0a000004"
+    },
+    {
+      "time": "21:01:15.624",
+      "command": "setSetting",
+      "setting": 1,
+      "settingName": "wearDetection",
+      "value": 0,
+      "hex": "055a070000210f01000000"
+    }
+  ],
+  "statusPush": [
+    {
+      "time": "20:56:42.468",
+      "hex": "055b080000210d005b5e0105",
+      "expect": {
+        "rightPercent": 91,
+        "leftPercent": 94,
+        "rightCharging": false,
+        "leftCharging": false,
+        "caseRaw": 1,
+        "lidOpen": false
+      }
+    },
+    {
+      "time": "20:56:42.509",
+      "hex": "055b080000210d005b5d0105",
+      "expect": {
+        "rightPercent": 91,
+        "leftPercent": 93,
+        "rightCharging": false,
+        "leftCharging": false,
+        "caseRaw": 1,
+        "lidOpen": false
+      }
+    },
+    {
+      "time": "20:57:42.474",
+      "hex": "055b080000210d005a5d0105",
+      "expect": {
+        "rightPercent": 90,
+        "leftPercent": 93,
+        "rightCharging": false,
+        "leftCharging": false,
+        "caseRaw": 1,
+        "lidOpen": false
+      }
+    },
+    {
+      "time": "20:57:42.524",
+      "hex": "055b080000210d005a5c0105",
+      "expect": {
+        "rightPercent": 90,
+        "leftPercent": 92,
+        "rightCharging": false,
+        "leftCharging": false,
+        "caseRaw": 1,
+        "lidOpen": false
+      }
+    },
+    {
+      "time": "20:58:42.628",
+      "hex": "055b080000210d00595c0105",
+      "expect": {
+        "rightPercent": 89,
+        "leftPercent": 92,
+        "rightCharging": false,
+        "leftCharging": false,
+        "caseRaw": 1,
+        "lidOpen": false
+      }
+    },
+    {
+      "time": "20:58:42.660",
+      "hex": "055b080000210d00595b0105",
+      "expect": {
+        "rightPercent": 89,
+        "leftPercent": 91,
+        "rightCharging": false,
+        "leftCharging": false,
+        "caseRaw": 1,
+        "lidOpen": false
+      }
+    },
+    {
+      "time": "21:01:42.628",
+      "hex": "055b080000210d005a5b0105",
+      "expect": {
+        "rightPercent": 90,
+        "leftPercent": 91,
+        "rightCharging": false,
+        "leftCharging": false,
+        "caseRaw": 1,
+        "lidOpen": false
+      }
+    },
+    {
+      "time": "21:29:43.404",
+      "source": "live, tools/race_cli.py (captures/live-20261203-212938.jsonl)",
+      "hex": "055b080000210d005e5fe385",
+      "expect": {
+        "rightPercent": 94,
+        "leftPercent": 95,
+        "rightCharging": false,
+        "leftCharging": false,
+        "caseRaw": 227,
+        "lidOpen": true
+      }
+    }
+  ],
+  "readRequests": [
+    {
+      "command": "requestInfo",
+      "hex": "055a0900002109444556494345"
+    },
+    {
+      "command": "requestSettings",
+      "hex": "055a030000210a"
+    },
+    {
+      "command": "requestNvkey",
+      "key": 4098,
+      "hex": "055a0600000a0210e803"
+    }
+  ]
+}

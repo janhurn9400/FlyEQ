@@ -1,0 +1,285 @@
+import Testing
+@testable import RaceKit
+
+/// Simulates the buds as observed live on 2026-12-03.
+@MainActor
+final class MockBuds: RaceTransport {
+    var onReady: (() -> Void)?
+    var onData: (([UInt8]) -> Void)?
+    var onDisconnect: (() -> Void)?
+    var isReady = true
+
+    var written: [[UInt8]] = []
+    var settings = hex("0a0100000201020201025400010101010164642001000100000000ffffff01ffff0100ffff00ff")
+    var ignoreSets = false  // simulate firmware that acks but does not apply
+    var silent = false      // simulate no answer at all
+    var rejectPEQ = false   // answer 0x0E03 with a non-zero status
+    var peqFrames: [[UInt8]] = []
+    var chipName = "AB1571AM_Earbuds"  // NVKEY 0x1002, as the real buds report it
+
+    func write(_ frame: [UInt8]) throws(TransportError) {
+        let v = OutgoingGuard.check(frame)
+        guard v.allowed else { throw .blocked(v.reason) }
+        written.append(frame)
+        guard !silent, let p = try? RaceFrame.decode(frame) else { return }
+        if p.id == RaceID.nvkeyRead, p.payload.count == 4 {
+            let key = UInt16(p.payload[0]) | UInt16(p.payload[1]) << 8
+            let value: [UInt8] = key == ChipInfo.nameKey ? Array(chipName.utf8)
+                : key == ChipInfo.firmwareKey ? Array("V310.1.705.59".utf8) : [0]
+            let frame = RaceFrame.encode(type: .response, id: RaceID.nvkeyRead,
+                                         payload: [UInt8(value.count & 0xFF), UInt8(value.count >> 8)] + value)
+            Task { @MainActor in self.onData?(frame) }
+            return
+        }
+        if p.id == RaceID.peqRealtime {
+            peqFrames.append(frame)
+            let ack = RaceFrame.encode(type: .response, id: RaceID.peqRealtime, payload: [rejectPEQ ? 0x01 : 0x00])
+            Task { @MainActor in self.onData?(ack) }
+            return
+        }
+        switch p.payload.first {
+        case VendorSub.info:
+            reply([0x09, 0x91, 0xAD, 0x63, 0x63, 0x21, 0x78, 0x1B, 0x00, 0x64, 0x64, 0x4B, 0x85])
+        case VendorSub.settings:
+            reply(settings)
+            reply([0x0D, 0x04, 0x00])
+        case VendorSub.set:
+            let (id, value) = (p.payload[1], p.payload[4])
+            if !ignoreSets {
+                if id == SettingID.noiseControl { settings[9] = value }
+                if id == SettingID.eqPreset { settings[10] = 0x50 + value }
+                if BudsOption(rawValue: id) != nil { settings[Int(id)] = value }
+            }
+            reply(id == SettingID.eqPreset ? [0x0F, id, 0x01, 0x00, 0x00, 0x51] : [0x0F, id, 0x01, 0x00, 0x00])
+        default:
+            break
+        }
+    }
+
+    func reply(_ payload: [UInt8]) {
+        let frame = RaceFrame.encode(type: .response, id: RaceID.vendor, payload: payload)
+        // deliver split into two notifications to exercise reassembly
+        let cut = frame.count / 2
+        let data = onData
+        Task { @MainActor in
+            data?(Array(frame[..<cut]))
+            data?(Array(frame[cut...]))
+        }
+    }
+
+    func push(_ payload: [UInt8]) { onData?(RaceFrame.encode(type: .response, id: RaceID.vendor, payload: payload)) }
+}
+
+/// A link that is never ready, like CoreBluetoothLink before connecting.
+@MainActor
+final class DeadLink: RaceTransport {
+    var onReady: (() -> Void)?
+    var onData: (([UInt8]) -> Void)?
+    var onDisconnect: (() -> Void)?
+    var isReady = false
+    func write(_ frame: [UInt8]) throws(TransportError) { throw .notReady }
+}
+
+@MainActor
+@Suite struct SessionTests {
+    func makeSession(_ buds: MockBuds = MockBuds()) -> (BudsSession, MockBuds) {
+        let s = BudsSession(transport: buds)
+        s.keepAliveInterval = .zero
+        s.requestTimeout = .milliseconds(300)
+        return (s, buds)
+    }
+
+    @Test func refreshReadsInfoBatteryAndSettings() async throws {
+        let (s, buds) = makeSession()
+        try await s.refresh()
+        #expect(s.battery?.left.percent == 100)
+        #expect(s.battery?.caseLevel.percent == 75)
+        #expect(s.noiseControl == .anc)
+        #expect(s.eqPreset == .ultraBass)
+        #expect(buds.written.contains(FlyccCommand.requestInfo()))
+        #expect(buds.written.contains(FlyccCommand.requestSettings()))
+    }
+
+    @Test func setNoiseControlSendsFlyccBytesAndVerifies() async throws {
+        let (s, buds) = makeSession()
+        try await s.setNoiseControl(.transparency)
+        #expect(buds.written.contains(hex("055a070000210f09000003")))
+        #expect(s.noiseControl == .transparency)
+    }
+
+    @Test func setEQPresetVerifiesIndex10() async throws {
+        let (s, buds) = makeSession()
+        try await s.setEQPreset(.pureVoice)
+        #expect(buds.written.contains(hex("055a070000210f0a000001")))
+        #expect(s.eqPreset == .pureVoice)
+        #expect(s.settings?.raw[10] == 0x51)
+    }
+
+    @Test func reportsWhenSettingIsNotApplied() async {
+        let buds = MockBuds()
+        buds.ignoreSets = true
+        let (s, _) = makeSession(buds)
+        await #expect(throws: BudsError.verificationFailed("Transparenz nicht übernommen")) {
+            try await s.setNoiseControl(.transparency)
+        }
+    }
+
+    @Test func timesOutWithoutAnswer() async {
+        let buds = MockBuds()
+        buds.silent = true
+        let (s, _) = makeSession(buds)
+        await #expect(throws: BudsError.timeout) { try await s.readSettings() }
+    }
+
+    @Test func batteryPushUpdatesState() {
+        let (s, buds) = makeSession()
+        buds.push([0x0D, 0x00, 0x5E, 0x5F, 0xE3, 0x85])
+        #expect(s.battery?.left.percent == 95)
+        #expect(s.battery?.right.percent == 94)
+        #expect(s.battery?.caseLevel == Level(byte: 0xE3))
+        #expect(s.battery?.caseLevel.charging == true)
+    }
+
+    @Test func notConnectedFailsFast() async {
+        let dead = BudsSession(transport: DeadLink())
+        await #expect(throws: BudsError.notConnected) { try await dead.readSettings() }
+    }
+}
+
+@MainActor
+@Suite struct RefreshCoalescingTests {
+    @Test func concurrentRefreshesSendOnce() async throws {
+        let buds = MockBuds()
+        let s = BudsSession(transport: buds)
+        s.keepAliveInterval = .zero
+        async let a: Void = s.refresh()
+        async let b: Void = s.refresh()
+        _ = try await (a, b)
+        #expect(buds.written.filter { $0 == FlyccCommand.requestInfo() }.count == 1)
+        #expect(buds.written.filter { $0 == FlyccCommand.requestSettings() }.count == 1)
+        try await s.refresh()  // a later refresh reads again
+        #expect(buds.written.filter { $0 == FlyccCommand.requestInfo() }.count == 2)
+    }
+}
+
+@MainActor
+@Suite struct ChipTests {
+    func makeSession(chip: String) -> (BudsSession, MockBuds) {
+        let buds = MockBuds()
+        buds.chipName = chip
+        let s = BudsSession(transport: buds)
+        s.keepAliveInterval = .zero
+        s.requestTimeout = .milliseconds(300)
+        return (s, buds)
+    }
+
+    @Test func readsChipAndFirmware() async throws {
+        let (s, _) = makeSession(chip: "AB1571AM_Earbuds")
+        try await s.refresh()
+        #expect(s.chip == ChipInfo(name: "AB1571AM_Earbuds", firmware: "V310.1.705.59"))
+        #expect(s.chip?.isVerified == true)
+        #expect(s.chip?.shortName == "AB1571AM")
+    }
+
+    @Test func otherChipWithFlyccLayoutIsExperimental() async throws {
+        let (s, buds) = makeSession(chip: "AB1565")
+        try await s.refresh()
+        #expect(s.writeAccess == .experimental)
+        try await s.setNoiseControl(.transparency)  // written and read back
+        #expect(s.noiseControl == .transparency)
+        #expect(buds.written.contains(hex("055a070000210f09000003")))
+    }
+
+    @Test func unverifiedChipStaysReadOnly() async throws {
+        let (s, buds) = makeSession(chip: "AB1565")
+        buds.settings = hex("0a0100000201020201025400")  // not the Flycc layout (too short)
+        try await s.refresh()
+        #expect(s.writeAccess == .readOnly)
+        #expect(s.settings != nil)  // reading still works
+        await #expect(throws: BudsError.unverifiedChip("AB1565")) { try await s.setNoiseControl(.transparency) }
+        await #expect(throws: BudsError.unverifiedChip("AB1565")) { try await s.setEQPreset(.hiFi) }
+        await #expect(throws: BudsError.unverifiedChip("AB1565")) {
+            try await s.setCustomEQ([PEQBand(frequency: 60, gain: 6, q: 1)])
+        }
+        // Nothing but read requests went out.
+        #expect(buds.peqFrames.isEmpty)
+        #expect(!buds.written.contains { (try? RaceFrame.decode($0))?.payload.first == VendorSub.set })
+    }
+
+    @Test func unreadableChipBlocksWrites() async {
+        let (s, _) = makeSession(chip: "\u{01}\u{02}")
+        await #expect(throws: BudsError.unverifiedChip("unbekannt")) { try await s.setNoiseControl(.transparency) }
+        #expect(s.chipUnknown)
+    }
+}
+
+@MainActor
+@Suite struct OptionTests {
+    /// Settings array read live on 2026-12-03 (same bytes as MockBuds).
+    let live = DeviceSettings(raw: hex("0a0100000201020201025400010101010164642001000100000000ffffff01ffff0100ffff00ff"))
+
+    @Test func decodesFurtherSettings() {
+        #expect(live.isOn(.wearDetection) == true)    // index 1 = 01
+        #expect(live.value(.ancFilter) == 1)          // index 8
+        #expect(live.isOn(.gameMode) == false)        // index 11 = 00
+        #expect(live.isOn(.windNoise) == true)        // index 16 = 01
+        #expect(live.value(.headTracking) == 1)       // index 20 = 01 (off)
+        #expect(live.isOn(.conversationAwareness) == true)  // index 33 = 01
+    }
+
+    @Test func optionBytesMatchFlyccLayout() {
+        #expect(FlyccCommand.set(.wearDetection, value: 1) == hex("055a070000210f01000001"))
+        #expect(FlyccCommand.set(.conversationAwareness, value: 1) == hex("055a070000210f21000001"))
+    }
+
+    @Test func everyOptionIsApproved() {
+        for option in BudsOption.allCases { #expect(OutgoingGuard.isApproved(option)) }
+        #expect(!OutgoingGuard.check(FlyccCommand.set(setting: 0x01, value: 2)).allowed)  // value outside the list
+        #expect(!OutgoingGuard.check(FlyccCommand.set(setting: 0x30, value: 1)).allowed)  // unknown id
+    }
+
+    @Test func setOptionSendsAndVerifies() async throws {
+        let buds = MockBuds()
+        let s = BudsSession(transport: buds)
+        s.keepAliveInterval = .zero
+        s.requestTimeout = .milliseconds(300)
+        try await s.setOption(.wearDetection, value: 0)
+        #expect(buds.written.contains(hex("055a070000210f01000000")))
+        #expect(s.settings?.isOn(.wearDetection) == false)
+        try await s.setOption(.headTracking, value: 3)
+        #expect(s.settings?.value(.headTracking) == 3)
+    }
+}
+
+@MainActor
+@Suite struct DiagnosticsTests {
+    @Test func collectsReadOnlyReport() async throws {
+        let buds = MockBuds()
+        let s = BudsSession(transport: buds)
+        s.keepAliveInterval = .zero
+        s.requestTimeout = .milliseconds(200)
+        let report = await s.collectDiagnostics()
+        #expect(report.chip == "AB1571AM_Earbuds")
+        #expect(report.firmware == "V310.1.705.59")
+        #expect(report.access == "verified")
+        #expect(report.settings?.hasPrefix("0a 01") == true || report.settings?.hasPrefix("0A 01") == true)
+        #expect(report.nvkeys.count == BudsSession.diagnosticNVKeys.count)
+        #expect(report.mmiConfig.values.allSatisfy { $0 == "keine Antwort" })  // mock does not answer 0x2C83
+        // Only reads went out: no 0F set, no 0x0E03, nothing else.
+        for frame in buds.written {
+            #expect(OutgoingGuard.check(frame).allowed)
+            let p = try RaceFrame.decode(frame)
+            #expect(p.payload.first != VendorSub.set && p.id != RaceID.peqRealtime)
+        }
+        let json = try report.jsonData()
+        #expect(String(decoding: json, as: UTF8.self).contains("flyeq-diagnose-1"))
+    }
+
+    @Test func guardAllowsOnlyKnownMMIReads() {
+        #expect(OutgoingGuard.check(FlyccCommand.requestMMIConfig(0)).allowed)
+        #expect(OutgoingGuard.check(FlyccCommand.requestMMIConfig(12)).allowed)
+        #expect(!OutgoingGuard.check(FlyccCommand.requestMMIConfig(5)).allowed)
+        // the SET counterpart (0x2C82) stays blocked
+        #expect(!OutgoingGuard.check(RaceFrame.encode(type: .command, id: 0x2C82, payload: [0, 0, 1])).allowed)
+    }
+}

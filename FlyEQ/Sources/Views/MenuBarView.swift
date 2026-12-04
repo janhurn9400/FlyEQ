@@ -1,0 +1,698 @@
+#if os(macOS)
+import AppKit
+import RaceKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Content of the menu bar window, laid out like a Control Center module.
+struct MenuBarView: View {
+    @Environment(AppModel.self) private var model
+    var onEdit: (UUID) -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 8) {
+                StatusHeader()
+                actions
+            }
+            HintText()
+            ErrorBanner()
+
+            module {
+                BatteryRow(battery: model.session.battery)
+            }
+            module("Noise Control") {
+                NoiseControlPicker()
+                NoiseOptions()
+            }
+            module {
+                OptionToggle(option: .gameMode, showsDetail: false)
+            }
+            module("Equalizer") {
+                EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) })
+            }
+        }
+        .padding(14)
+        .frame(width: 340)
+        .animation(.smooth, value: model.errorMessage)
+    }
+
+    /// Refresh and an overflow menu, both as round glass buttons.
+    private var actions: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 6) {
+                Button { model.refresh() } label: { Self.icon("arrow.clockwise", "Aktualisieren") }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .help(model.isReady ? "Akku und Einstellungen neu lesen" : "Neu verbinden")
+
+                // Same glass button as refresh; the menu itself is a native NSMenu.
+                Button { MenuBarController.shared?.showMoreMenu() } label: { Self.icon("ellipsis", "Mehr") }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .help("Mehr")
+            }
+        }
+    }
+
+    /// Header button symbol in a fixed box, so every round button gets the same size whatever the glyph.
+    private static func icon(_ symbol: String, _ label: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 13, weight: .semibold))
+            .frame(width: 16, height: 16)
+            .accessibilityLabel(label)
+    }
+
+    /// A grouped section on a soft, rounded fill (content layer; the controls inside carry the glass).
+    private func module<Content: View>(_ title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title { SectionTitle(title) }
+            content()
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.card, in: .rect(cornerRadius: 18))
+    }
+}
+
+/// State of the menu bar panel: open or closed, menu or EQ editor, and where the arrow points.
+@MainActor @Observable
+final class MenuPanelState {
+    var isOpen = false
+    var editing: UUID?
+    /// A received preset waiting for confirmation.
+    var importing: SharedPreset?
+    /// Height of the menu as laid out.
+    var menuHeight: CGFloat = 480
+    /// Horizontal position of the status item's centre, in panel coordinates.
+    var arrowX: CGFloat = MenuPanelState.windowWidth / 2
+    /// Horizontal range on screen, in window coordinates (the window may reach past the screen edges).
+    var usable: ClosedRange<CGFloat> = MenuPanelState.margin...(MenuPanelState.windowWidth - MenuPanelState.margin)
+    /// The share popup, a second bubble in the same window (origin: its top-left in window coordinates).
+    var share: Share?
+    var shareOpen = false
+
+    struct Share: Equatable {
+        var id: UUID
+        var origin: CGPoint
+        var arrowX: CGFloat
+        var arrowAtBottom: Bool
+    }
+
+    static let menuWidth: CGFloat = 340
+    static let editorSize = CGSize(width: 520, height: 660)
+    static let importSize = CGSize(width: 400, height: 470)
+    static let arrowHeight: CGFloat = 10
+    static let margin: CGFloat = 16
+    /// Room on both sides for the share popup, which is centred on its button.
+    static let shareSide = ShareBubble.size.width / 2
+    static let windowWidth = editorSize.width + 2 * margin + 2 * shareSide
+
+    /// Debug: `-slowAnimations` stretches every panel animation tenfold, to inspect single frames.
+    static let slow: Double = ProcessInfo.processInfo.arguments.contains("-slowAnimations") ? 10 : 1
+    static let morph = Animation.spring(duration: 0.42 * slow, bounce: 0.14)
+    static let swing = Animation.spring(duration: 0.36 * slow, bounce: 0.22)
+
+    var bubbleSize: CGSize {
+        if importing != nil { return Self.importSize }
+        return editing == nil ? CGSize(width: Self.menuWidth, height: menuHeight) : Self.editorSize
+    }
+
+    /// Which page shows; changes drive the bubble morph.
+    var page: String {
+        if importing != nil { return "import" }
+        if let editing { return "edit-\(editing)" }
+        return "menu"
+    }
+}
+
+/// Bubble outline: a rounded rectangle with a small arrow on top pointing at the status item.
+struct BubbleShape: Shape {
+    var arrowX: CGFloat
+    var arrowHeight: CGFloat = 10
+    var cornerRadius: CGFloat = 24
+    /// Arrow on the bottom edge instead (popup above its button).
+    var arrowAtBottom = false
+
+    var animatableData: CGFloat {
+        get { arrowX }
+        set { arrowX = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let body = CGRect(x: rect.minX, y: rect.minY + arrowHeight, width: rect.width, height: rect.height - arrowHeight)
+        var p = Path(roundedRect: body, cornerRadius: cornerRadius, style: .continuous)
+        let half: CGFloat = 11
+        let x = min(max(arrowX, rect.minX + cornerRadius + half), rect.maxX - cornerRadius - half)
+        var arrow = Path()
+        arrow.move(to: CGPoint(x: x - half - 4, y: body.minY + 0.5))
+        arrow.addCurve(to: CGPoint(x: x, y: rect.minY),
+                       control1: CGPoint(x: x - half + 3, y: body.minY), control2: CGPoint(x: x - 3, y: rect.minY))
+        arrow.addCurve(to: CGPoint(x: x + half + 4, y: body.minY + 0.5),
+                       control1: CGPoint(x: x + 3, y: rect.minY), control2: CGPoint(x: x + half - 3, y: body.minY))
+        arrow.closeSubpath()
+        p.addPath(arrow)
+        guard arrowAtBottom else { return p }
+        return p.applying(CGAffineTransform(translationX: 0, y: rect.minY + rect.maxY).scaledBy(x: 1, y: -1))
+    }
+}
+
+/// Everything in the panel. The window never changes size while animating: one Liquid Glass bubble grows from
+/// the menu to the editor (and swings in from the arrow when opening), the contents cross-fade inside it.
+struct PanelRoot: View {
+    @Environment(AppModel.self) private var model
+    let state: MenuPanelState
+    @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
+    @AppStorage(AppStyle.themeKey) private var auraIndex = 0
+    @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
+    @Environment(\.colorScheme) private var systemScheme
+
+    var body: some View {
+        let size = state.bubbleSize
+        let full = CGSize(width: size.width, height: size.height + MenuPanelState.arrowHeight)
+        let left = min(max(state.arrowX - size.width / 2, state.usable.lowerBound), state.usable.upperBound - size.width)
+        let arrowInBubble = state.arrowX - left
+
+        ZStack(alignment: .topLeading) {
+            // The transparent rest of the window: a click there closes the share popup, else the menu (in case
+            // the click is not passed on to the app behind).
+            Color.clear
+                .contentShape(.rect)
+                .onTapGesture { MenuBarController.shared?.clickOutside() }
+            bubble(size: size, full: full, left: left, arrowInBubble: arrowInBubble)
+            if let share = state.share {
+                // Like a popover: a click anywhere else closes the share popup first.
+                Color.clear
+                    .contentShape(.rect)
+                    .onTapGesture { MenuBarController.shared?.closeShare() }
+                ShareBubble(share: share, isOpen: state.shareOpen)
+                    .offset(x: share.origin.x, y: share.origin.y)
+                    .animation(MenuPanelState.swing, value: state.shareOpen)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func bubble(size: CGSize, full: CGSize, left: CGFloat, arrowInBubble: CGFloat) -> some View {
+        ZStack(alignment: .top) {
+            if let preset = state.importing {
+                page(title: "Preset importieren") {
+                    withAnimation(MenuPanelState.morph) { state.importing = nil }
+                } content: {
+                    ImportView(preset: preset) {
+                        model.incomingPreset = nil
+                        withAnimation(MenuPanelState.morph) { state.importing = nil }
+                    }
+                }
+                .frame(width: MenuPanelState.importSize.width, height: MenuPanelState.importSize.height)
+                .transition(.opacity.animation(.easeOut(duration: 0.22 * MenuPanelState.slow).delay(0.08 * MenuPanelState.slow)))
+            } else if let id = state.editing {
+                editor(id)
+                    .frame(width: MenuPanelState.editorSize.width, height: MenuPanelState.editorSize.height)
+                    .transition(.opacity.animation(.easeOut(duration: 0.22 * MenuPanelState.slow).delay(0.08 * MenuPanelState.slow)))
+            } else {
+                MenuBarView { id in
+                    withAnimation(MenuPanelState.morph) { state.editing = id }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.menuHeight = $0 }
+                .frame(width: MenuPanelState.menuWidth)
+                .transition(.opacity.animation(.easeOut(duration: 0.15 * MenuPanelState.slow)))
+            }
+        }
+        .padding(.top, MenuPanelState.arrowHeight)
+        .frame(width: full.width, height: full.height, alignment: .top)
+        .clipShape(BubbleShape(arrowX: arrowInBubble))
+        // Aura look (setting) or an import page: dark glass with the colour blobs glowing through it.
+        // Aura: clear glass, strongly darkened. Regular glass would switch to its lighter inactive look (a grey veil)
+        // whenever the share popup takes the focus; the tinted clear glass looks the same either way.
+        // A dark, nearly opaque base behind the blobs keeps the desktop from showing through.
+        .glassEffect(auraTheme == nil ? .regular : .clear.tint(.black.opacity(0.3)), in: BubbleShape(arrowX: arrowInBubble))
+        .background {
+            if let theme = auraTheme {
+                ZStack {
+                    AuraBlobs.base(.dark).opacity(0.88)
+                    AuraBlobs(theme: theme, showsBase: false, intensity: state.importing == nil ? 0.7 : 1)
+                }
+                .clipShape(BubbleShape(arrowX: arrowInBubble))
+                    .transition(.opacity.animation(.easeInOut(duration: 0.35 * MenuPanelState.slow)))
+            }
+        }
+        .environment(\.colorScheme, auraTheme == nil ? systemScheme : .dark)
+        .scaleEffect(state.isOpen ? 1 : 0.82, anchor: UnitPoint(x: arrowInBubble / full.width, y: 0))
+        .offset(x: left, y: 2)
+        .animation(MenuPanelState.morph, value: state.page)
+        .animation(MenuPanelState.morph, value: state.menuHeight)
+        .animation(MenuPanelState.swing, value: state.isOpen)
+    }
+
+    private var auraTheme: PresetTheme? {
+        if let p = state.importing { return PresetTheme.at(p.theme) }
+        return style == .aura ? AppStyle.auraTheme(index: auraIndex, custom: auraCustom) : nil
+    }
+
+    /// A sub page with a round back button and a title, like the editor.
+    private func page<Content: View>(title: String, back: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Button("Zurück", systemImage: "chevron.left", action: back)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .help("Zurück")
+                Text(title)
+                    .font(.app(.callout, weight: .demiBold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+            content()
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func editor(_ id: UUID) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Button("Zurück", systemImage: "chevron.left") {
+                    withAnimation(MenuPanelState.morph) { state.editing = nil }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .help("Zurück zur Übersicht")
+                Text("Eigener EQ")
+                    .font(.app(.callout, weight: .demiBold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+            EQEditorView(id: id)
+        }
+    }
+}
+
+/// Borderless, transparent panel that can take keyboard input (EQ name field) without a title bar.
+final class MenuPanel: NSPanel {
+    var onCancel: () -> Void = {}
+    override var canBecomeKey: Bool { true }
+    override func cancelOperation(_ sender: Any?) { onCancel() }
+}
+
+/// The menu bar item: a status item with the earbuds symbol (plus battery), and a Liquid Glass panel with an
+/// arrow to it that swings in on click. The panel window keeps its size during animations (SwiftUI moves the
+/// glass), so nothing is re-rendered at the window level mid-animation.
+@MainActor
+final class MenuBarController: NSObject, NSWindowDelegate {
+    static private(set) var shared: MenuBarController?
+
+    private let model: AppModel
+    private let state = MenuPanelState()
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let panel: MenuPanel
+    private var outsideClicks: Any?
+    private var logWindow: NSWindow?
+    private var settingsWindow: NSWindow?
+    private var setupWindow: NSWindow?
+    private var closeTask: Task<Void, Never>?
+    private var shareCloseTask: Task<Void, Never>?
+    private var lastClose = Date.distantPast
+
+    init(model: AppModel) {
+        self.model = model
+        panel = MenuPanel(contentRect: NSRect(x: 0, y: 0, width: MenuPanelState.windowWidth, height: 700),
+                          styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        super.init()
+        Self.shared = self
+
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .popUpMenu
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        panel.delegate = self
+        panel.onCancel = { [weak self] in self?.cancel() }
+        let host = NSHostingView(rootView: PanelRoot(state: state).environment(model))
+        host.sizingOptions = []
+        panel.contentView = host
+
+        if let button = item.button {
+            button.target = self
+            button.action = #selector(toggle(_:))
+            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
+            button.imagePosition = .imageLeading
+        }
+        updateLabel()
+        followSize()
+
+        if !UserDefaults.standard.bool(forKey: SetupView.doneKey) || SetupView.forced {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(0.5))
+                self?.showSetup()
+            }
+        }
+
+        #if DEBUG
+        // Screenshot hooks: `-showSettings` opens the settings window, `-showPopover` opens the panel after launch, `-showEditor` then opens the first EQ.
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-showSettings") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                self?.showSettings()
+            }
+        }
+        if let i = args.firstIndex(of: "-writeCard"), i + 1 < args.count {
+            // Writes the share card of every custom EQ as PNG into the given folder (QR decode check).
+            let dir = URL(fileURLWithPath: args[i + 1])
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                for (n, eq) in (self?.model.customEQs ?? []).enumerated() {
+                    let p = eq.shared(author: "u/test")
+                    let link = try? p.link().absoluteString
+                    try? PresetPoster.png(preset: p, link: link, phase: 2, scheme: .dark)?.write(to: dir.appending(path: "card\(n)-dark.png"))
+                    try? PresetPoster.png(preset: p, link: link, phase: 2, scheme: .light)?.write(to: dir.appending(path: "card\(n)-light.png"))
+                    try? (link ?? "").write(to: dir.appending(path: "card\(n).txt"), atomically: true, encoding: .utf8)
+                }
+            }
+        }
+        if args.contains("-showShare") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-slowAnimations") ? 6 : 1.5))
+                guard let self, let first = model.customEQs.first else { return }
+                self.showShare(first.id)
+            }
+        }
+        if let i = args.firstIndex(of: "-openURL"), i + 1 < args.count, let url = URL(string: args[i + 1]) {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1.5))
+                self?.handleOpen([url])
+            }
+        }
+        if args.contains("-showPopover") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1.5))
+                guard let self else { return }
+                self.open()
+                if args.contains("-showEditor"), let first = model.customEQs.first {
+                    try? await Task.sleep(for: .seconds(1.5))
+                    withAnimation(MenuPanelState.morph) { self.state.editing = first.id }
+                }
+            }
+        }
+        #endif
+    }
+
+    /// Earbuds symbol plus the lower bud's battery level while connected; follows the model.
+    private func updateLabel() {
+        withObservationTracking {
+            guard let button = item.button else { return }
+            let image = NSImage(systemSymbolName: "earbuds", accessibilityDescription: "FlyEQ")
+            image?.isTemplate = true
+            button.image = image
+            if let b = model.session.battery, model.isReady {
+                button.title = " \(min(b.left.percent, b.right.percent)) %"
+            } else {
+                button.title = ""
+            }
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.updateLabel() }
+        }
+    }
+
+    /// The window is as tall as the larger of the current and the target bubble: it grows at once before the
+    /// editor opens and shrinks only after the bubble has finished shrinking. Its top edge stays put.
+    private func followSize() {
+        withObservationTracking {
+            _ = state.page
+            _ = state.menuHeight
+            _ = state.share
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.fitWindow(shrinkLater: true)
+                self.followSize()
+            }
+        }
+    }
+
+    private func windowHeight(for bubble: CGSize) -> CGFloat {
+        let menu = bubble.height + MenuPanelState.arrowHeight + MenuPanelState.margin + 2
+        guard let share = state.share else { return menu }
+        return max(menu, share.origin.y + ShareBubble.size.height + MenuPanelState.arrowHeight + MenuPanelState.margin)
+    }
+
+    private func fitWindow(shrinkLater: Bool) {
+        let target = windowHeight(for: state.bubbleSize)
+        if target > panel.frame.height || !shrinkLater {
+            setHeight(target)
+        } else if target < panel.frame.height {
+            let page = state.page
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(0.6 * MenuPanelState.slow))
+                guard let self, self.state.page == page else { return }
+                self.setHeight(self.windowHeight(for: self.state.bubbleSize))
+            }
+        }
+    }
+
+    private func setHeight(_ height: CGFloat) {
+        var frame = panel.frame
+        guard frame.height != height else { return }
+        let top = frame.maxY
+        frame.size.height = height
+        frame.origin.y = top - height
+        panel.setFrame(frame, display: true)
+    }
+
+    @objc private func toggle(_ sender: NSStatusBarButton) {
+        if state.isOpen {
+            close()
+        } else if Date().timeIntervalSince(lastClose) > 0.3 {
+            // The same click may already have closed the panel (it lost the focus); don't reopen it then.
+            open()
+        }
+    }
+
+    func open() {
+        guard let button = item.button, let buttonWindow = button.window else { return }
+        closeTask?.cancel()
+        let anchor = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        let screen = (buttonWindow.screen ?? NSScreen.main)?.frame ?? .zero
+        let width = MenuPanelState.windowWidth
+        // Centred on the status item; the transparent sides may reach past the screen edge, the bubbles stay on it.
+        let x = anchor.midX - width / 2
+        let height = windowHeight(for: state.bubbleSize)
+        panel.setFrame(NSRect(x: x, y: anchor.minY - height, width: width, height: height), display: false)
+        state.arrowX = anchor.midX - x
+        let margin = MenuPanelState.margin
+        state.usable = max(screen.minX - x + margin, margin)...min(screen.maxX - x - margin, width - margin)
+
+        panel.alphaValue = 0
+        NSApp.activate()
+        panel.makeKeyAndOrderFront(nil)
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.16 * MenuPanelState.slow
+            panel.animator().alphaValue = 1
+        }
+        withAnimation(MenuPanelState.swing) { state.isOpen = true }
+        model.setVisible(true)
+
+        outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }
+    }
+
+    func close() {
+        guard state.isOpen else { return }
+        model.setVisible(false)
+        lastClose = Date()
+        if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
+        outsideClicks = nil
+        withAnimation(MenuPanelState.swing) { state.isOpen = false }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.18 * MenuPanelState.slow
+            panel.animator().alphaValue = 0
+        }
+        closeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(0.2 * MenuPanelState.slow))
+            guard let self, !Task.isCancelled else { return }
+            self.panel.orderOut(nil)
+            self.state.editing = nil
+            self.state.importing = nil
+            self.state.share = nil
+            self.state.shareOpen = false
+            self.fitWindow(shrinkLater: false)
+        }
+    }
+
+    /// Escape: back from the editor, else close.
+    private func cancel() {
+        if state.share != nil {
+            closeShare()
+        } else if state.importing != nil {
+            withAnimation(MenuPanelState.morph) { state.importing = nil }
+        } else if state.editing != nil {
+            withAnimation(MenuPanelState.morph) { state.editing = nil }
+        } else {
+            close()
+        }
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        // Leave it open while one of our own sheets or dialogs has the focus.
+        if NSApp.keyWindow?.sheetParent == panel || panel.attachedSheet != nil { return }
+        close()
+    }
+
+    /// Native menu under the "more" button: settings, debug log, quit.
+    func showMoreMenu() {
+        let menu = NSMenu()
+        let settings = NSMenuItem(title: "Einstellungen …", action: #selector(openSettings), keyEquivalent: ",")
+        settings.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        let log = NSMenuItem(title: "Debug-Log", action: #selector(openLog), keyEquivalent: "")
+        log.image = NSImage(systemSymbolName: "list.bullet.rectangle", accessibilityDescription: nil)
+        let setup = NSMenuItem(title: "Einrichtung …", action: #selector(openSetup), keyEquivalent: "")
+        setup.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
+        let quit = NSMenuItem(title: "FlyEQ beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
+        let diagnose = NSMenuItem(title: "Diagnose exportieren …", action: #selector(exportDiagnostics), keyEquivalent: "")
+        diagnose.image = NSImage(systemSymbolName: "stethoscope", accessibilityDescription: nil)
+        diagnose.isEnabled = model.isReady
+        menu.autoenablesItems = false
+        for item in [settings, setup, log, diagnose] { item.target = self }
+        menu.items = [settings, setup, .separator(), diagnose, log, .separator(), quit]
+        guard let view = panel.contentView, let event = NSApp.currentEvent else { return }
+        menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
+    }
+
+    @objc private func openSettings() { showSettings() }
+    @objc private func openLog() { showLog() }
+    @objc private func openSetup() { showSetup() }
+
+    /// Reads the diagnostic report (read only) and saves it where the user picks.
+    @objc private func exportDiagnostics() {
+        close()
+        Task { @MainActor in
+            guard let document = await model.makeDiagnostics() else { NSSound.beep(); return }
+            NSApp.activate()
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = document.fileName
+            panel.allowedContentTypes = [.json]
+            if panel.runModal() == .OK, let url = panel.url { try? document.data.write(to: url) }
+        }
+    }
+
+    func showSettings() {
+        close()
+        if settingsWindow == nil {
+            let host = NSHostingController(rootView: BudsSettingsView().environment(model))
+            host.sizingOptions = [.preferredContentSize]
+            let window = NSWindow(contentViewController: host)
+            window.title = "FlyEQ Einstellungen"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window
+        }
+        NSApp.activate()
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Share popup for one custom EQ: its own glass bubble growing out of the clicked share button, in the same
+    /// window as the menu. `button`: the share button's frame in the panel (SwiftUI global coordinates);
+    /// nil = at the pointer.
+    func showShare(_ id: UUID, from button: CGRect? = nil) {
+        if !state.isOpen { open() }
+        let f = panel.frame
+        let rect = button ?? {
+            let p = NSEvent.mouseLocation
+            return CGRect(x: p.x - f.minX, y: f.maxY - p.y, width: 0, height: 0)
+        }()
+        let size = ShareBubble.size
+        let full = size.height + MenuPanelState.arrowHeight
+        let gap: CGFloat = 4
+        // Below the button when it fits on screen, else above it.
+        let screenBottom = f.maxY - ((panel.screen ?? NSScreen.main)?.visibleFrame.minY ?? 0)
+        let below = rect.maxY + gap + full + MenuPanelState.margin <= screenBottom
+        let top = below ? rect.maxY + gap : max(rect.minY - gap - full, 0)
+        let left = min(max(rect.midX - size.width / 2, state.usable.lowerBound), state.usable.upperBound - size.width)
+        shareCloseTask?.cancel()
+        state.share = .init(id: id, origin: CGPoint(x: left, y: top), arrowX: rect.midX - left, arrowAtBottom: !below)
+        fitWindow(shrinkLater: true)
+        // One frame closed first (small, transparent), so it always swings open, also when the window had to grow.
+        state.shareOpen = false
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(40))
+            guard let self, self.state.share?.id == id else { return }
+            withAnimation(MenuPanelState.swing) { self.state.shareOpen = true }
+        }
+    }
+
+    func clickOutside() {
+        if state.share != nil { closeShare() } else { close() }
+    }
+
+    func closeShare() {
+        guard state.share != nil else { return }
+        withAnimation(MenuPanelState.swing) { state.shareOpen = false }
+        shareCloseTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(0.25 * MenuPanelState.slow))
+            guard let self, !Task.isCancelled, !self.state.shareOpen else { return }
+            self.state.share = nil
+        }
+    }
+
+    /// Links and `.flyeq` files opened from Finder, Safari, Messages …: shown as a page in the bubble.
+    func handleOpen(_ urls: [URL]) {
+        for url in urls { model.open(url) }
+        if !state.isOpen { open() }
+        if let incoming = model.incomingPreset {
+            withAnimation(MenuPanelState.morph) { state.importing = incoming.preset }
+        }
+    }
+
+
+    /// First launch (or from the more menu): the setup in its own window.
+    func showSetup() {
+        close()
+        if setupWindow == nil {
+            let host = NSHostingController(rootView: SetupView { [weak self] in
+                UserDefaults.standard.set(true, forKey: SetupView.doneKey)
+                self?.setupWindow?.close()
+            }.environment(model))
+            host.sizingOptions = [.preferredContentSize]
+            let window = NSWindow(contentViewController: host)
+            window.title = "FlyEQ einrichten"
+            window.styleMask = [.titled, .closable, .fullSizeContentView]
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.isMovableByWindowBackground = true
+            window.isReleasedWhenClosed = false
+            window.center()
+            setupWindow = window
+        }
+        NSApp.activate()
+        setupWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func showLog() {
+        close()
+        if logWindow == nil {
+            let host = NSHostingController(rootView: LogView().environment(model)
+                .frame(minWidth: 560, minHeight: 360))
+            let window = NSWindow(contentViewController: host)
+            window.title = "FlyEQ Debug-Log"
+            window.setContentSize(NSSize(width: 720, height: 480))
+            window.isReleasedWhenClosed = false
+            window.center()
+            logWindow = window
+        }
+        NSApp.activate()
+        logWindow?.makeKeyAndOrderFront(nil)
+    }
+}
+#endif

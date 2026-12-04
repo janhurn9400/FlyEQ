@@ -1,0 +1,253 @@
+import SwiftUI
+
+/// App look: native (follows the system) or "Aura" (dark glass with drifting colour blobs, colour selectable).
+enum AppStyle: String, CaseIterable, Identifiable {
+    case standard, aura
+    var id: String { rawValue }
+    var title: String { self == .standard ? "Standard" : "Aura" }
+
+    static let styleKey = "appearance.style"
+    static let themeKey = "appearance.auraTheme"
+    static let customKey = "appearance.auraCustom"
+    /// Theme index for the user's own colours.
+    static let customIndex = -1
+
+    /// The aura theme for a stored selection: one of the built-in themes or the custom colours.
+    static func auraTheme(index: Int, custom: String) -> PresetTheme {
+        index == customIndex ? PresetTheme.custom(AuraColors(custom)) : PresetTheme.at(index)
+    }
+}
+
+/// The user's own aura colours: two or three vivid colours, each hue + saturation (brightness stays high, so the
+/// blobs glow on the dark glass). Stored as "h,s;h,s;h,s".
+struct AuraColors: Equatable {
+    struct Entry: Equatable {
+        var hue: Double
+        var saturation: Double
+        var color: Color { Color(hue: hue, saturation: saturation, brightness: 0.95) }
+    }
+
+    var entries: [Entry]
+
+    static let `default` = "0.62,0.80;0.83,0.70;0.50,0.75"
+    static let range = 2...3
+
+    init(_ stored: String) {
+        let parsed = stored.split(separator: ";").compactMap { part -> Entry? in
+            let v = part.split(separator: ",").compactMap { Double($0) }
+            guard v.count == 2, (0...1).contains(v[0]), (0...1).contains(v[1]) else { return nil }
+            return Entry(hue: v[0], saturation: v[1])
+        }
+        entries = Self.range.contains(parsed.count) ? parsed : AuraColors(Self.default).entries
+    }
+
+    private init(entries: [Entry]) { self.entries = entries }
+
+    var stored: String {
+        entries.map { String(format: "%.3f,%.3f", $0.hue, $0.saturation) }.joined(separator: ";")
+    }
+}
+
+extension PresetTheme {
+    /// A theme from the user's colours. The blobs use the even slots, so these cycle through the colours.
+    static func custom(_ c: AuraColors) -> PresetTheme {
+        let colors = c.entries.map(\.color)
+        return PresetTheme(name: "Eigene", colors: (0..<9).map { colors[($0 / 2 + $0 % 2) % colors.count] },
+                           ink: .black)
+    }
+}
+
+/// Settings section "Darstellung".
+struct AppearanceSection: View {
+    @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
+    @AppStorage(AppStyle.themeKey) private var theme = 0
+    @AppStorage(AppStyle.customKey) private var custom = AuraColors.default
+
+    var body: some View {
+        Section {
+            Picker("Darstellung", selection: $style.animation(.smooth)) {
+                ForEach(AppStyle.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            if style == .aura {
+                LabeledContent("Farbe") {
+                    HStack(spacing: 6) {
+                        AuraThemePicker(selection: $theme)
+                        CustomAuraButton(selection: $theme, stored: $custom)
+                    }
+                }
+            }
+        } header: {
+            Text("Darstellung")
+        } footer: {
+            Text(style == .aura
+                 ? "Dunkles Glas mit bewegten Farbflächen. Bei „Bewegung reduzieren“ steht die Aura still."
+                 : "Natives Aussehen, hell oder dunkel wie das System.")
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Row of colour dots, one per theme (also used in the share popup).
+struct AuraThemePicker: View {
+    @Binding var selection: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(PresetTheme.all.indices, id: \.self) { i in
+                let t = PresetTheme.at(i)
+                Button {
+                    selection = i
+                } label: {
+                    Circle()
+                        .fill(AngularGradient(colors: [t.colors[0], t.colors[2], t.colors[4], t.colors[8], t.colors[0]], center: .center))
+                        .frame(width: 20, height: 20)
+                        .padding(3)
+                        .overlay(Circle().strokeBorder(.primary.opacity(0.8), lineWidth: i == selection ? 2 : 0))
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t.name)
+                .accessibilityAddTraits(i == selection ? .isSelected : [])
+                #if os(macOS)
+                .help(t.name)
+                #endif
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+/// The extra dot after the themes: selects the user's own colours and opens their editor.
+struct CustomAuraButton: View {
+    @Binding var selection: Int
+    @Binding var stored: String
+    @State private var editing = false
+
+    var body: some View {
+        let selected = selection == AppStyle.customIndex
+        let colors = AuraColors(stored).entries.map(\.color)
+        Button {
+            selection = AppStyle.customIndex
+            editing = true
+        } label: {
+            Circle()
+                .fill(AngularGradient(colors: colors + [colors[0]], center: .center))
+                .overlay {
+                    Image(systemName: "paintpalette.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.4), radius: 1)
+                }
+                .frame(width: 20, height: 20)
+                .padding(3)
+                .overlay(Circle().strokeBorder(.primary.opacity(0.8), lineWidth: selected ? 2 : 0))
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Eigene Farben")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        #if os(macOS)
+        .help("Eigene Farben")
+        #endif
+        .popover(isPresented: $editing, arrowEdge: .bottom) {
+            AuraColorEditor(stored: $stored)
+                .presentationCompactAdaptation(.popover)
+        }
+    }
+}
+
+/// Popup for the custom aura: live preview on top, two or three colours, each with hue and saturation.
+struct AuraColorEditor: View {
+    @Binding var stored: String
+    @State private var active = 0
+
+    var body: some View {
+        let colors = AuraColors(stored)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Eigene Aura")
+                .font(.app(.headline, weight: .bold))
+
+            AuraBlobs(theme: .custom(colors))
+                .frame(height: 110)
+                .clipShape(.rect(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.12)))
+                .environment(\.colorScheme, .dark)
+
+            HStack(spacing: 10) {
+                ForEach(colors.entries.indices, id: \.self) { i in
+                    Button { active = i } label: {
+                        Circle()
+                            .fill(colors.entries[i].color)
+                            .frame(width: 30, height: 30)
+                            .padding(3)
+                            .overlay(Circle().strokeBorder(.primary.opacity(0.8), lineWidth: i == active ? 2 : 0))
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Farbe \(i + 1)")
+                    .accessibilityAddTraits(i == active ? .isSelected : [])
+                }
+                Spacer()
+                if colors.entries.count < AuraColors.range.upperBound {
+                    Button("Farbe hinzufügen", systemImage: "plus") { add(colors) }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glass)
+                } else {
+                    Button("Farbe entfernen", systemImage: "minus") { remove(colors) }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glass)
+                }
+            }
+            .sensoryFeedback(.selection, trigger: active)
+
+            let i = min(active, colors.entries.count - 1)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Farbton").font(.app(.footnote, weight: .medium)).foregroundStyle(.secondary)
+                Slider(value: binding(i, \.hue), in: 0...1)
+                    .tint(colors.entries[i].color)
+                Text("Sättigung").font(.app(.footnote, weight: .medium)).foregroundStyle(.secondary)
+                Slider(value: binding(i, \.saturation), in: 0.25...1)
+                    .tint(colors.entries[i].color)
+            }
+
+            Button("Zurücksetzen") {
+                stored = AuraColors.default
+                active = 0
+            }
+            .buttonStyle(.borderless)
+            .font(.app(.footnote))
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(18)
+        .frame(width: 300)
+    }
+
+    private func binding(_ i: Int, _ key: WritableKeyPath<AuraColors.Entry, Double>) -> Binding<Double> {
+        Binding(
+            get: { AuraColors(stored).entries[min(i, AuraColors(stored).entries.count - 1)][keyPath: key] },
+            set: { value in
+                var c = AuraColors(stored)
+                guard c.entries.indices.contains(i) else { return }
+                c.entries[i][keyPath: key] = value
+                stored = c.stored
+            })
+    }
+
+    private func add(_ c: AuraColors) {
+        var c = c
+        // A new colour opposite the first one, so it adds contrast right away.
+        let first = c.entries[0]
+        c.entries.append(.init(hue: (first.hue + 0.5).truncatingRemainder(dividingBy: 1), saturation: first.saturation))
+        stored = c.stored
+        active = c.entries.count - 1
+    }
+
+    private func remove(_ c: AuraColors) {
+        var c = c
+        c.entries.removeLast()
+        stored = c.stored
+        active = min(active, c.entries.count - 1)
+    }
+}

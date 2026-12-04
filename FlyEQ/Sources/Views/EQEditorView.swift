@@ -1,0 +1,731 @@
+import RaceKit
+import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
+
+/// Graphical editor for one custom EQ. Every change is stored and, while the curve is active, sent live.
+struct EQEditorView: View {
+    @Environment(AppModel.self) private var model
+    let id: UUID
+    @State private var selected = 0
+    /// A mode switch that would lose detail and waits for confirmation.
+    @State private var pendingMode: EQMode?
+    /// The control touched last; its explanation is shown under the sliders.
+    @State private var focusedTone: Int?
+    @State private var focusedBand: Int?
+    @State private var sharing = false
+    @Namespace private var shareSpace
+    @State private var shareButtonFrame: CGRect?
+
+    var body: some View {
+        if let eq = model.customEQ(id) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    header(eq)
+                    basePicker(eq)
+                    modePicker(eq)
+                    switch eq.mode {
+                    case .basic: basic(eq)
+                    case .graphic: simple(eq)
+                    case .parametric: advanced(eq)
+                    }
+                }
+                .padding()
+                .animation(.smooth, value: eq.mode)
+            }
+            .navigationTitle(eq.name)
+            #if os(iOS)
+            .sheet(isPresented: $sharing) {
+                // Grows out of the share button.
+                ShareView(id: id)
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground { GlassAuraBackground(theme: PresetTheme.at(eq.effectiveTheme)) }
+                    .environment(\.colorScheme, .dark)
+                    .navigationTransition(.zoom(sourceID: "share", in: shareSpace))
+            }
+            #endif
+            .onAppear {
+                selected = min(selected, eq.bands.count - 1)
+                if model.activeCustomID != id { model.applyCustom(id) }
+            }
+            .confirmationDialog(pendingMode.map { "Zu \($0.title) wechseln?" } ?? "",
+                                isPresented: Binding(get: { pendingMode != nil }, set: { if !$0 { pendingMode = nil } }),
+                                titleVisibility: .visible) {
+                Button("Wechseln") {
+                    if let target = pendingMode { model.updateCustom(eq.withMode(target)) }
+                    pendingMode = nil
+                }
+            } message: {
+                Text(pendingMode == .basic
+                     ? "Die Kurve wird durch Bass, Mitten und Höhen angenähert. Einstellungen einzelner Bänder gehen dabei verloren."
+                     : "Die Kurve wird auf die 10 festen Bänder übertragen. Eigene Frequenzen und Güte gehen dabei verloren.")
+            }
+        } else {
+            ContentUnavailableView("EQ nicht gefunden", systemImage: "slider.horizontal.3")
+        }
+    }
+
+    /// The factory tuning the curve builds on. The sliders change the sound relative to it.
+    private func basePicker(_ eq: CustomEQ) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Klang-Basis").font(.app(.body, weight: .demiBold))
+                Text(eq.base == nil ? "Flach: deine Kurve allein, ohne Werks-Abstimmung" : "Deine Regler wirken auf diese Abstimmung")
+                    .font(.app(.footnote))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Picker("Klang-Basis", selection: Binding(
+                get: { eq.base },
+                set: { var c = eq; c.base = $0; model.updateCustom(c) })) {
+                ForEach(EQPreset.allCases) { preset in
+                    Label(model.presetName(preset), systemImage: preset.symbol).tag(Optional(preset))
+                }
+                Divider()
+                Label("Flach (ganz eigene Kurve)", systemImage: "minus").tag(EQPreset?.none)
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(AppColor.card, in: .rect(cornerRadius: 18))
+    }
+
+    /// Basic, 10-band or parametric. Moving to a simpler mode asks first if it would change the curve.
+    private func modePicker(_ eq: CustomEQ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker("Bearbeitung", selection: Binding(
+                get: { eq.mode },
+                set: { target in
+                    guard target != eq.mode else { return }
+                    if eq.switchIsLossless(to: target) {
+                        selected = 0
+                        model.updateCustom(eq.withMode(target))
+                    } else {
+                        pendingMode = target
+                    }
+                })) {
+                ForEach(EQMode.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            Text(eq.mode.summary)
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+                .transaction { $0.animation = nil }
+        }
+    }
+
+    // MARK: Basic
+
+    /// Three tone controls; their explanation follows the control being adjusted.
+    private func basic(_ eq: CustomEQ) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            EQGraph(bands: eq.bands, selected: .constant(-1), showsPoints: false) { _, _ in }
+                .frame(height: 130)
+                .padding(12)
+                .background(AppColor.card, in: .rect(cornerRadius: 22))
+                .accessibilityHidden(true)
+
+            VStack(spacing: 14) {
+                ForEach(0..<3, id: \.self) { i in
+                    toneRow(eq, i)
+                }
+            }
+            .padding(14)
+            .background(AppColor.card, in: .rect(cornerRadius: 22))
+
+            explanation(focusedTone.map { "\(ToneEQ.names[$0]) · \(ToneEQ.ranges[$0]): \(ToneEQ.details[$0])" })
+            resetRow(eq)
+        }
+    }
+
+    private func toneRow(_ eq: CustomEQ, _ i: Int) -> some View {
+        let gain = eq.tone.indices.contains(i) ? eq.tone[i] : 0
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(ToneEQ.names[i]).font(.app(.body, weight: .demiBold))
+                Text(ToneEQ.ranges[i]).font(.app(.footnote)).foregroundStyle(.secondary)
+                Spacer()
+                Text(gain == 0 ? "0 dB" : String(format: "%+.0f dB", gain))
+                    .font(.app(.callout, weight: .demiBold))
+                    .monospacedDigit()
+                    .foregroundStyle(gain == 0 ? .secondary : .primary)
+                    .contentTransition(.numericText(value: gain))
+                    .animation(.snappy, value: gain)
+            }
+            Slider(value: Binding(get: { gain }, set: { v in
+                focusedTone = i
+                let g = v.rounded()
+                if g != gain { model.updateCustom(eq.withTone(i, g)) }
+            }), in: ToneEQ.range, neutralValue: 0) {
+                Text(ToneEQ.names[i])
+            } ticks: {
+                SliderTick(-6.0)
+                SliderTick(0.0)
+                SliderTick(6.0)
+            }
+            .labelsHidden()
+            .tint(AppColor.accent)
+            .sensoryFeedback(.selection, trigger: gain)
+        }
+        .help("\(ToneEQ.ranges[i]): \(ToneEQ.details[i])")
+    }
+
+    /// The line under the controls: what the touched control does, else how the curve relates to the base.
+    private func explanation(_ text: String?) -> some View {
+        Label {
+            Text(text ?? "Regler bewegen, Änderungen sind sofort zu hören.")
+                .font(.app(.footnote))
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: text == nil ? "info.circle" : "waveform")
+        }
+        .foregroundStyle(.secondary)
+        .transaction { $0.animation = nil }
+    }
+
+    private func resetRow(_ eq: CustomEQ) -> some View {
+        HStack {
+            Text(eq.base.map { "Änderungen gegenüber \(model.presetName($0))." } ?? "Ohne Werks-Abstimmung (flach).")
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("Auf 0 dB", systemImage: "arrow.counterclockwise") {
+                var copy = eq
+                copy.tone = [0, 0, 0]
+                copy.bands = eq.mode == .basic ? ToneEQ.bands([0, 0, 0]) : GraphicEQ.bands([])
+                if copy.mode == .parametric { copy.mode = .graphic }
+                model.updateCustom(copy)
+            }
+            .buttonStyle(.glass)
+            .disabled(eq.bands.allSatisfy { $0.gain == 0 })
+        }
+    }
+
+    // MARK: Simple
+
+    private func simple(_ eq: CustomEQ) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            EQGraph(bands: eq.bands, selected: .constant(-1), showsPoints: false) { _, _ in }
+                .frame(height: 130)
+                .padding(12)
+                .background(AppColor.card, in: .rect(cornerRadius: 22))
+                .accessibilityHidden(true)
+
+            GraphicEQSliders(gains: eq.bands.map(\.gain)) { index, gain in
+                focusedBand = index
+                var copy = eq
+                copy.bands[index].gain = gain
+                model.updateCustom(copy)
+            }
+            .padding(.vertical, 14)
+            .padding(.horizontal, 8)
+            .background(AppColor.card, in: .rect(cornerRadius: 22))
+
+            explanation(focusedBand.map { i in
+                let region = GraphicEQ.regions[i]
+                return "\(GraphicEQ.labels[i]) Hz · \(region): \(GraphicEQ.regionDetails[region] ?? "")"
+            })
+            resetRow(eq)
+        }
+    }
+
+    // MARK: Advanced
+
+    private func advanced(_ eq: CustomEQ) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            EQGraph(bands: eq.bands, selected: $selected) { index, band in
+                var copy = eq
+                copy.bands[index] = band
+                model.updateCustom(copy)
+            }
+            .frame(height: 240)
+            .padding(12)
+            .background(AppColor.card, in: .rect(cornerRadius: 22))
+
+            bandPicker(eq)
+            if eq.bands.indices.contains(selected) {
+                BandControls(band: eq.bands[selected]) { band in
+                    var copy = eq
+                    copy.bands[selected] = band
+                    model.updateCustom(copy)
+                }
+            }
+            Text("Bis zu \(AirohaPEQ.maxBands) Bänder, Gain ±12 dB. Der eigene EQ ersetzt das Flycc-Preset und wird bei jeder Verbindung neu gesendet.")
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func header(_ eq: CustomEQ) -> some View {
+        HStack(spacing: 10) {
+            TextField("Name", text: Binding(
+                get: { eq.name },
+                set: { var c = eq; c.name = $0; model.updateCustom(c) }))
+                .font(.app(.title3, weight: .demiBold))
+                .textFieldStyle(.plain)
+            Spacer()
+            shareButton
+            if model.activeCustomID == id, model.canWrite {
+                Label("Live", systemImage: "dot.radiowaves.left.and.right")
+                    .font(.app(.caption, weight: .demiBold))
+                    .foregroundStyle(AppColor.good)
+                    #if os(iOS)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .glassEffect(.regular.tint(AppColor.good.opacity(0.15)), in: .capsule)
+                    #else
+                    .help("Dieser EQ ist gerade auf den Buds aktiv")
+                    #endif
+            }
+        }
+    }
+
+    private var shareButton: some View {
+        Button("Teilen", systemImage: "square.and.arrow.up") {
+            #if os(macOS)
+            MenuBarController.shared?.showShare(id, from: shareButtonFrame)
+            #else
+            sharing = true
+            #endif
+        }
+        .labelStyle(.iconOnly)
+        #if os(macOS)
+        .buttonStyle(.borderless)
+        .help("Als Bild, Datei oder Link teilen")
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shareButtonFrame = $0 }
+        #else
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .matchedTransitionSource(id: "share", in: shareSpace)
+        #endif
+    }
+
+    #if os(macOS)
+    /// Band selection as a segmented control, add/remove as a control group, reset as a plain button.
+    private func bandPicker(_ eq: CustomEQ) -> some View {
+        HStack(spacing: 8) {
+            Picker("Band", selection: Binding(get: { selected }, set: { selected = $0 })) {
+                ForEach(eq.bands.indices, id: \.self) { i in
+                    Text("\(i + 1)").tag(i)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .help("Band auswählen")
+
+            ControlGroup {
+                Button("Band hinzufügen", systemImage: "plus") {
+                    var c = eq
+                    c.bands.append(Self.nextBand(after: eq.bands))
+                    model.updateCustom(c)
+                    selected = c.bands.count - 1
+                }
+                .help("Band hinzufügen")
+                .disabled(eq.bands.count >= AirohaPEQ.maxBands)
+                Button("Band entfernen", systemImage: "minus") {
+                    var c = eq
+                    c.bands.remove(at: selected)
+                    model.updateCustom(c)
+                    selected = max(0, selected - 1)
+                }
+                .help("Ausgewähltes Band entfernen")
+                .disabled(eq.bands.count <= 1)
+            }
+            .labelStyle(.iconOnly)
+            .fixedSize()
+
+            Button("Alles auf 0 dB", systemImage: "arrow.counterclockwise") {
+                var c = eq
+                c.bands = c.bands.map { PEQBand(frequency: $0.frequency, gain: 0, q: $0.q) }
+                model.updateCustom(c)
+            }
+            .labelStyle(.iconOnly)
+            .help("Gain aller Bänder auf 0 dB")
+        }
+    }
+    #else
+    /// Band chips plus add/remove, as one glass group.
+    private func bandPicker(_ eq: CustomEQ) -> some View {
+        HStack(spacing: 6) {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    GlassEffectContainer(spacing: 6) {
+                        HStack(spacing: 6) {
+                            ForEach(eq.bands.indices, id: \.self) { i in
+                                let label = Text("\(i + 1)").font(.app(.callout, weight: .demiBold))
+                                    .lineLimit(1).fixedSize().frame(minWidth: 18)
+                                Group {
+                                    if i == selected {
+                                        Button { selected = i } label: { label }
+                                            .buttonStyle(.glassProminent)
+                                            .tint(AppColor.accent)
+                                    } else {
+                                        Button { selected = i } label: { label }
+                                            .buttonStyle(.glass)
+                                    }
+                                }
+                                .id(i)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .onChange(of: selected) { _, i in withAnimation { proxy.scrollTo(i, anchor: .center) } }
+            }
+            GlassEffectContainer(spacing: 6) {
+                HStack(spacing: 6) {
+                Button("Band hinzufügen", systemImage: "plus") {
+                    var c = eq
+                    c.bands.append(Self.nextBand(after: eq.bands))
+                    model.updateCustom(c)
+                    selected = c.bands.count - 1
+                }
+                .disabled(eq.bands.count >= AirohaPEQ.maxBands)
+                Button("Band entfernen", systemImage: "minus") {
+                    var c = eq
+                    c.bands.remove(at: selected)
+                    model.updateCustom(c)
+                    selected = max(0, selected - 1)
+                }
+                .disabled(eq.bands.count <= 1)
+                Button("Alles auf 0 dB", systemImage: "arrow.counterclockwise") {
+                    var c = eq
+                    c.bands = c.bands.map { PEQBand(frequency: $0.frequency, gain: 0, q: $0.q) }
+                    model.updateCustom(c)
+                }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+            }
+            .fixedSize()
+        }
+    }
+    #endif
+
+    /// A new band in the widest gap between the existing ones (log scale).
+    static func nextBand(after bands: [PEQBand]) -> PEQBand {
+        let lo = log10(AirohaPEQ.frequencyRange.lowerBound), hi = log10(AirohaPEQ.frequencyRange.upperBound)
+        let points = ([lo] + bands.map { log10($0.frequency) }.sorted() + [hi])
+        var best = (gap: 0.0, mid: (lo + hi) / 2)
+        for (a, b) in zip(points, points.dropFirst()) where b - a > best.gap {
+            best = (b - a, (a + b) / 2)
+        }
+        return PEQBand(frequency: pow(10, best.mid).rounded(), gain: 0, q: 1)
+    }
+}
+
+// MARK: - Graph
+
+/// Response curve with draggable glass points (x: log frequency, y: gain).
+struct EQGraph: View {
+    let bands: [PEQBand]
+    @Binding var selected: Int
+    var showsPoints = true
+    var onChange: (Int, PEQBand) -> Void
+
+    private static let fMin = AirohaPEQ.frequencyRange.lowerBound, fMax = AirohaPEQ.frequencyRange.upperBound
+    private static let gMax = AirohaPEQ.gainRange.upperBound
+    private static let gridFreqs: [Double] = [50, 100, 200, 500, 1000, 2000, 5000, 10000]
+    private static let samples: [Double] = (0...160).map { fMin * pow(fMax / fMin, Double($0) / 160) }
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = geo.size
+            ZStack(alignment: .topLeading) {
+                Canvas { ctx, size in draw(&ctx, size) }
+                if showsPoints {
+                    ForEach(bands.indices, id: \.self) { i in
+                        point(i, in: size)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("EQ-Kurve")
+    }
+
+    private func x(_ f: Double, _ w: CGFloat) -> CGFloat { CGFloat(log10(f / Self.fMin) / log10(Self.fMax / Self.fMin)) * w }
+    private func y(_ g: Double, _ h: CGFloat) -> CGFloat { h / 2 - CGFloat(g / Self.gMax) * (h / 2 - 12) }
+    private func freq(_ x: CGFloat, _ w: CGFloat) -> Double { Self.fMin * pow(Self.fMax / Self.fMin, Double(min(max(x / w, 0), 1))) }
+    private func gain(_ y: CGFloat, _ h: CGFloat) -> Double { Double((h / 2 - y) / (h / 2 - 12)) * Self.gMax }
+
+    private func draw(_ ctx: inout GraphicsContext, _ size: CGSize) {
+        let (w, h) = (size.width, size.height)
+        let grid = GraphicsContext.Shading.color(.secondary.opacity(0.18))
+        for f in Self.gridFreqs {
+            var p = Path()
+            p.move(to: CGPoint(x: x(f, w), y: 0)); p.addLine(to: CGPoint(x: x(f, w), y: h))
+            ctx.stroke(p, with: grid, lineWidth: 1)
+            let label = f >= 1000 ? "\(Int(f / 1000))k" : "\(Int(f))"
+            ctx.draw(Text(label).font(.system(size: 9)).foregroundStyle(.secondary), at: CGPoint(x: x(f, w) + 2, y: h - 2), anchor: .bottomLeading)
+        }
+        for g in stride(from: -12.0, through: 12.0, by: 6) {
+            var p = Path()
+            p.move(to: CGPoint(x: 0, y: y(g, h))); p.addLine(to: CGPoint(x: w, y: y(g, h)))
+            ctx.stroke(p, with: g == 0 ? .color(.secondary.opacity(0.45)) : grid, lineWidth: g == 0 ? 1.2 : 1)
+            if g != 0 {
+                ctx.draw(Text("\(g > 0 ? "+" : "")\(Int(g))").font(.system(size: 9)).foregroundStyle(.secondary),
+                         at: CGPoint(x: 2, y: y(g, h) - 1), anchor: .bottomLeading)
+            }
+        }
+
+        let resp = AirohaPEQ.responseDB(bands, at: Self.samples).map { min(max($0, -Self.gMax * 1.4), Self.gMax * 1.4) }
+        var curve = Path()
+        for (i, f) in Self.samples.enumerated() {
+            let pt = CGPoint(x: x(f, w), y: y(resp[i], h))
+            i == 0 ? curve.move(to: pt) : curve.addLine(to: pt)
+        }
+        var fill = curve
+        fill.addLine(to: CGPoint(x: w, y: y(0, h)))
+        fill.addLine(to: CGPoint(x: 0, y: y(0, h)))
+        fill.closeSubpath()
+        ctx.fill(fill, with: .color(AppColor.accent.opacity(0.14)))
+        ctx.stroke(curve, with: .color(AppColor.accent), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+    }
+
+    private func point(_ i: Int, in size: CGSize) -> some View {
+        let band = bands[i]
+        let isSel = i == selected
+        return Text("\(i + 1)")
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(isSel ? .white : .primary)
+            .frame(width: 26, height: 26)
+            .glassEffect(isSel ? .regular.tint(AppColor.accent).interactive() : .regular.interactive(), in: .circle)
+            .position(x: x(band.frequency, size.width), y: y(band.gain, size.height))
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { v in
+                        selected = i
+                        let f = freq(v.location.x, size.width)
+                        let g = gain(v.location.y, size.height)
+                        let snappedF = f >= 1000 ? (f / 10).rounded() * 10 : f.rounded()
+                        onChange(i, PEQBand(frequency: snappedF, gain: (g * 10).rounded() / 10, q: band.q).clamped)
+                    }
+            )
+            .accessibilityLabel("Band \(i + 1)")
+            .accessibilityValue("\(band.frequencyText), \(band.gainText)")
+    }
+}
+
+// MARK: - Simple sliders
+
+/// Ten vertical sliders, like a classic graphic EQ. Whole dB steps, haptic tick per step.
+struct GraphicEQSliders: View {
+    let gains: [Double]
+    var onChange: (Int, Double) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(GraphicEQ.frequencies.indices, id: \.self) { i in
+                VerticalGainSlider(gain: gains.indices.contains(i) ? gains[i] : 0,
+                                   label: GraphicEQ.labels[i]) { onChange(i, $0) }
+                    .frame(maxWidth: .infinity)
+                    .help("\(GraphicEQ.labels[i]) Hz · \(GraphicEQ.regions[i])")
+            }
+        }
+    }
+}
+
+/// The native (Liquid Glass) slider turned upright: fill from the 0 dB neutral point, ticks every 3 dB.
+struct VerticalGainSlider: View {
+    let gain: Double
+    let label: String
+    var onChange: (Double) -> Void
+
+    private static let length: CGFloat = 200
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(gain == 0 ? "0" : "\(gain > 0 ? "+" : "−")\(Int(abs(gain)))")
+                .font(.app(.caption, weight: .demiBold))
+                .monospacedDigit()
+                .foregroundStyle(gain == 0 ? .secondary : .primary)
+                .contentTransition(.numericText(value: gain))
+                .animation(.snappy, value: gain)
+            #if os(macOS)
+            // AppKit's own vertical slider: a rotated SwiftUI slider gets its mouse input in the wrong axis.
+            MacVerticalSlider(value: gain, range: GraphicEQ.gainRange, onChange: onChange)
+                .frame(width: 32, height: Self.length)
+            #else
+            Slider(
+                value: Binding(get: { gain }, set: { v in
+                    let g = v.rounded()
+                    if g != gain { onChange(g) }
+                }),
+                in: GraphicEQ.gainRange,
+                neutralValue: 0
+            ) {
+                Text("\(label) Hz")
+            } ticks: {
+                SliderTick(-12.0)
+                SliderTick(-6.0)
+                SliderTick(0.0)
+                SliderTick(6.0)
+                SliderTick(12.0)
+            }
+            .labelsHidden()
+            .tint(AppColor.accent)
+            .frame(width: Self.length)
+            .rotationEffect(.degrees(-90))
+            .frame(width: 32, height: Self.length)
+            #endif
+            Text(label)
+                .font(.app(.caption2, weight: .medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .sensoryFeedback(.selection, trigger: gain)
+    }
+}
+
+#if os(macOS)
+/// Native vertical NSSlider in whole dB steps, with tick marks every 6 dB.
+struct MacVerticalSlider: NSViewRepresentable {
+    let value: Double
+    let range: ClosedRange<Double>
+    var onChange: (Double) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(value: value, onChange: onChange) }
+
+    func makeNSView(context: Context) -> NSSlider {
+        let slider = NSSlider(value: value, minValue: range.lowerBound, maxValue: range.upperBound,
+                              target: context.coordinator, action: #selector(Coordinator.changed(_:)))
+        slider.isVertical = true
+        slider.isContinuous = true
+        slider.numberOfTickMarks = Int((range.upperBound - range.lowerBound) / 6) + 1
+        slider.tickMarkPosition = .trailing
+        slider.trackFillColor = NSColor(AppColor.accent)
+        return slider
+    }
+
+    func updateNSView(_ slider: NSSlider, context: Context) {
+        context.coordinator.onChange = onChange
+        context.coordinator.value = value
+        if slider.doubleValue.rounded() != value { slider.doubleValue = value }
+    }
+
+    final class Coordinator: NSObject {
+        var value: Double
+        var onChange: (Double) -> Void
+        init(value: Double, onChange: @escaping (Double) -> Void) { (self.value, self.onChange) = (value, onChange) }
+
+        @objc func changed(_ slider: NSSlider) {
+            let g = slider.doubleValue.rounded()
+            guard g != value else { return }
+            value = g
+            onChange(g)
+        }
+    }
+}
+#endif
+
+// MARK: - Band controls
+
+/// Native sliders for the selected band; frequency and Q on a log scale.
+struct BandControls: View {
+    let band: PEQBand
+    var onChange: (PEQBand) -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            row("Frequenz", band.frequencyText,
+                field: NumberField(value: band.frequency, unit: "Hz", fraction: 0,
+                                   step: { f, up in up ? f * pow(2, 1.0 / 6) : f / pow(2, 1.0 / 6) },
+                                   help: "Mittenfrequenz, 20 Hz bis 20 kHz. Pfeile: 1/6 Oktave") { v in
+                                       update { $0.frequency = v.rounded() } }) {
+                Slider(value: Binding(
+                    get: { log10(band.frequency) },
+                    set: { v in
+                        let f = pow(10, v)
+                        update { $0.frequency = f >= 1000 ? (f / 10).rounded() * 10 : f.rounded() }
+                    }),
+                    in: log10(AirohaPEQ.frequencyRange.lowerBound)...log10(AirohaPEQ.frequencyRange.upperBound))
+            }
+            row("Gain", band.gainText,
+                field: NumberField(value: band.gain, unit: "dB", fraction: 1,
+                                   step: { g, up in ((g + (up ? 0.5 : -0.5)) * 2).rounded() / 2 },
+                                   help: "Verstärkung, ±12 dB. Pfeile: 0,5 dB") { v in
+                                       update { $0.gain = (v * 10).rounded() / 10 } }) {
+                Slider(value: Binding(get: { band.gain }, set: { v in update { $0.gain = (v * 10).rounded() / 10 } }),
+                       in: AirohaPEQ.gainRange, neutralValue: 0) {
+                    Text("Gain")
+                } ticks: {
+                    SliderTick(0.0)
+                }
+                .labelsHidden()
+            }
+            row("Güte", band.qText,
+                field: NumberField(value: band.q, unit: "Q", fraction: 2,
+                                   step: { q, up in ((q + (up ? 0.1 : -0.1)) * 100).rounded() / 100 },
+                                   help: "Güte (Q): höher ist schmaler. Pfeile: 0,1") { v in
+                                       update { $0.q = (v * 100).rounded() / 100 } }) {
+                Slider(value: Binding(
+                    get: { log10(band.q) },
+                    set: { v in update { $0.q = (pow(10, v) * 100).rounded() / 100 } }),
+                    in: log10(AirohaPEQ.qRange.lowerBound)...log10(AirohaPEQ.qRange.upperBound))
+            }
+        }
+        .padding(14)
+        .background(AppColor.card, in: .rect(cornerRadius: 20))
+    }
+
+    private func update(_ change: (inout PEQBand) -> Void) {
+        var b = band
+        change(&b)
+        onChange(b.clamped)
+    }
+
+    private func row<S: View>(_ title: String, _ value: String, field: NumberField,
+                              @ViewBuilder slider: () -> S) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title).font(.app(.subheadline, weight: .demiBold))
+                Spacer()
+                #if os(macOS)
+                field
+                #else
+                Text(value).font(.app(.subheadline, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
+                #endif
+            }
+            slider()
+        }
+    }
+}
+
+/// macOS: a number field with unit and stepper arrows, for typing exact values.
+/// The value is committed on Return or when the field loses focus; out-of-range values are clamped by the band.
+struct NumberField: View {
+    let value: Double
+    let unit: String
+    let fraction: Int
+    let step: (Double, Bool) -> Double
+    let help: String
+    let onCommit: (Double) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            TextField(unit, value: Binding(get: { value }, set: { onCommit($0) }),
+                      format: .number.precision(.fractionLength(fraction)).grouping(.never))
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .frame(width: 72)
+            Text(unit)
+                .font(.app(.subheadline))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, alignment: .leading)
+            Stepper(unit, onIncrement: { onCommit(step(value, true)) },
+                    onDecrement: { onCommit(step(value, false)) })
+                .labelsHidden()
+        }
+        .help(help)
+    }
+}

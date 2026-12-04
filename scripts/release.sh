@@ -1,0 +1,48 @@
+#!/bin/zsh
+# Builds the release files into build/release/:
+#   FlyEQ-<version>.dmg   macOS app, ad-hoc signed, Finder window with drag-to-Applications layout
+#   FlyEQ-<version>.ipa   iOS app, unsigned, for AltStore / SideStore (they sign it on the device)
+#   SHA256SUMS.txt
+# Usage: scripts/release.sh            (from anywhere; needs Xcode, xcodegen, python3)
+# Set DEVELOPER_DIR to pick an Xcode, e.g. DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+set -euo pipefail
+
+ROOT=${0:A:h:h}
+OUT=$ROOT/build/release
+WORK=$ROOT/build/work
+cd $ROOT
+
+VERSION=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' FlyEQ/project.yml)
+echo "FlyEQ $VERSION"
+rm -rf $OUT $WORK && mkdir -p $OUT $WORK
+
+(cd FlyEQ && xcodegen -q)
+
+# Tests first: nothing ships when RaceKit's tests fail.
+(cd RaceKit && swift test -q)
+
+# --- macOS ---------------------------------------------------------------
+xcodebuild -project FlyEQ/FlyEQ.xcodeproj -scheme FlyEQ -configuration Release \
+  -destination 'generic/platform=macOS' -derivedDataPath $WORK/dd-mac build -quiet
+APP=$WORK/dd-mac/Build/Products/Release/FlyEQ.app
+codesign --verify --deep --strict $APP
+
+# dmgbuild writes the Finder layout directly (no Finder scripting needed).
+if [[ ! -x $ROOT/build/venv-release/bin/dmgbuild ]]; then
+  python3 -m venv $ROOT/build/venv-release
+  $ROOT/build/venv-release/bin/pip install -q -r scripts/requirements-release.txt
+fi
+tiffutil -cathidpicheck scripts/dmg/background.png scripts/dmg/background@2x.png -out $WORK/background.tiff
+$ROOT/build/venv-release/bin/dmgbuild -s scripts/dmg/settings.py \
+  -D app=$APP -D background=$WORK/background.tiff "FlyEQ" $OUT/FlyEQ-$VERSION.dmg
+
+# --- iOS -----------------------------------------------------------------
+xcodebuild -project FlyEQ/FlyEQ.xcodeproj -scheme FlyEQ -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath $WORK/dd-ios \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build -quiet
+mkdir -p $WORK/ipa/Payload
+cp -R $WORK/dd-ios/Build/Products/Release-iphoneos/FlyEQ.app $WORK/ipa/Payload/
+(cd $WORK/ipa && zip -qry $OUT/FlyEQ-$VERSION.ipa Payload)
+
+(cd $OUT && shasum -a 256 *.dmg *.ipa > SHA256SUMS.txt)
+echo "\nDone:"; ls -lh $OUT

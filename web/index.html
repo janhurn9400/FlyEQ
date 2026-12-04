@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlyEQ – Debug</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>FlyEQ</h1>
+        <p class="sub">Controller für Airoha-Earbuds (AB157x) · Debug-Ansicht</p>
+      </div>
+      <span id="status" class="pill">Nicht verbunden</span>
+    </header>
+
+    <main>
+      <section id="unsupported" class="card warn" hidden>
+        Dieser Browser unterstützt kein Web Bluetooth. Bitte Chrome, Edge oder Brave am Desktop oder unter Android verwenden.
+      </section>
+
+      <section class="card hint">
+        <strong>Vor dem Verbinden:</strong> Flycc auf dem iPhone komplett beenden. Die Buds erlauben nur eine Steuer-Verbindung gleichzeitig.
+        Am Mac braucht Chrome die Bluetooth-Berechtigung (Systemeinstellungen → Datenschutz &amp; Sicherheit → Bluetooth).
+      </section>
+
+      <section class="actions">
+        <button id="connect" class="primary">Verbinden</button>
+        <button id="connectAll">Verbinden (alle Geräte zeigen)</button>
+        <button id="readStatus" disabled title="Sendet nur Lese-Befehle: Geräteinfo + Einstellungen (wie Flycc beim Start)">Status abfragen (nur lesen)</button>
+        <button id="disconnect" disabled>Trennen</button>
+      </section>
+
+      <section class="battery">
+        <div class="tile"><span class="label">Links</span><span id="batL" class="value">–</span></div>
+        <div class="tile"><span class="label">Rechts</span><span id="batR" class="value">–</span></div>
+        <div class="tile"><span class="label">Case</span><span id="batC" class="value">–</span></div>
+        <p id="batTime" class="muted">Akkuwerte kommen als Status-Meldung der Buds (etwa 1× pro Minute, nach „Status abfragen“).</p>
+      </section>
+
+      <section class="card log">
+        <div class="log-head">
+          <h2>Pakete</h2>
+          <div>
+            <button id="export">Log exportieren</button>
+            <button id="clear">Leeren</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Zeit</th><th>Richtung</th><th>Typ</th><th>ID</th><th>Bedeutung</th><th>Hex</th></tr>
+            </thead>
+            <tbody id="log"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

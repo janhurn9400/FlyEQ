@@ -1,0 +1,67 @@
+# Generate the Xcode project with:  cd FlyEQ && xcodegen
+name: FlyEQ
+options:
+  bundleIdPrefix: io.github.flyeq
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: true
+
+packages:
+  RaceKit:
+    path: ../RaceKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  FlyEQ:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: Sources
+      - path: Assets.xcassets
+    dependencies:
+      - package: RaceKit
+        product: RaceKit
+    # Shared presets: flyeq:// links (QR codes) and .flyeq files. Merged with the generated Info.plist keys below.
+    info:
+      path: Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.flyeq.preset-link
+            CFBundleURLSchemes: [flyeq]
+            CFBundleTypeRole: Viewer
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: io.github.flyeq.preset
+            UTTypeDescription: FlyEQ-Preset
+            UTTypeConformsTo: [public.json, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [flyeq]
+              public.mime-type: [application/x-flyeq-preset]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: FlyEQ-Preset
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [io.github.flyeq.preset]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.flyeq.FlyEQ
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: FlyEQ
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "FlyEQ verbindet sich per Bluetooth mit deinen Earbuds, um Akku, Noise Control und EQ zu steuern."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        # macOS: menu bar only (no Dock icon), sandboxed with Bluetooth, signed to run locally.
+        "INFOPLIST_KEY_LSUIElement[sdk=macosx*]": YES
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Sources/FlyEQ-macOS.entitlements
+        "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
+        "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"

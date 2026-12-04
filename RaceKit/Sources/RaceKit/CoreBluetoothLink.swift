@@ -1,0 +1,216 @@
+@preconcurrency import CoreBluetooth
+import Foundation
+
+/// CoreBluetooth transport for the RACE GATT service.
+///
+/// The buds are usually already connected to the system for audio and then do
+/// not advertise. They are found with `retrieveConnectedPeripherals(withServices:)`
+/// (verified on macOS 2026-12-03); scanning is only the fallback.
+@MainActor
+public final class CoreBluetoothLink: NSObject, RaceTransport {
+    public static let serviceUUID = CBUUID(string: "5052494D-2DAB-0341-6972-6F6861424C45")
+    public static let txUUID = CBUUID(string: "43484152-2DAB-3241-6972-6F6861424C45")
+    public static let rxUUID = CBUUID(string: "43484152-2DAB-3141-6972-6F6861424C45")
+
+    public enum State: Equatable, Sendable {
+        case idle
+        case bluetoothOff
+        case unauthorized
+        case unsupported
+        case searching
+        case connecting(String)
+        case ready(String)
+        case disconnected
+    }
+
+    public private(set) var state: State = .idle {
+        didSet { if state != oldValue { onStateChange?(state) } }
+    }
+    public var onStateChange: ((State) -> Void)?
+    public var onReady: (() -> Void)?
+    public var onData: (([UInt8]) -> Void)?
+    public var onDisconnect: (() -> Void)?
+    public var isReady: Bool { if case .ready = state { true } else { false } }
+
+    /// Seconds between reconnect attempts after the link dropped.
+    public var reconnectDelay: TimeInterval = 3
+
+    private var central: CBCentralManager?
+    private var peripheral: CBPeripheral?
+    private var tx: CBCharacteristic?
+    private var rx: CBCharacteristic?
+    private var wanted = false
+    private var reconnectTask: Task<Void, Never>?
+
+    override public init() { super.init() }
+
+    /// Start connecting and keep the link up (reconnects automatically).
+    public func start() {
+        wanted = true
+        if central == nil {
+            central = CBCentralManager(delegate: self, queue: .main)  // triggers the permission prompt
+        } else {
+            connectIfPossible()
+        }
+    }
+
+    /// Try to connect right now (e.g. the user pressed refresh): drops a half-open attempt and asks the system again.
+    public func reconnect() {
+        guard !isReady else { return }
+        wanted = true
+        guard let central else { start(); return }
+        reconnectTask?.cancel()
+        if let p = peripheral { central.cancelPeripheralConnection(p) }
+        reset()
+        connectIfPossible()
+    }
+
+    public func stop() {
+        wanted = false
+        reconnectTask?.cancel()
+        central?.stopScan()
+        if let p = peripheral { central?.cancelPeripheralConnection(p) }
+        reset()
+        state = .idle
+    }
+
+    public func write(_ frame: [UInt8]) throws(TransportError) {
+        let verdict = OutgoingGuard.check(frame)
+        guard verdict.allowed else { throw .blocked(verdict.reason) }
+        guard isReady, let p = peripheral, let tx else { throw .notReady }
+        // Without response when the characteristic allows it and the frame fits into one packet; a longer frame
+        // (custom EQ) goes as a write with response, which CoreBluetooth splits up (up to 512 bytes).
+        let fits = frame.count <= p.maximumWriteValueLength(for: .withoutResponse)
+        let type: CBCharacteristicWriteType =
+            tx.properties.contains(.writeWithoutResponse) && (fits || !tx.properties.contains(.write))
+                ? .withoutResponse : .withResponse
+        p.writeValue(Data(frame), for: tx, type: type)
+    }
+
+    // MARK: - Connection flow
+
+    private func connectIfPossible() {
+        guard wanted, let central, central.state == .poweredOn, peripheral == nil else { return }
+        if let known = central.retrieveConnectedPeripherals(withServices: [Self.serviceUUID]).first {
+            connect(known)
+        } else {
+            state = .searching
+            if !central.isScanning { central.scanForPeripherals(withServices: [Self.serviceUUID]) }
+            // Buds connected for audio do not advertise, so the scan alone may never find them
+            // (e.g. another app held the control channel at start). Keep asking the system.
+            scheduleRetry()
+        }
+    }
+
+    private func scheduleRetry() {
+        reconnectTask?.cancel()
+        reconnectTask = Task { [weak self, reconnectDelay] in
+            try? await Task.sleep(for: .seconds(reconnectDelay))
+            guard !Task.isCancelled else { return }
+            self?.connectIfPossible()
+        }
+    }
+
+    private func connect(_ p: CBPeripheral) {
+        reconnectTask?.cancel()
+        central?.stopScan()
+        peripheral = p
+        p.delegate = self
+        state = .connecting(p.name ?? "Earbuds")
+        central?.connect(p)
+    }
+
+    private func reset() {
+        peripheral = nil
+        tx = nil
+        rx = nil
+    }
+
+    /// The link is gone without a disconnect callback (Bluetooth off, permission revoked).
+    private func dropLink() {
+        let wasReady = isReady
+        reconnectTask?.cancel()
+        reset()
+        if wasReady { onDisconnect?() }
+    }
+
+    private func linkLost() {
+        let wasReady = isReady
+        reset()
+        state = .disconnected
+        if wasReady { onDisconnect?() }
+        guard wanted else { return }
+        scheduleRetry()
+    }
+}
+
+extension CoreBluetoothLink: @preconcurrency CBCentralManagerDelegate {
+    public func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        switch central.state {
+        case .poweredOn: connectIfPossible()
+        // CoreBluetooth sends no disconnect for these; tell the session, or it would think it is still connected.
+        case .poweredOff: dropLink(); state = .bluetoothOff
+        case .unauthorized: dropLink(); state = .unauthorized
+        case .unsupported: dropLink(); state = .unsupported
+        case .resetting: dropLink(); state = .disconnected
+        default: break
+        }
+    }
+
+    public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+                               advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        guard self.peripheral == nil else { return }
+        connect(peripheral)
+    }
+
+    public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard peripheral === self.peripheral else { return }
+        peripheral.discoverServices([Self.serviceUUID])
+    }
+
+    // Only for the current peripheral: a late callback of a cancelled attempt must not drop the new one.
+    public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        guard peripheral === self.peripheral else { return }
+        linkLost()
+    }
+
+    public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
+                               error: Error?) {
+        guard peripheral === self.peripheral else { return }
+        linkLost()
+    }
+}
+
+extension CoreBluetoothLink: @preconcurrency CBPeripheralDelegate {
+    public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        guard let service = peripheral.services?.first(where: { $0.uuid == Self.serviceUUID }) else {
+            central?.cancelPeripheralConnection(peripheral)
+            return
+        }
+        peripheral.discoverCharacteristics(nil, for: service)
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        let chars = service.characteristics ?? []
+        tx = chars.first { $0.uuid == Self.txUUID }
+            ?? chars.first { $0.properties.contains(.writeWithoutResponse) || $0.properties.contains(.write) }
+        rx = chars.first { $0.uuid == Self.rxUUID } ?? chars.first { $0.properties.contains(.notify) }
+        guard let rx, tx != nil else {
+            central?.cancelPeripheralConnection(peripheral)
+            return
+        }
+        peripheral.setNotifyValue(true, for: rx)
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
+                           error: Error?) {
+        guard characteristic.uuid == rx?.uuid, characteristic.isNotifying, error == nil else { return }
+        state = .ready(peripheral.name ?? "Earbuds")
+        onReady?()
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard characteristic.uuid == rx?.uuid, let value = characteristic.value else { return }
+        onData?([UInt8](value))
+    }
+}

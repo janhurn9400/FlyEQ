@@ -1,0 +1,159 @@
+import RaceKit
+import SwiftUI
+
+// MARK: - Single controls
+
+/// On/off setting as a native switch, with its explanation as caption (iOS) or tooltip (macOS).
+struct OptionToggle: View {
+    @Environment(AppModel.self) private var model
+    let option: BudsOption
+    var showsDetail = true
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            OptionLabel(option: option, showsDetail: showsDetail)
+            Spacer(minLength: 12)
+            Toggle(option.title, isOn: Binding(
+                get: { model.session.settings?.isOn(option) ?? false },
+                set: { on in
+                    if let v = on ? option.onValue : option.offValue { model.setOption(option, v) }
+                }))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                #if os(macOS)
+                .controlSize(.small)
+                #endif
+                .disabled(!model.optionWritable(option) || model.session.settings?.isOn(option) == nil)
+        }
+        .help(option.detail)
+    }
+}
+
+/// Setting with several values as a native pop-up menu.
+struct OptionPicker: View {
+    @Environment(AppModel.self) private var model
+    let option: BudsOption
+    var showsDetail = true
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            OptionLabel(option: option, showsDetail: showsDetail)
+            Spacer(minLength: 12)
+            Picker(option.title, selection: Binding<UInt8?>(
+                get: { model.session.settings?.value(option) },
+                set: { if let v = $0 { model.setOption(option, v) } })) {
+                ForEach(option.choices, id: \.value) { choice in
+                    Text(choice.name).tag(Optional(choice.value))
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+            #if os(macOS)
+            .controlSize(.small)
+            #endif
+            .disabled(!model.optionWritable(option))
+        }
+        .help(option.detail)
+    }
+}
+
+/// Title, optional explanation, and a lock while the command is not approved yet.
+private struct OptionLabel: View {
+    @Environment(AppModel.self) private var model
+    let option: BudsOption
+    let showsDetail: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 5) {
+                Text(option.title)
+                if !OutgoingGuard.isApproved(option) {
+                    Image(systemName: "lock.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .help("Noch nicht freigegeben: Der Befehl wird zuerst an den Earbuds getestet.")
+                }
+            }
+            if showsDetail {
+                Text(option.detail)
+                    .font(.app(.caption))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+// MARK: - Quick settings (menu / home screen)
+
+/// Options next to noise control: the ANC filter (only while ANC is on) and Conversation Awareness.
+struct NoiseOptions: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if model.session.noiseControl == .anc {
+                OptionPicker(option: .ancFilter, showsDetail: false)
+            }
+            OptionToggle(option: .conversationAwareness, showsDetail: false)
+        }
+        .animation(.smooth, value: model.session.noiseControl)
+    }
+}
+
+// MARK: - Settings (rarely changed)
+
+/// Settings window (macOS) / settings screen (iOS): options that are rarely changed, plus device info.
+struct BudsSettingsView: View {
+    @Environment(AppModel.self) private var model
+
+    private var accessText: String {
+        guard model.isReady else { return "–" }
+        switch model.session.writeAccess {
+        case .verified: return "Getestet"
+        case .experimental: return "Experimentell"
+        case .readOnly: return "Nur lesen"
+        }
+    }
+
+    var body: some View {
+        Form {
+            Section("Wiedergabe") {
+                OptionToggle(option: .wearDetection)
+                OptionToggle(option: .gameMode)
+            }
+            Section("Mikrofone und Geräuschunterdrückung") {
+                OptionPicker(option: .ancFilter)
+                OptionToggle(option: .conversationAwareness)
+                OptionToggle(option: .windNoise)
+            }
+            Section("Räumliches Audio") {
+                OptionPicker(option: .headTracking)
+            }
+            AppearanceSection()
+            Section {
+                LabeledContent("Gerät", value: model.deviceName)
+                LabeledContent("Chip", value: model.session.chip?.name ?? "–")
+                LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
+                LabeledContent("Zugriff", value: accessText)
+                DiagnosticsExportRow()
+            } header: {
+                Text("Info")
+            } footer: {
+                if !model.unapprovedOptions.isEmpty {
+                    Label("Einstellungen mit Schloss werden angezeigt, lassen sich aber noch nicht ändern. "
+                          + "Die Befehle werden zuerst an echten Earbuds getestet.", systemImage: "lock.fill")
+                        .font(.app(.footnote))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Einstellungen")
+        #if os(macOS)
+        .frame(width: 460)
+        .fixedSize(horizontal: false, vertical: true)
+        #endif
+    }
+}
