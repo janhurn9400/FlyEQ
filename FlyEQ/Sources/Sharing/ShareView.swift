@@ -65,7 +65,7 @@ struct ShareView: View {
                 .font(.custom("AvenirNext-Bold", size: 26))
                 .multilineTextAlignment(.center)
                 .textFieldStyle(.plain)
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
             HStack(spacing: 6) {
                 Text("Base: \(preset.posterBaseTitle) ·")
                 TextField("Autor (optional)", text: Binding(
@@ -78,7 +78,7 @@ struct ShareView: View {
                     #endif
             }
             .font(.custom("AvenirNext-Medium", size: 13))
-            .foregroundStyle(.white.opacity(0.8))
+            .foregroundStyle(.secondary)
 
             PosterCurve(bands: preset.displayBands, theme: theme)
                 .frame(height: 54)
@@ -95,9 +95,9 @@ struct ShareView: View {
                     .frame(height: 210)
             }
         }
-        // White on the clear glass with the colour blobs, like the exported image in dark mode.
-        .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.18), radius: 6, y: 1)
+        // White on dark glass, dark on light glass, like the exported image in the same mode.
+        .foregroundStyle(.primary)
+        .shadow(color: .black.opacity(scheme == .dark ? 0.18 : 0), radius: 6, y: 1)
     }
 
     private func themePicker(_ eq: CustomEQ) -> some View {
@@ -127,8 +127,8 @@ struct ShareView: View {
     }
 
     private func shareButtons(preset: SharedPreset, link: String?) -> some View {
-        // The image looks like the popup: dark with the colour aura.
-        let image = PresetImageSource(preset: preset, link: link, scheme: .dark)
+        // The image looks like the popup: dark or light with the colour aura.
+        let image = PresetImageSource(preset: preset, link: link, scheme: scheme)
         return GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
                 #if os(macOS)
@@ -167,7 +167,7 @@ struct ShareView: View {
                     Label("Datei", systemImage: "doc")
                         .lineLimit(1)
                         .frame(maxWidth: .infinity)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.primary)
                 }
                 .buttonStyle(.glass)
                 #endif
@@ -182,7 +182,7 @@ struct ShareView: View {
                         .contentTransition(.symbolEffect(.replace))
                         .frame(width: 20)
                         #if os(iOS)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.primary)
                         #endif
                 }
                 .buttonStyle(.glass)

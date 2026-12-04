@@ -31,7 +31,7 @@ struct LiveEQState: Codable, Hashable, Sendable {
     var charging = false
 
     static let maxItems = 4
-    static let curvePoints = 32
+    static let curvePoints = 64
 
     /// Position of the active EQ among all of the user's EQs (for "2/5").
     var activeIndexInAll: Int?

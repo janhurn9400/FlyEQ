@@ -167,13 +167,11 @@ private struct SharingSheets: ViewModifier {
                 ShareView(id: id)
                     .presentationDragIndicator(.visible)
                     .presentationBackground { GlassAuraBackground(theme: PresetTheme.at(model.customEQ(id)?.effectiveTheme ?? 0)) }
-                    .environment(\.colorScheme, .dark)
             }
             .sheet(item: Binding(get: { model.incomingPreset }, set: { model.incomingPreset = $0 })) { incoming in
                 ImportView(preset: incoming.preset) { model.incomingPreset = nil }
                     .presentationDragIndicator(.visible)
                     .presentationBackground { GlassAuraBackground(theme: PresetTheme.at(incoming.preset.theme)) }
-                    .environment(\.colorScheme, .dark)
             }
     }
 }

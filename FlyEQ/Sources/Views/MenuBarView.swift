@@ -233,19 +233,20 @@ struct PanelRoot: View {
         // Aura: clear glass, strongly darkened. Regular glass would switch to its lighter inactive look (a grey veil)
         // whenever the share popup takes the focus; the tinted clear glass looks the same either way.
         // A dark, nearly opaque base behind the blobs keeps the desktop from showing through.
-        .glassEffect(auraTheme == nil ? .regular : .clear.tint(.black.opacity(0.3)), in: BubbleShape(arrowX: arrowInBubble))
+        .glassEffect(auraTheme == nil ? .regular : .clear.tint(systemScheme == .dark ? .black.opacity(0.3) : .white.opacity(0.35)), in: BubbleShape(arrowX: arrowInBubble))
         .background {
             if let theme = auraTheme {
                 ZStack {
                     // "Durchsicht" setting, shared with the preview next to the slider.
-                    AuraBlobs.base(.dark).opacity(AppStyle.menuBaseOpacity(auraGlow))
+                    AuraBlobs.base(systemScheme).opacity(AppStyle.menuBaseOpacity(auraGlow))
                     AuraBlobs(theme: theme, showsBase: false, intensity: state.importing == nil ? AppStyle.menuIntensity(auraGlow) : 1)
                 }
                 .clipShape(BubbleShape(arrowX: arrowInBubble))
                     .transition(.opacity.animation(.easeInOut(duration: 0.35 * MenuPanelState.slow)))
             }
         }
-        .environment(\.colorScheme, auraTheme == nil ? systemScheme : .dark)
+        // Aura follows light or dark mode too: dark glass, or bright frosted glass.
+        .environment(\.colorScheme, systemScheme)
         .scaleEffect(state.isOpen ? 1 : 0.82, anchor: UnitPoint(x: arrowInBubble / full.width, y: 0))
         .offset(x: left, y: 2)
         .animation(MenuPanelState.morph, value: state.page)

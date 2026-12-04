@@ -10,6 +10,8 @@ struct AuraPage: ViewModifier {
     @AppStorage(AppStyle.themeKey) private var auraIndex = 0
     @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
     @AppStorage(AppStyle.glowKey) private var glow = AppStyle.defaultGlow
+    /// The system's light or dark mode (read outside the override below).
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         if style == .aura {
@@ -17,31 +19,37 @@ struct AuraPage: ViewModifier {
                 .scrollContentBackground(.hidden)
                 .containerBackground(for: .navigation) {
                     AppAuraBackground(theme: AppStyle.auraTheme(index: auraIndex, custom: auraCustom), glow: glow)
+                        .environment(\.colorScheme, scheme)
                 }
-                // Lighter accent: the default blue disappears on the blue and violet blobs.
-                .tint(Color(red: 0.56, green: 0.76, blue: 1.0))
+                // Dark: a lighter accent, the default blue disappears on the blue and violet blobs.
+                .tint(scheme == .dark ? Color(red: 0.56, green: 0.76, blue: 1.0) : AppColor.accent)
                 .environment(\.auraActive, true)
-                .environment(\.colorScheme, .dark)
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .environment(\.colorScheme, scheme)
+                .toolbarColorScheme(scheme, for: .navigationBar)
         } else {
             content
         }
     }
 }
 
-/// Full-screen aura for app pages: dark base, large blobs, a light veil for legible text. Brighter than the
-/// sheet background (`GlassAuraBackground`), whose glass tint would swallow most of the colour here.
+/// Full-screen aura for app pages: large blobs on a dark or light base, with a veil for legible text (dark mode:
+/// darkening, light mode: a milky white like frosted glass). Brighter than the sheet background
+/// (`GlassAuraBackground`), whose glass tint would swallow most of the colour here.
 struct AppAuraBackground: View {
     let theme: PresetTheme
     var glow = AppStyle.defaultGlow
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ZStack {
             AuraBlobs(theme: theme)
-            Color.black.opacity(0.45 - 0.45 * glow)
+            if scheme == .dark {
+                Color.black.opacity(0.45 - 0.45 * glow)
+            } else {
+                Color.white.opacity(0.62 - 0.4 * glow)
+            }
         }
         .ignoresSafeArea()
-        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -49,16 +57,22 @@ struct AppAuraBackground: View {
 struct AuraRows: ViewModifier {
     @Environment(\.auraActive) private var aura
     @AppStorage(AppStyle.glowKey) private var glow = AppStyle.defaultGlow
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        // Low glow: darker, nearly solid panes. High glow: a faint light pane, the aura shines through.
-        content.listRowBackground(aura ? Self.pane(glow) : nil)
+        // Low glow: nearly solid panes. High glow: a faint pane, the aura shines through.
+        content.listRowBackground(aura ? Self.pane(glow, scheme) : nil)
     }
 
-    static func pane(_ glow: Double) -> some View {
-        ZStack {
-            Color.black.opacity(0.6 * (1 - glow))
-            Color.white.opacity(0.06 + 0.04 * glow)
+    @ViewBuilder static func pane(_ glow: Double, _ scheme: ColorScheme) -> some View {
+        if scheme == .dark {
+            ZStack {
+                Color.black.opacity(0.6 * (1 - glow))
+                Color.white.opacity(0.06 + 0.04 * glow)
+            }
+        } else {
+            // Frosted glass: milky white, more see-through with more glow.
+            Color.white.opacity(0.78 - 0.4 * glow)
         }
     }
 }

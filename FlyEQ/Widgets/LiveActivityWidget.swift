@@ -7,8 +7,8 @@ struct FlyEQLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FlyEQActivityAttributes.self) { context in
             LockScreenActivity(state: context.state)
-                .activityBackgroundTint(Color(red: 0.07, green: 0.07, blue: 0.12).opacity(0.85))
-                .activitySystemActionForegroundColor(.white)
+                // System material: dark or light glass with the lock screen.
+                .activityBackgroundTint(nil)
         } dynamicIsland: { context in
             let state = context.state
             return DynamicIsland {
@@ -87,7 +87,6 @@ private struct LockScreenActivity: View {
             }
             EQSwitcher(state: state)
         }
-        .foregroundStyle(.white)
         .padding(14)
     }
 }

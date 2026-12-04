@@ -28,6 +28,7 @@ struct FlyEQApp: App {
 
     #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(AppearanceMode.key) private var appearance: AppearanceMode = .system
     #endif
 
     var body: some Scene {
@@ -40,6 +41,7 @@ struct FlyEQApp: App {
                 .environment(model)
                 .onOpenURL { model.open($0) }
                 .tint(AppColor.accent)
+                .preferredColorScheme(appearance.scheme)
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     model.setVisible(phase == .active)
                     if phase == .active { LiveEQController.shared.appBecameActive() }
@@ -52,6 +54,13 @@ struct FlyEQApp: App {
 #if os(macOS)
 /// Receives `flyeq://` links and `.flyeq` files (the app has no window scene for `onOpenURL`).
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            let raw = UserDefaults.standard.string(forKey: AppearanceMode.key) ?? ""
+            (AppearanceMode(rawValue: raw) ?? .system).apply()
+        }
+    }
+
     func application(_ application: NSApplication, open urls: [URL]) {
         MainActor.assumeIsolated { MenuBarController.shared?.handleOpen(urls) }
     }

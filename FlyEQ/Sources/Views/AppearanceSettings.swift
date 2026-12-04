@@ -68,7 +68,43 @@ extension PresetTheme {
 }
 
 /// Settings section "Darstellung".
+/// Light or dark: follow the system, or fixed. Applies to the whole app (widgets follow the system).
+enum AppearanceMode: String, CaseIterable, Identifiable {
+    case system, dark, light
+
+    static let key = "appearance.mode"
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: "System"
+        case .dark: "Dunkel"
+        case .light: "Hell"
+        }
+    }
+
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .dark: .dark
+        case .light: .light
+        }
+    }
+
+    #if os(macOS)
+    /// The menu panel and its windows are AppKit: the app's appearance drives them.
+    func apply() {
+        NSApp.appearance = switch self {
+        case .system: nil
+        case .dark: NSAppearance(named: .darkAqua)
+        case .light: NSAppearance(named: .aqua)
+        }
+    }
+    #endif
+}
+
 struct AppearanceSection: View {
+    @AppStorage(AppearanceMode.key) private var mode: AppearanceMode = .system
     @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
     @AppStorage(AppStyle.themeKey) private var theme = 0
     @AppStorage(AppStyle.customKey) private var custom = AuraColors.default
@@ -97,6 +133,12 @@ struct AppearanceSection: View {
                 ForEach(AppStyle.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            Picker("Modus", selection: $mode) {
+                ForEach(AppearanceMode.allCases) { Text($0.title).tag($0) }
+            }
+            #if os(macOS)
+            .onChange(of: mode, initial: false) { _, m in m.apply() }
+            #endif
             if style == .aura {
                 LabeledContent("Farbe") {
                     HStack(spacing: 6) {
@@ -310,6 +352,7 @@ struct AuraColorEditor: View {
 struct MenuAuraPreview: View {
     let theme: PresetTheme
     let glow: Double
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         menu
@@ -344,15 +387,15 @@ struct MenuAuraPreview: View {
         .padding(12)
         .frame(width: 230)
         .clipShape(shape)
-        .glassEffect(.clear.tint(.black.opacity(0.3)), in: shape)
+        .glassEffect(.clear.tint(scheme == .dark ? .black.opacity(0.3) : .white.opacity(0.35)), in: shape)
         .background {
             ZStack {
-                AuraBlobs.base(.dark).opacity(AppStyle.menuBaseOpacity(glow))
+                AuraBlobs.base(scheme).opacity(AppStyle.menuBaseOpacity(glow))
                 AuraBlobs(theme: theme, showsBase: false, intensity: AppStyle.menuIntensity(glow))
             }
             .clipShape(shape)
         }
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, scheme)
         .accessibilityHidden(true)
     }
 }

@@ -60,7 +60,6 @@ struct EQEditorView: View {
                 ShareView(id: id)
                     .presentationDragIndicator(.visible)
                     .presentationBackground { GlassAuraBackground(theme: PresetTheme.at(eq.effectiveTheme)) }
-                    .environment(\.colorScheme, .dark)
                     .navigationTransition(.zoom(sourceID: "share", in: shareSpace))
             }
             #endif

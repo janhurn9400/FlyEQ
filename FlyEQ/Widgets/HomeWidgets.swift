@@ -73,7 +73,7 @@ private struct FlyEQWidgetView: View {
                 Text("FlyEQ öffnen")
                     .font(.system(.caption, design: .rounded, weight: .semibold))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
         }
     }
 
@@ -109,7 +109,7 @@ private struct FlyEQWidgetView: View {
                 }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
     }
 
     /// Medium: name and curve, the user's EQs as buttons.
@@ -130,7 +130,7 @@ private struct FlyEQWidgetView: View {
                 EQSwitcher(state: state, compact: true, maxShown: 3)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
     }
 
     /// Lock screen, round: the curve.
@@ -165,7 +165,7 @@ private struct StepButton: View {
             Image(systemName: offset < 0 ? "chevron.left" : "chevron.right")
                 .font(.caption.weight(.bold))
                 .frame(width: 34, height: 26)
-                .background(Capsule().fill(.white.opacity(0.14)))
+                .background(Capsule().fill(.primary.opacity(0.1)))
         }
         .buttonStyle(.plain)
     }

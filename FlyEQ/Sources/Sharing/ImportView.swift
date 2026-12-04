@@ -72,6 +72,7 @@ struct ImportView: View {
                         onDone()
                     } label: {
                         Label("Anhören", systemImage: "play.fill")
+                            .foregroundStyle(.white)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity)
@@ -82,8 +83,8 @@ struct ImportView: View {
                 .controlSize(.large)
                 .font(.app(.body, weight: .demiBold))
                 .lineLimit(1)
-                // White on the glass, like the share buttons: the accent blue is hard to read on the aura.
-                .foregroundStyle(.white)
+                // Plain text colour on the glass, like the share buttons: the accent blue is hard to read on the aura.
+                .foregroundStyle(.primary)
             }
         }
     }
