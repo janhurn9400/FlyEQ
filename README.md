@@ -9,61 +9,49 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/janhurn9400/FlyEQ?color=2EC5FF" alt="GPL-3.0"></a>
 </p>
 
-<h3 align="center">Your earbuds, your sound.</h3>
-
 <p align="center">
-  A native iPhone and Mac app for earbuds with an Airoha AB157x chip<br>
-  (for example earbuds that come with the Flycc app)
+  <a href="#iphone">iPhone</a> ·
+  <a href="#mac">Mac</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#earbuds">Earbuds</a> ·
+  <a href="#source">Build</a>
 </p>
 
-<p align="center">
-  <a href="#️-a-real-equalizer">Equalizer</a> ·
-  <a href="#-share-with-a-qr-code">Share</a> ·
-  <a href="#-load-eqs-from-anywhere">Import</a> ·
-  <a href="#-make-it-yours">Looks</a> ·
-  <a href="#-right-in-your-menu-bar">Mac</a> ·
-  <a href="#-widgets-and-dynamic-island">Widgets</a> ·
-  <a href="#️-install">Install</a>
-</p>
+**FlyEQ** is a native app for **iPhone and Mac** that controls earbuds with an **Airoha AB157x** chip, for example earbuds that come with the Flycc app. It shows the battery, switches noise control and gives you a **freely adjustable equalizer**, which the official app on iOS doesn't have. On the iPhone it is a full app with widgets; on the Mac, where there is no official app at all, it **lives in the menu bar**.
 
----
+Both apps share one codebase and the same features. Your earbuds stay connected as headphones as usual; FlyEQ only uses an additional control channel.
 
 <table>
 <tr>
-<td width="50%" valign="top">
-
-**🔋 Battery at a glance**<br>
-Left, right and the case, with charging state.
-
-**🎧 Noise control**<br>
-Off, ANC, transparency and adaptive, plus conversation awareness, wear detection, low latency, wind noise and head tracking.
-
-**🎚️ A real equalizer**<br>
-Simple, 10-band or fully parametric. The official app on iOS only has presets.
-
-**🔗 Share and import**<br>
-QR code, link or file. Scan an EQ from a Reddit screenshot and listen before you add it.
-
+<td width="50%" align="center" valign="top">
+  <a href="#iphone"><img src="docs/images/iphone-home.png" alt="FlyEQ on the iPhone" width="250"></a><br>
+  <b>iPhone</b><br>
+  <sub>Full app, widgets, Dynamic Island, QR scanner</sub>
 </td>
-<td width="50%" valign="top">
-
-**🎨 Make it yours**<br>
-Standard or Aura look, light or dark, your own colours.
-
-**💻 Made for the Mac too**<br>
-Lives in the menu bar, where there is no official app at all.
-
-**📱 Widgets and Dynamic Island**<br>
-Switch EQs from the home screen, the lock screen or the Dynamic Island.
-
-**🛡️ Safe by design**<br>
-Only verified settings commands, never firmware or flash writes.
-
+<td width="50%" align="center" valign="top">
+  <a href="#mac"><img src="docs/images/mac-menu.png" alt="FlyEQ in the Mac menu bar" width="300"></a><br>
+  <b>Mac</b><br>
+  <sub>Menu bar app, opens at login</sub>
 </td>
 </tr>
 </table>
 
-## 🎚️ A real equalizer
+<a name="iphone"></a>
+<p align="center">
+  <img src="docs/images/card-iphone.png" alt="FlyEQ for iPhone: in your pocket" width="100%">
+</p>
+
+### Everything on one screen
+
+Battery for left, right and the case, noise control (off, ANC, transparency, adaptive), conversation awareness and low-latency mode right on the home screen. More settings such as wear detection, ANC filter, wind noise reduction and head tracking are one tap away. Below: the factory presets and your own EQs.
+
+<p align="center">
+  <img src="docs/images/iphone-light.png" alt="Battery, noise control and settings" width="250">
+  &nbsp;
+  <img src="docs/images/iphone-eqs.png" alt="Factory presets and custom EQs" width="250">
+</p>
+
+### A real equalizer
 
 Pick a factory tuning as your **sound base** and shape it from there, so you start from the sound you already know. Changes are live: you hear every move right away.
 
@@ -79,36 +67,25 @@ Pick a factory tuning as your **sound base** and shape it from there, so you sta
   <img src="docs/images/iphone-parametric.png" alt="Parametric mode with draggable bands" width="240">
 </p>
 
-## 🔗 Share with a QR code
+### Share with a QR code
 
-Every custom EQ becomes a card: name, author, curve and a QR code, on a moving colour gradient of your choice. Send it as an **image**, a **`.flyeq` file** or a **`flyeq://` link**, or post it on Reddit.
-
-A preset only holds EQ values, never raw commands, so a shared file cannot send anything harmful to your earbuds.
+Every custom EQ becomes a card with its name, author, curve and a QR code, on a moving colour gradient of your choice. Send it as an **image**, a **`.flyeq` file** or a **`flyeq://` link**, or post it on Reddit. A preset only holds EQ values, never raw commands, so a shared file cannot send anything harmful to your earbuds.
 
 <p align="center">
   <img src="docs/images/share.png" alt="A preset card with a QR code and colour themes" width="280">
 </p>
 
-## 📥 Load EQs from anywhere
+### Load EQs from anywhere
 
-**Import preset** opens a menu with three ways in:
-
-- **Scan QR code** with the camera, right in the app (or with the Camera app)
-- **From Photos**: a screenshot of someone's card, for example from Reddit
-- **From Files**, or just open a `.flyeq` file from AirDrop or a messenger
-
-FlyEQ checks every import, clamps it to what the chip supports and shows a preview. Tap **Listen** to try it before you add it.
+**Import preset** offers three ways in: **scan the QR code** right in the app (or with the Camera app), pick a **screenshot from Photos**, for example from Reddit, or open a **`.flyeq` file** from Files, AirDrop or a messenger. FlyEQ checks every import, clamps it to what the chip supports and shows a preview. Tap **Listen** to try it before you add it.
 
 <p align="center">
   <img src="docs/images/import.gif" alt="Scanning a QR code in FlyEQ, listening and adding the preset" width="280">
 </p>
 
-## 🎨 Make it yours
+### Make it yours
 
-- **Two looks**: **Standard** (native) or **Aura** (frosted glass with a colour glow)
-- **Light, dark or system**, in the setup and in Settings
-- **Your own colours** for the Aura glow
-- **English and German**: follows the system language, switchable in the app
+Two looks, **Standard** (native) and **Aura** (frosted glass with a colour glow, in your own colours if you like), each in **light, dark or system**. FlyEQ speaks **English and German**; it follows the system language and can be switched in the app.
 
 <p align="center">
   <img src="docs/images/iphone-home.png" alt="Aura look in dark mode" width="240">
@@ -116,21 +93,9 @@ FlyEQ checks every import, clamps it to what the chip supports and shows a previ
   <img src="docs/images/iphone-light.png" alt="Aura look in light mode" width="240">
 </p>
 
-## 💻 Right in your menu bar
+### Widgets and Dynamic Island
 
-On the Mac, FlyEQ is a menu bar app: battery, noise control and your EQs one click away. The same editor grows out of the menu when you need it. Turn on **Open at login** and forget about it.
-
-<p align="center">
-  <img src="docs/images/mac-menu.png" alt="FlyEQ in the Mac menu bar" width="330">
-  &nbsp;&nbsp;
-  <img src="docs/images/mac-editor.png" alt="The parametric EQ editor on the Mac" width="480">
-</p>
-
-## 📱 Widgets and Dynamic Island
-
-- **Home screen widgets** (small and medium): the active EQ with its curve, arrows or buttons to switch
-- **Lock screen widgets**: the curve and the name of your EQ
-- **Live Activity**: your EQ and battery in the Dynamic Island and on the lock screen, with buttons to switch between your own EQs. Turn it on in Settings → *In the Dynamic Island*
+Home screen widgets in two sizes show the active EQ with its curve: the small one steps through your EQs with arrows, the medium one has a button for each. Lock screen widgets show the curve and the name. The **Live Activity** puts your EQ and the battery into the Dynamic Island and onto the lock screen, with buttons to switch between your own EQs (Settings → *In the Dynamic Island*).
 
 <p align="center">
   <img src="docs/images/widget-small.png" alt="Small widget: the active EQ with arrows to switch" width="230">
@@ -138,30 +103,58 @@ On the Mac, FlyEQ is a menu bar app: battery, noise control and your EQs one cli
   <img src="docs/images/widget-medium.png" alt="Medium widget: the active EQ and buttons for your own EQs" width="467">
 </p>
 
-## 🧪 Helps with other earbuds too
-
-The first-launch setup reads the chip and shows what your earbuds support. Earbuds with an untested chip get a short guided **function test**: you start each step and tap what you hear, and the report helps add support for your model.
-
+<a name="mac"></a>
 <p align="center">
-  <img src="docs/images/setup.png" alt="The setup checks which features your earbuds support" width="420">
+  <img src="docs/images/card-mac.png" alt="FlyEQ for Mac: in your menu bar" width="100%">
 </p>
 
-## ⬇️ Install
+### One click away
 
-### Mac (macOS 26)
+FlyEQ sits in the menu bar. Click it for battery, noise control, the factory presets and your own EQs. Turn on **Open at login** and forget about it.
+
+<p align="center">
+  <img src="docs/images/mac-menu.png" alt="FlyEQ in the Mac menu bar" width="340">
+</p>
+
+### The same editor, right in the menu
+
+The EQ editor grows out of the menu: simple, 10-band and parametric, with exact values to type in. Sharing works just like on the iPhone, as an image, a file or a link; a `.flyeq` file or a `flyeq://` link opens FlyEQ with a preview.
+
+<p align="center">
+  <img src="docs/images/mac-editor.png" alt="The parametric EQ editor on the Mac" width="520">
+</p>
+
+### Guided setup
+
+On first launch the setup reads the chip of your earbuds and shows what they support. Earbuds with an untested chip get a short guided **function test** (more under [Your earbuds](#earbuds)).
+
+<p align="center">
+  <img src="docs/images/setup.png" alt="The setup checks which features your earbuds support" width="440">
+</p>
+
+<a name="install"></a>
+<p align="center">
+  <img src="docs/images/card-install.png" alt="Install" width="100%">
+</p>
+
+### Mac · macOS 26
 
 1. Download **`FlyEQ-<version>.dmg`** from the [latest release](../../releases/latest) and drag FlyEQ into Applications.
 2. FlyEQ is not notarized, so macOS blocks the first launch. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 3. Allow Bluetooth access. The setup then checks your earbuds and can turn on **Open at login**.
 
-### iPhone (iOS 26)
+### iPhone · iOS 26
 
 FlyEQ is GPL-licensed and therefore not on the App Store. Install **`FlyEQ-<version>.ipa`** from the [latest release](../../releases/latest) with [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or another signing service. With a free Apple ID the app has to be refreshed every 7 days; AltStore and SideStore do that for you.
 
 The widgets need an App Group. The IPA carries one; if your signing service replaces it, FlyEQ uses the group the service hands out instead. Should the widget still say "No App Group", the Dynamic Island keeps working.
 
+<a name="earbuds"></a>
+<p align="center">
+  <img src="docs/images/card-earbuds.png" alt="Your earbuds: supported chips and safety" width="100%">
+</p>
 
-## 🎧 Supported earbuds
+### Supported chips
 
 | Chip | Status |
 |---|---|
@@ -171,7 +164,7 @@ The widgets need an App Group. The IPA carries one; if your signing service repl
 
 On first launch FlyEQ reads the chip and tells you which group your earbuds are in. **Not supported yet?** A short guided **function test** checks what works: you start each step yourself and just tap what you hear, FlyEQ only uses commands it sends anyway and restores everything at the end. Or export a read-only diagnostic report with one click. Nothing is uploaded. Attach the report to an issue and help add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 🛡️ Safe by design
+### Safe by design
 
 Airoha's control protocol (RACE) can also write flash memory and RAM. FlyEQ is built so that it cannot damage your earbuds:
 
@@ -179,7 +172,10 @@ Airoha's control protocol (RACE) can also write flash memory and RAM. FlyEQ is b
 - **No firmware updates, no flash or RAM writes.** The custom EQ is sent with the real-time EQ command and lives only in RAM; FlyEQ sends it again on every connect.
 - **Presets contain only EQ values**, never raw commands. FlyEQ builds the commands itself and clamps every value to the chip's limits.
 
-## 🛠️ Build it yourself
+<a name="source"></a>
+<p align="center">
+  <img src="docs/images/card-source.png" alt="Open source: build it yourself" width="100%">
+</p>
 
 ```bash
 brew install xcodegen
@@ -193,11 +189,11 @@ cd FlyEQ && xcodegen && open FlyEQ.xcodeproj
 | `tools/` | Python command line tool (`race_cli.py`, uses `bleak`) for testing commands on real earbuds, and a parser for Bluetooth captures |
 | `docs/protocol.md` | Everything known about the protocol |
 | `shared/` | Test vectors shared by the Python and Swift tests, and the preset format |
-| `scripts/` | `release.sh` builds the DMG and the IPA; `render-assets.swift` renders the icon, the DMG background and the banner |
+| `scripts/` | `release.sh` builds the DMG and the IPA; `render-assets.swift` renders the icon, the DMG background and the banner, `render-readme-cards.swift` the title cards of this page |
 
 Translations live in `FlyEQ/Localizable.xcstrings`; new languages are welcome.
 
-## 🙏 Credits
+### Credits
 
 - [PairFree](https://github.com/Omega-Destroyer/PairFree) (GPL-3.0): FlyEQ's EQ coefficient code is a port of its Airoha PEQ library
 - [sonabud](https://github.com/cherifad/sonabud): protocol notes for Airoha/Flycc earbuds
@@ -206,6 +202,6 @@ Translations live in `FlyEQ/Localizable.xcstrings`; new languages are welcome.
 
 FlyEQ is an independent open-source project. It is not affiliated with Airoha, Flycc or any earbud manufacturer.
 
-## 📄 License
+### License
 
 [GPL-3.0](LICENSE)
