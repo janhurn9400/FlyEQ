@@ -16,7 +16,7 @@ struct HomeView: View {
             List {
                 Section {
                     StatusHeader()
-                    if model.hint != nil || model.readOnlyNotice != nil || model.experimentalNotice != nil { HintText() }
+                    if !model.isUnsupported, model.hint != nil || model.readOnlyNotice != nil || model.experimentalNotice != nil { HintText() }
                 }
 
                 if model.errorMessage != nil {
@@ -25,55 +25,59 @@ struct HomeView: View {
                         .listRowInsets(EdgeInsets())
                 }
 
-                Section("Akku") {
-                    BatteryRow(battery: model.session.battery)
-                        .padding(.vertical, 6)
-                }
-
-                Section("Noise Control") {
-                    NoiseControlPicker()
-                        .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
-                    if model.session.noiseControl == .anc {
-                        OptionPicker(option: .ancFilter, showsDetail: false)
+                if model.isUnsupported {
+                    Section { UnsupportedCard().padding(.vertical, 6) }
+                } else {
+                    Section("Akku") {
+                        BatteryRow(battery: model.session.battery)
+                            .padding(.vertical, 6)
                     }
-                    OptionToggle(option: .conversationAwareness, showsDetail: false)
-                }
 
-                Section {
-                    OptionToggle(option: .gameMode, showsDetail: false)
-                    NavigationLink {
-                        BudsSettingsView()
-                    } label: {
-                        Label("Weitere Einstellungen", systemImage: "gearshape")
-                    }
-                }
-
-                Section("Equalizer") {
-                    ForEach(EQPreset.allCases) { preset in
-                        Button { model.setEQ(preset) } label: {
-                            EQRowLabel(title: model.presetName(preset), symbol: preset.symbol,
-                                       selected: model.eqChoice == .preset(preset), pending: model.pendingEQ == preset)
+                    Section("Noise Control") {
+                        NoiseControlPicker()
+                            .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
+                        if model.session.noiseControl == .anc {
+                            OptionPicker(option: .ancFilter, showsDetail: false)
                         }
-                        .disabled(!model.canWrite)
+                        OptionToggle(option: .conversationAwareness, showsDetail: false)
                     }
-                }
 
-                Section {
-                    ForEach(model.customEQs) { eq in
-                        customRow(eq)
+                    Section {
+                        OptionToggle(option: .gameMode, showsDetail: false)
+                        NavigationLink {
+                            BudsSettingsView()
+                        } label: {
+                            Label("Weitere Einstellungen", systemImage: "gearshape")
+                        }
                     }
-                    Button {
-                        editing = model.newCustom()
-                    } label: {
-                        Label("Neuer EQ", systemImage: "plus.circle.fill")
-                            .font(.app(.body, weight: .demiBold))
-                            .foregroundStyle(AppColor.accent)
+
+                    Section("Equalizer") {
+                        ForEach(EQPreset.allCases) { preset in
+                            Button { model.setEQ(preset) } label: {
+                                EQRowLabel(title: model.presetName(preset), symbol: preset.symbol,
+                                           selected: model.eqChoice == .preset(preset), pending: model.pendingEQ == preset)
+                            }
+                            .disabled(!model.canWrite)
+                        }
                     }
-                    .disabled(model.customEQs.count >= 30)
-                } header: {
-                    Text("Eigene EQs")
-                } footer: {
-                    Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
+
+                    Section {
+                        ForEach(model.customEQs) { eq in
+                            customRow(eq)
+                        }
+                        Button {
+                            editing = model.newCustom()
+                        } label: {
+                            Label("Neuer EQ", systemImage: "plus.circle.fill")
+                                .font(.app(.body, weight: .demiBold))
+                                .foregroundStyle(AppColor.accent)
+                        }
+                        .disabled(model.customEQs.count >= 30)
+                    } header: {
+                        Text("Eigene EQs")
+                    } footer: {
+                        Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
+                    }
                 }
             }
             .listStyle(.insetGrouped)

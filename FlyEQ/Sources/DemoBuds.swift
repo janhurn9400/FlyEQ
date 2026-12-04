@@ -15,6 +15,11 @@ final class DemoBuds: RaceTransport {
     private var settings: [UInt8] = bytes(fromHex: "0a0100000201020201025400010101010164642001000100000000ffffff01ffff0100ffff00ff")!
 
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
+    /// `-demoForeign`: buds that do not speak the Flycc channel (`0x2100`) and have no real-time PEQ, like an
+    /// AB1562 per the Airoha SDK. Only NVKEY and MMI reads are answered.
+    private static let foreign = ProcessInfo.processInfo.arguments.contains("-demoForeign")
+    /// `-demoNoChip`: the chip name NVKEY is not answered.
+    private static let noChip = ProcessInfo.processInfo.arguments.contains("-demoNoChip")
 
     func write(_ frame: [UInt8]) throws(TransportError) {
         let verdict = OutgoingGuard.check(frame)
@@ -22,6 +27,8 @@ final class DemoBuds: RaceTransport {
         guard let p = try? RaceFrame.decode(frame) else { return }
         if p.id == RaceID.nvkeyRead, p.payload.count == 4 {
             let key = UInt16(p.payload[0]) | UInt16(p.payload[1]) << 8
+            if key == ChipInfo.nameKey, Self.noChip { return }
+            if Self.foreign, (0xE400...0xE4FF).contains(key) { reply([0, 0], id: RaceID.nvkeyRead); return }
             let value = key == ChipInfo.nameKey ? Array(Self.chipName.utf8)
                 : key == ChipInfo.firmwareKey ? Array("V310.1.705.59".utf8)
                 : Self.nvkeys[key].flatMap { bytes(fromHex: $0) } ?? [0]
@@ -32,6 +39,7 @@ final class DemoBuds: RaceTransport {
             reply([0x00] + p.payload + [0x01], id: RaceID.mmiConfigGet)  // status OK, module, value 1
             return
         }
+        if Self.foreign { return }
         if p.id == RaceID.peqRealtime {
             reply([0x00], id: RaceID.peqRealtime)
             return

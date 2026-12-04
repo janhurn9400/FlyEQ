@@ -15,23 +15,28 @@ struct MenuBarView: View {
                 StatusHeader()
                 actions
             }
-            HintText()
+            if !model.isUnsupported { HintText() }
             ErrorBanner()
 
-            module {
-                BatteryRow(battery: model.session.battery)
-            }
-            module("Noise Control") {
-                NoiseControlPicker()
-                NoiseOptions()
-            }
-            module {
-                OptionToggle(option: .gameMode, showsDetail: false)
-            }
-            module("Equalizer") {
-                EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) })
+            if model.isUnsupported {
+                module { UnsupportedCard() }
+            } else {
+                module {
+                    BatteryRow(battery: model.session.battery)
+                }
+                module("Noise Control") {
+                    NoiseControlPicker()
+                    NoiseOptions()
+                }
+                module {
+                    OptionToggle(option: .gameMode, showsDetail: false)
+                }
+                module("Equalizer") {
+                    EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) })
+                }
             }
         }
+        .animation(.smooth, value: model.isUnsupported)
         .padding(14)
         .frame(width: 340)
         .animation(.smooth, value: model.errorMessage)
@@ -379,6 +384,17 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 }
             }
         }
+        if let i = args.firstIndex(of: "-writeDiagnostics"), i + 1 < args.count {
+            // Writes the diagnostic report (read only) to the given file, as the export would.
+            let url = URL(fileURLWithPath: args[i + 1])
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1.5))
+                let start = Date()
+                let doc = await self?.model.makeDiagnostics()
+                try? doc?.data.write(to: url)
+                print("diagnostics: \(doc?.fileName ?? "nil") in \(Date().timeIntervalSince(start)) s")
+            }
+        }
         if args.contains("-showShare") {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-slowAnimations") ? 6 : 1.5))
@@ -574,7 +590,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     @objc private func openSetup() { showSetup() }
 
     /// Reads the diagnostic report (read only) and saves it where the user picks.
-    @objc private func exportDiagnostics() {
+    @objc func exportDiagnostics() {
         close()
         Task { @MainActor in
             guard let document = await model.makeDiagnostics() else { NSSound.beep(); return }

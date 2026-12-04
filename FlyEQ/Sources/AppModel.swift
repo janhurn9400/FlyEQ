@@ -73,9 +73,16 @@ final class AppModel {
         }
         if let chip = session.chip, session.writeAccess == .readOnly {
             return "Diese Earbuds (\(chip.shortName)) antworten nicht wie Flycc-Earbuds. FlyEQ zeigt nur an und sendet nichts. "
-                + "Ein Diagnose-Export (Einstellungen) hilft, sie freizuschalten."
+                + "Ein Diagnose-Export hilft, sie freizuschalten."
         }
         return nil
+    }
+
+    /// Connected, read only, and the Flycc channel gave neither battery nor settings: the controls would all be
+    /// empty, so the UI shows only the chip and the way to a diagnostics export.
+    var isUnsupported: Bool {
+        isReady && session.writeAccess == .readOnly && session.battery == nil && session.settings == nil
+            && (session.chip != nil || session.chipUnknown)
     }
 
     /// Shown for other chips that speak the Flycc channel: writes are allowed and read back.
@@ -371,7 +378,8 @@ final class AppModel {
         guard visible else { return }
         livePoll = Task { [weak self] in
             while !Task.isCancelled {
-                if let self, self.isReady { try? await self.session.readBattery() }
+                // Not for buds that never answered the Flycc channel: the requests would only fill the log.
+                if let self, self.isReady, !self.isUnsupported { try? await self.session.readBattery() }
                 try? await Task.sleep(for: .seconds(3))
             }
         }

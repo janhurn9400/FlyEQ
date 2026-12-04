@@ -419,3 +419,44 @@ struct DiagnosticsExportButton: View {
                       defaultFilename: document?.fileName) { _ in }
     }
 }
+
+/// Replaces the controls for earbuds that do not answer like Flycc earbuds: chip, explanation, diagnostics export.
+struct UnsupportedCard: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label {
+                Text(model.session.chip.map { "\($0.shortName) wird noch nicht unterstützt" } ?? "Chip nicht lesbar")
+                    .font(.app(.headline, weight: .demiBold))
+            } icon: {
+                Image(systemName: "eye.fill").foregroundStyle(.secondary)
+            }
+            Text("Diese Earbuds antworten nicht wie Flycc-Earbuds. FlyEQ sendet ihnen keine Einstellungen. "
+                 + "Mit einem Diagnose-Export (nur lesen) und einem GitHub-Issue hilfst du, sie freizuschalten.")
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                #if os(macOS)
+                Button("Diagnose exportieren …", systemImage: "stethoscope") {
+                    MenuBarController.shared?.exportDiagnostics()
+                }
+                .buttonStyle(.glassProminent)
+                #else
+                DiagnosticsExportButton()
+                #endif
+                Button { openURL(AppLinks.contributing) } label: {
+                    Image(systemName: "book").accessibilityLabel("Anleitung")
+                }
+                .buttonStyle(.glass)
+                #if os(macOS)
+                .help("Anleitung auf GitHub")
+                #endif
+            }
+            .font(.app(.callout, weight: .demiBold))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
