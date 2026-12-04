@@ -3465,6 +3465,106 @@
           }
         }
       }
+    },
+    "Preset importieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Preset …"
+          }
+        }
+      }
+    },
+    "Eine .flyeq-Datei oder ein Bild mit FlyEQ-QR-Code öffnen. Du kannst beides auch auf das Symbol in der Menüleiste ziehen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a .flyeq file or a picture with a FlyEQ QR code. You can also drag either onto the menu bar symbol."
+          }
+        }
+      }
+    },
+    "Wähle eine .flyeq-Datei oder ein Bild mit einem FlyEQ-QR-Code.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a .flyeq file or a picture with a FlyEQ QR code."
+          }
+        }
+      }
+    },
+    "Importieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        }
+      }
+    },
+    "QR-Code mit der Kamera scannen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR Code with the Camera"
+          }
+        }
+      }
+    },
+    "Aus Datei oder Bild …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From File or Picture …"
+          }
+        }
+      }
+    },
+    "FlyEQ darf die Kamera nicht verwenden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ is not allowed to use the camera."
+          }
+        }
+      }
+    },
+    "Systemeinstellungen öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open System Settings"
+          }
+        }
+      }
+    },
+    "Keine Kamera gefunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No camera found."
+          }
+        }
+      }
+    },
+    "Halte den QR-Code eines FlyEQ-Presets vor die Kamera, zum Beispiel auf deinem Handy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold the QR code of a FlyEQ preset up to the camera, for example on your phone."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -118,11 +118,15 @@ FlyEQ sits in the menu bar. Click it for battery, noise control, the factory pre
 
 ### The same editor, right in the menu
 
-The EQ editor grows out of the menu: simple, 10-band and parametric, with exact values to type in. Sharing works just like on the iPhone, as an image, a file or a link; a `.flyeq` file or a `flyeq://` link opens FlyEQ with a preview.
+The EQ editor grows out of the menu: simple, 10-band and parametric, with exact values to type in. Sharing works just like on the iPhone, as an image, a file or a link.
 
 <p align="center">
   <img src="docs/images/mac-editor.png" alt="The parametric EQ editor on the Mac" width="520">
 </p>
+
+### Import with the webcam or by drag and drop
+
+**Import preset** in the menu scans a QR code with your Mac's camera: hold up your phone with a shared card and FlyEQ picks it up. You can also choose a `.flyeq` file or a picture with a QR code, such as a screenshot from Reddit, or simply **drag either onto the FlyEQ symbol in the menu bar**. Every import shows a preview first.
 
 ### Guided setup
 

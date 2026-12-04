@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import AVFoundation
 import RaceKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -32,13 +33,19 @@ struct MenuBarView: View {
                     OptionToggle(option: .gameMode, showsDetail: false)
                 }
                 module(String(localized: "Equalizer")) {
-                    EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) })
+                    EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) },
+                                 onImport: { MenuBarController.shared?.showImportMenu() })
                 }
             }
         }
         .animation(.smooth, value: model.isUnsupported)
         .padding(14)
         .frame(width: 340)
+        // A .flyeq file or a picture with a FlyEQ QR code, dropped onto the open menu.
+        .dropDestination(for: URL.self) { urls, _ in
+            MenuBarController.shared?.importFiles(urls)
+            return !urls.isEmpty
+        }
         .animation(.smooth, value: model.errorMessage)
     }
 
@@ -87,6 +94,8 @@ final class MenuPanelState {
     var editing: UUID?
     /// A received preset waiting for confirmation.
     var importing: SharedPreset?
+    /// The camera page that scans a FlyEQ QR code.
+    var scanning = false
     /// Height of the menu as laid out.
     var menuHeight: CGFloat = 480
     /// Horizontal position of the status item's centre, in panel coordinates.
@@ -107,6 +116,7 @@ final class MenuPanelState {
     static let menuWidth: CGFloat = 340
     static let editorSize = CGSize(width: 520, height: 660)
     static let importSize = CGSize(width: 400, height: 470)
+    static let scanSize = CGSize(width: 400, height: 440)
     static let arrowHeight: CGFloat = 10
     static let margin: CGFloat = 16
     /// Room on both sides for the share popup, which is centred on its button.
@@ -120,12 +130,14 @@ final class MenuPanelState {
 
     var bubbleSize: CGSize {
         if importing != nil { return Self.importSize }
+        if scanning { return Self.scanSize }
         return editing == nil ? CGSize(width: Self.menuWidth, height: menuHeight) : Self.editorSize
     }
 
     /// Which page shows; changes drive the bubble morph.
     var page: String {
         if importing != nil { return "import" }
+        if scanning { return "scan" }
         if let editing { return "edit-\(editing)" }
         return "menu"
     }
@@ -211,6 +223,18 @@ struct PanelRoot: View {
                     }
                 }
                 .frame(width: MenuPanelState.importSize.width, height: MenuPanelState.importSize.height)
+                .transition(.opacity.animation(.easeOut(duration: 0.22 * MenuPanelState.slow).delay(0.08 * MenuPanelState.slow)))
+            } else if state.scanning {
+                page(title: String(localized: "QR-Code scannen")) {
+                    withAnimation(MenuPanelState.morph) { state.scanning = false }
+                } content: {
+                    MacQRScanView { url in
+                        MenuBarController.shared?.handleOpen([url])
+                    } onFile: {
+                        MenuBarController.shared?.importPreset()
+                    }
+                }
+                .frame(width: MenuPanelState.scanSize.width, height: MenuPanelState.scanSize.height)
                 .transition(.opacity.animation(.easeOut(duration: 0.22 * MenuPanelState.slow).delay(0.08 * MenuPanelState.slow)))
             } else if let id = state.editing {
                 editor(id)
@@ -353,6 +377,11 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             button.action = #selector(toggle(_:))
             button.sendAction(on: [.leftMouseDown, .rightMouseDown])
             button.imagePosition = .imageLeading
+            // Drop a .flyeq file or a picture with a FlyEQ QR code onto the menu bar symbol.
+            let drop = StatusDropView(frame: button.bounds)
+            drop.autoresizingMask = [.width, .height]
+            drop.onDrop = { [weak self] urls in self?.importFiles(urls) }
+            button.addSubview(drop)
         }
         updateLabel()
         followSize()
@@ -365,7 +394,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         }
 
         #if DEBUG
-        // Screenshot hooks: `-showSettings` opens the settings window, `-showPopover` opens the panel after launch, `-showEditor` then opens the first EQ.
+        // Screenshot hooks: `-showSettings` opens the settings window, `-showPopover` opens the panel after launch, `-showEditor` then opens the first EQ, `-showScan` the QR camera page.
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-showSettings") {
             Task { @MainActor [weak self] in
@@ -419,6 +448,10 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 if args.contains("-showEditor"), let first = model.customEQs.first {
                     try? await Task.sleep(for: .seconds(1.5))
                     withAnimation(MenuPanelState.morph) { self.state.editing = first.id }
+                }
+                if args.contains("-showScan") {
+                    try? await Task.sleep(for: .seconds(1.5))
+                    withAnimation(MenuPanelState.morph) { self.state.scanning = true }
                 }
             }
         }
@@ -542,6 +575,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             self.panel.orderOut(nil)
             self.state.editing = nil
             self.state.importing = nil
+            self.state.scanning = false
             self.state.share = nil
             self.state.shareOpen = false
             self.fitWindow(shrinkLater: false)
@@ -554,6 +588,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             closeShare()
         } else if state.importing != nil {
             withAnimation(MenuPanelState.morph) { state.importing = nil }
+        } else if state.scanning {
+            withAnimation(MenuPanelState.morph) { state.scanning = false }
         } else if state.editing != nil {
             withAnimation(MenuPanelState.morph) { state.editing = nil }
         } else {
@@ -564,6 +600,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     func windowDidResignKey(_ notification: Notification) {
         // Leave it open while one of our own sheets or dialogs has the focus.
         if NSApp.keyWindow?.sheetParent == panel || panel.attachedSheet != nil { return }
+        // The camera prompt takes the focus the first time the scanner opens; the page waits for the answer.
+        if state.scanning, AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined { return }
         close()
     }
 
@@ -670,10 +708,69 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         for url in urls { model.open(url) }
         if !state.isOpen { open() }
         if let incoming = model.incomingPreset {
-            withAnimation(MenuPanelState.morph) { state.importing = incoming.preset }
+            withAnimation(MenuPanelState.morph) {
+                state.scanning = false
+                state.importing = incoming.preset
+            }
         }
     }
 
+
+    /// "Import preset …" in the menu: scan with the camera, or pick a file or picture.
+    func showImportMenu() {
+        let menu = NSMenu()
+        let scan = NSMenuItem(title: String(localized: "QR-Code mit der Kamera scannen"), action: #selector(startScan), keyEquivalent: "")
+        scan.image = NSImage(systemSymbolName: "qrcode.viewfinder", accessibilityDescription: nil)
+        let file = NSMenuItem(title: String(localized: "Aus Datei oder Bild …"), action: #selector(importFromMenu), keyEquivalent: "")
+        file.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
+        for item in [scan, file] { item.target = self }
+        menu.items = [scan, file]
+        guard let view = panel.contentView, let event = NSApp.currentEvent else { return }
+        menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
+    }
+
+    @objc private func startScan() {
+        withAnimation(MenuPanelState.morph) { state.scanning = true }
+    }
+
+    @objc private func importFromMenu() { importPreset() }
+
+    /// "Import preset …": a `.flyeq` file, or a picture with a FlyEQ QR code (a screenshot from Reddit, say).
+    func importPreset() {
+        close()
+        let open = NSOpenPanel()
+        open.allowedContentTypes = [.flyeqPreset, .json, .image]
+        open.allowsMultipleSelection = false
+        open.message = String(localized: "Wähle eine .flyeq-Datei oder ein Bild mit einem FlyEQ-QR-Code.")
+        open.prompt = String(localized: "Importieren")
+        NSApp.activate()
+        open.begin { [weak self] response in
+            guard response == .OK else { return }
+            self?.importFiles(open.urls)
+        }
+    }
+
+    /// Files from the open panel or from a drop: preset files go straight to the import page, pictures are
+    /// searched for a FlyEQ QR code first. Either way the import page still asks before anything is stored.
+    func importFiles(_ urls: [URL]) {
+        guard let url = urls.first else { return }
+        if url.isFileURL, UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true {
+            Task { @MainActor in
+                let scoped = url.startAccessingSecurityScopedResource()
+                let data = try? Data(contentsOf: url)
+                if scoped { url.stopAccessingSecurityScopedResource() }
+                let links = await Task.detached { data.map(QRReader.links(in:)) ?? [] }.value
+                if let link = links.first {
+                    handleOpen([link])
+                } else {
+                    model.errorMessage = String(localized: "Im Bild wurde kein FlyEQ-QR-Code gefunden.")
+                    if !state.isOpen { open() }
+                }
+            }
+        } else {
+            handleOpen([url])
+        }
+    }
 
     /// First launch (or from the more menu): the setup in its own window.
     func showSetup() {
@@ -712,6 +809,57 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         }
         NSApp.activate()
         logWindow?.makeKeyAndOrderFront(nil)
+    }
+}
+
+/// Transparent layer over the status item button that takes file drops. Clicks pass through to the button.
+private final class StatusDropView: NSView {
+    var onDrop: (([URL]) -> Void)?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        registerForDraggedTypes([.fileURL])
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    /// Only drags land here; mouse clicks go to the button below.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        switch NSApp.currentEvent?.type {
+        case .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp, .mouseMoved:
+            nil
+        default:
+            super.hitTest(point)
+        }
+    }
+
+    private func urls(_ info: NSDraggingInfo) -> [URL] {
+        info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
+    private func accepts(_ info: NSDraggingInfo) -> Bool {
+        urls(info).contains { url in
+            guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
+            return type.conforms(to: .flyeqPreset) || type.conforms(to: .json) || type.conforms(to: .image)
+        }
+    }
+
+    override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation {
+        guard accepts(info) else { return [] }
+        (superview as? NSButton)?.highlight(true)
+        return .copy
+    }
+
+    override func draggingExited(_ info: NSDraggingInfo?) {
+        (superview as? NSButton)?.highlight(false)
+    }
+
+    override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
+        (superview as? NSButton)?.highlight(false)
+        let list = urls(info)
+        guard !list.isEmpty else { return false }
+        onDrop?(list)
+        return true
     }
 }
 #endif

@@ -106,7 +106,7 @@ Python + `bleak` (CoreBluetooth), läuft im normalen Terminal (braucht dort die 
 - Vor dem Schreiben: Werte auf das vom Chip unterstützte Maximum begrenzen (Bänderzahl, Gain-Range)
 
 ### Phase 5 – Presets teilen (QR-Code + Datei)
-**Stand 2026-12-04:** Format und Codec fertig (`SharedPreset` in RaceKit, Spezifikation `shared/preset-format.md`, Tests für Round-Trip und manipulierte Eingaben). Teilen-Panel (`FlyEQ/Sources/Sharing/`): bewegter Farbverlauf (MeshGradient, 8 Themen), Name/Autor, Karte als PNG (1080 × 1800), `.flyeq`-Datei, Link; QR-Code mit Fehlerkorrektur H und FlyEQ-Zeichen in der Mitte (Decodierung des exportierten Bildes geprüft). Import über `flyeq://`-Link (Kamera-App) und `.flyeq`-Datei mit Vorschau und Bestätigung. Offen: QR-Scan in der App (VisionKit) und QR aus Bild am Mac.
+**Stand 2026-12-04:** Format und Codec fertig (`SharedPreset` in RaceKit, Spezifikation `shared/preset-format.md`, Tests für Round-Trip und manipulierte Eingaben). Teilen-Panel (`FlyEQ/Sources/Sharing/`): bewegter Farbverlauf (MeshGradient, 8 Themen), Name/Autor, Karte als PNG (1080 × 1800), `.flyeq`-Datei, Link; QR-Code mit Fehlerkorrektur H und FlyEQ-Zeichen in der Mitte (Decodierung des exportierten Bildes geprüft). Import über `flyeq://`-Link (Kamera-App) und `.flyeq`-Datei mit Vorschau und Bestätigung. iOS: Import-Menü (Dateien, QR-Scan mit VisionKit, Bild aus Fotos). Mac: „Preset importieren …“ im Menü (Webcam-Scan als Glas-Seite, Datei oder Bild mit QR über Vision) und Drop auf das Menüleisten-Symbol oder das offene Menü.
 
 Ziel: Nutzer exportieren ihre Custom-EQ-Presets und laden fremde Presets, etwa aus Reddit-Posts.
 

@@ -269,6 +269,8 @@ struct EQPresetList: View {
     @Environment(AppModel.self) private var model
     var onEdit: (UUID) -> Void = { _ in }
     var onNew: () -> Void = {}
+    /// Mac: "Import preset …" below "New EQ …" (the iPhone has its own import menu).
+    var onImport: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -303,6 +305,12 @@ struct EQPresetList: View {
             }
             EQMenuRow(title: String(localized: "Neuer EQ …"), symbol: "plus", selected: false, action: onNew)
                 .disabled(model.customEQs.count >= 30)
+            if let onImport {
+                EQMenuRow(title: String(localized: "Preset importieren …"), symbol: "square.and.arrow.down", selected: false,
+                          action: onImport)
+                    .disabled(model.customEQs.count >= 30)
+                    .help(String(localized: "Eine .flyeq-Datei oder ein Bild mit FlyEQ-QR-Code öffnen. Du kannst beides auch auf das Symbol in der Menüleiste ziehen."))
+            }
         }
         .sensoryFeedback(.selection, trigger: model.eqChoice)
     }
