@@ -21,20 +21,17 @@
 
 Both apps share one codebase and the same features. Your earbuds stay connected as headphones as usual; FlyEQ only uses an additional control channel.
 
-<table>
-<tr>
-<td width="50%" align="center" valign="top">
-  <a href="#iphone"><img src="docs/images/iphone-home.png" alt="FlyEQ on the iPhone" width="250"></a><br>
-  <b>iPhone</b><br>
-  <sub>Full app, widgets, Dynamic Island, QR scanner</sub>
-</td>
-<td width="50%" align="center" valign="top">
-  <a href="#mac"><img src="docs/images/mac-menu.png" alt="FlyEQ in the Mac menu bar" width="300"></a><br>
-  <b>Mac</b><br>
-  <sub>Menu bar app, opens at login</sub>
-</td>
-</tr>
-</table>
+<p align="center">
+  <a href="#iphone"><img src="docs/images/iphone-home.png" alt="FlyEQ on the iPhone" width="250"></a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="#mac"><img src="docs/images/mac-menu.png" alt="FlyEQ in the Mac menu bar" width="300"></a>
+</p>
+
+<p align="center">
+  <b>iPhone</b>: full app, widgets, Dynamic Island, QR scanner
+  &nbsp;·&nbsp;
+  <b>Mac</b>: menu bar app with webcam scanner, opens at login
+</p>
 
 <a name="iphone"></a>
 <p align="center">
@@ -160,11 +157,9 @@ The widgets need an App Group. The IPA carries one; if your signing service repl
 
 ### Supported chips
 
-| Chip | Status |
-|---|---|
-| **AB1571 / AB157x** | ✅ Tested, all features |
-| Other Airoha chips that answer on the same control channel | 🧪 Experimental: every change is read back, FlyEQ reports anything the earbuds did not take |
-| Everything else | 👀 Read only: FlyEQ shows what it can read and sends no settings |
+- ✅ **AB1571 / AB157x**: tested, all features
+- 🧪 **Other Airoha chips** that answer on the same control channel: experimental. Every change is read back, FlyEQ reports anything the earbuds did not take
+- 👀 **Everything else**: read only. FlyEQ shows what it can read and sends no settings
 
 On first launch FlyEQ reads the chip and tells you which group your earbuds are in. **Not supported yet?** A short guided **function test** checks what works: you start each step yourself and just tap what you hear, FlyEQ only uses commands it sends anyway and restores everything at the end. Or export a read-only diagnostic report with one click. Nothing is uploaded. Attach the report to an issue and help add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -186,14 +181,12 @@ brew install xcodegen
 cd FlyEQ && xcodegen && open FlyEQ.xcodeproj
 ```
 
-| Folder | What's inside |
-|---|---|
-| `RaceKit/` | Swift package with the protocol: framing, commands, allowlist, CoreBluetooth link. Tests: `cd RaceKit && swift test` |
-| `FlyEQ/` | The SwiftUI app for iOS and macOS. Debug builds have a demo mode without Bluetooth (launch argument `-demo`) |
-| `tools/` | Python command line tool (`race_cli.py`, uses `bleak`) for testing commands on real earbuds, and a parser for Bluetooth captures |
-| `docs/protocol.md` | Everything known about the protocol |
-| `shared/` | Test vectors shared by the Python and Swift tests, and the preset format |
-| `scripts/` | `release.sh` builds the DMG and the IPA; `render-assets.swift` renders the icon, the DMG background and the banner, `render-readme-cards.swift` the title cards of this page |
+- **`RaceKit/`**: Swift package with the protocol: framing, commands, allowlist, CoreBluetooth link. Tests: `cd RaceKit && swift test`
+- **`FlyEQ/`**: The SwiftUI app for iOS and macOS. Debug builds have a demo mode without Bluetooth (launch argument `-demo`)
+- **`tools/`**: Python command line tool (`race_cli.py`, uses `bleak`) for testing commands on real earbuds, and a parser for Bluetooth captures
+- **`docs/protocol.md`**: Everything known about the protocol
+- **`shared/`**: Test vectors shared by the Python and Swift tests, and the preset format
+- **`scripts/`**: `release.sh` builds the DMG and the IPA; `render-assets.swift` renders the icon, the DMG background and the banner, `render-readme-cards.swift` the title cards of this page
 
 Translations live in `FlyEQ/Localizable.xcstrings`; new languages are welcome.
 
