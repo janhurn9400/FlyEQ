@@ -150,13 +150,33 @@ final class LiveEQController {
         }
         guard let id, model.customEQ(id) != nil else { return }
         model.applyCustom(id)
+        // The widgets and the Live Activity show the new EQ right away: the intent returns now and iOS redraws them.
         sync()
-        // Stay awake until the curve is out (or the connection is back and `connected()` has re-sent it):
-        // after `perform` returns iOS may suspend the app again.
-        for _ in 0..<40 {
-            if model.isReady, !model.isSendingCustom { break }
-            try? await Task.sleep(for: .milliseconds(150))
+        finishInBackground(model)
+    }
+
+    /// Keeps the app awake until the curve is out (or the connection is back and `connected()` has re-sent it),
+    /// without holding up the intent: a background task gives up to about 30 seconds.
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+
+    private func finishInBackground(_ model: AppModel) {
+        guard backgroundTask == .invalid else { return }  // already waiting; the latest curve is queued anyway
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "FlyEQ.applyEQ") { [weak self] in
+            self?.endBackgroundTask()
         }
+        Task { @MainActor [weak self] in
+            for _ in 0..<150 {  // at most ~22 s
+                if model.isReady, !model.isSendingCustom { break }
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            self?.endBackgroundTask()
+        }
+    }
+
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
     }
 }
 #endif
