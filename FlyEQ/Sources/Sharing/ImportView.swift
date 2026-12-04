@@ -16,7 +16,8 @@ struct ImportView: View {
             .padding(.vertical, 16)
         #else
         ScrollView {
-            stack(theme).padding(.horizontal, 20).padding(.vertical, 24)
+            // Room below the grabber and beside the rounded corners, like the share panel.
+            stack(theme).padding(.horizontal, 24).padding(.top, 30).padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
         #endif
@@ -70,13 +71,19 @@ struct ImportView: View {
                         model.applyCustom(id)
                         onDone()
                     } label: {
-                        Label("Anhören", systemImage: "play.fill").frame(maxWidth: .infinity)
+                        Label("Anhören", systemImage: "play.fill")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(!model.canWrite)
                 }
                 .controlSize(.large)
                 .font(.app(.body, weight: .demiBold))
+                .lineLimit(1)
+                // White on the glass, like the share buttons: the accent blue is hard to read on the aura.
+                .foregroundStyle(.white)
             }
         }
     }

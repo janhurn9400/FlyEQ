@@ -45,6 +45,9 @@ struct PresetImportMenu: ViewModifier {
         guard let data = try? await item.loadTransferable(type: Data.self) else { return }
         let links = await Task.detached { QRReader.links(in: data) }.value
         if let url = links.first {
+            // Let the photo picker finish leaving first: a sheet presented during its exit can be laid out
+            // without the safe area (the header then slides under the Duo's camera).
+            try? await Task.sleep(for: .milliseconds(500))
             model.open(url)
         } else {
             model.errorMessage = String(localized: "Im Bild wurde kein FlyEQ-QR-Code gefunden.")
