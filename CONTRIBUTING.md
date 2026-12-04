@@ -20,7 +20,6 @@ The first-launch setup offers the same button. The report **only reads**: chip n
 [Open an issue](../../issues/new) and attach the `.json` file. Please add:
 
 - the model name and where you bought the earbuds
-- which app the manufacturer recommends (for example Flycc)
 - what works in FlyEQ and what does not
 
 ### 3. Optional: a Bluetooth capture of the manufacturer's app

@@ -17,7 +17,7 @@
   <a href="#source">Build</a>
 </p>
 
-**FlyEQ** is a native app for **iPhone and Mac** that controls earbuds with an **Airoha AB157x** chip, for example earbuds that come with the Flycc app. It shows the battery, switches noise control and gives you a **freely adjustable equalizer**, which the official app on iOS doesn't have. On the iPhone it is a full app with widgets; on the Mac, where there is no official app at all, it **lives in the menu bar**.
+**FlyEQ** is a native app for **iPhone and Mac** that controls earbuds with an **Airoha AB157x** chip. It shows the battery, switches noise control and gives you a **freely adjustable equalizer**, which the official app on iOS doesn't have. On the iPhone it is a full app with widgets; on the Mac, where there is no official app at all, it **lives in the menu bar**.
 
 Both apps share one codebase and the same features. Your earbuds stay connected as headphones as usual; FlyEQ only uses an additional control channel.
 
