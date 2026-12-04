@@ -53,17 +53,19 @@ enum LiveEQStore {
     private static let key = "io.github.flyeq.liveEQ.state"
     private static let savedKey = "io.github.flyeq.liveEQ.savedAt"
 
-    /// The App Group the app and the widget extension actually share, nil when there is none.
-    /// Our own group if the signature has it; otherwise the first group (sorted, so app and extension pick the
-    /// same one) from the provisioning profile that the system really grants.
-    static let group: String? = {
+    /// Every App Group this process can use: our own group, and the groups a signing service put into the
+    /// signature or profile instead. App and widget extension may not see the same list (a signing service can
+    /// sign them differently), so the app writes to all of them and the widget reads the newest copy.
+    static let groups: [String] = {
         let fm = FileManager.default
-        if fm.containerURL(forSecurityApplicationGroupIdentifier: preferredGroup) != nil { return preferredGroup }
-        let candidates = Set(signatureGroups() + profileGroups()).sorted()
-        return candidates.first { fm.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }
+        let candidates = [preferredGroup] + Set(signatureGroups() + profileGroups()).subtracting([preferredGroup]).sorted()
+        return candidates.filter { fm.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }
     }()
 
-    static var defaults: UserDefaults? { group.flatMap { UserDefaults(suiteName: $0) } }
+    /// The first usable group, nil when there is none (widgets cannot get any data then).
+    static var group: String? { groups.first }
+
+    private static var allDefaults: [UserDefaults] { groups.compactMap { UserDefaults(suiteName: $0) } }
 
     private static let groupsKey = "com.apple.security.application-groups"
 
@@ -97,19 +99,28 @@ enum LiveEQStore {
         return result
     }
 
+    /// The defaults holding the newest state among all groups.
+    private static var newest: UserDefaults? {
+        allDefaults.filter { $0.data(forKey: key) != nil }
+            .max { ($0.object(forKey: savedKey) as? Date ?? .distantPast) < ($1.object(forKey: savedKey) as? Date ?? .distantPast) }
+    }
+
     static func load() -> LiveEQState? {
-        guard let data = defaults?.data(forKey: key) else { return nil }
+        guard let data = newest?.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(LiveEQState.self, from: data)
     }
 
     static func save(_ state: LiveEQState) {
-        guard let defaults, let data = try? JSONEncoder().encode(state) else { return }
-        defaults.set(data, forKey: key)
-        defaults.set(Date(), forKey: savedKey)
+        guard let data = try? JSONEncoder().encode(state) else { return }
+        let now = Date()
+        for defaults in allDefaults {
+            defaults.set(data, forKey: key)
+            defaults.set(now, forKey: savedKey)
+        }
     }
 
     /// When the app last wrote a state (battery is only as fresh as the app's last contact with the buds).
-    static func savedAt() -> Date? { defaults?.object(forKey: savedKey) as? Date }
+    static func savedAt() -> Date? { newest?.object(forKey: savedKey) as? Date }
 }
 
 // MARK: - Intents (performed in the app)
