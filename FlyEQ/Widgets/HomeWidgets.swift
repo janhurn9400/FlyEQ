@@ -72,6 +72,10 @@ private struct FlyEQWidgetView: View {
                 FlyMark(size: 26)
                 Text("FlyEQ öffnen")
                     .font(.system(.caption, design: .rounded, weight: .semibold))
+                // Why there is nothing to show: helps when a signing service changed the App Groups.
+                Text(LiveEQStore.group == nil ? String(localized: "Keine App Group") : String(localized: "Noch keine Daten"))
+                    .font(.system(.caption2, design: .rounded))
+                    .foregroundStyle(.secondary)
             }
             .foregroundStyle(.primary)
         }

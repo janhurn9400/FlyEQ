@@ -59,22 +59,42 @@ enum LiveEQStore {
     static let group: String? = {
         let fm = FileManager.default
         if fm.containerURL(forSecurityApplicationGroupIdentifier: preferredGroup) != nil { return preferredGroup }
-        return profileGroups().sorted().first { fm.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }
+        let candidates = Set(signatureGroups() + profileGroups()).sorted()
+        return candidates.first { fm.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }
     }()
 
     static var defaults: UserDefaults? { group.flatMap { UserDefaults(suiteName: $0) } }
 
+    private static let groupsKey = "com.apple.security.application-groups"
+
     /// App Groups listed in this bundle's `embedded.mobileprovision` (the CMS envelope holds a plain XML plist).
+    /// Some signing services put no profile into app extensions.
     private static func profileGroups() -> [String] {
         let url = Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")
-        guard let data = try? Data(contentsOf: url),
-              let start = data.range(of: Data("<?xml".utf8)),
-              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
-              let plist = try? PropertyListSerialization.propertyList(from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
-              let entitlements = plist["Entitlements"] as? [String: Any],
-              let groups = entitlements["com.apple.security.application-groups"] as? [String]
-        else { return [] }
-        return groups
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        return xmlPlists(in: data).compactMap { ($0["Entitlements"] as? [String: Any])?[groupsKey] as? [String] }.first ?? []
+    }
+
+    /// App Groups in the entitlements of this bundle's own code signature (an XML plist inside the executable).
+    private static func signatureGroups() -> [String] {
+        guard let url = Bundle.main.executableURL,
+              let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return [] }
+        return xmlPlists(in: data).compactMap { $0[groupsKey] as? [String] }.first ?? []
+    }
+
+    /// Every XML property list embedded in `data`.
+    private static func xmlPlists(in data: Data) -> [[String: Any]] {
+        let open = Data("<?xml".utf8), close = Data("</plist>".utf8)
+        var result: [[String: Any]] = []
+        var from = data.startIndex
+        while let start = data.range(of: open, in: from..<data.endIndex),
+              let end = data.range(of: close, in: start.upperBound..<data.endIndex) {
+            if let plist = try? PropertyListSerialization.propertyList(from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any] {
+                result.append(plist)
+            }
+            from = end.upperBound
+        }
+        return result
     }
 
     static func load() -> LiveEQState? {

@@ -90,6 +90,26 @@
           }
         }
       }
+    },
+    "Keine App Group": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No App Group"
+          }
+        }
+      }
+    },
+    "Noch keine Daten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No data yet"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
