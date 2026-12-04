@@ -41,14 +41,26 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
     private var rx: CBCharacteristic?
     private var wanted = false
     private var reconnectTask: Task<Void, Never>?
+    /// iOS: lets the system keep the link while the app is suspended or was terminated, and hand it back on relaunch
+    /// (e.g. when a widget button wakes the app), so no new search and connect is needed.
+    private let restoreIdentifier: String?
+    /// The buds the system handed back on relaunch; picked up once Bluetooth is powered on.
+    private var restored: CBPeripheral?
 
-    override public init() { super.init() }
+    public init(restoreIdentifier: String? = nil) {
+        self.restoreIdentifier = restoreIdentifier
+        super.init()
+    }
 
     /// Start connecting and keep the link up (reconnects automatically).
     public func start() {
         wanted = true
         if central == nil {
-            central = CBCentralManager(delegate: self, queue: .main)  // triggers the permission prompt
+            var options: [String: Any] = [:]
+            #if os(iOS)
+            if let restoreIdentifier { options[CBCentralManagerOptionRestoreIdentifierKey] = restoreIdentifier }
+            #endif
+            central = CBCentralManager(delegate: self, queue: .main, options: options)  // triggers the permission prompt
         } else {
             connectIfPossible()
         }
@@ -91,6 +103,11 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
 
     private func connectIfPossible() {
         guard wanted, let central, central.state == .poweredOn, peripheral == nil else { return }
+        if let p = restored {
+            restored = nil
+            adopt(p)
+            return
+        }
         if let known = central.retrieveConnectedPeripherals(withServices: [Self.serviceUUID]).first {
             connect(known)
         } else {
@@ -118,6 +135,22 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
         p.delegate = self
         state = .connecting(p.name ?? "Earbuds")
         central?.connect(p)
+    }
+
+    /// Takes over a peripheral the system restored: a connected one only needs its (cached) services and the
+    /// notification switched on again, which is much faster than connecting anew.
+    private func adopt(_ p: CBPeripheral) {
+        guard p.state == .connected else { connect(p); return }
+        reconnectTask?.cancel()
+        central?.stopScan()
+        peripheral = p
+        p.delegate = self
+        state = .connecting(p.name ?? "Earbuds")
+        if let service = p.services?.first(where: { $0.uuid == Self.serviceUUID }), service.characteristics != nil {
+            self.peripheral(p, didDiscoverCharacteristicsFor: service, error: nil)
+        } else {
+            p.discoverServices([Self.serviceUUID])
+        }
     }
 
     private func reset() {
@@ -156,6 +189,13 @@ extension CoreBluetoothLink: @preconcurrency CBCentralManagerDelegate {
         default: break
         }
     }
+
+    #if os(iOS)
+    public func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        let peripherals = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        restored = peripherals.first { $0.state == .connected } ?? peripherals.first
+    }
+    #endif
 
     public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                                advertisementData: [String: Any], rssi RSSI: NSNumber) {
@@ -199,7 +239,13 @@ extension CoreBluetoothLink: @preconcurrency CBPeripheralDelegate {
             central?.cancelPeripheralConnection(peripheral)
             return
         }
-        peripheral.setNotifyValue(true, for: rx)
+        if rx.isNotifying {
+            // Restored link: notifications are still on, so there may be no further callback.
+            state = .ready(peripheral.name ?? "Earbuds")
+            onReady?()
+        } else {
+            peripheral.setNotifyValue(true, for: rx)
+        }
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
