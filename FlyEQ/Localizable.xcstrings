@@ -525,6 +525,16 @@
         }
       }
     },
+    "Bild": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        }
+      }
+    },
     "Bild sichern …": {
       "localizations": {
         "en": {

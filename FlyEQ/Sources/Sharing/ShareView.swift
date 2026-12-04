@@ -39,9 +39,10 @@ struct ShareView: View {
             .padding(.vertical, 20)
         #else
         ScrollView {
+            // Room below the sheet's grabber, and from the rounded corners at the sides.
             stack
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
+                .padding(.horizontal, 24)
+                .padding(.top, 30)
                 .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
@@ -126,8 +127,15 @@ struct ShareView: View {
         return GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
                 ShareLink(item: image, preview: SharePreview(preset.name, image: Image(systemName: "qrcode"))) {
+                    #if os(macOS)
                     Label("Bild teilen", systemImage: "square.and.arrow.up")
                         .frame(maxWidth: .infinity)
+                    #else
+                    // Short, one line: the same height and width as the file button beside it.
+                    Label("Bild", systemImage: "square.and.arrow.up")
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                    #endif
                 }
                 .buttonStyle(.glassProminent)
 
@@ -144,7 +152,9 @@ struct ShareView: View {
                 #else
                 ShareLink(item: PresetFile(preset: preset), preview: SharePreview("\(preset.fileBaseName).flyeq")) {
                     Label("Datei", systemImage: "doc")
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity)
+                        .foregroundStyle(.white)
                 }
                 .buttonStyle(.glass)
                 #endif
@@ -158,6 +168,9 @@ struct ShareView: View {
                     Image(systemName: copied ? "checkmark" : "link")
                         .contentTransition(.symbolEffect(.replace))
                         .frame(width: 20)
+                        #if os(iOS)
+                        .foregroundStyle(.white)
+                        #endif
                 }
                 .buttonStyle(.glass)
                 .accessibilityLabel("Link kopieren")
