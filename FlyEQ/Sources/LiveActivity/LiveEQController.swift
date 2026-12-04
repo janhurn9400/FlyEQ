@@ -75,6 +75,7 @@ final class LiveEQController {
         }
         if let active, let eq = model.customEQ(active) {
             s.activeID = active.uuidString
+            s.activeIndexInAll = all.firstIndex { $0.id == active }
             s.activeName = eq.name
             s.curve = AirohaPEQ.responseDB(eq.bands, at: samples).map { Float(($0 * 10).rounded() / 10) }
         } else if case .preset(let p) = model.eqChoice {

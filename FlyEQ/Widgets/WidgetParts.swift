@@ -71,12 +71,21 @@ struct EQChip: View {
 struct EQSwitcher: View {
     let state: LiveEQState
     var compact = false
+    /// Fewer chips where space is short (the medium widget); the arrows step through the rest.
+    var maxShown = LiveEQState.maxItems
+
+    private var shown: [LiveEQItem] {
+        guard state.items.count > maxShown else { return state.items }
+        let i = state.activeIndex ?? 0
+        let start = max(0, min(i, state.items.count - maxShown))
+        return Array(state.items[start..<start + maxShown])
+    }
 
     var body: some View {
         HStack(spacing: 6) {
-            if state.total > state.items.count { arrow(-1, "chevron.left") }
-            ForEach(state.items) { EQChip(item: $0, active: $0.id == state.activeID, compact: compact) }
-            if state.total > state.items.count { arrow(1, "chevron.right") }
+            if state.total > shown.count { arrow(-1, "chevron.left") }
+            ForEach(shown) { EQChip(item: $0, active: $0.id == state.activeID, compact: compact) }
+            if state.total > shown.count { arrow(1, "chevron.right") }
         }
     }
 

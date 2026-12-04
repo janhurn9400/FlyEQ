@@ -33,6 +33,9 @@ struct LiveEQState: Codable, Hashable, Sendable {
     static let maxItems = 4
     static let curvePoints = 32
 
+    /// Position of the active EQ among all of the user's EQs (for "2/5").
+    var activeIndexInAll: Int?
+
     var activeIndex: Int? { items.firstIndex { $0.id == activeID } }
 }
 
@@ -45,6 +48,7 @@ struct FlyEQActivityAttributes: ActivityAttributes {
 enum LiveEQStore {
     static let group = "group.io.github.flyeq.FlyEQ"
     private static let key = "liveEQ.state"
+    private static let savedKey = "liveEQ.savedAt"
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
 
@@ -56,7 +60,11 @@ enum LiveEQStore {
     static func save(_ state: LiveEQState) {
         guard let defaults, let data = try? JSONEncoder().encode(state) else { return }
         defaults.set(data, forKey: key)
+        defaults.set(Date(), forKey: savedKey)
     }
+
+    /// When the app last wrote a state (battery is only as fresh as the app's last contact with the buds).
+    static func savedAt() -> Date? { defaults?.object(forKey: savedKey) as? Date }
 }
 
 // MARK: - Intents (performed in the app)

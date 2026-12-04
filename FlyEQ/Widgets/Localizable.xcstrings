@@ -41,16 +41,6 @@
         }
       }
     },
-    "Akku deiner Earbuds und dein EQ. Mittelgroß: zwischen deinen eigenen EQs wechseln.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your earbuds' battery and EQ. Medium size: switch between your custom EQs."
-          }
-        }
-      }
-    },
     "Leg in FlyEQ einen eigenen EQ an, um hier zu wechseln.": {
       "localizations": {
         "en": {
@@ -87,6 +77,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Direction"
+          }
+        }
+      }
+    },
+    "Dein EQ mit seiner Kurve; wechsle zwischen deinen eigenen EQs.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your EQ and its curve; switch between your custom EQs."
           }
         }
       }
