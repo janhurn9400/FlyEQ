@@ -97,10 +97,12 @@ final class AppModel {
     }
 
     /// Diagnostic report (read only) as a JSON document for export.
-    func makeDiagnostics() async -> DiagnosticsDocument? {
-        guard isReady, let data = try? await session.collectDiagnostics().jsonData() else { return nil }
-        let report = try? JSONDecoder.iso.decode(Diagnostics.self, from: data)
-        return DiagnosticsDocument(data: data, fileName: report?.fileName ?? "FlyEQ-Diagnose.json")
+    func makeDiagnostics(functionTest: FunctionTestReport? = nil) async -> DiagnosticsDocument? {
+        guard isReady else { return nil }
+        var report = await session.collectDiagnostics()
+        report.functionTest = functionTest
+        guard let data = try? report.jsonData() else { return nil }
+        return DiagnosticsDocument(data: data, fileName: report.fileName)
     }
 
     var deviceName: String {

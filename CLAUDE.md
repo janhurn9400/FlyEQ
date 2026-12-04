@@ -161,7 +161,7 @@ web/              # verworfen: Web-Bluetooth-Prototyp, nur noch Referenz
 - Custom EQ: Weicht das PEQ-Format im Airoha-SDK auf AB157x von älteren Plattformen ab? Im dekompilierten SDK nach plattformabhängigen Verzweigungen suchen (157x / 1571).
 - Wie viele EQ-Bänder unterstützt der Chip, parametrisch oder fest?
 - Bleibt der Custom EQ nach Neustart der Buds gespeichert oder muss die App ihn neu schreiben?
-- Andere Chips: AB157x getestet; andere Chips mit Flycc-Settings-Layout experimentell (Schreiben mit Zurücklesen), sonst Nur-lesen-Modus. Diagnose-Export (nur lesen) sammelt Daten zum Freischalten. Flash-Schreibwege des SDK (AB155x/1562) erst nach passendem Export. Welche Preset-Namenstabelle Flycc wann nutzt, ist offen (siehe `docs/protocol.md` → Chip-Stufen).
+- Andere Chips: AB157x getestet; andere Chips mit Flycc-Settings-Layout experimentell (Schreiben mit Zurücklesen), sonst Nur-lesen-Modus. Diagnose-Export (nur lesen) sammelt Daten zum Freischalten. Geführter Funktionstest (`FlyEQ/Sources/FunctionTest/`, Angebot im Setup und in den Einstellungen): jeder Schritt vom Nutzer gestartet, nur bereits freigegebene Befehle, Zustand sichern → setzen → zurücklesen → am Ende zurückstellen; bei Nur-lesen-Chips nur Beobachten. Ergebnis + Antworten (Ja/Nein/Weiß nicht) landen im Diagnose-Export, nichts wird automatisch gesendet. Flash-Schreibwege des SDK (AB155x/1562) erst nach passendem Export. Welche Preset-Namenstabelle Flycc wann nutzt, ist offen (siehe `docs/protocol.md` → Chip-Stufen).
 - Bedeutung des Zusatzbytes in der Antwort auf `0F 0A` (EQ setzen)?
 - Wozu dient die dritte Characteristic `…-3041-…`?
 - Touch-Belegung: Befehle noch unbekannt.

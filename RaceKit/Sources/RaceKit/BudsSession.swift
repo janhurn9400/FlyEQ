@@ -63,6 +63,9 @@ public final class BudsSession {
     public private(set) var settings: DeviceSettings?
     public private(set) var log: [LogEntry] = []
     public var onLog: ((LogEntry) -> Void)?
+    /// Messages the buds sent on their own (no request was waiting for them), e.g. a mode changed on the bud or the
+    /// case lid. Read only; the function test watches these.
+    public private(set) var unsolicited: [(date: Date, message: FlyccMessage)] = []
 
     /// The custom EQ curve currently on the buds (sent with `0x0E03`), nil while a preset is active.
     /// Not readable from the buds: it is what this session last sent successfully.
@@ -376,6 +379,9 @@ public final class BudsSession {
                 apply(msg)
                 if let i = waiters.firstIndex(where: { $0.match(msg) }) {
                     waiters.remove(at: i).cont.resume(returning: msg)
+                } else {
+                    unsolicited.append((Date(), msg))
+                    if unsolicited.count > 50 { unsolicited.removeFirst(unsolicited.count - 50) }
                 }
             case .junk(let b), .incomplete(let b):
                 append(.rx, "Kein vollständiger RACE-Frame", b)

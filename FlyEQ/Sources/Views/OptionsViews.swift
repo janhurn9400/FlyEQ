@@ -153,6 +153,9 @@ struct BudsSettingsView: View {
                 LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
                 LabeledContent("Zugriff", value: accessText)
                 DiagnosticsExportRow()
+                if model.isReady, model.session.writeAccess != .verified {
+                    FunctionTestButton(prominent: false)
+                }
             } header: {
                 Text("Info")
             } footer: {

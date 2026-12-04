@@ -373,13 +373,21 @@ struct EarbudsCheck: View {
         }
     }
 
-    /// The way to a diagnostics export and an issue on GitHub.
+    /// The offer to run the function test, and the way to a report and an issue on GitHub.
     private var contribute: some View {
         VStack(alignment: .leading, spacing: 10) {
-            step(1, String(localized: "Diagnose exportieren: liest Chip, Firmware und Einstellungen aus (nur lesen) und speichert sie mit dem Log."))
-            DiagnosticsExportButton()
-            step(2, String(localized: "Die Datei in einem GitHub-Issue anhängen, mit Modellname und Kaufquelle der Earbuds."))
-            step(3, String(localized: "Optional: einen Bluetooth-Mitschnitt der Hersteller-App beilegen. Die Anleitung steht in CONTRIBUTING.md."))
+            Label("Magst du helfen?", systemImage: "hands.sparkles")
+                .font(.app(.headline, weight: .demiBold))
+            Text(model.session.writeAccess == .experimental
+                 ? String(localized: "Ein kurzer Testdurchlauf (etwa 3 Minuten) zeigt, welche Funktionen auf diesen Earbuds wirklich gehen. Du startest jeden Schritt selbst und tippst nur an, was du hörst.")
+                 : String(localized: "Ein kurzer Testdurchlauf beobachtet, was diese Earbuds melden. FlyEQ sendet ihnen dabei nichts, du tippst nur an, was passiert."))
+                .font(.app(.callout))
+                .fixedSize(horizontal: false, vertical: true)
+            FunctionTestButton()
+            Text("Am Ende speicherst du einen Bericht und hängst ihn an ein GitHub-Issue. Es wird nichts automatisch gesendet.")
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 Button("Issue öffnen", systemImage: "arrow.up.right.square") { openURL(AppLinks.newIssue) }
                 Button("Anleitung", systemImage: "book") { openURL(AppLinks.contributing) }
@@ -388,18 +396,6 @@ struct EarbudsCheck: View {
         }
         .padding(16)
         .background(.primary.opacity(0.06), in: .rect(cornerRadius: 18, style: .continuous))
-    }
-
-    private func step(_ n: Int, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text("\(n)")
-                .font(.app(.caption, weight: .bold))
-                .frame(width: 20, height: 20)
-                .background(AppColor.accent.opacity(0.25), in: .circle)
-            Text(text)
-                .font(.app(.callout))
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
     private func row(_ ok: Bool, _ text: String) -> some View {
@@ -459,7 +455,7 @@ struct UnsupportedCard: View {
                 }
                 .buttonStyle(.glassProminent)
                 #else
-                DiagnosticsExportButton()
+                FunctionTestButton()
                 #endif
                 Button { openURL(AppLinks.contributing) } label: {
                     Image(systemName: "book").accessibilityLabel("Anleitung")

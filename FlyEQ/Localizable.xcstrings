@@ -2875,6 +2875,576 @@
           }
         }
       }
+    },
+    "Funktionstest starten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start function test"
+          }
+        }
+      }
+    },
+    "Funktionstest": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Function test"
+          }
+        }
+      }
+    },
+    "Hilf mit, diese Earbuds freizuschalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help unlock these earbuds"
+          }
+        }
+      }
+    },
+    "Du startest jeden Schritt selbst und beantwortest kurz, was du hörst. Tippen genügt, schreiben musst du nichts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You start each step yourself and briefly answer what you hear. Tapping is enough, no typing needed."
+          }
+        }
+      }
+    },
+    "FlyEQ nutzt nur Befehle, die es auch sonst sendet, liest jede Änderung zurück und stellt am Ende alles wieder her.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ only uses commands it sends anyway, reads every change back and restores everything at the end."
+          }
+        }
+      }
+    },
+    "Diese Earbuds sind im Nur-lesen-Modus: FlyEQ sendet ihnen nichts und beobachtet nur, was sie melden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These earbuds are in read-only mode: FlyEQ sends them nothing and only watches what they report."
+          }
+        }
+      }
+    },
+    "Nichts wird automatisch hochgeladen. Am Ende speicherst du einen Bericht und hängst ihn, wenn du willst, an ein GitHub-Issue.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is uploaded automatically. At the end you save a report and, if you like, attach it to a GitHub issue."
+          }
+        }
+      }
+    },
+    "Dauer: etwa %lld Minuten, %lld Schritte.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes about %lld minutes, %lld steps."
+          }
+        }
+      }
+    },
+    "Schritt %lld von %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld of %lld"
+          }
+        }
+      }
+    },
+    "Nochmal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Again"
+          }
+        }
+      }
+    },
+    "Ja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes"
+          }
+        }
+      }
+    },
+    "Nein": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        }
+      }
+    },
+    "Weiß nicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not sure"
+          }
+        }
+      }
+    },
+    "Übernommen (zurückgelesen)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied (read back)"
+          }
+        }
+      }
+    },
+    "Gelesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read"
+          }
+        }
+      }
+    },
+    "Von den Earbuds gemeldet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reported by the earbuds"
+          }
+        }
+      }
+    },
+    "Keine Meldung empfangen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing received"
+          }
+        }
+      }
+    },
+    "Nicht übernommen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not applied"
+          }
+        }
+      }
+    },
+    "Abgelehnt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejected"
+          }
+        }
+      }
+    },
+    "Keine Antwort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answer"
+          }
+        }
+      }
+    },
+    "Nicht gesendet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not sent"
+          }
+        }
+      }
+    },
+    "Übersprungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
+          }
+        }
+      }
+    },
+    "Überspringen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "Danke!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you!"
+          }
+        }
+      }
+    },
+    "Stelle den vorherigen Zustand wieder her …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring the previous state …"
+          }
+        }
+      }
+    },
+    "Vorheriger Zustand wiederhergestellt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous state restored."
+          }
+        }
+      }
+    },
+    "Nicht alles ließ sich zurückstellen. Prüfe Noise Control und EQ.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not everything could be set back. Check noise control and EQ."
+          }
+        }
+      }
+    },
+    "Optional": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional"
+          }
+        }
+      }
+    },
+    "Modell und Kaufquelle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model and where you bought it"
+          }
+        }
+      }
+    },
+    "Anmerkungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        }
+      }
+    },
+    "Der Bericht enthält Chip, Firmware, die Antworten der Earbuds, das Log und deine Antworten. Er wird nur gespeichert, nicht gesendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report contains the chip, firmware, the earbuds' answers, the log and your answers. It is only saved, not sent."
+          }
+        }
+      }
+    },
+    "Bericht speichern …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save report …"
+          }
+        }
+      }
+    },
+    "Akkustand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery level"
+          }
+        }
+      }
+    },
+    "Modus am Earbud wechseln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch the mode on the earbud"
+          }
+        }
+      }
+    },
+    "Case öffnen und schließen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open and close the case"
+          }
+        }
+      }
+    },
+    "Noise Control: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise Control: %@"
+          }
+        }
+      }
+    },
+    "EQ-Preset: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ preset: %@"
+          }
+        }
+      }
+    },
+    "Vergleiche die Werte mit dem, was du erwartest (z. B. frisch geladen = fast voll).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare the values with what you expect (e.g. freshly charged = nearly full)."
+          }
+        }
+      }
+    },
+    "Tippe auf „Beobachten“ und wechsle dann am Earbud selbst den Noise-Modus (z. B. lang drücken). FlyEQ wartet %lld Sekunden, ob die Earbuds das melden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap “Watch”, then switch the noise mode on the earbud itself (e.g. long press). FlyEQ waits %lld seconds for the earbuds to report it."
+          }
+        }
+      }
+    },
+    "Lege einen Earbud ins Case, tippe auf „Beobachten“, öffne und schließe den Deckel. FlyEQ wartet %lld Sekunden auf eine Meldung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put one earbud in the case, tap “Watch”, open and close the lid. FlyEQ waits %lld seconds for a report."
+          }
+        }
+      }
+    },
+    "Setz die Earbuds auf und spiel am besten etwas ab. FlyEQ schaltet um und liest zurück, ob es übernommen wurde.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put the earbuds in and ideally play something. FlyEQ switches and reads back whether it was applied."
+          }
+        }
+      }
+    },
+    "Spiel Musik ab. FlyEQ wechselt das Preset und liest zurück.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play music. FlyEQ switches the preset and reads it back."
+          }
+        }
+      }
+    },
+    "Spiel Musik ab. FlyEQ sendet einen deutlichen Bass-Boost (+9 dB um 80 Hz). Am Ende wird dein EQ wiederhergestellt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play music. FlyEQ sends a clear bass boost (+9 dB around 80 Hz). Your EQ is restored at the end."
+          }
+        }
+      }
+    },
+    "FlyEQ schaltet jede freigegebene Einstellung kurz um, liest zurück und stellt sie sofort zurück. Hier musst du nichts hören.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ briefly switches each approved setting, reads it back and sets it back right away. Nothing to listen for here."
+          }
+        }
+      }
+    },
+    "Lesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read"
+          }
+        }
+      }
+    },
+    "Beobachten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch"
+          }
+        }
+      }
+    },
+    "Prüfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check"
+          }
+        }
+      }
+    },
+    "Senden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        }
+      }
+    },
+    "Stimmen die Werte ungefähr?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Are the values about right?"
+          }
+        }
+      }
+    },
+    "Hörst du den Wechsel zu „%@“?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can you hear the switch to “%@”?"
+          }
+        }
+      }
+    },
+    "Klingt es anders als vorher?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Does it sound different than before?"
+          }
+        }
+      }
+    },
+    "Hörst du deutlich mehr Bass?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can you hear clearly more bass?"
+          }
+        }
+      }
+    },
+    "nicht lesbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not readable"
+          }
+        }
+      }
+    },
+    "Magst du helfen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Want to help?"
+          }
+        }
+      }
+    },
+    "Ein kurzer Testdurchlauf (etwa 3 Minuten) zeigt, welche Funktionen auf diesen Earbuds wirklich gehen. Du startest jeden Schritt selbst und tippst nur an, was du hörst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A short test run (about 3 minutes) shows which features really work on these earbuds. You start each step yourself and just tap what you hear."
+          }
+        }
+      }
+    },
+    "Ein kurzer Testdurchlauf beobachtet, was diese Earbuds melden. FlyEQ sendet ihnen dabei nichts, du tippst nur an, was passiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A short test run watches what these earbuds report. FlyEQ sends them nothing; you just tap what happens."
+          }
+        }
+      }
+    },
+    "Am Ende speicherst du einen Bericht und hängst ihn an ein GitHub-Issue. Es wird nichts automatisch gesendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At the end you save a report and attach it to a GitHub issue. Nothing is sent automatically."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
