@@ -100,7 +100,7 @@ struct ErrorBanner: View {
                     withAnimation(.smooth) { model.errorMessage = nil }
                 }
                 .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
+                .glassButton()
                 .buttonBorderShape(.circle)
                 .controlSize(.small)
                 #endif
@@ -499,4 +499,16 @@ struct LogView: View {
         }
         .navigationTitle("Debug-Log")
     }
+}
+
+extension View {
+    /// Button text stays on one line and shrinks a little instead of wrapping, so buttons in a row keep the same
+    /// height.
+    func oneLine() -> some View { lineLimit(1).minimumScaleFactor(0.75) }
+}
+
+extension View {
+    /// Secondary glass button with text in the primary colour (white or black) instead of the blue tint, which is
+    /// hard to read on the aura's blue and violet.
+    func glassButton() -> some View { buttonStyle(.glass).foregroundStyle(.primary) }
 }

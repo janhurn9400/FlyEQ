@@ -58,14 +58,14 @@ struct ImportView: View {
                     Button(role: .cancel) { onDone() } label: {
                         Text("Abbrechen").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glass)
+                    .glassButton()
                     Button {
                         model.importPreset(preset)
                         onDone()
                     } label: {
                         Text("Hinzufügen").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glass)
+                    .glassButton()
                     Button {
                         let id = model.importPreset(preset)
                         model.applyCustom(id)

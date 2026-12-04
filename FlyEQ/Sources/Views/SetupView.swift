@@ -133,11 +133,15 @@ struct SetupView: View {
     }
 
     private var earbuds: some View {
-        VStack(spacing: 18) {
-            title(String(localized: "Earbuds verbinden"), String(localized: "FlyEQ erkennt den Chip deiner Earbuds und zeigt, was damit möglich ist."))
-            EarbudsCheck()
-            Spacer(minLength: 0)
+        // Scrolls when the chip card and the offer to help do not fit (small screens), so the footer stays visible.
+        ScrollView {
+            VStack(spacing: 18) {
+                title(String(localized: "Earbuds verbinden"), String(localized: "FlyEQ erkennt den Chip deiner Earbuds und zeigt, was damit möglich ist."))
+                EarbudsCheck()
+            }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
     }
 
     // MARK: Pieces
@@ -146,7 +150,8 @@ struct SetupView: View {
         HStack {
             if step != .welcome {
                 Button("Zurück") { step = Step(rawValue: step.rawValue - 1) ?? .welcome }
-                    .buttonStyle(.glass)
+                    .glassButton()
+                    .oneLine()
             }
             Spacer()
             HStack(spacing: 6) {
@@ -159,6 +164,7 @@ struct SetupView: View {
                 if let next = Step(rawValue: step.rawValue + 1) { step = next } else { onDone() }
             }
             .buttonStyle(.glassProminent)
+            .oneLine()
         }
         .controlSize(.large)
         .font(.app(.body, weight: .demiBold))
@@ -306,8 +312,9 @@ struct EarbudsCheck: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.isReady ? model.deviceName : model.statusText)
                     .font(.app(.headline, weight: .demiBold))
+                    .lineLimit(1)
                 if model.isReady {
-                    Text(chipLine).font(.app(.callout)).foregroundStyle(.secondary)
+                    Text(chipLine).font(.app(.callout)).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
             Spacer()
@@ -315,6 +322,8 @@ struct EarbudsCheck: View {
                 ProgressView().controlSize(.small)
             } else if model.isReady {
                 badge
+                    .font(.app(.callout, weight: .demiBold))
+                    .fixedSize()
             } else {
                 ProgressView().controlSize(.small)
             }
@@ -384,15 +393,23 @@ struct EarbudsCheck: View {
                 .font(.app(.callout))
                 .fixedSize(horizontal: false, vertical: true)
             FunctionTestButton()
+                .controlSize(.large)
+                .font(.app(.callout, weight: .demiBold))
             Text("Am Ende speicherst du einen Bericht und hängst ihn an ein GitHub-Issue. Es wird nichts automatisch gesendet.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
-                Button("Issue öffnen", systemImage: "arrow.up.right.square") { openURL(AppLinks.newIssue) }
-                Button("Anleitung", systemImage: "book") { openURL(AppLinks.contributing) }
+                Button { openURL(AppLinks.newIssue) } label: {
+                    Label("Issue öffnen", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)
+                }
+                Button { openURL(AppLinks.contributing) } label: {
+                    Label("Anleitung", systemImage: "book").oneLine().frame(maxWidth: .infinity)
+                }
             }
-            .buttonStyle(.glass)
+            .glassButton()
+            .controlSize(.large)
+            .font(.app(.callout, weight: .demiBold))
         }
         .padding(16)
         .background(.primary.opacity(0.06), in: .rect(cornerRadius: 18, style: .continuous))
@@ -460,7 +477,7 @@ struct UnsupportedCard: View {
                 Button { openURL(AppLinks.contributing) } label: {
                     Image(systemName: "book").accessibilityLabel("Anleitung")
                 }
-                .buttonStyle(.glass)
+                .glassButton()
                 #if os(macOS)
                 .help("Anleitung auf GitHub")
                 #endif

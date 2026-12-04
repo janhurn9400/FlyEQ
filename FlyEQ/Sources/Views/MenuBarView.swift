@@ -47,13 +47,13 @@ struct MenuBarView: View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 6) {
                 Button { model.refresh() } label: { Self.icon("arrow.clockwise", String(localized: "Aktualisieren")) }
-                    .buttonStyle(.glass)
+                    .glassButton()
                     .buttonBorderShape(.circle)
                     .help(model.isReady ? String(localized: "Akku und Einstellungen neu lesen") : String(localized: "Neu verbinden"))
 
                 // Same glass button as refresh; the menu itself is a native NSMenu.
                 Button { MenuBarController.shared?.showMoreMenu() } label: { Self.icon("ellipsis", String(localized: "Mehr")) }
-                    .buttonStyle(.glass)
+                    .glassButton()
                     .buttonBorderShape(.circle)
                     .help("Mehr")
             }
@@ -265,7 +265,7 @@ struct PanelRoot: View {
             HStack(spacing: 10) {
                 Button("Zurück", systemImage: "chevron.left", action: back)
                     .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
+                    .glassButton()
                     .buttonBorderShape(.circle)
                     .help("Zurück")
                 Text(title)
@@ -287,7 +287,7 @@ struct PanelRoot: View {
                     withAnimation(MenuPanelState.morph) { state.editing = nil }
                 }
                 .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
+                .glassButton()
                 .buttonBorderShape(.circle)
                 .help("Zurück zur Übersicht")
                 Text("Eigener EQ")

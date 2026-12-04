@@ -224,7 +224,7 @@ struct EQEditorView: View {
                 if copy.mode == .parametric { copy.mode = .graphic }
                 model.updateCustom(copy)
             }
-            .buttonStyle(.glass)
+            .glassButton()
             .disabled(eq.bands.allSatisfy { $0.gain == 0 })
         }
     }
@@ -387,7 +387,7 @@ struct EQEditorView: View {
                                             .tint(AppColor.accent)
                                     } else {
                                         Button { selected = i } label: { label }
-                                            .buttonStyle(.glass)
+                                            .glassButton()
                                     }
                                 }
                                 .id(i)
@@ -422,7 +422,7 @@ struct EQEditorView: View {
                 }
                 }
                 .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
+                .glassButton()
                 .buttonBorderShape(.circle)
             }
             .fixedSize()

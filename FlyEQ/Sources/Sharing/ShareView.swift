@@ -134,6 +134,7 @@ struct ShareView: View {
                 #if os(macOS)
                 ShareLink(item: image, preview: SharePreview(preset.name, image: Image(systemName: "qrcode"))) {
                     Label("Bild teilen", systemImage: "square.and.arrow.up")
+                        .oneLine()
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
@@ -158,10 +159,11 @@ struct ShareView: View {
                     Button("Datei sichern (.flyeq) …", systemImage: "doc") { saveFile(preset) }
                 } label: {
                     Label("Exportieren", systemImage: "square.and.arrow.down")
+                        .oneLine()
                         .frame(maxWidth: .infinity)
                 }
                 .menuIndicator(.hidden)
-                .buttonStyle(.glass)
+                .glassButton()
                 #else
                 ShareLink(item: PresetFile(preset: preset), preview: SharePreview("\(preset.fileBaseName).flyeq")) {
                     Label("Datei", systemImage: "doc")
@@ -169,7 +171,7 @@ struct ShareView: View {
                         .frame(maxWidth: .infinity)
                         .foregroundStyle(.primary)
                 }
-                .buttonStyle(.glass)
+                .glassButton()
                 #endif
 
                 Button {
@@ -185,7 +187,7 @@ struct ShareView: View {
                         .foregroundStyle(.primary)
                         #endif
                 }
-                .buttonStyle(.glass)
+                .glassButton()
                 .accessibilityLabel("Link kopieren")
                 #if os(macOS)
                 .help("Link kopieren")

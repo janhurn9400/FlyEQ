@@ -287,11 +287,11 @@ struct AuraColorEditor: View {
                 if colors.entries.count < AuraColors.range.upperBound {
                     Button("Farbe hinzufügen", systemImage: "plus") { add(colors) }
                         .labelStyle(.iconOnly)
-                        .buttonStyle(.glass)
+                        .glassButton()
                 } else {
                     Button("Farbe entfernen", systemImage: "minus") { remove(colors) }
                         .labelStyle(.iconOnly)
-                        .buttonStyle(.glass)
+                        .glassButton()
                 }
             }
             .sensoryFeedback(.selection, trigger: active)

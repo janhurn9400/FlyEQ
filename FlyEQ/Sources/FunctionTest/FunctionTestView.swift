@@ -8,9 +8,11 @@ struct FunctionTestButton: View {
     @State private var showing = false
 
     var body: some View {
-        let button = Button("Funktionstest starten", systemImage: "checklist") { showing = true }
+        let button = Button { showing = true } label: {
+            Label("Funktionstest starten", systemImage: "checklist").oneLine()
+        }
         Group {
-            if prominent { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
+            if prominent { button.buttonStyle(.glassProminent) } else { button.glassButton() }
         }
         .disabled(!model.isReady)
         .sheet(isPresented: $showing) { FunctionTestView(test: FunctionTest(model: model)) }
@@ -66,7 +68,7 @@ struct FunctionTestView: View {
                     dismiss()
                 }
             }
-            .buttonStyle(.glass)
+            .glassButton()
             .disabled(test.isRunning || restoring)
         }
         .padding(.horizontal, 20)
@@ -153,9 +155,9 @@ struct FunctionTestView: View {
 
     private func answerButton(_ a: FunctionTest.Answer, _ title: String, _ step: FunctionTest.Step) -> some View {
         Button { test.answer(a) } label: {
-            Text(title).lineLimit(1).frame(maxWidth: .infinity)
+            Text(title).oneLine().frame(maxWidth: .infinity)
         }
-            .buttonStyle(.glass)
+            .glassButton()
             .tint(step.answer == a ? AppColor.accent : nil)
             .fontWeight(step.answer == a ? .bold : .regular)
             .overlay {
@@ -213,7 +215,7 @@ struct FunctionTestView: View {
                         }
                     }
                 }
-                .buttonStyle(.glass)
+                .glassButton()
                 .disabled(step.outcome == .running)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -269,20 +271,26 @@ struct FunctionTestView: View {
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 10) {
-                Button(saving ? String(localized: "Wird gelesen …") : String(localized: "Bericht speichern …"), systemImage: "square.and.arrow.down") {
+            VStack(spacing: 10) {
+                Button {
                     saving = true
                     Task {
                         document = await model.makeDiagnostics(functionTest: test.report)
                         saving = false
                         exporting = document != nil
                     }
+                } label: {
+                    Label(saving ? String(localized: "Wird gelesen …") : String(localized: "Bericht speichern …"), systemImage: "square.and.arrow.down")
+                        .oneLine().frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(saving || restoring || !model.isReady)
-                Button("Issue öffnen", systemImage: "arrow.up.right.square") { openURL(AppLinks.newIssue) }
-                    .buttonStyle(.glass)
+                Button { openURL(AppLinks.newIssue) } label: {
+                    Label("Issue öffnen", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)
+                }
+                .glassButton()
             }
+            .controlSize(.large)
         }
     }
 }

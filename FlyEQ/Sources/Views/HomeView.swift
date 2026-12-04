@@ -125,7 +125,7 @@ struct HomeView: View {
             .disabled(!model.canWrite)
             Button("Bearbeiten", systemImage: "slider.horizontal.3") { editing = eq.id }
                 .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
+                .glassButton()
                 .buttonBorderShape(.circle)
                 .controlSize(.small)
         }
