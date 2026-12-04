@@ -46,11 +46,36 @@ struct FlyEQActivityAttributes: ActivityAttributes {
 /// Latest state for the home and lock screen widgets, in the shared App Group. Without the group (some
 /// re-signing services drop it) the widgets just show a placeholder that opens the app.
 enum LiveEQStore {
-    static let group = "group.io.github.flyeq.FlyEQ"
-    private static let key = "liveEQ.state"
-    private static let savedKey = "liveEQ.savedAt"
+    /// The group this project registers. Signing services with their own certificate cannot add it, but they
+    /// often give the app the App Groups of their own profile instead.
+    static let preferredGroup = "group.io.github.flyeq.FlyEQ"
+    /// Keys carry the app's name: a group handed out by a signing service may be shared with other apps.
+    private static let key = "io.github.flyeq.liveEQ.state"
+    private static let savedKey = "io.github.flyeq.liveEQ.savedAt"
 
-    static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
+    /// The App Group the app and the widget extension actually share, nil when there is none.
+    /// Our own group if the signature has it; otherwise the first group (sorted, so app and extension pick the
+    /// same one) from the provisioning profile that the system really grants.
+    static let group: String? = {
+        let fm = FileManager.default
+        if fm.containerURL(forSecurityApplicationGroupIdentifier: preferredGroup) != nil { return preferredGroup }
+        return profileGroups().sorted().first { fm.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }
+    }()
+
+    static var defaults: UserDefaults? { group.flatMap { UserDefaults(suiteName: $0) } }
+
+    /// App Groups listed in this bundle's `embedded.mobileprovision` (the CMS envelope holds a plain XML plist).
+    private static func profileGroups() -> [String] {
+        let url = Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")
+        guard let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any],
+              let groups = entitlements["com.apple.security.application-groups"] as? [String]
+        else { return [] }
+        return groups
+    }
 
     static func load() -> LiveEQState? {
         guard let data = defaults?.data(forKey: key) else { return nil }

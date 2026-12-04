@@ -198,6 +198,9 @@ private struct LiveActivitySection: View {
             } else {
                 Text("Zeigt deinen EQ in der Dynamic Island und auf dem Sperrbildschirm. Tippen wechselt zwischen deinen eigenen EQs. iOS beendet sie nach 8 Stunden; beim nächsten Öffnen von FlyEQ startet sie neu.")
             }
+            if LiveEQStore.group == nil {
+                Label("Die Widgets brauchen eine App Group, die diese Signierung nicht enthält; sie zeigen deshalb nur „FlyEQ öffnen“. Die Dynamic Island funktioniert trotzdem.", systemImage: "exclamationmark.triangle")
+            }
         }
         .font(.app(.body))
     }

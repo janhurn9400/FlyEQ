@@ -3455,6 +3455,16 @@
           }
         }
       }
+    },
+    "Die Widgets brauchen eine App Group, die diese Signierung nicht enthält; sie zeigen deshalb nur „FlyEQ öffnen“. Die Dynamic Island funktioniert trotzdem.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets need an App Group, which this signature does not include, so they only show “Open FlyEQ”. The Dynamic Island still works."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
