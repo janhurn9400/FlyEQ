@@ -164,9 +164,14 @@ struct EQEditorView: View {
             }), in: ToneEQ.range, neutralValue: 0) {
                 Text(ToneEQ.names[i])
             } ticks: {
+                // iOS snaps to the ticks: one per dB gives whole-dB steps. The Mac only draws them.
+                #if os(iOS)
+                SliderTickContentForEach(stride(from: -6.0, through: 6, by: 1).map { $0 }, id: \.self) { SliderTick($0) }
+                #else
                 SliderTick(-6.0)
                 SliderTick(0.0)
                 SliderTick(6.0)
+                #endif
             }
             .labelsHidden()
             .tint(AppColor.accent)
@@ -564,11 +569,8 @@ struct VerticalGainSlider: View {
             ) {
                 Text("\(label) Hz")
             } ticks: {
-                SliderTick(-12.0)
-                SliderTick(-6.0)
-                SliderTick(0.0)
-                SliderTick(6.0)
-                SliderTick(12.0)
+                // iOS snaps to the ticks: one per dB gives whole-dB steps.
+                SliderTickContentForEach(stride(from: -12.0, through: 12, by: 1).map { $0 }, id: \.self) { SliderTick($0) }
             }
             .labelsHidden()
             .tint(AppColor.accent)
@@ -654,11 +656,10 @@ struct BandControls: View {
                                    step: { g, up in ((g + (up ? 0.5 : -0.5)) * 2).rounded() / 2 },
                                    help: String(localized: "Verstärkung, ±12 dB. Pfeile: 0,5 dB")) { v in
                                        update { $0.gain = (v * 10).rounded() / 10 } }) {
+                // No ticks: iOS would snap to them, and the gain goes in 0.1 dB steps here.
                 Slider(value: Binding(get: { band.gain }, set: { v in update { $0.gain = (v * 10).rounded() / 10 } }),
                        in: AirohaPEQ.gainRange, neutralValue: 0) {
                     Text("Gain")
-                } ticks: {
-                    SliderTick(0.0)
                 }
                 .labelsHidden()
             }
