@@ -489,7 +489,9 @@ struct LogView: View {
                         .textSelection(.enabled)
                 }
             }
+            .auraRows()
         }
+        .auraPage()
         .overlay {
             if model.session.log.isEmpty {
                 ContentUnavailableView("Noch keine Pakete", systemImage: "antenna.radiowaves.left.and.right")

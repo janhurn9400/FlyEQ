@@ -123,21 +123,26 @@ struct BudsSettingsView: View {
                 OptionToggle(option: .wearDetection)
                 OptionToggle(option: .gameMode)
             }
+            .auraRows()
             Section("Mikrofone und Geräuschunterdrückung") {
                 OptionPicker(option: .ancFilter)
                 OptionToggle(option: .conversationAwareness)
                 OptionToggle(option: .windNoise)
             }
+            .auraRows()
             Section("Räumliches Audio") {
                 OptionPicker(option: .headTracking)
             }
+            .auraRows()
             AppearanceSection()
+                .auraRows()
             Section("Allgemein") {
                 LanguagePicker()
                 #if os(macOS)
                 LaunchAtLoginToggle()
                 #endif
             }
+            .auraRows()
             Section {
                 LabeledContent("Gerät", value: model.deviceName)
                 LabeledContent("Chip", value: model.session.chip?.name ?? "–")
@@ -153,8 +158,10 @@ struct BudsSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .auraRows()
         }
         .formStyle(.grouped)
+        .auraPage()
         .navigationTitle("Einstellungen")
         #if os(macOS)
         .frame(width: 460)

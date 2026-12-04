@@ -9,6 +9,9 @@ enum AppStyle: String, CaseIterable, Identifiable {
     static let styleKey = "appearance.style"
     static let themeKey = "appearance.auraTheme"
     static let customKey = "appearance.auraCustom"
+    /// How much of the aura shows through cards and panels, 0 (calm, dark) to 1 (vivid, clear).
+    static let glowKey = "appearance.auraGlow"
+    static let defaultGlow = 0.6
     /// Theme index for the user's own colours.
     static let customIndex = -1
 
@@ -62,6 +65,7 @@ struct AppearanceSection: View {
     @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
     @AppStorage(AppStyle.themeKey) private var theme = 0
     @AppStorage(AppStyle.customKey) private var custom = AuraColors.default
+    @AppStorage(AppStyle.glowKey) private var glow = AppStyle.defaultGlow
 
     var body: some View {
         Section {
@@ -74,6 +78,16 @@ struct AppearanceSection: View {
                     HStack(spacing: 6) {
                         AuraThemePicker(selection: $theme)
                         CustomAuraButton(selection: $theme, stored: $custom)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Durchsicht")
+                    Slider(value: $glow, in: 0...1) {
+                        Text("Durchsicht")
+                    } minimumValueLabel: {
+                        Image(systemName: "circle.fill").font(.caption2).foregroundStyle(.secondary)
+                    } maximumValueLabel: {
+                        Image(systemName: "sparkles").font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }

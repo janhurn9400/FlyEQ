@@ -170,6 +170,7 @@ struct PanelRoot: View {
     @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
     @AppStorage(AppStyle.themeKey) private var auraIndex = 0
     @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
+    @AppStorage(AppStyle.glowKey) private var auraGlow = AppStyle.defaultGlow
     @Environment(\.colorScheme) private var systemScheme
 
     var body: some View {
@@ -236,8 +237,9 @@ struct PanelRoot: View {
         .background {
             if let theme = auraTheme {
                 ZStack {
-                    AuraBlobs.base(.dark).opacity(0.88)
-                    AuraBlobs(theme: theme, showsBase: false, intensity: state.importing == nil ? 0.7 : 1)
+                    // "Durchsicht" setting: the default (0.6) gives base 0.88 and intensity 0.7.
+                    AuraBlobs.base(.dark).opacity(1 - 0.2 * auraGlow)
+                    AuraBlobs(theme: theme, showsBase: false, intensity: state.importing == nil ? 0.4 + 0.5 * auraGlow : 1)
                 }
                 .clipShape(BubbleShape(arrowX: arrowInBubble))
                     .transition(.opacity.animation(.easeInOut(duration: 0.35 * MenuPanelState.slow)))

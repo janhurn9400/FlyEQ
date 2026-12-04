@@ -35,6 +35,7 @@ struct EQEditorView: View {
                 .animation(.smooth, value: eq.mode)
             }
             .navigationTitle(eq.name)
+            .auraPage()
             #if os(iOS)
             .sheet(isPresented: $sharing) {
                 // Grows out of the share button.

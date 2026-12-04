@@ -968,6 +968,16 @@
         }
       }
     },
+    "Durchsicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See-through"
+          }
+        }
+      }
+    },
     "Dynamisch": {
       "localizations": {
         "en": {

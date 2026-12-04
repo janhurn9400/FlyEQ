@@ -7,9 +7,6 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var editing: UUID?
     @State private var sharing: UUID?
-    @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
-    @AppStorage(AppStyle.themeKey) private var auraIndex = 0
-    @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
 
     var body: some View {
         NavigationStack {
@@ -18,6 +15,7 @@ struct HomeView: View {
                     StatusHeader()
                     if !model.isUnsupported, model.hint != nil || model.readOnlyNotice != nil || model.experimentalNotice != nil { HintText() }
                 }
+                .auraRows()
 
                 if model.errorMessage != nil {
                     Section { ErrorBanner() }
@@ -26,12 +24,13 @@ struct HomeView: View {
                 }
 
                 if model.isUnsupported {
-                    Section { UnsupportedCard().padding(.vertical, 6) }
+                    Section { UnsupportedCard().padding(.vertical, 6) }.auraRows()
                 } else {
                     Section("Akku") {
                         BatteryRow(battery: model.session.battery)
                             .padding(.vertical, 6)
                     }
+                    .auraRows()
 
                     Section("Noise Control") {
                         NoiseControlPicker()
@@ -41,6 +40,7 @@ struct HomeView: View {
                         }
                         OptionToggle(option: .conversationAwareness, showsDetail: false)
                     }
+                    .auraRows()
 
                     Section {
                         OptionToggle(option: .gameMode, showsDetail: false)
@@ -50,6 +50,7 @@ struct HomeView: View {
                             Label("Weitere Einstellungen", systemImage: "gearshape")
                         }
                     }
+                    .auraRows()
 
                     Section("Equalizer") {
                         ForEach(EQPreset.allCases) { preset in
@@ -60,6 +61,7 @@ struct HomeView: View {
                             .disabled(!model.canWrite)
                         }
                     }
+                    .auraRows()
 
                     Section {
                         ForEach(model.customEQs) { eq in
@@ -70,7 +72,7 @@ struct HomeView: View {
                         } label: {
                             Label("Neuer EQ", systemImage: "plus.circle.fill")
                                 .font(.app(.body, weight: .demiBold))
-                                .foregroundStyle(AppColor.accent)
+                                .foregroundStyle(.tint)
                         }
                         .disabled(model.customEQs.count >= 30)
                     } header: {
@@ -78,10 +80,11 @@ struct HomeView: View {
                     } footer: {
                         Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
                     }
+                    .auraRows()
                 }
             }
             .listStyle(.insetGrouped)
-            .modifier(AuraListBackground(theme: style == .aura ? AppStyle.auraTheme(index: auraIndex, custom: auraCustom) : nil))
+            .auraPage()
             .animation(.smooth, value: model.errorMessage)
             .animation(.smooth, value: model.customEQs)
             .sensoryFeedback(.selection, trigger: model.eqChoice)
@@ -137,22 +140,6 @@ struct HomeView: View {
     }
 }
 
-/// Aura look: the list floats over dark glass with drifting colour blobs; rows become translucent.
-private struct AuraListBackground: ViewModifier {
-    let theme: PresetTheme?
-
-    func body(content: Content) -> some View {
-        if let theme {
-            content
-                .scrollContentBackground(.hidden)
-                .background { GlassAuraBackground(theme: theme, intensity: 0.75) }
-                .environment(\.colorScheme, .dark)
-        } else {
-            content
-        }
-    }
-}
-
 /// Share panel for a custom EQ and the confirmation for a received preset.
 private struct SharingSheets: ViewModifier {
     @Environment(AppModel.self) private var model
@@ -191,7 +178,7 @@ private struct EQRowLabel: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .frame(width: 24)
-                .foregroundStyle(selected ? AppColor.accent : .secondary)
+                .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             Text(title)
                 .font(.app(.body, weight: selected ? .demiBold : .medium))
                 .foregroundStyle(Color.primary)
@@ -200,7 +187,7 @@ private struct EQRowLabel: View {
             if selected {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(AppColor.accent)
+                    .foregroundStyle(.tint)
                     .transition(.scale.combined(with: .opacity))
             }
         }
