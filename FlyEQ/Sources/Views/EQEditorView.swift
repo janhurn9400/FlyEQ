@@ -22,7 +22,9 @@ struct EQEditorView: View {
         if let eq = model.customEQ(id) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    #if os(macOS)
                     header(eq)
+                    #endif
                     basePicker(eq)
                     modePicker(eq)
                     switch eq.mode {
@@ -34,7 +36,23 @@ struct EQEditorView: View {
                 .padding()
                 .animation(.smooth, value: eq.mode)
             }
+            #if os(iOS)
+            // Tap the title, then "Rename" to edit the name in place (the system rename in the navigation bar).
+            .navigationTitle(Binding(get: { eq.name },
+                                     set: { model.renameCustom(id, to: String($0.prefix(SharedPreset.maxNameLength))) }))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleMenu { RenameButton() }
+            // Live badge and share button sit in the navigation bar, next to the name.
+            .toolbar {
+                if model.activeCustomID == id, model.canWrite {
+                    ToolbarItem(placement: .topBarTrailing) { liveBadge }
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                }
+                ToolbarItem(placement: .topBarTrailing) { shareButton }
+            }
+            #else
             .navigationTitle(eq.name)
+            #endif
             .auraPage()
             #if os(iOS)
             .sheet(isPresented: $sharing) {
@@ -276,19 +294,19 @@ struct EQEditorView: View {
                 .textFieldStyle(.plain)
             Spacer()
             shareButton
-            if model.activeCustomID == id, model.canWrite {
-                Label("Live", systemImage: "dot.radiowaves.left.and.right")
-                    .font(.app(.caption, weight: .demiBold))
-                    .foregroundStyle(AppColor.good)
-                    #if os(iOS)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .glassEffect(.regular.tint(AppColor.good.opacity(0.15)), in: .capsule)
-                    #else
-                    .help("Dieser EQ ist gerade auf den Buds aktiv")
-                    #endif
-            }
+            if model.activeCustomID == id, model.canWrite { liveBadge }
         }
+    }
+
+    private var liveBadge: some View {
+        Label("Live", systemImage: "dot.radiowaves.left.and.right")
+            .font(.app(.caption, weight: .demiBold))
+            .foregroundStyle(AppColor.good)
+            #if os(iOS)
+            .padding(.horizontal, 4)
+            #else
+            .help("Dieser EQ ist gerade auf den Buds aktiv")
+            #endif
     }
 
     private var shareButton: some View {
@@ -305,8 +323,6 @@ struct EQEditorView: View {
         .help("Als Bild, Datei oder Link teilen")
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shareButtonFrame = $0 }
         #else
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
         .matchedTransitionSource(id: "share", in: shareSpace)
         #endif
     }
