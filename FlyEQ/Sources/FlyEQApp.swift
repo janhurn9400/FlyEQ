@@ -17,6 +17,8 @@ struct FlyEQApp: App {
         _menuBar = State(initialValue: MenuBarController(model: model))
         #endif
         #if os(iOS)
+        // Dynamic Island / widgets: mirrors battery and EQ, and performs their buttons.
+        LiveEQController.shared.attach(model)
         // Segmented controls (noise control): the selected icon takes the accent colour, the others stay neutral.
         let segmented = UISegmentedControl.appearance()
         segmented.setTitleTextAttributes([.foregroundColor: UIColor(AppColor.accent)], for: .selected)
@@ -38,7 +40,10 @@ struct FlyEQApp: App {
                 .environment(model)
                 .onOpenURL { model.open($0) }
                 .tint(AppColor.accent)
-                .onChange(of: scenePhase, initial: true) { _, phase in model.setVisible(phase == .active) }
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    model.setVisible(phase == .active)
+                    if phase == .active { LiveEQController.shared.appBecameActive() }
+                }
         }
         #endif
     }

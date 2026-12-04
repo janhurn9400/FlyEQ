@@ -595,6 +595,86 @@
         }
       }
     },
+    "In der Dynamic Island": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the Dynamic Island"
+          }
+        }
+      }
+    },
+    "Live-Aktivität": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Activity"
+          }
+        }
+      }
+    },
+    "Live-Aktivitäten sind für FlyEQ ausgeschaltet (Einstellungen › FlyEQ).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Activities are turned off for FlyEQ (Settings › FlyEQ)."
+          }
+        }
+      }
+    },
+    "Zeigt deinen EQ in der Dynamic Island und auf dem Sperrbildschirm. Leg zuerst einen eigenen EQ an, um dort zu wechseln.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows your EQ in the Dynamic Island and on the Lock Screen. Create a custom EQ first to switch there."
+          }
+        }
+      }
+    },
+    "Zeigt deinen EQ in der Dynamic Island und auf dem Sperrbildschirm. Tippen wechselt zwischen deinen eigenen EQs. iOS beendet sie nach 8 Stunden; beim nächsten Öffnen von FlyEQ startet sie neu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows your EQ in the Dynamic Island and on the Lock Screen. Tap to switch between your custom EQs. iOS ends it after 8 hours; it starts again the next time you open FlyEQ."
+          }
+        }
+      }
+    },
+    "EQ wählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose EQ"
+          }
+        }
+      }
+    },
+    "Nächster EQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next EQ"
+          }
+        }
+      }
+    },
+    "Richtung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction"
+          }
+        }
+      }
+    },
     "Bild": {
       "localizations": {
         "en": {

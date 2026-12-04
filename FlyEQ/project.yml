@@ -25,12 +25,16 @@ targets:
     supportedDestinations: [iOS, macOS]
     sources:
       - path: Sources
+      - path: Shared
       - path: Assets.xcassets
       - path: Localizable.xcstrings
       - path: InfoPlist.xcstrings
     dependencies:
       - package: RaceKit
         product: RaceKit
+      # iPhone: Live Activity (Dynamic Island) and widgets.
+      - target: FlyEQWidgets
+        destinationFilters: [iOS]
     # Shared presets: flyeq:// links (QR codes) and .flyeq files. Merged with the generated Info.plist keys below.
     info:
       path: Info.plist
@@ -53,6 +57,10 @@ targets:
             LSItemContentTypes: [io.github.flyeq.preset]
         # iOS: tapping a .flyeq file in Files opens it in FlyEQ (read in place; AppModel.open reads it once).
         LSSupportsOpeningDocumentsInPlace: true
+        # iOS: Live Activity in the Dynamic Island; its buttons switch EQs while the app is in the background,
+        # so the Bluetooth link has to stay usable there. (Ignored on the Mac.)
+        NSSupportsLiveActivities: true
+        UIBackgroundModes: [bluetooth-central]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.flyeq.FlyEQ
@@ -73,5 +81,39 @@ targets:
         # macOS: menu bar only (no Dock icon), sandboxed with Bluetooth, signed to run locally.
         "INFOPLIST_KEY_LSUIElement[sdk=macosx*]": YES
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Sources/FlyEQ-macOS.entitlements
+        # iOS: App Group shared with the home screen widgets (battery and EQ). Free Apple IDs get no profile with
+        # an App Group, so on devices it is opt-in: build with FLYEQ_APP_GROUP=YES (paid developer account).
+        # Without it the Live Activity works as usual and the home widgets show a placeholder.
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": "$(FLYEQ_IOS_ENTITLEMENTS_$(FLYEQ_APP_GROUP))"
+        FLYEQ_IOS_ENTITLEMENTS_YES: Sources/FlyEQ-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Sources/FlyEQ-iOS.entitlements
         "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
+
+  # Live Activity (Dynamic Island, lock screen) and home / lock screen widgets. Shows what the app writes and
+  # switches EQs through intents that run in the app; the extension never talks to the buds.
+  FlyEQWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+    info:
+      path: Widgets/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.flyeq.FlyEQ.Widgets
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: FlyEQ
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        # Opt-in on devices, see the app target.
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": "$(FLYEQ_WIDGET_ENTITLEMENTS_$(FLYEQ_APP_GROUP))"
+        FLYEQ_WIDGET_ENTITLEMENTS_YES: Widgets/FlyEQWidgets.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Widgets/FlyEQWidgets.entitlements
+        SKIP_INSTALL: YES

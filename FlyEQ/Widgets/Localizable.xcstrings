@@ -1,0 +1,96 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    "Kein eigener EQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No custom EQ"
+          }
+        }
+      }
+    },
+    "Nicht verbunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected"
+          }
+        }
+      }
+    },
+    "Case": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Case"
+          }
+        }
+      }
+    },
+    "FlyEQ öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open FlyEQ"
+          }
+        }
+      }
+    },
+    "Akku deiner Earbuds und dein EQ. Mittelgroß: zwischen deinen eigenen EQs wechseln.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your earbuds' battery and EQ. Medium size: switch between your custom EQs."
+          }
+        }
+      }
+    },
+    "Leg in FlyEQ einen eigenen EQ an, um hier zu wechseln.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a custom EQ in FlyEQ to switch here."
+          }
+        }
+      }
+    },
+    "EQ wählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose EQ"
+          }
+        }
+      }
+    },
+    "Nächster EQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next EQ"
+          }
+        }
+      }
+    },
+    "Richtung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -136,6 +136,10 @@ struct BudsSettingsView: View {
             .auraRows()
             AppearanceSection()
                 .auraRows()
+            #if os(iOS)
+            LiveActivitySection()
+                .auraRows()
+            #endif
             Section("Allgemein") {
                 LanguagePicker()
                 #if os(macOS)
@@ -169,3 +173,30 @@ struct BudsSettingsView: View {
         #endif
     }
 }
+
+#if os(iOS)
+/// Dynamic Island: the active EQ, and buttons to switch between the user's own EQs.
+private struct LiveActivitySection: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(LiveEQController.enabledKey) private var enabled = false
+
+    var body: some View {
+        Section {
+            Toggle("In der Dynamic Island", isOn: $enabled)
+                .onChange(of: enabled) { _, on in LiveEQController.shared.setEnabled(on) }
+                .disabled(!LiveEQController.shared.available)
+        } header: {
+            Text("Live-Aktivität")
+        } footer: {
+            if !LiveEQController.shared.available {
+                Text("Live-Aktivitäten sind für FlyEQ ausgeschaltet (Einstellungen › FlyEQ).")
+            } else if model.customEQs.isEmpty {
+                Text("Zeigt deinen EQ in der Dynamic Island und auf dem Sperrbildschirm. Leg zuerst einen eigenen EQ an, um dort zu wechseln.")
+            } else {
+                Text("Zeigt deinen EQ in der Dynamic Island und auf dem Sperrbildschirm. Tippen wechselt zwischen deinen eigenen EQs. iOS beendet sie nach 8 Stunden; beim nächsten Öffnen von FlyEQ startet sie neu.")
+            }
+        }
+        .font(.app(.body))
+    }
+}
+#endif
