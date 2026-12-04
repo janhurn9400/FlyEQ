@@ -40,15 +40,17 @@ Both apps share one codebase and the same features. Your earbuds stay connected 
 
 ### Everything on one screen
 
-Battery for left, right and the case, noise control (off, ANC, transparency, adaptive), conversation awareness and low-latency mode right on the home screen. More settings such as wear detection, ANC filter, wind noise reduction and head tracking are one tap away. Below: the factory presets and your own EQs.
+<img src="docs/images/iphone-light.png" alt="Battery, noise control and settings" width="240" align="right">
 
-<p align="center">
-  <img src="docs/images/iphone-light.png" alt="Battery, noise control and settings" width="250">
-  &nbsp;
-  <img src="docs/images/iphone-eqs.png" alt="Factory presets and custom EQs" width="250">
-</p>
+Battery for left, right and the case, noise control (off, ANC, transparency, adaptive), conversation awareness and low-latency mode, all on the home screen.
+
+More settings such as wear detection, ANC filter, wind noise reduction and head tracking are one tap away. Below them: the factory presets and your own EQs.
+
+<br clear="all">
 
 ### A real equalizer
+
+<img src="docs/images/iphone-editor.png" alt="The 10-band EQ editor" width="240" align="left">
 
 Pick a factory tuning as your **sound base** and shape it from there, so you start from the sound you already know. Changes are live: you hear every move right away.
 
@@ -56,39 +58,41 @@ Pick a factory tuning as your **sound base** and shape it from there, so you sta
 - **10-band**: octave bands from 32 Hz to 16 kHz, ±12 dB
 - **Parametric**: up to 10 free bands with frequency, gain and Q, with draggable points on the curve
 
-<p align="center">
-  <img src="docs/images/iphone-simple.png" alt="Simple mode: bass, mids and treble" width="240">
-  &nbsp;
-  <img src="docs/images/iphone-editor.png" alt="10-band mode" width="240">
-  &nbsp;
-  <img src="docs/images/iphone-parametric.png" alt="Parametric mode with draggable bands" width="240">
-</p>
+<br clear="all">
 
 ### Share with a QR code
 
-Every custom EQ becomes a card with its name, author, curve and a QR code, on a moving colour gradient of your choice. Send it as an **image**, a **`.flyeq` file** or a **`flyeq://` link**, or post it on Reddit. A preset only holds EQ values, never raw commands, so a shared file cannot send anything harmful to your earbuds.
+<img src="docs/images/share.png" alt="A preset card with a QR code and colour themes" width="240" align="right">
 
-<p align="center">
-  <img src="docs/images/share.png" alt="A preset card with a QR code and colour themes" width="280">
-</p>
+Every custom EQ becomes a card with its name, author, curve and a QR code, on a moving colour gradient of your choice.
+
+Send it as an **image**, a **`.flyeq` file** or a **`flyeq://` link**, or post it on Reddit. A preset only holds EQ values, never raw commands, so a shared file cannot send anything harmful to your earbuds.
+
+<br clear="all">
 
 ### Load EQs from anywhere
 
-**Import preset** offers three ways in: **scan the QR code** right in the app (or with the Camera app), pick a **screenshot from Photos**, for example from Reddit, or open a **`.flyeq` file** from Files, AirDrop or a messenger. FlyEQ checks every import, clamps it to what the chip supports and shows a preview. Tap **Listen** to try it before you add it.
+<img src="docs/images/import.gif" alt="Scanning a QR code in FlyEQ, listening and adding the preset" width="240" align="left">
 
-<p align="center">
-  <img src="docs/images/import.gif" alt="Scanning a QR code in FlyEQ, listening and adding the preset" width="280">
-</p>
+**Import preset** offers three ways in:
+
+- **Scan the QR code** right in the app, or with the Camera app
+- Pick a **screenshot from Photos**, for example from Reddit
+- Open a **`.flyeq` file** from Files, AirDrop or a messenger
+
+FlyEQ checks every import, clamps it to what the chip supports and shows a preview. Tap **Listen** to try it before you add it.
+
+<br clear="all">
 
 ### Make it yours
 
-Two looks, **Standard** (native) and **Aura** (frosted glass with a colour glow, in your own colours if you like), each in **light, dark or system**. FlyEQ speaks **English and German**; it follows the system language and can be switched in the app.
+<img src="docs/images/iphone-home.png" alt="Aura look in dark mode" width="240" align="right">
 
-<p align="center">
-  <img src="docs/images/iphone-home.png" alt="Aura look in dark mode" width="240">
-  &nbsp;
-  <img src="docs/images/iphone-light.png" alt="Aura look in light mode" width="240">
-</p>
+Two looks: **Standard** (native) and **Aura**, frosted glass with a colour glow, in your own colours if you like. Each comes in **light, dark or system**; compare the dark Aura here with the light one above.
+
+FlyEQ speaks **English and German**. It follows the system language and can be switched in the app.
+
+<br clear="all">
 
 ### Widgets and Dynamic Island
 
@@ -119,11 +123,13 @@ FlyEQ sits in the menu bar. Click it for battery, noise control, the factory pre
 
 ### The same editor, right in the menu
 
-The EQ editor grows out of the menu: simple, 10-band and parametric, with exact values to type in. Sharing works just like on the iPhone, as an image, a file or a link.
+<img src="docs/images/mac-editor-zoom.png" alt="The EQ editor grows out of the menu" width="360" align="left">
 
-<p align="center">
-  <img src="docs/images/mac-editor-zoom.png" alt="The EQ editor grows out of the menu" width="520">
-</p>
+The EQ editor grows out of the menu: simple, 10-band and parametric, with exact values to type in.
+
+Sharing works just like on the iPhone, as an image, a file or a link.
+
+<br clear="all">
 
 ### Import with the webcam or by drag and drop
 
@@ -131,11 +137,13 @@ The EQ editor grows out of the menu: simple, 10-band and parametric, with exact 
 
 ### Guided setup
 
-On first launch the setup reads the chip of your earbuds and shows what they support. Earbuds with an untested chip get a short guided **function test** (more under [Your earbuds](#earbuds)).
+<img src="docs/images/setup.png" alt="The setup checks which features your earbuds support" width="300" align="right">
 
-<p align="center">
-  <img src="docs/images/setup.png" alt="The setup checks which features your earbuds support" width="440">
-</p>
+On first launch the setup reads the chip of your earbuds and shows what they support.
+
+Earbuds with an untested chip get a short guided **function test** (more under [Your earbuds](#earbuds)).
+
+<br clear="all">
 
 <a name="install"></a>
 <p align="center">
