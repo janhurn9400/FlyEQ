@@ -64,20 +64,16 @@ Pick a factory tuning as your **sound base** and shape it from there, so you sta
   <img src="docs/images/iphone-parametric.png" alt="Parametric mode with draggable bands" width="240">
 </p>
 
-### Share with a QR code
+### Share and import
 
-Every custom EQ becomes a card with its name, author, curve and a QR code, on a moving colour gradient of your choice. Send it as an **image**, a **`.flyeq` file** or a **`flyeq://` link**, or post it on Reddit. A preset only holds EQ values, never raw commands, so a shared file cannot send anything harmful to your earbuds.
+Every custom EQ becomes a card with its name, author, curve and a QR code. Send it as an **image**, a **`.flyeq` file** or a **`flyeq://` link**, or post it on Reddit. A preset only holds EQ values, never raw commands.
 
-<p align="center">
-  <img src="docs/images/share.png" alt="A preset card with a QR code and colour themes" width="280">
-</p>
-
-### Load EQs from anywhere
-
-**Import preset** offers three ways in: **scan the QR code** right in the app (or with the Camera app), pick a **screenshot from Photos**, for example from Reddit, or open a **`.flyeq` file** from Files, AirDrop or a messenger. FlyEQ checks every import, clamps it to what the chip supports and shows a preview. Tap **Listen** to try it before you add it.
+To load one, **scan the QR code** in the app or with the Camera app, pick a **screenshot from Photos**, or open a **`.flyeq` file**. FlyEQ checks every import and shows a preview; tap **Listen** to try it before you add it.
 
 <p align="center">
-  <img src="docs/images/import.gif" alt="Scanning a QR code in FlyEQ, listening and adding the preset" width="280">
+  <img src="docs/images/share.png" alt="A preset card with a QR code and colour themes" width="250">
+  &nbsp;&nbsp;
+  <img src="docs/images/import.gif" alt="Scanning a QR code in FlyEQ, listening and adding the preset" width="250">
 </p>
 
 ### Make it yours
