@@ -15,8 +15,9 @@ enum AppStyle: String, CaseIterable, Identifiable {
 
     /// Mac menu panel in the Aura look: how opaque the dark base behind the blobs is, and how strongly the blobs
     /// glow. Shared by the menu and the preview next to the "Durchsicht" slider, so both look the same.
-    /// The default glow (0.6) gives base 0.88 and intensity 0.7.
-    static func menuBaseOpacity(_ glow: Double) -> Double { 1 - 0.2 * glow }
+    /// The base falls off steeply towards the right end (down to 35 %), so the desktop really shows through there;
+    /// the default glow (0.6) keeps the familiar look (base about 0.86, intensity 0.7).
+    static func menuBaseOpacity(_ glow: Double) -> Double { 1 - 0.65 * pow(glow, 3) }
     static func menuIntensity(_ glow: Double) -> Double { 0.4 + 0.5 * glow }
     /// Theme index for the user's own colours.
     static let customIndex = -1
@@ -124,7 +125,6 @@ struct AppearanceSection: View {
                     .onChange(of: glow) { previewing = true; hidePreviewSoon() }
                     .popover(isPresented: $previewing, arrowEdge: .bottom) {
                         MenuAuraPreview(theme: AppStyle.auraTheme(index: theme, custom: custom), glow: glow)
-                            .padding(12)
                     }
                     #endif
                 }
@@ -306,12 +306,21 @@ struct AuraColorEditor: View {
 
 #if os(macOS)
 /// A small copy of the menu panel in the Aura look: same glass, base and blobs as the real menu, with a few
-/// sample rows, so the "Durchsicht" slider shows what it does.
+/// sample rows, over a piece of the desktop picture, so the "Durchsicht" slider shows how much shines through.
 struct MenuAuraPreview: View {
     let theme: PresetTheme
     let glow: Double
 
     var body: some View {
+        menu
+            .padding(.horizontal, 28)
+            .padding(.vertical, 22)
+            .background { DesktopBackdrop() }
+            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+            .padding(8)
+    }
+
+    @ViewBuilder private var menu: some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
@@ -345,6 +354,32 @@ struct MenuAuraPreview: View {
         }
         .environment(\.colorScheme, .dark)
         .accessibilityHidden(true)
+    }
+}
+#endif
+
+#if os(macOS)
+/// The desktop picture of the main screen, as what shows through the menu. When it cannot be read (for example
+/// a dynamic wallpaper outside the sandbox's reach), a colourful stand-in with sharp shapes takes its place.
+private struct DesktopBackdrop: View {
+    private static let wallpaper: NSImage? = {
+        guard let screen = NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return nil }
+        return NSImage(contentsOf: url)
+    }()
+
+    var body: some View {
+        if let image = Self.wallpaper {
+            Image(nsImage: image).resizable().scaledToFill()
+        } else {
+            ZStack {
+                LinearGradient(colors: [.orange, .pink, .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
+                HStack(spacing: 14) {
+                    ForEach(0..<6, id: \.self) { i in
+                        Capsule().fill(.white.opacity(0.7)).frame(width: 10).rotationEffect(.degrees(20))
+                    }
+                }
+            }
+        }
     }
 }
 #endif
