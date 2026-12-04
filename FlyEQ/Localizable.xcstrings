@@ -525,6 +525,76 @@
         }
       }
     },
+    "Aus Dateien": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Files"
+          }
+        }
+      }
+    },
+    "QR-Code scannen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR Code"
+          }
+        }
+      }
+    },
+    "Aus Fotos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Photos"
+          }
+        }
+      }
+    },
+    "Im Bild wurde kein FlyEQ-QR-Code gefunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No FlyEQ QR code was found in the image."
+          }
+        }
+      }
+    },
+    "Halte die Kamera auf den QR-Code eines FlyEQ-Presets.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point the camera at the QR code of a FlyEQ preset."
+          }
+        }
+      }
+    },
+    "Kein Kamerazugriff": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Camera Access"
+          }
+        }
+      }
+    },
+    "Erlaube FlyEQ in den Einstellungen den Zugriff auf die Kamera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow FlyEQ to access the camera in Settings."
+          }
+        }
+      }
+    },
     "Bild": {
       "localizations": {
         "en": {

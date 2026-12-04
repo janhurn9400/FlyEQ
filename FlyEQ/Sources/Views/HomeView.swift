@@ -7,6 +7,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var editing: UUID?
     @State private var sharing: UUID?
+    @State private var importRoute: PresetImportRoute?
 
     var body: some View {
         NavigationStack {
@@ -75,6 +76,14 @@ struct HomeView: View {
                                 .foregroundStyle(.tint)
                         }
                         .disabled(model.customEQs.count >= 30)
+                        Menu {
+                            PresetImportItems(route: $importRoute)
+                        } label: {
+                            Label("Preset importieren", systemImage: "square.and.arrow.down")
+                                .font(.app(.body, weight: .demiBold))
+                                .foregroundStyle(.tint)
+                        }
+                        .disabled(model.customEQs.count >= 30)
                     } header: {
                         Text("Eigene EQs")
                     } footer: {
@@ -92,6 +101,8 @@ struct HomeView: View {
             .navigationTitle("FlyEQ")
             .navigationDestination(item: $editing) { id in EQEditorView(id: id) }
             .modifier(SharingSheets(sharing: $sharing))
+            // From Files, the camera or Photos: parsed and checked, then shown in the import preview.
+            .modifier(PresetImportMenu(route: $importRoute))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {

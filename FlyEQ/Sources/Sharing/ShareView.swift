@@ -12,6 +12,11 @@ struct ShareView: View {
     let id: UUID
     @AppStorage("shareAuthor") private var author = ""
     @State private var copied = false
+    #if os(iOS)
+    /// The poster, rendered ahead (when the panel opens and after each change): the share sheet then gets a real
+    /// picture, which shows as its preview and offers "Save Image" (Photos).
+    @State private var poster: UIImage?
+    #endif
 
     var body: some View {
         if let eq = model.customEQ(id) {
@@ -126,18 +131,26 @@ struct ShareView: View {
         let image = PresetImageSource(preset: preset, link: link, scheme: .dark)
         return GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
+                #if os(macOS)
                 ShareLink(item: image, preview: SharePreview(preset.name, image: Image(systemName: "qrcode"))) {
-                    #if os(macOS)
                     Label("Bild teilen", systemImage: "square.and.arrow.up")
                         .frame(maxWidth: .infinity)
-                    #else
-                    // Short, one line: the same height and width as the file button beside it.
-                    Label("Bild", systemImage: "square.and.arrow.up")
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                    #endif
                 }
                 .buttonStyle(.glassProminent)
+                #else
+                Group {
+                    if let poster {
+                        let picture = Image(uiImage: poster)
+                        ShareLink(item: picture, preview: SharePreview(preset.name, image: picture)) { imageLabel }
+                    } else {
+                        Button {} label: { imageLabel }.disabled(true)
+                    }
+                }
+                .buttonStyle(.glassProminent)
+                .task(id: "\(preset)|\(link ?? "")") {
+                    poster = image.render().flatMap(UIImage.init(data:))
+                }
+                #endif
 
                 #if os(macOS)
                 Menu {
@@ -193,6 +206,15 @@ struct ShareView: View {
         #endif
     }
 
+    #if os(iOS)
+    // Short, one line: the same height and width as the file button beside it.
+    private var imageLabel: some View {
+        Label("Bild", systemImage: "square.and.arrow.up")
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+    }
+    #endif
+
     #if os(macOS)
     private func saveImage(_ image: PresetImageSource) {
         guard let data = image.render() else { return }
@@ -240,3 +262,4 @@ struct PresetImageSource: Transferable {
         .suggestedFileName { "\($0.preset.fileBaseName).png" }
     }
 }
+
