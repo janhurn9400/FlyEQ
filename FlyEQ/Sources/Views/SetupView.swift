@@ -73,6 +73,9 @@ struct SetupView: View {
 
     private var welcome: some View {
         VStack(spacing: 18) {
+            LanguagePicker()
+                .fixedSize()
+                .frame(maxWidth: .infinity, alignment: .trailing)
             Spacer()
             AppMark()
                 .frame(width: 112, height: 112)
@@ -88,8 +91,8 @@ struct SetupView: View {
             }
             Spacer()
             VStack(alignment: .leading, spacing: 10) {
-                point("lock.shield", "FlyEQ sendet nur geprüfte Einstellungs-Befehle. Firmware und Flash-Speicher bleiben unberührt.")
-                point("antenna.radiowaves.left.and.right", "Die Earbuds bleiben normal als Kopfhörer verbunden; FlyEQ nutzt zusätzlich einen Steuerkanal.")
+                point("lock.shield", String(localized: "FlyEQ sendet nur geprüfte Einstellungs-Befehle. Firmware und Flash-Speicher bleiben unberührt."))
+                point("antenna.radiowaves.left.and.right", String(localized: "Die Earbuds bleiben normal als Kopfhörer verbunden; FlyEQ nutzt zusätzlich einen Steuerkanal."))
             }
             .frame(maxWidth: 400)
             Spacer()
@@ -99,7 +102,7 @@ struct SetupView: View {
 
     private var look: some View {
         VStack(spacing: 22) {
-            title("Darstellung", "Wähle, wie FlyEQ aussieht. Das lässt sich später in den Einstellungen ändern.")
+            title(String(localized: "Darstellung"), String(localized: "Wähle, wie FlyEQ aussieht. Das lässt sich später in den Einstellungen ändern."))
             HStack(spacing: 14) {
                 styleCard(.standard)
                 styleCard(.aura)
@@ -113,12 +116,25 @@ struct SetupView: View {
                 .transition(.opacity)
             }
             Spacer()
+            #if os(macOS)
+            VStack(alignment: .leading, spacing: 4) {
+                LaunchAtLoginToggle()
+                    .font(.app(.body, weight: .medium))
+                Text("FlyEQ startet unauffällig in der Menüleiste, sobald du dich am Mac anmeldest.")
+                    .font(.app(.footnote))
+                    .foregroundStyle(.secondary)
+            }
+            .toggleStyle(.switch)
+            .padding(14)
+            .frame(maxWidth: 420, alignment: .leading)
+            .background(.primary.opacity(0.06), in: .rect(cornerRadius: 16, style: .continuous))
+            #endif
         }
     }
 
     private var earbuds: some View {
         VStack(spacing: 18) {
-            title("Earbuds verbinden", "FlyEQ erkennt den Chip deiner Earbuds und zeigt, was damit möglich ist.")
+            title(String(localized: "Earbuds verbinden"), String(localized: "FlyEQ erkennt den Chip deiner Earbuds und zeigt, was damit möglich ist."))
             EarbudsCheck()
             Spacer(minLength: 0)
         }
@@ -151,9 +167,9 @@ struct SetupView: View {
 
     private var nextTitle: String {
         switch step {
-        case .welcome: "Los geht's"
-        case .look: "Weiter"
-        case .earbuds: model.isReady ? "Fertig" : "Später verbinden"
+        case .welcome: String(localized: "Los geht's")
+        case .look: String(localized: "Weiter")
+        case .earbuds: model.isReady ? String(localized: "Fertig") : String(localized: "Später verbinden")
         }
     }
 
@@ -191,7 +207,7 @@ struct SetupView: View {
                 StylePreview(style: s, theme: AppStyle.auraTheme(index: auraIndex, custom: auraCustom))
                     .frame(height: 150)
                 Text(s.title).font(.app(.headline, weight: .demiBold))
-                Text(s == .aura ? "Dunkles Glas mit Farbschein" : "Natives Aussehen, hell oder dunkel")
+                Text(s == .aura ? String(localized: "Dunkles Glas mit Farbschein") : String(localized: "Natives Aussehen, hell oder dunkel"))
                     .font(.app(.caption))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -309,7 +325,7 @@ struct EarbudsCheck: View {
         if let chip = model.session.chip {
             return [chip.shortName, chip.firmware].compactMap { $0 }.joined(separator: " · ")
         }
-        return model.session.chipUnknown ? "Chip nicht lesbar" : "Chip wird gelesen …"
+        return model.session.chipUnknown ? String(localized: "Chip nicht lesbar") : String(localized: "Chip wird gelesen …")
     }
 
     @ViewBuilder
@@ -326,16 +342,15 @@ struct EarbudsCheck: View {
         switch model.session.writeAccess {
         case .verified:
             VStack(alignment: .leading, spacing: 8) {
-                row(true, "Akku links, rechts und Case")
-                row(true, "Noise Control: Aus, ANC, Transparenz, Adaptiv")
-                row(true, "EQ-Presets und eigener EQ")
-                row(true, "Weitere Einstellungen (Ohrerkennung, Gaming-Modus …)")
+                row(true, String(localized: "Akku links, rechts und Case"))
+                row(true, String(localized: "Noise Control: Aus, ANC, Transparenz, Adaptiv"))
+                row(true, String(localized: "EQ-Presets und eigener EQ"))
+                row(true, String(localized: "Weitere Einstellungen (Ohrerkennung, Gaming-Modus …)"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .experimental:
             VStack(alignment: .leading, spacing: 10) {
-                Text("\(chip.shortName) spricht denselben Steuerkanal wie die getesteten Earbuds, ist aber selbst noch nicht getestet. "
-                     + "FlyEQ liest jede Änderung zurück und meldet, was nicht übernommen wurde.")
+                Text("\(chip.shortName) spricht denselben Steuerkanal wie die getesteten Earbuds, ist aber selbst noch nicht getestet. FlyEQ liest jede Änderung zurück und meldet, was nicht übernommen wurde.")
                     .font(.app(.callout))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -348,7 +363,7 @@ struct EarbudsCheck: View {
 
     private func unsupported(_ chip: ChipInfo?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(chip.map { "\($0.shortName) wird noch nicht unterstützt." } ?? "Der Chip dieser Earbuds ließ sich nicht lesen.")
+            Text(chip.map { String(localized: "\($0.shortName) wird noch nicht unterstützt.") } ?? String(localized: "Der Chip dieser Earbuds ließ sich nicht lesen."))
                 .font(.app(.headline, weight: .demiBold))
             Text("FlyEQ zeigt nur an und sendet keine Einstellungen. Du kannst helfen, deine Earbuds freizuschalten:")
                 .font(.app(.callout))
@@ -361,10 +376,10 @@ struct EarbudsCheck: View {
     /// The way to a diagnostics export and an issue on GitHub.
     private var contribute: some View {
         VStack(alignment: .leading, spacing: 10) {
-            step(1, "Diagnose exportieren: liest Chip, Firmware und Einstellungen aus (nur lesen) und speichert sie mit dem Log.")
+            step(1, String(localized: "Diagnose exportieren: liest Chip, Firmware und Einstellungen aus (nur lesen) und speichert sie mit dem Log."))
             DiagnosticsExportButton()
-            step(2, "Die Datei in einem GitHub-Issue anhängen, mit Modellname und Kaufquelle der Earbuds.")
-            step(3, "Optional: einen Bluetooth-Mitschnitt der Hersteller-App beilegen. Die Anleitung steht in CONTRIBUTING.md.")
+            step(2, String(localized: "Die Datei in einem GitHub-Issue anhängen, mit Modellname und Kaufquelle der Earbuds."))
+            step(3, String(localized: "Optional: einen Bluetooth-Mitschnitt der Hersteller-App beilegen. Die Anleitung steht in CONTRIBUTING.md."))
             HStack(spacing: 10) {
                 Button("Issue öffnen", systemImage: "arrow.up.right.square") { openURL(AppLinks.newIssue) }
                 Button("Anleitung", systemImage: "book") { openURL(AppLinks.contributing) }
@@ -405,7 +420,7 @@ struct DiagnosticsExportButton: View {
     @State private var reading = false
 
     var body: some View {
-        Button(reading ? "Wird gelesen …" : "Diagnose exportieren …", systemImage: "stethoscope") {
+        Button(reading ? String(localized: "Wird gelesen …") : String(localized: "Diagnose exportieren …"), systemImage: "stethoscope") {
             reading = true
             Task {
                 document = await model.makeDiagnostics()
@@ -428,13 +443,12 @@ struct UnsupportedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label {
-                Text(model.session.chip.map { "\($0.shortName) wird noch nicht unterstützt" } ?? "Chip nicht lesbar")
+                Text(model.session.chip.map { String(localized: "\($0.shortName) wird noch nicht unterstützt") } ?? String(localized: "Chip nicht lesbar"))
                     .font(.app(.headline, weight: .demiBold))
             } icon: {
                 Image(systemName: "eye.fill").foregroundStyle(.secondary)
             }
-            Text("Diese Earbuds antworten nicht wie Flycc-Earbuds. FlyEQ sendet ihnen keine Einstellungen. "
-                 + "Mit einem Diagnose-Export (nur lesen) und einem GitHub-Issue hilfst du, sie freizuschalten.")
+            Text("Diese Earbuds antworten nicht wie Flycc-Earbuds. FlyEQ sendet ihnen keine Einstellungen. Mit einem Diagnose-Export (nur lesen) und einem GitHub-Issue hilfst du, sie freizuschalten.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

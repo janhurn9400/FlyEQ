@@ -1,0 +1,2671 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    "%@ Hz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Hz"
+          }
+        }
+      }
+    },
+    "%@ Hz · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Hz · %@"
+          }
+        }
+      }
+    },
+    "%@ Kopie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Copy"
+          }
+        }
+      }
+    },
+    "%@ wird noch nicht unterstützt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not supported yet"
+          }
+        }
+      }
+    },
+    "%@ wird noch nicht unterstützt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not supported yet."
+          }
+        }
+      }
+    },
+    "%@ · %lld Bänder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld bands"
+          }
+        }
+      }
+    },
+    "%@%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%lld"
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        }
+      }
+    },
+    "%@. Bitte erneut versuchen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Please try again."
+          }
+        }
+      }
+    },
+    "%@.flyeq": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@.flyeq"
+          }
+        }
+      }
+    },
+    "%@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld Prozent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld percent"
+          }
+        }
+      }
+    },
+    "%lld Prozent, lädt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld percent, charging"
+          }
+        }
+      }
+    },
+    "0": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0"
+          }
+        }
+      }
+    },
+    "10 Oktavbänder von 32 Hz bis 16 kHz, ±12 dB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 octave bands from 32 Hz to 16 kHz, ±12 dB"
+          }
+        }
+      }
+    },
+    "10-Band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10-Band"
+          }
+        }
+      }
+    },
+    "Abbrechen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Abstimmung der aktiven Geräuschunterdrückung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuning of active noise cancellation."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Adaptiv": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adaptive"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Akku": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery"
+          }
+        }
+      }
+    },
+    "Akku links, rechts und Case": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery for left, right and the case"
+          }
+        }
+      }
+    },
+    "Akku und Einstellungen neu lesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read battery and settings again"
+          }
+        }
+      }
+    },
+    "Akku, Noise Control und ein frei einstellbarer EQ für Earbuds mit Airoha-Chip (AB157x).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery, noise control and a fully adjustable EQ for earbuds with an Airoha chip (AB157x)."
+          }
+        }
+      }
+    },
+    "Aktualisieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        }
+      }
+    },
+    "Alles auf 0 dB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All to 0 dB"
+          }
+        }
+      }
+    },
+    "Allgemein": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        }
+      }
+    },
+    "Als Bild, Datei oder Link teilen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share as an image, file or link"
+          }
+        }
+      }
+    },
+    "An": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Anhören": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen"
+          }
+        }
+      }
+    },
+    "Anleitung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide"
+          }
+        }
+      }
+    },
+    "Anleitung auf GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide on GitHub"
+          }
+        }
+      }
+    },
+    "Auf 0 dB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to 0 dB"
+          }
+        }
+      }
+    },
+    "Aura": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aura"
+          }
+        }
+      }
+    },
+    "Aurora": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aurora"
+          }
+        }
+      }
+    },
+    "Aus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Ausgewähltes Band entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove selected band"
+          }
+        }
+      }
+    },
+    "Autor (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Author (optional)"
+          }
+        }
+      }
+    },
+    "Band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band"
+          }
+        }
+      }
+    },
+    "Band %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band %lld"
+          }
+        }
+      }
+    },
+    "Band auswählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select band"
+          }
+        }
+      }
+    },
+    "Band entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove band"
+          }
+        }
+      }
+    },
+    "Band hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add band"
+          }
+        }
+      }
+    },
+    "Base: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base: %@"
+          }
+        }
+      }
+    },
+    "Base: %@ ·": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base: %@ ·"
+          }
+        }
+      }
+    },
+    "Bass": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass"
+          }
+        }
+      }
+    },
+    "Bass, Mitten und Höhen, ±6 dB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass, mids and treble, ±6 dB"
+          }
+        }
+      }
+    },
+    "Bassinstrumente und Bassdrum": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass instruments and kick drum"
+          }
+        }
+      }
+    },
+    "Bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        }
+      }
+    },
+    "Bearbeiten …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit …"
+          }
+        }
+      }
+    },
+    "Bearbeitung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editing"
+          }
+        }
+      }
+    },
+    "Beim Anmelden starten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at login"
+          }
+        }
+      }
+    },
+    "Bild sichern …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save image …"
+          }
+        }
+      }
+    },
+    "Bild teilen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share image"
+          }
+        }
+      }
+    },
+    "Bis zu %lld Bänder, Gain ±12 dB. Der eigene EQ ersetzt das Flycc-Preset und wird bei jeder Verbindung neu gesendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld bands, gain ±12 dB. The custom EQ replaces the Flycc preset and is sent again on every connection."
+          }
+        }
+      }
+    },
+    "Bitte in den Systemeinstellungen unter Anmeldeobjekte erlauben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please allow it in System Settings under Login Items."
+          }
+        }
+      }
+    },
+    "Blockiert: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked: %@"
+          }
+        }
+      }
+    },
+    "Bluetooth ist aus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        }
+      }
+    },
+    "Bluetooth wird nicht unterstützt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is not supported"
+          }
+        }
+      }
+    },
+    "Brillanz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brilliance"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Brillanz und Luft: Becken, Obertöne, Zischlaute": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brilliance and air: cymbals, overtones, sibilance"
+          }
+        }
+      }
+    },
+    "Case": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Case"
+          }
+        }
+      }
+    },
+    "Chip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip"
+          }
+        }
+      }
+    },
+    "Chip nicht lesbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip not readable"
+          }
+        }
+      }
+    },
+    "Chip wird gelesen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading chip …"
+          }
+        }
+      }
+    },
+    "Darstellung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        }
+      }
+    },
+    "Das Preset ist ungültig: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The preset is invalid: %@."
+          }
+        }
+      }
+    },
+    "Das ist kein FlyEQ-Preset.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not a FlyEQ preset."
+          }
+        }
+      }
+    },
+    "Datei": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        }
+      }
+    },
+    "Datei sichern (.flyeq) …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save file (.flyeq) …"
+          }
+        }
+      }
+    },
+    "Datei zu groß": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file too large"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Daten zu kurz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "data too short"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Debug-Log": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debug-Log"
+          }
+        }
+      }
+    },
+    "Deine Regler wirken auf diese Abstimmung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your controls adjust this tuning"
+          }
+        }
+      }
+    },
+    "Der Chip dieser Earbuds ließ sich nicht lesen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chip of these earbuds could not be read."
+          }
+        }
+      }
+    },
+    "Der Chip dieser Earbuds ließ sich nicht lesen. FlyEQ zeigt nur an und sendet keine Einstellungen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chip of these earbuds could not be read. FlyEQ only shows information and sends no settings."
+          }
+        }
+      }
+    },
+    "Der Code ist beschädigt oder unvollständig. Bitte erneut scannen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code is damaged or incomplete. Please scan it again."
+          }
+        }
+      }
+    },
+    "Diagnose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics"
+          }
+        }
+      }
+    },
+    "Diagnose exportieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export diagnostics …"
+          }
+        }
+      }
+    },
+    "Diagnose exportieren: liest Chip, Firmware und Einstellungen aus (nur lesen) und speichert sie mit dem Log.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export diagnostics: reads chip, firmware and settings (read only) and saves them with the log."
+          }
+        }
+      }
+    },
+    "Die Basis ist eine Werks-Abstimmung und kann auf anderen Earbuds anders klingen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The base is a factory tuning and may sound different on other earbuds."
+          }
+        }
+      }
+    },
+    "Die Datei in einem GitHub-Issue anhängen, mit Modellname und Kaufquelle der Earbuds.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach the file to a GitHub issue, with the model name and where you bought the earbuds."
+          }
+        }
+      }
+    },
+    "Die Earbuds antworten nicht. Ist die Flycc-App noch offen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The earbuds are not responding. Is the Flycc app still open?"
+          }
+        }
+      }
+    },
+    "Die Earbuds bleiben normal als Kopfhörer verbunden; FlyEQ nutzt zusätzlich einen Steuerkanal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The earbuds stay connected as headphones as usual; FlyEQ uses an additional control channel."
+          }
+        }
+      }
+    },
+    "Die Earbuds haben den Befehl abgelehnt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The earbuds rejected the command."
+          }
+        }
+      }
+    },
+    "Die Kurve wird auf die 10 festen Bänder übertragen. Eigene Frequenzen und Güte gehen dabei verloren.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The curve is transferred to the 10 fixed bands. Custom frequencies and Q values are lost."
+          }
+        }
+      }
+    },
+    "Die Kurve wird durch Bass, Mitten und Höhen angenähert. Einstellungen einzelner Bänder gehen dabei verloren.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The curve is approximated with bass, mids and treble. Settings of individual bands are lost."
+          }
+        }
+      }
+    },
+    "Die Werks-Abstimmung ist noch nicht gelesen. Gesendet wird nur deine Kurve.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The factory tuning has not been read yet. Only your curve is sent."
+          }
+        }
+      }
+    },
+    "Die Werks-Abstimmungen dieser Earbuds sind nicht bekannt. Gesendet wird nur deine Kurve (wie „Flach“).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The factory tunings of these earbuds are unknown. Only your curve is sent (like “Flat”)."
+          }
+        }
+      }
+    },
+    "Diese EQ-Kurve lässt sich nicht berechnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This EQ curve cannot be calculated."
+          }
+        }
+      }
+    },
+    "Diese Earbuds (%@) antworten nicht wie Flycc-Earbuds. FlyEQ zeigt nur an und sendet nichts. Ein Diagnose-Export hilft, sie freizuschalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These earbuds (%@) do not respond like Flycc earbuds. FlyEQ only shows information and sends nothing. A diagnostics export helps to add support for them."
+          }
+        }
+      }
+    },
+    "Dieser EQ ist gerade auf den Buds aktiv": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This EQ is active on the earbuds"
+          }
+        }
+      }
+    },
+    "Dieses Preset stammt aus einer neueren FlyEQ-Version (Format %lld). Bitte FlyEQ aktualisieren.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This preset comes from a newer FlyEQ version (format %lld). Please update FlyEQ."
+          }
+        }
+      }
+    },
+    "Dunkles Glas mit Farbschein": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark glass with a colour glow"
+          }
+        }
+      }
+    },
+    "Dunkles Glas mit bewegten Farbflächen. Bei „Bewegung reduzieren“ steht die Aura still.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark glass with moving colours. With “Reduce Motion” the aura stands still."
+          }
+        }
+      }
+    },
+    "Duplizieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate"
+          }
+        }
+      }
+    },
+    "Dynamisch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head tracked"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "EQ nicht gefunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ not found"
+          }
+        }
+      }
+    },
+    "EQ ungültig: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid EQ: %@"
+          }
+        }
+      }
+    },
+    "EQ-Kurve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ curve"
+          }
+        }
+      }
+    },
+    "EQ-Presets und eigener EQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ presets and custom EQ"
+          }
+        }
+      }
+    },
+    "Earbuds aus dem Case nehmen und mit diesem Gerät verbinden. Die Flycc-App darf nicht gleichzeitig offen sein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the earbuds out of the case and connect them to this device. The Flycc app must not be open at the same time."
+          }
+        }
+      }
+    },
+    "Earbuds verbinden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect your earbuds"
+          }
+        }
+      }
+    },
+    "Eigene": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        }
+      }
+    },
+    "Eigene Aura": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom aura"
+          }
+        }
+      }
+    },
+    "Eigene EQs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom EQs"
+          }
+        }
+      }
+    },
+    "Eigene Farben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom colours"
+          }
+        }
+      }
+    },
+    "Eigener EQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom EQ"
+          }
+        }
+      }
+    },
+    "Einfach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple"
+          }
+        }
+      }
+    },
+    "Einrichtung …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setup …"
+          }
+        }
+      }
+    },
+    "Einstellungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Einstellungen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings …"
+          }
+        }
+      }
+    },
+    "Equalizer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equalizer"
+          }
+        }
+      }
+    },
+    "Erlaube FlyEQ den Bluetooth-Zugriff in den Systemeinstellungen unter Datenschutz & Sicherheit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow FlyEQ to use Bluetooth in System Settings under Privacy & Security."
+          }
+        }
+      }
+    },
+    "Erstellt für %@. Auf deinen Earbuds kann es anders klingen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made for %@. It may sound different on your earbuds."
+          }
+        }
+      }
+    },
+    "Experimentell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental"
+          }
+        }
+      }
+    },
+    "Experimentell: %@ ist nicht getestet. Jede Änderung wird zurückgelesen; nicht unterstützte Funktionen meldet FlyEQ als nicht übernommen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental: %@ has not been tested. Every change is read back; FlyEQ reports features that did not take effect."
+          }
+        }
+      }
+    },
+    "Exportieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export"
+          }
+        }
+      }
+    },
+    "Exportieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export …"
+          }
+        }
+      }
+    },
+    "Farbe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour"
+          }
+        }
+      }
+    },
+    "Farbe %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour %lld"
+          }
+        }
+      }
+    },
+    "Farbe entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove colour"
+          }
+        }
+      }
+    },
+    "Farbe hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add colour"
+          }
+        }
+      }
+    },
+    "Farbton": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hue"
+          }
+        }
+      }
+    },
+    "Fertig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Firmware": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware"
+          }
+        }
+      }
+    },
+    "Fixiert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Flach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flat"
+          }
+        }
+      }
+    },
+    "Flach (ganz eigene Kurve)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flat (your own curve only)"
+          }
+        }
+      }
+    },
+    "Flach: deine Kurve allein, ohne Werks-Abstimmung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flat: your curve alone, without a factory tuning"
+          }
+        }
+      }
+    },
+    "FlyEQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ"
+          }
+        }
+      }
+    },
+    "FlyEQ Debug-Log": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ Debug-Log"
+          }
+        }
+      }
+    },
+    "FlyEQ Einstellungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ Settings"
+          }
+        }
+      }
+    },
+    "FlyEQ beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit FlyEQ"
+          }
+        }
+      }
+    },
+    "FlyEQ einrichten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up FlyEQ"
+          }
+        }
+      }
+    },
+    "FlyEQ erkennt den Chip deiner Earbuds und zeigt, was damit möglich ist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ detects the chip in your earbuds and shows what it can do."
+          }
+        }
+      }
+    },
+    "FlyEQ sendet nur geprüfte Einstellungs-Befehle. Firmware und Flash-Speicher bleiben unberührt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ only sends verified settings commands. Firmware and flash memory stay untouched."
+          }
+        }
+      }
+    },
+    "FlyEQ startet unauffällig in der Menüleiste, sobald du dich am Mac anmeldest.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ starts quietly in the menu bar when you log in to your Mac."
+          }
+        }
+      }
+    },
+    "FlyEQ zeigt nur an und sendet keine Einstellungen. Du kannst helfen, deine Earbuds freizuschalten:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ only shows information and sends no settings. You can help add support for your earbuds:"
+          }
+        }
+      }
+    },
+    "Freie Bänder: Frequenz, Gain und Güte (Q)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free bands: frequency, gain and Q"
+          }
+        }
+      }
+    },
+    "Frequenz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frequency"
+          }
+        }
+      }
+    },
+    "Gain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gain"
+          }
+        }
+      }
+    },
+    "Gain aller Bänder auf 0 dB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the gain of all bands to 0 dB"
+          }
+        }
+      }
+    },
+    "Gerät": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device"
+          }
+        }
+      }
+    },
+    "Getestet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tested"
+          }
+        }
+      }
+    },
+    "Getrennt, verbinde neu …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnected, reconnecting …"
+          }
+        }
+      }
+    },
+    "Gib dem EQ einen Namen, um ihn zu teilen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the EQ a name to share it."
+          }
+        }
+      }
+    },
+    "Glut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ember"
+          }
+        }
+      }
+    },
+    "Grundfundament: Bassinstrumente, Bassdrum, Tiefbass-Anteile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foundation: bass instruments, kick drum, sub-bass"
+          }
+        }
+      }
+    },
+    "Grundton": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low mids"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Grundton und Präsenz: Stimmen, Gitarren, Klavier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body and presence: voices, guitars, piano"
+          }
+        }
+      }
+    },
+    "Güte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q"
+          }
+        }
+      }
+    },
+    "Güte (Q): höher ist schmaler. Pfeile: 0,1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q: higher is narrower. Arrows: 0.1"
+          }
+        }
+      }
+    },
+    "Hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "Höhen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treble"
+          }
+        }
+      }
+    },
+    "Info": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info"
+          }
+        }
+      }
+    },
+    "Issue öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open issue"
+          }
+        }
+      }
+    },
+    "Jetzt neu starten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart now"
+          }
+        }
+      }
+    },
+    "Keine Bluetooth-Berechtigung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Bluetooth permission"
+          }
+        }
+      }
+    },
+    "Kern von Stimmen und Instrumenten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core of voices and instruments"
+          }
+        }
+      }
+    },
+    "Klang-Basis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound base"
+          }
+        }
+      }
+    },
+    "Konnte nicht geändert werden. Liegt FlyEQ im Programme-Ordner?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not be changed. Is FlyEQ in the Applications folder?"
+          }
+        }
+      }
+    },
+    "Körper von Stimmen und Instrumenten; zu viel klingt dumpf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body of voices and instruments; too much sounds muddy"
+          }
+        }
+      }
+    },
+    "Lagune": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagoon"
+          }
+        }
+      }
+    },
+    "Lavendel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lavender"
+          }
+        }
+      }
+    },
+    "Link kopieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy link"
+          }
+        }
+      }
+    },
+    "Links": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
+          }
+        }
+      }
+    },
+    "Los geht's": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let's go"
+          }
+        }
+      }
+    },
+    "Low-Latency-Modus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low-latency mode"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Mehr": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "Mein EQ %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My EQ %lld"
+          }
+        }
+      }
+    },
+    "Meldung schließen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        }
+      }
+    },
+    "Mikrofone und Geräuschunterdrückung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microphones and noise cancellation"
+          }
+        }
+      }
+    },
+    "Mitten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mids"
+          }
+        }
+      }
+    },
+    "Mittenfrequenz, 20 Hz bis 20 kHz. Pfeile: 1/6 Oktave": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centre frequency, 20 Hz to 20 kHz. Arrows: 1/6 octave"
+          }
+        }
+      }
+    },
+    "Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Geteilte Presets öffnen sich per QR-Code mit der Kamera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe left to delete, right to edit or share. Shared presets open from a QR code with the Camera app."
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Name fehlt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "name missing"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Natives Aussehen, hell oder dunkel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native look, light or dark"
+          }
+        }
+      }
+    },
+    "Natives Aussehen, hell oder dunkel wie das System.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native look, light or dark like the system."
+          }
+        }
+      }
+    },
+    "Neon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neon"
+          }
+        }
+      }
+    },
+    "Neu verbinden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect"
+          }
+        }
+      }
+    },
+    "Neuer EQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New EQ"
+          }
+        }
+      }
+    },
+    "Neuer EQ …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New EQ …"
+          }
+        }
+      }
+    },
+    "Nicht verbunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected."
+          }
+        }
+      }
+    },
+    "Noch keine Pakete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No packets yet"
+          }
+        }
+      }
+    },
+    "Noch nicht freigegeben: Der Befehl wird zuerst an den Earbuds getestet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enabled yet: the command is tested on real earbuds first."
+          }
+        }
+      }
+    },
+    "Noise Control": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise Control"
+          }
+        }
+      }
+    },
+    "Noise Control: Aus, ANC, Transparenz, Adaptiv": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise control: off, ANC, transparency, adaptive"
+          }
+        }
+      }
+    },
+    "Nur lesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read only"
+          }
+        }
+      }
+    },
+    "Nur lesen: Der Chip %@ ist noch nicht getestet, FlyEQ sendet deshalb nichts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read only: the chip %@ has not been tested yet, so FlyEQ sends nothing."
+          }
+        }
+      }
+    },
+    "Obertöne, Becken und Luft": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overtones, cymbals and air"
+          }
+        }
+      }
+    },
+    "Ohne Werks-Abstimmung (flach).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without a factory tuning (flat)."
+          }
+        }
+      }
+    },
+    "Optional: einen Bluetooth-Mitschnitt der Hersteller-App beilegen. Die Anleitung steht in CONTRIBUTING.md.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional: add a Bluetooth capture of the manufacturer’s app. The guide is in CONTRIBUTING.md."
+          }
+        }
+      }
+    },
+    "Ozean": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocean"
+          }
+        }
+      }
+    },
+    "Parametrisch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parametric"
+          }
+        }
+      }
+    },
+    "Pausiert die Wiedergabe, wenn ein Earbud aus dem Ohr genommen wird.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauses playback when an earbud is taken out."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Preset %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset %lld"
+          }
+        }
+      }
+    },
+    "Preset importieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Preset"
+          }
+        }
+      }
+    },
+    "Präsenz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presence"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "QR-Code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR-Code"
+          }
+        }
+      }
+    },
+    "Rechts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        }
+      }
+    },
+    "Reduziert Windgeräusche an den Außenmikrofonen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduces wind noise on the outer microphones."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Regler bewegen, Änderungen sind sofort zu hören.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the controls; changes can be heard right away."
+          }
+        }
+      }
+    },
+    "Räumliches Audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spatial audio"
+          }
+        }
+      }
+    },
+    "Räumliches Audio: Klangbild folgt dem Kopf oder bleibt fixiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spatial audio: the sound follows your head or stays fixed."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Scan with your camera to open it in FlyEQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan with your camera to open it in FlyEQ"
+          }
+        }
+      }
+    },
+    "Senkt die Lautstärke und aktiviert Transparenz, sobald du sprichst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowers the volume and turns on transparency as soon as you speak."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Sonnenuntergang": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunset"
+          }
+        }
+      }
+    },
+    "Sprache": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language"
+          }
+        }
+      }
+    },
+    "Sprachverständlichkeit und Ortung; zu viel klingt scharf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speech clarity and localisation; too much sounds harsh"
+          }
+        }
+      }
+    },
+    "Später verbinden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect later"
+          }
+        }
+      }
+    },
+    "Standard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        }
+      }
+    },
+    "Startet …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting …"
+          }
+        }
+      }
+    },
+    "Stufe unbekannt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unknown mode"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Suche Earbuds …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for earbuds …"
+          }
+        }
+      }
+    },
+    "Systemsprache": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System language"
+          }
+        }
+      }
+    },
+    "Sättigung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saturation"
+          }
+        }
+      }
+    },
+    "Teilen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        }
+      }
+    },
+    "Teilen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share …"
+          }
+        }
+      }
+    },
+    "Tiefbass": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sub-bass"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Trageerkennung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wear detection"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Transparenz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparency"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Unterster Bassbereich, mehr Druck als Ton": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowest bass range, more punch than pitch"
+          }
+        }
+      }
+    },
+    "Unterstützt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supported"
+          }
+        }
+      }
+    },
+    "Verbinde …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting …"
+          }
+        }
+      }
+    },
+    "Verbunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        }
+      }
+    },
+    "Verbunden · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected · %@"
+          }
+        }
+      }
+    },
+    "Verringert die Audio-Latenz, z. B. für Spiele und Videos. Kann die Verbindungsstabilität verringern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowers audio latency, for example for games and videos. May reduce connection stability."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Verstärkung, ±12 dB. Pfeile: 0,5 dB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gain, ±12 dB. Arrows: 0.5 dB"
+          }
+        }
+      }
+    },
+    "Wald": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forest"
+          }
+        }
+      }
+    },
+    "Wechseln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch"
+          }
+        }
+      }
+    },
+    "Weiter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "Weitere Einstellungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Settings"
+          }
+        }
+      }
+    },
+    "Weitere Einstellungen (Ohrerkennung, Gaming-Modus …)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More settings (wear detection, game mode …)"
+          }
+        }
+      }
+    },
+    "Wiedergabe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback"
+          }
+        }
+      }
+    },
+    "Willkommen bei FlyEQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to FlyEQ"
+          }
+        }
+      }
+    },
+    "Windgeräuschunterdrückung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wind noise reduction"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Wird als eigener EQ gespeichert. Das Preset enthält nur EQ-Werte; FlyEQ prüft und begrenzt sie vor dem Senden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved as a custom EQ. The preset contains only EQ values; FlyEQ checks and limits them before sending."
+          }
+        }
+      }
+    },
+    "Wird gelesen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading …"
+          }
+        }
+      }
+    },
+    "Wird nach einem Neustart übernommen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes effect after a restart."
+          }
+        }
+      }
+    },
+    "Wird übernommen, sobald du FlyEQ neu startest.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes effect the next time you open FlyEQ."
+          }
+        }
+      }
+    },
+    "Wähle, wie FlyEQ aussieht. Das lässt sich später in den Einstellungen ändern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how FlyEQ looks. You can change this later in Settings."
+          }
+        }
+      }
+    },
+    "Zu %@ wechseln?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to %@?"
+          }
+        }
+      }
+    },
+    "Zugriff": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access"
+          }
+        }
+      }
+    },
+    "Zurück": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "Zurück zur Übersicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to overview"
+          }
+        }
+      }
+    },
+    "Zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "offen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open"
+          }
+        }
+      }
+    },
+    "unbekannt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unknown"
+          }
+        }
+      }
+    },
+    "ungültige Zahl in den Bändern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "invalid number in the bands"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "zu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "closed"
+          }
+        }
+      }
+    },
+    "·": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "·"
+          }
+        }
+      }
+    },
+    "Änderungen gegenüber %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes relative to %@."
+          }
+        }
+      }
+    },
+    "Öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      }
+    },
+    "überzählige Daten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "extra data"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "–": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "–"
+          }
+        }
+      }
+    },
+    "Liest Chip, Firmware, Einstellungen und einige Speicherbereiche der Earbuds aus (nur lesen) und speichert sie mit dem Log als Datei. Enthält den Gerätenamen. Hilft, weitere Earbuds freizuschalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads chip, firmware, settings and some memory areas of the earbuds (read only) and saves them with the log as a file. Contains the device name. Helps to add support for more earbuds."
+          }
+        }
+      }
+    },
+    "%@ spricht denselben Steuerkanal wie die getesteten Earbuds, ist aber selbst noch nicht getestet. FlyEQ liest jede Änderung zurück und meldet, was nicht übernommen wurde.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ speaks the same control channel as the tested earbuds but has not been tested itself. FlyEQ reads every change back and reports what did not take effect."
+          }
+        }
+      }
+    },
+    "Diese Earbuds antworten nicht wie Flycc-Earbuds. FlyEQ sendet ihnen keine Einstellungen. Mit einem Diagnose-Export (nur lesen) und einem GitHub-Issue hilfst du, sie freizuschalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These earbuds do not respond like Flycc earbuds. FlyEQ sends them no settings. A diagnostics export (read only) and a GitHub issue help to add support for them."
+          }
+        }
+      }
+    },
+    "Einstellungen mit Schloss werden angezeigt, lassen sich aber noch nicht ändern. Die Befehle werden zuerst an echten Earbuds getestet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings with a lock are shown but cannot be changed yet. The commands are tested on real earbuds first."
+          }
+        }
+      }
+    },
+    "ANC-Filter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANC filter"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

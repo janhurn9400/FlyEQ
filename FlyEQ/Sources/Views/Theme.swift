@@ -93,3 +93,9 @@ extension EQPreset {
         }
     }
 }
+
+/// Looks up a text that is not a literal in the app (names from RaceKit, keys built at runtime) in the string
+/// catalog. Falls back to the text itself.
+func L(_ key: String) -> String {
+    Bundle.main.localizedString(forKey: key, value: key, table: nil)
+}

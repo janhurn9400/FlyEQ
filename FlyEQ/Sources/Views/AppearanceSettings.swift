@@ -4,7 +4,7 @@ import SwiftUI
 enum AppStyle: String, CaseIterable, Identifiable {
     case standard, aura
     var id: String { rawValue }
-    var title: String { self == .standard ? "Standard" : "Aura" }
+    var title: String { self == .standard ? String(localized: "Standard") : String(localized: "Aura") }
 
     static let styleKey = "appearance.style"
     static let themeKey = "appearance.auraTheme"
@@ -52,7 +52,7 @@ extension PresetTheme {
     /// A theme from the user's colours. The blobs use the even slots, so these cycle through the colours.
     static func custom(_ c: AuraColors) -> PresetTheme {
         let colors = c.entries.map(\.color)
-        return PresetTheme(name: "Eigene", colors: (0..<9).map { colors[($0 / 2 + $0 % 2) % colors.count] },
+        return PresetTheme(name: String(localized: "Eigene"), colors: (0..<9).map { colors[($0 / 2 + $0 % 2) % colors.count] },
                            ink: .black)
     }
 }
@@ -81,8 +81,8 @@ struct AppearanceSection: View {
             Text("Darstellung")
         } footer: {
             Text(style == .aura
-                 ? "Dunkles Glas mit bewegten Farbflächen. Bei „Bewegung reduzieren“ steht die Aura still."
-                 : "Natives Aussehen, hell oder dunkel wie das System.")
+                 ? String(localized: "Dunkles Glas mit bewegten Farbflächen. Bei „Bewegung reduzieren“ steht die Aura still.")
+                 : String(localized: "Natives Aussehen, hell oder dunkel wie das System."))
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
         }

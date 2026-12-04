@@ -123,10 +123,10 @@ struct BatteryRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            BatteryGauge(label: "Links", symbol: "earbud.left", level: battery?.left)
-            BatteryGauge(label: "Rechts", symbol: "earbud.right", level: battery?.right)
-            BatteryGauge(label: "Case", symbol: "earbuds.case", level: battery?.caseLevel,
-                         detail: battery.map { $0.lidOpen ? "offen" : "zu" })
+            BatteryGauge(label: String(localized: "Links"), symbol: "earbud.left", level: battery?.left)
+            BatteryGauge(label: String(localized: "Rechts"), symbol: "earbud.right", level: battery?.right)
+            BatteryGauge(label: String(localized: "Case"), symbol: "earbuds.case", level: battery?.caseLevel,
+                         detail: battery.map { $0.lidOpen ? String(localized: "offen") : String(localized: "zu") })
         }
         .frame(maxWidth: .infinity)
     }
@@ -170,7 +170,7 @@ struct BatteryGauge: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(level.map { "\($0.percent) Prozent\($0.charging ? ", lädt" : "")" } ?? "unbekannt")
+        .accessibilityValue(level.map { $0.charging ? String(localized: "\($0.percent) Prozent, lädt") : String(localized: "\($0.percent) Prozent") } ?? String(localized: "unbekannt"))
     }
 }
 
@@ -186,7 +186,7 @@ struct NoiseControlPicker: View {
         VStack(spacing: 8) {
             bar
             // Plain text swap, no cross-fade (two overlapping words looked broken).
-            Text(current?.displayName ?? "–")
+            Text(current.map { L($0.displayName) } ?? "–")
                 .font(.app(.footnote, weight: .demiBold))
                 .foregroundStyle(.secondary)
                 .transaction { $0.animation = nil }
@@ -199,7 +199,7 @@ struct NoiseControlPicker: View {
     /// AppKit's own segmented control, stretched over the full width.
     private var bar: some View {
         MacSegmentedControl(symbols: NoiseControl.allCases.map(\.symbol),
-                            labels: NoiseControl.allCases.map(\.displayName),
+                            labels: NoiseControl.allCases.map { L($0.displayName) },
                             selected: current.flatMap { NoiseControl.allCases.firstIndex(of: $0) }) { i in
             model.setNoise(NoiseControl.allCases[i])
         }
@@ -213,7 +213,7 @@ struct NoiseControlPicker: View {
             set: { if let option = $0 { model.setNoise(option) } })) {
             ForEach(NoiseControl.allCases) { option in
                 Image(systemName: option.symbol)
-                    .accessibilityLabel(option.displayName)
+                    .accessibilityLabel(L(option.displayName))
                     .tag(Optional(option))
             }
         }
@@ -301,7 +301,7 @@ struct EQPresetList: View {
                         Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
                     }
             }
-            EQMenuRow(title: "Neuer EQ …", symbol: "plus", selected: false, action: onNew)
+            EQMenuRow(title: String(localized: "Neuer EQ …"), symbol: "plus", selected: false, action: onNew)
                 .disabled(model.customEQs.count >= 30)
         }
         .sensoryFeedback(.selection, trigger: model.eqChoice)

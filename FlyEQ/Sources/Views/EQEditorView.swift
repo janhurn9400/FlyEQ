@@ -49,7 +49,7 @@ struct EQEditorView: View {
                 selected = min(selected, eq.bands.count - 1)
                 if model.activeCustomID != id { model.applyCustom(id) }
             }
-            .confirmationDialog(pendingMode.map { "Zu \($0.title) wechseln?" } ?? "",
+            .confirmationDialog(pendingMode.map { String(localized: "Zu \($0.title) wechseln?") } ?? "",
                                 isPresented: Binding(get: { pendingMode != nil }, set: { if !$0 { pendingMode = nil } }),
                                 titleVisibility: .visible) {
                 Button("Wechseln") {
@@ -58,8 +58,8 @@ struct EQEditorView: View {
                 }
             } message: {
                 Text(pendingMode == .basic
-                     ? "Die Kurve wird durch Bass, Mitten und Höhen angenähert. Einstellungen einzelner Bänder gehen dabei verloren."
-                     : "Die Kurve wird auf die 10 festen Bänder übertragen. Eigene Frequenzen und Güte gehen dabei verloren.")
+                     ? String(localized: "Die Kurve wird durch Bass, Mitten und Höhen angenähert. Einstellungen einzelner Bänder gehen dabei verloren.")
+                     : String(localized: "Die Kurve wird auf die 10 festen Bänder übertragen. Eigene Frequenzen und Güte gehen dabei verloren."))
             }
         } else {
             ContentUnavailableView("EQ nicht gefunden", systemImage: "slider.horizontal.3")
@@ -71,7 +71,7 @@ struct EQEditorView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Klang-Basis").font(.app(.body, weight: .demiBold))
-                Text(eq.base == nil ? "Flach: deine Kurve allein, ohne Werks-Abstimmung" : "Deine Regler wirken auf diese Abstimmung")
+                Text(eq.base == nil ? String(localized: "Flach: deine Kurve allein, ohne Werks-Abstimmung") : String(localized: "Deine Regler wirken auf diese Abstimmung"))
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
             }
@@ -178,7 +178,7 @@ struct EQEditorView: View {
     /// The line under the controls: what the touched control does, else how the curve relates to the base.
     private func explanation(_ text: String?) -> some View {
         Label {
-            Text(text ?? "Regler bewegen, Änderungen sind sofort zu hören.")
+            Text(text ?? String(localized: "Regler bewegen, Änderungen sind sofort zu hören."))
                 .font(.app(.footnote))
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
@@ -190,7 +190,7 @@ struct EQEditorView: View {
 
     private func resetRow(_ eq: CustomEQ) -> some View {
         HStack {
-            Text(eq.base.map { "Änderungen gegenüber \(model.presetName($0))." } ?? "Ohne Werks-Abstimmung (flach).")
+            Text(eq.base.map { String(localized: "Änderungen gegenüber \(model.presetName($0)).") } ?? String(localized: "Ohne Werks-Abstimmung (flach)."))
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
             Spacer()
@@ -228,7 +228,7 @@ struct EQEditorView: View {
 
             explanation(focusedBand.map { i in
                 let region = GraphicEQ.regions[i]
-                return "\(GraphicEQ.labels[i]) Hz · \(region): \(GraphicEQ.regionDetails[region] ?? "")"
+                return "\(GraphicEQ.labels[i]) Hz · \(L(region)): \(GraphicEQ.regionDetails[region] ?? "")"
             })
             resetRow(eq)
         }
@@ -527,7 +527,7 @@ struct GraphicEQSliders: View {
                 VerticalGainSlider(gain: gains.indices.contains(i) ? gains[i] : 0,
                                    label: GraphicEQ.labels[i]) { onChange(i, $0) }
                     .frame(maxWidth: .infinity)
-                    .help("\(GraphicEQ.labels[i]) Hz · \(GraphicEQ.regions[i])")
+                    .help("\(GraphicEQ.labels[i]) Hz · \(L(GraphicEQ.regions[i]))")
             }
         }
     }
@@ -636,10 +636,10 @@ struct BandControls: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            row("Frequenz", band.frequencyText,
+            row(String(localized: "Frequenz"), band.frequencyText,
                 field: NumberField(value: band.frequency, unit: "Hz", fraction: 0,
                                    step: { f, up in up ? f * pow(2, 1.0 / 6) : f / pow(2, 1.0 / 6) },
-                                   help: "Mittenfrequenz, 20 Hz bis 20 kHz. Pfeile: 1/6 Oktave") { v in
+                                   help: String(localized: "Mittenfrequenz, 20 Hz bis 20 kHz. Pfeile: 1/6 Oktave")) { v in
                                        update { $0.frequency = v.rounded() } }) {
                 Slider(value: Binding(
                     get: { log10(band.frequency) },
@@ -649,10 +649,10 @@ struct BandControls: View {
                     }),
                     in: log10(AirohaPEQ.frequencyRange.lowerBound)...log10(AirohaPEQ.frequencyRange.upperBound))
             }
-            row("Gain", band.gainText,
+            row(String(localized: "Gain"), band.gainText,
                 field: NumberField(value: band.gain, unit: "dB", fraction: 1,
                                    step: { g, up in ((g + (up ? 0.5 : -0.5)) * 2).rounded() / 2 },
-                                   help: "Verstärkung, ±12 dB. Pfeile: 0,5 dB") { v in
+                                   help: String(localized: "Verstärkung, ±12 dB. Pfeile: 0,5 dB")) { v in
                                        update { $0.gain = (v * 10).rounded() / 10 } }) {
                 Slider(value: Binding(get: { band.gain }, set: { v in update { $0.gain = (v * 10).rounded() / 10 } }),
                        in: AirohaPEQ.gainRange, neutralValue: 0) {
@@ -662,10 +662,10 @@ struct BandControls: View {
                 }
                 .labelsHidden()
             }
-            row("Güte", band.qText,
+            row(String(localized: "Güte"), band.qText,
                 field: NumberField(value: band.q, unit: "Q", fraction: 2,
                                    step: { q, up in ((q + (up ? 0.1 : -0.1)) * 100).rounded() / 100 },
-                                   help: "Güte (Q): höher ist schmaler. Pfeile: 0,1") { v in
+                                   help: String(localized: "Güte (Q): höher ist schmaler. Pfeile: 0,1")) { v in
                                        update { $0.q = (v * 100).rounded() / 100 } }) {
                 Slider(value: Binding(
                     get: { log10(band.q) },

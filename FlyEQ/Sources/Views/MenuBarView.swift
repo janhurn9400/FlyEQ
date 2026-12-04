@@ -24,14 +24,14 @@ struct MenuBarView: View {
                 module {
                     BatteryRow(battery: model.session.battery)
                 }
-                module("Noise Control") {
+                module(String(localized: "Noise Control")) {
                     NoiseControlPicker()
                     NoiseOptions()
                 }
                 module {
                     OptionToggle(option: .gameMode, showsDetail: false)
                 }
-                module("Equalizer") {
+                module(String(localized: "Equalizer")) {
                     EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) })
                 }
             }
@@ -46,13 +46,13 @@ struct MenuBarView: View {
     private var actions: some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 6) {
-                Button { model.refresh() } label: { Self.icon("arrow.clockwise", "Aktualisieren") }
+                Button { model.refresh() } label: { Self.icon("arrow.clockwise", String(localized: "Aktualisieren")) }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
-                    .help(model.isReady ? "Akku und Einstellungen neu lesen" : "Neu verbinden")
+                    .help(model.isReady ? String(localized: "Akku und Einstellungen neu lesen") : String(localized: "Neu verbinden"))
 
                 // Same glass button as refresh; the menu itself is a native NSMenu.
-                Button { MenuBarController.shared?.showMoreMenu() } label: { Self.icon("ellipsis", "Mehr") }
+                Button { MenuBarController.shared?.showMoreMenu() } label: { Self.icon("ellipsis", String(localized: "Mehr")) }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .help("Mehr")
@@ -201,7 +201,7 @@ struct PanelRoot: View {
     private func bubble(size: CGSize, full: CGSize, left: CGFloat, arrowInBubble: CGFloat) -> some View {
         ZStack(alignment: .top) {
             if let preset = state.importing {
-                page(title: "Preset importieren") {
+                page(title: String(localized: "Preset importieren")) {
                     withAnimation(MenuPanelState.morph) { state.importing = nil }
                 } content: {
                     ImportView(preset: preset) {
@@ -567,15 +567,15 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// Native menu under the "more" button: settings, debug log, quit.
     func showMoreMenu() {
         let menu = NSMenu()
-        let settings = NSMenuItem(title: "Einstellungen …", action: #selector(openSettings), keyEquivalent: ",")
+        let settings = NSMenuItem(title: String(localized: "Einstellungen …"), action: #selector(openSettings), keyEquivalent: ",")
         settings.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
-        let log = NSMenuItem(title: "Debug-Log", action: #selector(openLog), keyEquivalent: "")
+        let log = NSMenuItem(title: String(localized: "Debug-Log"), action: #selector(openLog), keyEquivalent: "")
         log.image = NSImage(systemSymbolName: "list.bullet.rectangle", accessibilityDescription: nil)
-        let setup = NSMenuItem(title: "Einrichtung …", action: #selector(openSetup), keyEquivalent: "")
+        let setup = NSMenuItem(title: String(localized: "Einrichtung …"), action: #selector(openSetup), keyEquivalent: "")
         setup.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
-        let quit = NSMenuItem(title: "FlyEQ beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: String(localized: "FlyEQ beenden"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
-        let diagnose = NSMenuItem(title: "Diagnose exportieren …", action: #selector(exportDiagnostics), keyEquivalent: "")
+        let diagnose = NSMenuItem(title: String(localized: "Diagnose exportieren …"), action: #selector(exportDiagnostics), keyEquivalent: "")
         diagnose.image = NSImage(systemSymbolName: "stethoscope", accessibilityDescription: nil)
         diagnose.isEnabled = model.isReady
         menu.autoenablesItems = false
@@ -608,7 +608,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             let host = NSHostingController(rootView: BudsSettingsView().environment(model))
             host.sizingOptions = [.preferredContentSize]
             let window = NSWindow(contentViewController: host)
-            window.title = "FlyEQ Einstellungen"
+            window.title = String(localized: "FlyEQ Einstellungen")
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -682,7 +682,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             }.environment(model))
             host.sizingOptions = [.preferredContentSize]
             let window = NSWindow(contentViewController: host)
-            window.title = "FlyEQ einrichten"
+            window.title = String(localized: "FlyEQ einrichten")
             window.styleMask = [.titled, .closable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
@@ -701,7 +701,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             let host = NSHostingController(rootView: LogView().environment(model)
                 .frame(minWidth: 560, minHeight: 360))
             let window = NSWindow(contentViewController: host)
-            window.title = "FlyEQ Debug-Log"
+            window.title = String(localized: "FlyEQ Debug-Log")
             window.setContentSize(NSSize(width: 720, height: 480))
             window.isReleasedWhenClosed = false
             window.center()

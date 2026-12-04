@@ -132,16 +132,16 @@ enum EQMode: Int, CaseIterable, Identifiable, Hashable {
     var id: Int { rawValue }
     var title: String {
         switch self {
-        case .basic: "Einfach"
-        case .graphic: "10-Band"
-        case .parametric: "Parametrisch"
+        case .basic: String(localized: "Einfach")
+        case .graphic: String(localized: "10-Band")
+        case .parametric: String(localized: "Parametrisch")
         }
     }
     var summary: String {
         switch self {
-        case .basic: "Bass, Mitten und Höhen, ±6 dB"
-        case .graphic: "10 Oktavbänder von 32 Hz bis 16 kHz, ±12 dB"
-        case .parametric: "Freie Bänder: Frequenz, Gain und Güte (Q)"
+        case .basic: String(localized: "Bass, Mitten und Höhen, ±6 dB")
+        case .graphic: String(localized: "10 Oktavbänder von 32 Hz bis 16 kHz, ±12 dB")
+        case .parametric: String(localized: "Freie Bänder: Frequenz, Gain und Güte (Q)")
         }
     }
 }
@@ -149,12 +149,12 @@ enum EQMode: Int, CaseIterable, Identifiable, Hashable {
 /// Basic mode: three tone controls spread over the ten graphic bands with soft overlaps.
 enum ToneEQ {
     static let range: ClosedRange<Double> = -6...6
-    static let names = ["Bass", "Mitten", "Höhen"]
+    static let names = [String(localized: "Bass"), String(localized: "Mitten"), String(localized: "Höhen")]
     static let ranges = ["20–250 Hz", "250 Hz–4 kHz", "4–16 kHz"]
     static let details = [
-        "Grundfundament: Bassinstrumente, Bassdrum, Tiefbass-Anteile",
-        "Grundton und Präsenz: Stimmen, Gitarren, Klavier",
-        "Brillanz und Luft: Becken, Obertöne, Zischlaute",
+        String(localized: "Grundfundament: Bassinstrumente, Bassdrum, Tiefbass-Anteile"),
+        String(localized: "Grundton und Präsenz: Stimmen, Gitarren, Klavier"),
+        String(localized: "Brillanz und Luft: Becken, Obertöne, Zischlaute"),
     ]
     /// Share of each tone control per graphic band (32 Hz … 16 kHz).
     static let weights: [[Double]] = [
@@ -203,12 +203,12 @@ enum ToneEQ {
 extension GraphicEQ {
     static let regions = ["Tiefbass", "Tiefbass", "Bass", "Grundton", "Grundton", "Mitten", "Präsenz", "Präsenz", "Brillanz", "Brillanz"]
     static let regionDetails: [String: String] = [
-        "Tiefbass": "Unterster Bassbereich, mehr Druck als Ton",
-        "Bass": "Bassinstrumente und Bassdrum",
-        "Grundton": "Körper von Stimmen und Instrumenten; zu viel klingt dumpf",
-        "Mitten": "Kern von Stimmen und Instrumenten",
-        "Präsenz": "Sprachverständlichkeit und Ortung; zu viel klingt scharf",
-        "Brillanz": "Obertöne, Becken und Luft",
+        "Tiefbass": String(localized: "Unterster Bassbereich, mehr Druck als Ton"),
+        "Bass": String(localized: "Bassinstrumente und Bassdrum"),
+        "Grundton": String(localized: "Körper von Stimmen und Instrumenten; zu viel klingt dumpf"),
+        "Mitten": String(localized: "Kern von Stimmen und Instrumenten"),
+        "Präsenz": String(localized: "Sprachverständlichkeit und Ortung; zu viel klingt scharf"),
+        "Brillanz": String(localized: "Obertöne, Becken und Luft"),
     ]
 }
 

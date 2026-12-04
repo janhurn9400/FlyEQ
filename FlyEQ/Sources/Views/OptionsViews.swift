@@ -13,7 +13,7 @@ struct OptionToggle: View {
         HStack(alignment: .firstTextBaseline) {
             OptionLabel(option: option, showsDetail: showsDetail)
             Spacer(minLength: 12)
-            Toggle(option.title, isOn: Binding(
+            Toggle(L(option.title), isOn: Binding(
                 get: { model.session.settings?.isOn(option) ?? false },
                 set: { on in
                     if let v = on ? option.onValue : option.offValue { model.setOption(option, v) }
@@ -25,7 +25,7 @@ struct OptionToggle: View {
                 #endif
                 .disabled(!model.optionWritable(option) || model.session.settings?.isOn(option) == nil)
         }
-        .help(option.detail)
+        .help(L(option.detail))
     }
 }
 
@@ -39,11 +39,11 @@ struct OptionPicker: View {
         HStack(alignment: .firstTextBaseline) {
             OptionLabel(option: option, showsDetail: showsDetail)
             Spacer(minLength: 12)
-            Picker(option.title, selection: Binding<UInt8?>(
+            Picker(L(option.title), selection: Binding<UInt8?>(
                 get: { model.session.settings?.value(option) },
                 set: { if let v = $0 { model.setOption(option, v) } })) {
                 ForEach(option.choices, id: \.value) { choice in
-                    Text(choice.name).tag(Optional(choice.value))
+                    Text(L(choice.name)).tag(Optional(choice.value))
                 }
             }
             .labelsHidden()
@@ -54,7 +54,7 @@ struct OptionPicker: View {
             #endif
             .disabled(!model.optionWritable(option))
         }
-        .help(option.detail)
+        .help(L(option.detail))
     }
 }
 
@@ -67,7 +67,7 @@ private struct OptionLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
-                Text(option.title)
+                Text(L(option.title))
                 if !OutgoingGuard.isApproved(option) {
                     Image(systemName: "lock.fill")
                         .font(.caption2)
@@ -76,7 +76,7 @@ private struct OptionLabel: View {
                 }
             }
             if showsDetail {
-                Text(option.detail)
+                Text(L(option.detail))
                     .font(.app(.caption))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -111,9 +111,9 @@ struct BudsSettingsView: View {
     private var accessText: String {
         guard model.isReady else { return "–" }
         switch model.session.writeAccess {
-        case .verified: return "Getestet"
-        case .experimental: return "Experimentell"
-        case .readOnly: return "Nur lesen"
+        case .verified: return String(localized: "Getestet")
+        case .experimental: return String(localized: "Experimentell")
+        case .readOnly: return String(localized: "Nur lesen")
         }
     }
 
@@ -132,6 +132,12 @@ struct BudsSettingsView: View {
                 OptionPicker(option: .headTracking)
             }
             AppearanceSection()
+            Section("Allgemein") {
+                LanguagePicker()
+                #if os(macOS)
+                LaunchAtLoginToggle()
+                #endif
+            }
             Section {
                 LabeledContent("Gerät", value: model.deviceName)
                 LabeledContent("Chip", value: model.session.chip?.name ?? "–")
@@ -142,8 +148,7 @@ struct BudsSettingsView: View {
                 Text("Info")
             } footer: {
                 if !model.unapprovedOptions.isEmpty {
-                    Label("Einstellungen mit Schloss werden angezeigt, lassen sich aber noch nicht ändern. "
-                          + "Die Befehle werden zuerst an echten Earbuds getestet.", systemImage: "lock.fill")
+                    Label("Einstellungen mit Schloss werden angezeigt, lassen sich aber noch nicht ändern. Die Befehle werden zuerst an echten Earbuds getestet.", systemImage: "lock.fill")
                         .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                 }

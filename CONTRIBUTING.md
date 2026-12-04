@@ -10,10 +10,8 @@ FlyEQ only sends a command after it was confirmed on real earbuds. To unlock mor
 
 Connect the earbuds, then:
 
-- **Mac:** menu bar icon → `⋯` → **Diagnose exportieren …**
-- **iPhone:** Einstellungen (in FlyEQ) → Info → **Diagnose → Exportieren …**
-
-(The app's interface is in German for now.)
+- **Mac:** menu bar icon → `⋯` → **Export diagnostics …**
+- **iPhone:** Settings (in FlyEQ) → Info → **Diagnostics → Export …**
 
 The first-launch setup offers the same button. The report **only reads**: chip name, firmware, the settings answer, some read-only memory areas and the last lines of the log. It contains the device name of your earbuds. FlyEQ does not ask the earbuds for their Bluetooth address; the file is plain JSON, so you can look it over before posting it.
 

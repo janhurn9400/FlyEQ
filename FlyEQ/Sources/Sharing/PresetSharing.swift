@@ -43,7 +43,7 @@ extension SharedPreset {
         switch curve {
         case .basic: EQMode.basic.title
         case .graphic: EQMode.graphic.title
-        case .parametric(let b): "\(EQMode.parametric.title) · \(b.count) \(b.count == 1 ? "Band" : "Bänder")"
+        case .parametric(let b): String(localized: "\(EQMode.parametric.title) · \(b.count) Bänder")
         }
     }
 
@@ -58,17 +58,17 @@ extension SharedPreset {
 
     var posterBaseTitle: String { base.flatMap(EQPreset.init(rawValue:))?.displayName ?? "Flat" }
 
-    var baseTitle: String { base.flatMap(EQPreset.init(rawValue:))?.displayName ?? "Flach" }
+    var baseTitle: String { base.flatMap(EQPreset.init(rawValue:))?.displayName ?? String(localized: "Flach") }
 
     /// The bands as the editor builds them (for the curve on the card).
     var displayBands: [PEQBand] { CustomEQ(self).bands }
 
     static func message(for error: PresetError) -> String {
         switch error {
-        case .notAPreset: "Das ist kein FlyEQ-Preset."
-        case .checksum: "Der Code ist beschädigt oder unvollständig. Bitte erneut scannen."
-        case .unsupportedVersion(let v): "Dieses Preset stammt aus einer neueren FlyEQ-Version (Format \(v)). Bitte FlyEQ aktualisieren."
-        case .invalid(let why): "Das Preset ist ungültig: \(why)."
+        case .notAPreset: String(localized: "Das ist kein FlyEQ-Preset.")
+        case .checksum: String(localized: "Der Code ist beschädigt oder unvollständig. Bitte erneut scannen.")
+        case .unsupportedVersion(let v): String(localized: "Dieses Preset stammt aus einer neueren FlyEQ-Version (Format \(v)). Bitte FlyEQ aktualisieren.")
+        case .invalid(let why): String(localized: "Das Preset ist ungültig: \(L(why)).")
         }
     }
 }
@@ -84,14 +84,14 @@ struct PresetTheme {
     let ink: Color
 
     static let all: [PresetTheme] = [
-        PresetTheme(name: "Aurora", colors: [c(0x3A7BFF), c(0x6A5CFF), c(0x9B5CFF), c(0x2EC5FF), c(0x5E8BFF), c(0xC55CFF), c(0x29E0C0), c(0x4D7CFF), c(0xFF6FD8)], ink: c(0x1B2A6B)),
-        PresetTheme(name: "Sonnenuntergang", colors: [c(0xFF7A59), c(0xFF5E7E), c(0xC94BFF), c(0xFFB347), c(0xFF6A6A), c(0xE0509F), c(0xFFD36E), c(0xFF8C5A), c(0xFF5E9A)], ink: c(0x6B1F3A)),
-        PresetTheme(name: "Ozean", colors: [c(0x00C6FF), c(0x0072FF), c(0x3A47D5), c(0x00E0D3), c(0x00A3FF), c(0x4F6BFF), c(0x5CF2C6), c(0x00B4D8), c(0x6A7DFF)], ink: c(0x0B2E5C)),
-        PresetTheme(name: "Lagune", colors: [c(0x43E97B), c(0x38F9D7), c(0x2BC0E4), c(0x8CF5A0), c(0x3DD9C1), c(0x45A8FF), c(0xD4FC79), c(0x5EE7B5), c(0x4FACFE)], ink: c(0x0E4A43)),
-        PresetTheme(name: "Neon", colors: [c(0xFF2E93), c(0xA933FF), c(0x2E5BFF), c(0xFF5EC4), c(0x7B3CFF), c(0x00D4FF), c(0xFF8A3D), c(0xD43CFF), c(0x3CFFD0)], ink: c(0x3A0C5E)),
-        PresetTheme(name: "Glut", colors: [c(0xFF512F), c(0xF09819), c(0xFF3D6E), c(0xFF7B2E), c(0xFFB72E), c(0xE8335E), c(0xFFC93C), c(0xFF6B3D), c(0xC2275C)], ink: c(0x5C1A0B)),
-        PresetTheme(name: "Lavendel", colors: [c(0xB79CFF), c(0xE1A8FF), c(0x8EC5FC), c(0xC6A6FF), c(0xF3B8E8), c(0xA0B8FF), c(0xE0C3FC), c(0xB6A4FF), c(0x9AD0FF)], ink: c(0x3B2A73)),
-        PresetTheme(name: "Wald", colors: [c(0x11998E), c(0x38EF7D), c(0x0F9B8E), c(0x56AB2F), c(0x2FCF8F), c(0x1A8F7A), c(0xA8E063), c(0x3BB78F), c(0x0BAB64)], ink: c(0x0D3B2E)),
+        PresetTheme(name: String(localized: "Aurora"), colors: [c(0x3A7BFF), c(0x6A5CFF), c(0x9B5CFF), c(0x2EC5FF), c(0x5E8BFF), c(0xC55CFF), c(0x29E0C0), c(0x4D7CFF), c(0xFF6FD8)], ink: c(0x1B2A6B)),
+        PresetTheme(name: String(localized: "Sonnenuntergang"), colors: [c(0xFF7A59), c(0xFF5E7E), c(0xC94BFF), c(0xFFB347), c(0xFF6A6A), c(0xE0509F), c(0xFFD36E), c(0xFF8C5A), c(0xFF5E9A)], ink: c(0x6B1F3A)),
+        PresetTheme(name: String(localized: "Ozean"), colors: [c(0x00C6FF), c(0x0072FF), c(0x3A47D5), c(0x00E0D3), c(0x00A3FF), c(0x4F6BFF), c(0x5CF2C6), c(0x00B4D8), c(0x6A7DFF)], ink: c(0x0B2E5C)),
+        PresetTheme(name: String(localized: "Lagune"), colors: [c(0x43E97B), c(0x38F9D7), c(0x2BC0E4), c(0x8CF5A0), c(0x3DD9C1), c(0x45A8FF), c(0xD4FC79), c(0x5EE7B5), c(0x4FACFE)], ink: c(0x0E4A43)),
+        PresetTheme(name: String(localized: "Neon"), colors: [c(0xFF2E93), c(0xA933FF), c(0x2E5BFF), c(0xFF5EC4), c(0x7B3CFF), c(0x00D4FF), c(0xFF8A3D), c(0xD43CFF), c(0x3CFFD0)], ink: c(0x3A0C5E)),
+        PresetTheme(name: String(localized: "Glut"), colors: [c(0xFF512F), c(0xF09819), c(0xFF3D6E), c(0xFF7B2E), c(0xFFB72E), c(0xE8335E), c(0xFFC93C), c(0xFF6B3D), c(0xC2275C)], ink: c(0x5C1A0B)),
+        PresetTheme(name: String(localized: "Lavendel"), colors: [c(0xB79CFF), c(0xE1A8FF), c(0x8EC5FC), c(0xC6A6FF), c(0xF3B8E8), c(0xA0B8FF), c(0xE0C3FC), c(0xB6A4FF), c(0x9AD0FF)], ink: c(0x3B2A73)),
+        PresetTheme(name: String(localized: "Wald"), colors: [c(0x11998E), c(0x38EF7D), c(0x0F9B8E), c(0x56AB2F), c(0x2FCF8F), c(0x1A8F7A), c(0xA8E063), c(0x3BB78F), c(0x0BAB64)], ink: c(0x0D3B2E)),
     ]
 
     static func at(_ i: Int) -> PresetTheme { all[min(max(i, 0), all.count - 1)] }

@@ -16,10 +16,10 @@ FlyEQ is an independent open-source project. It is not affiliated with Airoha, F
   - Built on top of a factory tuning you choose
 - **Share presets** as an image with a QR code, a `flyeq://` link or a `.flyeq` file. Imports are validated and previewed before anything is sent
 - Further settings: wear detection, conversation awareness, ANC filter, game mode, wind noise, head tracking
-- Mac: lives in the menu bar. iPhone: a single page
+- Mac: lives in the menu bar and can open at login. iPhone: a single page
 - Two looks: Standard (native) or Aura (dark glass with a colour glow)
 
-Requires **iOS 26** or **macOS 26**. The interface is in German for now; translations are welcome.
+Requires **iOS 26** or **macOS 26**. The interface is in English and German (it follows the system language and can be switched in the app); translations are welcome in `FlyEQ/Localizable.xcstrings`.
 
 ## Install
 

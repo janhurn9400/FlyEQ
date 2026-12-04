@@ -42,7 +42,7 @@ struct DiagnosticsExportRow: View {
             HStack {
                 Text("Diagnose")
                 Spacer()
-                Button(reading ? "Wird gelesen …" : "Exportieren …") {
+                Button(reading ? String(localized: "Wird gelesen …") : String(localized: "Exportieren …")) {
                     reading = true
                     Task {
                         document = await model.makeDiagnostics()
@@ -52,8 +52,7 @@ struct DiagnosticsExportRow: View {
                 }
                 .disabled(!model.isReady || reading)
             }
-            Text("Liest Chip, Firmware, Einstellungen und einige Speicherbereiche der Earbuds aus (nur lesen) "
-                 + "und speichert sie mit dem Log als Datei. Enthält den Gerätenamen. Hilft, weitere Earbuds freizuschalten.")
+            Text("Liest Chip, Firmware, Einstellungen und einige Speicherbereiche der Earbuds aus (nur lesen) und speichert sie mit dem Log als Datei. Enthält den Gerätenamen. Hilft, weitere Earbuds freizuschalten.")
                 .font(.app(.caption))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
