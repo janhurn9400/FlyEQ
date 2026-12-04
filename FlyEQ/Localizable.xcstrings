@@ -3445,6 +3445,16 @@
           }
         }
       }
+    },
+    "Glas mit Farbschein": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glass with a colour glow"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

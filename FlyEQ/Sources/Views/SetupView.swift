@@ -23,6 +23,7 @@ struct SetupView: View {
     @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
     @AppStorage(AppStyle.themeKey) private var auraIndex = 0
     @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
+    @AppStorage(AppearanceMode.key) private var mode: AppearanceMode = .system
     @State private var step = Step.welcome
     var onDone: () -> Void
 
@@ -46,7 +47,6 @@ struct SetupView: View {
         }
         .padding(28)
         .background { background }
-        .environment(\.colorScheme, auraTheme == nil ? systemScheme : .dark)
         .animation(.smooth(duration: 0.45), value: step)
         .animation(.smooth, value: style)
         #if os(macOS)
@@ -54,12 +54,12 @@ struct SetupView: View {
         #endif
     }
 
-    @Environment(\.colorScheme) private var systemScheme
 
     @ViewBuilder
     private var background: some View {
         if let theme = auraTheme {
-            AuraBlobs(theme: theme).ignoresSafeArea()
+            // Same as the app: dark aura, or bright frosted glass over the colours in light mode.
+            AppAuraBackground(theme: theme)
         } else {
             #if os(macOS)
             Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
@@ -115,6 +115,15 @@ struct SetupView: View {
                 }
                 .transition(.opacity)
             }
+            Picker("Modus", selection: $mode) {
+                ForEach(AppearanceMode.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 420)
+            #if os(macOS)
+            .onChange(of: mode) { _, m in m.apply() }
+            #endif
             Spacer()
             #if os(macOS)
             VStack(alignment: .leading, spacing: 4) {
@@ -213,7 +222,7 @@ struct SetupView: View {
                 StylePreview(style: s, theme: AppStyle.auraTheme(index: auraIndex, custom: auraCustom))
                     .frame(height: 150)
                 Text(s.title).font(.app(.headline, weight: .demiBold))
-                Text(s == .aura ? String(localized: "Dunkles Glas mit Farbschein") : String(localized: "Natives Aussehen, hell oder dunkel"))
+                Text(s == .aura ? String(localized: "Glas mit Farbschein") : String(localized: "Natives Aussehen, hell oder dunkel"))
                     .font(.app(.caption))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -243,12 +252,16 @@ private extension AnyTransition {
 private struct StylePreview: View {
     let style: AppStyle
     let theme: PresetTheme
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         ZStack {
             if style == .aura {
-                AuraBlobs(theme: theme, phase: 3).environment(\.colorScheme, .dark)
+                AuraBlobs(theme: theme, phase: 3)
+                if scheme == .light { Color.white.opacity(0.45) }
+            } else if scheme == .dark {
+                LinearGradient(colors: [Color(white: 0.2), Color(white: 0.12)], startPoint: .top, endPoint: .bottom)
             } else {
                 LinearGradient(colors: [Color(white: 0.96), Color(white: 0.88)], startPoint: .top, endPoint: .bottom)
             }
@@ -266,12 +279,12 @@ private struct StylePreview: View {
                     }
                 }
             }
-            .foregroundStyle(style == .aura ? Color.white : Color.black)
+            .foregroundStyle(scheme == .dark ? Color.white : Color.black)
             .padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(.white.opacity(style == .aura ? 0.15 : 0.6), lineWidth: 1))
+        .overlay(shape.strokeBorder(.primary.opacity(0.15), lineWidth: 1))
     }
 }
 
