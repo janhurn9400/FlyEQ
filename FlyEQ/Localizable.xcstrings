@@ -4256,16 +4256,6 @@
         }
       }
     },
-    "Aus Datei oder Bild …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From File or Picture …"
-          }
-        }
-      }
-    },
     "FlyEQ darf die Kamera nicht verwenden.": {
       "localizations": {
         "en": {
@@ -4362,6 +4352,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "App version"
+          }
+        }
+      }
+    },
+    "Link einfügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste link"
+          }
+        }
+      }
+    },
+    "In der Zwischenablage ist kein FlyEQ-Link. Kopiere zuerst einen Link, der mit flyeq:// beginnt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no FlyEQ link on the clipboard. Copy a link that starts with flyeq:// first."
+          }
+        }
+      }
+    },
+    "Datei oder Bild …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File or picture …"
+          }
+        }
+      }
+    },
+    "Einen kopierten flyeq://-Link öffnen (⌘V)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a copied flyeq:// link (⌘V)"
           }
         }
       }

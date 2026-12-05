@@ -39,6 +39,9 @@ struct TransferSection: View {
             #if os(iOS)
             Menu {
                 Button("QR-Code scannen", systemImage: "qrcode.viewfinder") { scanning = true }
+                Button("Link einfügen", systemImage: "doc.on.clipboard") {
+                    if let url = QRReader.pastedLink() { model.open(url, transfer: true) } else { model.errorMessage = QRReader.noPastedLink }
+                }
                 Button("Aus Dateien", systemImage: "folder") { picking = true }
             } label: {
                 Label("EQs empfangen …", systemImage: "arrow.down.forward.square")

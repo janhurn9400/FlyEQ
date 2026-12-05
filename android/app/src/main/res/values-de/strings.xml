@@ -320,4 +320,6 @@
     <string name="share_saved_gallery">In der Galerie gesichert (Bilder/FlyEQ)</string>
     <string name="share_saved_file">Datei gesichert</string>
     <string name="share_save_failed">Sichern hat nicht geklappt</string>
+    <string name="import_paste">Link einfügen</string>
+    <string name="import_no_link">In der Zwischenablage ist kein FlyEQ-Link. Kopiere zuerst einen Link, der mit flyeq:// beginnt.</string>
 </resources>

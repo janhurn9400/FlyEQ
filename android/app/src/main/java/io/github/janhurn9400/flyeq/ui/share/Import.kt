@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -113,9 +114,14 @@ fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false)
             if (link == null) model.reportImportError(noQR) else model.openLink(link, transfer)
         }
     }
+    val noLink = stringResource(R.string.import_no_link)
     Box {
         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.import_preset)) }
         DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem({ Text(stringResource(R.string.import_paste)) }, {
+                menu = false
+                QRReader.pastedLink(context)?.let { model.openLink(it, transfer) } ?: model.reportImportError(noLink)
+            }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) })
             DropdownMenuItem({ Text(stringResource(R.string.import_scan)) }, { menu = false; onScan() }, leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) })
             DropdownMenuItem({ Text(stringResource(R.string.import_image)) }, {
                 menu = false

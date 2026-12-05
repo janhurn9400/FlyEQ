@@ -64,9 +64,13 @@ enum PresetImportRoute: Hashable {
 
 /// The menu entries, for the "Import preset" row.
 struct PresetImportItems: View {
+    @Environment(AppModel.self) private var model
     @Binding var route: PresetImportRoute?
 
     var body: some View {
+        Button("Link einfügen", systemImage: "doc.on.clipboard") {
+            if let url = QRReader.pastedLink() { model.open(url) } else { model.errorMessage = QRReader.noPastedLink }
+        }
         Button("Aus Dateien", systemImage: "folder") { route = .files }
         if PresetImportRoute.cameraSupported {
             Button("QR-Code scannen", systemImage: "qrcode.viewfinder") { route = .camera }

@@ -101,6 +101,7 @@ struct MacQRScanView: View {
     let onFound: (URL) -> Void
     let onFile: () -> Void
     @State private var scanner = MacQRScanner()
+    @State private var pasteFailed = false
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -137,11 +138,28 @@ struct MacQRScanView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button(action: onFile) {
-                Label("Aus Datei oder Bild …", systemImage: "folder").oneLine().frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                Button {
+                    if let url = QRReader.pastedLink() { onFound(url) } else { pasteFailed = true }
+                } label: {
+                    Label("Link einfügen", systemImage: "doc.on.clipboard").oneLine().frame(maxWidth: .infinity)
+                }
+                .keyboardShortcut("v", modifiers: .command)
+                .help(String(localized: "Einen kopierten flyeq://-Link öffnen (⌘V)"))
+                Button(action: onFile) {
+                    Label("Datei oder Bild …", systemImage: "folder").oneLine().frame(maxWidth: .infinity)
+                }
             }
             .glassButton()
             .controlSize(.large)
+            // Inline instead of an alert: the menu panel does not take the focus, a modal alert would get lost.
+            if pasteFailed {
+                Label(QRReader.noPastedLink, systemImage: "exclamationmark.circle")
+                    .font(.app(.footnote))
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.horizontal, 18)
         .padding(.top, 6)

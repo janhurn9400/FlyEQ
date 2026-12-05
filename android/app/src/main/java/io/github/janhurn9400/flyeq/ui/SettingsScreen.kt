@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -393,6 +394,7 @@ private fun TransferSection(model: AppModel, onScan: () -> Unit) {
     var sending by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     val unreadable = stringResource(R.string.import_not_preset)
+    val noLink = stringResource(R.string.import_no_link)
     val file = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
@@ -416,6 +418,10 @@ private fun TransferSection(model: AppModel, onScan: () -> Unit) {
                 modifier = Modifier.clickable { menu = true },
             )
             DropdownMenu(menu, { menu = false }, offset = androidx.compose.ui.unit.DpOffset(56.dp, 0.dp)) {
+                DropdownMenuItem({ Text(stringResource(R.string.import_paste)) }, {
+                    menu = false
+                    io.github.janhurn9400.flyeq.ui.share.QRReader.pastedLink(context)?.let { model.openLink(it, true) } ?: model.reportImportError(noLink)
+                }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) })
                 DropdownMenuItem({ Text(stringResource(R.string.import_scan)) }, { menu = false; onScan() },
                     leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) })
                 DropdownMenuItem({ Text(stringResource(R.string.import_file)) }, { menu = false; file.launch(arrayOf("*/*")) },

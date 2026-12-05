@@ -201,6 +201,16 @@ fun QRCode(text: String, ink: Color, modifier: Modifier, logo: Boolean = true) {
 object QRReader {
     fun link(text: String?): String? = text?.trim()?.takeIf { it.lowercase().startsWith("${SharedPreset.SCHEME}://") }
 
+    /** The first FlyEQ link anywhere in a pasted text (a Reddit post or a chat message around it is fine). */
+    fun linkInText(text: String?): String? =
+        text?.let { Regex("${SharedPreset.SCHEME}://[^\\s<>\"')\\]]+", RegexOption.IGNORE_CASE).find(it)?.value }?.let(::link)
+
+    /** The FlyEQ link on the clipboard, if any (Android shows its own "pasted from" note). */
+    fun pastedLink(context: android.content.Context): String? {
+        val clip = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip ?: return null
+        return (0 until clip.itemCount).firstNotNullOfOrNull { linkInText(clip.getItemAt(it).coerceToText(context)?.toString()) }
+    }
+
     fun links(bitmap: Bitmap): List<String> {
         // Big photos: also try a smaller copy, small QR codes in a big screenshot: the full size.
         val sizes = listOf(bitmap.width, 1600, 900).filter { it <= bitmap.width }.distinct()

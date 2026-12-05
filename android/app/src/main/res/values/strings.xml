@@ -322,4 +322,6 @@
     <string name="share_saved_gallery">Saved to the gallery (Pictures/FlyEQ)</string>
     <string name="share_saved_file">File saved</string>
     <string name="share_save_failed">Could not save</string>
+    <string name="import_paste">Paste link</string>
+    <string name="import_no_link">There is no FlyEQ link on the clipboard. Copy a link that starts with flyeq:// first.</string>
 </resources>
