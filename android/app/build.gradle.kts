@@ -9,15 +9,18 @@ plugins {
 val projectYml = rootProject.file("../FlyEQ/project.yml").readText()
 fun projectSetting(key: String) = Regex("$key: \"(.+?)\"").find(projectYml)!!.groupValues[1]
 
-// Release signing: android/keystore.properties (not in the repo) names the keystore, which lives outside the repo.
+// Release signing: a properties file outside the repo names the keystore (which lives outside the repo too).
+// Looked up in android/keystore.properties, else ~/.android/flyeq-release.properties:
 //   storeFile=/Users/…/.android/flyeq-release.jks
 //   storePassword=…
 //   keyAlias=flyeq
 //   keyPassword=…
-// Without the file the release APK is built unsigned. The same key must sign every release, or updates won't install.
-val signing = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
-    Properties().apply { f.inputStream().use(::load) }
-}
+// Without it the release APK is built unsigned. The same key must sign every release, or updates won't install.
+val signingFile = listOf(
+    rootProject.file("keystore.properties"),
+    File(System.getProperty("user.home"), ".android/flyeq-release.properties"),
+).firstOrNull { it.exists() }
+val signing = signingFile?.let { f -> Properties().apply { f.inputStream().use(::load) } }
 
 android {
     namespace = "io.github.janhurn9400.flyeq"

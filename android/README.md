@@ -43,8 +43,9 @@ Das Debug-Log (Terminal-Symbol oben rechts) zeigt jeden gesendeten und empfangen
 `scripts/release.sh` (Repo-Wurzel) baut DMG, IPA und **APK** in einem Lauf. Die Version kommt für alle Plattformen aus
 `FlyEQ/project.yml` (`MARKETING_VERSION` → `versionName`, `CURRENT_PROJECT_VERSION` → `versionCode`).
 
-Signiert wird mit einem eigenen Release-Schlüssel, der **nicht** im Repo liegt. `android/keystore.properties`
-(gitignored) nennt ihn:
+Signiert wird mit einem eigenen Release-Schlüssel, der **nicht** im Repo liegt: `~/.android/flyeq-release.jks`
+(RSA 4096, Alias `flyeq`, angelegt 2026-12-05). `~/.android/flyeq-release.properties` nennt ihn (alternativ
+`android/keystore.properties`, gitignored):
 
 ```properties
 storeFile=/Users/<du>/.android/flyeq-release.jks
@@ -56,6 +57,12 @@ keyPassword=…
 Jede Version muss mit **demselben** Schlüssel signiert sein, sonst lässt Android das Update nicht über die alte App
 installieren. Den Keystore und die Passwörter also sicher aufheben (Passwort-Manager, Backup). Ohne die Datei baut
 `./gradlew :app:assembleRelease` eine unsignierte APK, und `release.sh` bricht ab.
+
+SHA-256 des Signaturzertifikats (zum Prüfen einer heruntergeladenen APK mit `apksigner verify --print-certs`):
+
+```
+EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4
+```
 
 ## Stand
 

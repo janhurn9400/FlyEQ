@@ -2,7 +2,7 @@
 # Builds the release files into build/release/:
 #   FlyEQ-<version>.dmg   macOS app, ad-hoc signed, Finder window with drag-to-Applications layout
 #   FlyEQ-<version>.ipa   iOS app, unsigned, for AltStore / SideStore (they sign it on the device)
-#   FlyEQ-<version>.apk   Android app, signed with the key named in android/keystore.properties (see android/README.md)
+#   FlyEQ-<version>.apk   Android app, signed with the release key (~/.android/flyeq-release.properties, see android/README.md)
 #   SHA256SUMS.txt
 # Usage: scripts/release.sh            (from anywhere; needs Xcode, xcodegen, python3, a JDK and the Android SDK)
 # Set DEVELOPER_DIR to pick an Xcode, e.g. DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -55,7 +55,7 @@ codesign -f -s - --entitlements FlyEQ/Sources/FlyEQ-iOS.entitlements $IOSAPP
 # --- Android -------------------------------------------------------------
 # Same version as the Apple apps (read from FlyEQ/project.yml by Gradle). An unsigned APK cannot be installed, and
 # every release must carry the same key, so the build stops without the signing setup.
-[[ -f android/keystore.properties ]] || { echo "android/keystore.properties missing (release key), see android/README.md"; exit 1; }
+[[ -f android/keystore.properties || -f ~/.android/flyeq-release.properties ]] || { echo "Release key missing (~/.android/flyeq-release.properties), see android/README.md"; exit 1; }
 (cd android && ./gradlew -q :race:test :app:assembleRelease)
 APK=android/app/build/outputs/apk/release/app-release.apk
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
