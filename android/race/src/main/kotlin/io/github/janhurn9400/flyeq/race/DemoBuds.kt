@@ -39,6 +39,39 @@ class DemoBuds(
 
     val written = mutableListOf<ByteArray>()
 
+    /** NVKEYs written by the custom EQ slot frames, per bud (agent, partner); they start with the five presets. */
+    private val defaultGroupList = le16(5) + (0 until 5).fold(ByteArray(0)) { acc, i -> acc + le16(1) + le16(0) + le16(0xE410 + i) }
+    private val stored = listOf(mutableMapOf(PEQSlots.GROUP_LIST to defaultGroupList), mutableMapOf(PEQSlots.GROUP_LIST to defaultGroupList))
+    private val partner = bytesOf(0x05, 0x04)
+
+    /** No partner bud (only one bud connected): slot writes go to the agent only. */
+    var single = false
+
+    private val groupCount get() = PEQSlots.parseGroupList(stored[0].getValue(PEQSlots.GROUP_LIST))!!.size
+    private val selection get() = (settings[DeviceSettings.EQ_PRESET_INDEX].toInt() and 0x0F) + 1
+
+    private fun select(index: Int) {
+        settings[DeviceSettings.EQ_PRESET_INDEX] = ((groupCount shl 4) or (index - 1)).toByte()
+    }
+
+    /** The answer of one bud to a slot frame (id, payload), null for anything else. */
+    private fun slotAnswer(p: RacePacket, bud: Int): Pair<Int, ByteArray>? {
+        val d = p.payload
+        return when (p.id) {
+            RaceID.NVKEY_PREPARE -> p.id to bytesOf(1)
+            RaceID.NVKEY_WRITE -> {
+                stored[bud][d.u16(0)] = d.copyOfRange(2, d.size)
+                p.id to bytesOf(0)
+            }
+            RaceID.PEQ_GROUP_APPLY -> p.id to bytesOf(0)
+            RaceID.NVKEY_READ -> {
+                val value = stored[bud][d.u16(0)] ?: nvkeys[d.u16(0)] ?: bytesOf(0)
+                p.id to (le16(value.size) + value)
+            }
+            else -> null
+        }
+    }
+
     override fun attach(listener: RaceTransport.Listener) {
         this.listener = listener
     }
@@ -50,12 +83,30 @@ class DemoBuds(
         written += frame
         val p = RaceFrame.decodeOrNull(frame) ?: return
         if (silent) return
+        when (p.id) {
+            RaceID.TARGETS -> return reply(if (single) bytesOf(0) else partner, p.id)
+            RaceID.EQ_CURRENT -> return reply(bytesOf(0, 0, 0, selection), p.id)
+            RaceID.EQ_SELECT -> {
+                select(p.payload.u8(2))
+                return reply(bytesOf(0), p.id)
+            }
+            RaceID.RELAY -> {
+                val inner = RaceFrame.decodeOrNull(p.payload.copyOfRange(2, p.payload.size)) ?: return
+                val (id, payload) = slotAnswer(inner, 1) ?: return
+                reply(bytesOf(0), p.id)
+                return reply(partner + RaceFrame.encode(RaceType.RESPONSE, id, payload), p.id, RaceType.INDICATION)
+            }
+            RaceID.NVKEY_PREPARE, RaceID.NVKEY_WRITE, RaceID.PEQ_GROUP_APPLY -> {
+                val (id, payload) = slotAnswer(p, 0) ?: return
+                return reply(payload, id)
+            }
+        }
         if (p.id == RaceID.NVKEY_READ && p.payload.size == 4) {
             val key = p.payload.u16(0)
             val value = when (key) {
                 ChipInfo.NAME_KEY -> chipName.toByteArray()
                 ChipInfo.FIRMWARE_KEY -> "V310.1.705.59".toByteArray()
-                else -> nvkeys[key] ?: bytesOf(0)
+                else -> stored[0][key] ?: nvkeys[key] ?: bytesOf(0)
             }
             reply(le16(value.size) + value, RaceID.NVKEY_READ)
             return
@@ -77,7 +128,7 @@ class DemoBuds(
                 if (!ignoreSets) {
                     when {
                         id == SettingID.NOISE_CONTROL -> settings[DeviceSettings.NOISE_CONTROL_INDEX] = value.toByte()
-                        id == SettingID.EQ_PRESET -> settings[DeviceSettings.EQ_PRESET_INDEX] = (0x50 + value).toByte()
+                        id == SettingID.EQ_PRESET -> select(value + 1)
                         BudsOption.of(id) != null && id < settings.size -> settings[id] = value.toByte()
                     }
                 }
@@ -99,8 +150,8 @@ class DemoBuds(
         listener?.onReady()
     }
 
-    private fun reply(payload: ByteArray, id: Int = RaceID.VENDOR) {
-        val frame = RaceFrame.encode(RaceType.RESPONSE, id, payload)
+    private fun reply(payload: ByteArray, id: Int = RaceID.VENDOR, type: RaceType = RaceType.RESPONSE) {
+        val frame = RaceFrame.encode(type, id, payload)
         scope.launch {
             if (replyDelayMillis > 0) delay(replyDelayMillis)
             val l = listener ?: return@launch

@@ -130,7 +130,7 @@
     <string name="error_stock_pending">Die Werks-Abstimmung ist noch nicht gelesen. Gesendet wird nur deine Kurve.</string>
     <string name="error_stock_unknown">Die Werks-Abstimmungen dieser Earbuds sind nicht bekannt. Gesendet wird nur deine Kurve (wie „Flach“).</string>
     <string name="section_custom_eq">Eigene Equalizer</string>
-    <string name="custom_footer">Nur in der App: laufen, solange FlyEQ verbunden ist, und werden bei jeder Verbindung neu gesendet. Nach links wischen zum Löschen, lange drücken für mehr.</string>
+    <string name="custom_footer">Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist. Das Buds-Symbol schreibt einen EQ auf die Buds oder tauscht ihn mit einem von dort. Nach links wischen zum Löschen, lange drücken für mehr.</string>
     <string name="custom_empty">Bau dir deinen eigenen Klang auf einer Werks-Abstimmung auf.</string>
     <string name="new_eq">Neuer EQ</string>
     <string name="edit">Bearbeiten</string>
@@ -188,4 +188,22 @@
     <string name="frequency">Frequenz</string>
     <string name="gain">Gain</string>
     <string name="q_width">Güte (Q)</string>
+
+    <string name="section_on_buds">Eigene Equalizer · Auf den Buds</string>
+    <string name="on_buds_footer">Gespeichert auf den Buds (höchstens 4): klingen auch ohne App und nach einem Neustart so.</string>
+    <string name="section_app_only">Nur in der App</string>
+    <string name="app_only_empty">Alle deine EQs liegen auf den Buds.</string>
+    <string name="buds_saved">Auf den Buds gespeichert (Platz %1$d). Der EQ klingt auch ohne App und nach einem Neustart der Buds so.</string>
+    <string name="buds_outdated">Auf den Buds liegt eine ältere Version. Tippen, um sie zu aktualisieren.</string>
+    <string name="buds_write_hint">Nur in der App: läuft nur, solange FlyEQ verbunden ist. Tippen, um ihn auf die Buds zu schreiben.</string>
+    <string name="buds_swap_hint">Nur in der App: läuft nur, solange FlyEQ verbunden ist. Tippen, um ihn mit einem EQ auf den Buds zu tauschen.</string>
+    <string name="buds_write">Auf die Buds schreiben</string>
+    <string name="buds_swap">Mit EQ auf den Buds tauschen …</string>
+    <string name="buds_update">Auf den Buds aktualisieren</string>
+    <string name="slot_dialog_title">Mit welchem EQ auf den Buds tauschen?</string>
+    <string name="slot_dialog_msg">Auf den Buds ist Platz für 4 EQs. Der getauschte EQ bleibt in der App unter „Nur in der App“. Ein EQ einer anderen App ist danach weg.</string>
+    <string name="slot_swap_with">Gegen „%1$s“ tauschen</string>
+    <string name="slot_replace_foreign">Platz %1$d (EQ einer anderen App) ersetzen</string>
+    <string name="slot_replaced">„%1$s“ auf den Buds ersetzt</string>
+    <string name="keep_app_only">Nur in der App lassen</string>
 </resources>

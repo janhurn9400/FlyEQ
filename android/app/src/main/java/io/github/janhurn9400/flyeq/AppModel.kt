@@ -9,6 +9,9 @@ import io.github.janhurn9400.flyeq.race.BudsOption
 import io.github.janhurn9400.flyeq.race.BudsSession
 import io.github.janhurn9400.flyeq.race.BudsState
 import io.github.janhurn9400.flyeq.race.CustomEQ
+import io.github.janhurn9400.flyeq.race.CustomSlot
+import io.github.janhurn9400.flyeq.race.CustomSlotContent
+import io.github.janhurn9400.flyeq.race.PEQSlots
 import io.github.janhurn9400.flyeq.race.DemoBuds
 import io.github.janhurn9400.flyeq.race.PEQBand
 import io.github.janhurn9400.flyeq.race.PEQFit
@@ -96,6 +99,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 readStockCurves()
                 // The buds keep a custom curve in RAM only: send the active one again.
                 activeCustomID.value?.let(::customEQ)?.let(::send)
+                readSlots()
             }
         }
     }
@@ -183,6 +187,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun applyCustom(id: String) {
         val eq = customEQ(id) ?: return
         if (_pendingEQ.value != null) return
+        val state = budsState(eq, buds.value)
+        if (state is BudsSlotState.Saved && canUseSlots(buds.value)) {
+            selectSlot(state.slot) // stored on the buds: just switch there, nothing is written
+            return
+        }
         setActive(id)
         send(eq)
     }
@@ -193,7 +202,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val list = _customEQs.value
         val i = list.indexOfFirst { it.id == clean.id }.takeIf { it >= 0 } ?: return
         setList(list.toMutableList().also { it[i] = clean })
-        if (_activeCustomID.value == clean.id) send(clean)
+        // Also when it plays from its slot: edits are heard live (the slot is updated with the buds button).
+        if (_activeCustomID.value == clean.id || (_activeCustomID.value == null && choice(buds.value) == Choice.Custom(clean.id))) {
+            setActive(clean.id)
+            send(clean)
+        }
     }
 
     /** A new flat EQ on top of what plays now (the active custom EQ's base, else the preset the buds report). */
@@ -224,12 +237,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val list = _customEQs.value
         val index = list.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
         val eq = list[index]
-        val playing = _activeCustomID.value == id
+        val playing = choice(buds.value) == Choice.Custom(id)
+        val slot = if (canUseSlots(buds.value)) savedSlot(eq, buds.value) else null
         setList(list - eq)
-        if (playing) {
-            if (canWrite(buds.value)) setEQ(buds.value.eqPreset ?: EQPreset.SL_EQ) else setActive(null)
-        }
-        offerUndo(getApplication<Application>().getString(R.string.eq_deleted, eq.name)) {
+        if (playing && canWrite(buds.value)) setEQ(buds.value.eqPreset ?: EQPreset.SL_EQ)
+        else if (_activeCustomID.value == id) setActive(null) // not connected: the live curve was RAM only
+        offerUndo(getApplication<Application>().getString(R.string.eq_deleted, eq.name), commit = {
+            // The slot is freed (flat curve) only when the undo time is up, and only if it still holds this curve.
+            val now = buds.value.customSlots?.firstOrNull { it.index == slot?.index }
+            if (slot != null && canUseSlots(buds.value) && now?.content == slot.content && slotOwner(now) == null) freeSlot(slot.index)
+        }) {
             if (_customEQs.value.any { it.id == id }) return@offerUndo
             setList(_customEQs.value.toMutableList().also { it.add(minOf(index, it.size), eq) })
             if (playing) applyCustom(id)
@@ -270,6 +287,205 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             _isSendingCustom.value = false
+        }
+    }
+
+    // ---- Slots on the buds
+    //
+    // Own EQs live in the app; the four slots on the buds are copies that play without the app and survive a restart.
+    // The buds button in an EQ's row writes or updates it. Curves other apps stored are not listed; they only come up
+    // when a slot has to be replaced. Mirror of the slot part of FlyEQ/Sources/AppModel.swift.
+
+    sealed interface BudsSlotState {
+        /** Slots not read (not connected, or a chip whose layout is unknown). */
+        data object Unknown : BudsSlotState
+        data object AppOnly : BudsSlotState
+        data class Saved(val slot: Int) : BudsSlotState
+        /** On the buds, but edited since. */
+        data class Outdated(val slot: Int) : BudsSlotState
+        data object Saving : BudsSlotState
+    }
+
+    /** What the EQ list shows as selected. */
+    sealed interface Choice {
+        data class Preset(val preset: EQPreset) : Choice
+        data class Custom(val id: String) : Choice
+        /** A slot no EQ of the app matches (saved by another app). */
+        data class Slot(val index: Int) : Choice
+    }
+
+    private val _pendingSlot = MutableStateFlow<Int?>(null)
+    val pendingSlot: StateFlow<Int?> = _pendingSlot.asStateFlow()
+    private val _savingEQ = MutableStateFlow<String?>(null)
+    val savingEQ: StateFlow<String?> = _savingEQ.asStateFlow()
+
+    /** All four slots are taken: the user picks which one to replace (the EQ's id). */
+    private val _slotChoice = MutableStateFlow<String?>(null)
+    val slotChoice: StateFlow<String?> = _slotChoice.asStateFlow()
+    fun dismissSlotChoice() { _slotChoice.value = null }
+
+    fun canUseSlots(s: BudsState) =
+        canWrite(s) && s.chip?.isVerified == true && !s.customSlots.isNullOrEmpty() && _pendingSlot.value == null
+
+    fun choice(s: BudsState): Choice? {
+        _pendingEQ.value?.let { return Choice.Preset(it) }
+        _activeCustomID.value?.let { return Choice.Custom(it) }
+        activeSlot(s)?.let { slot -> return slotOwner(slot)?.let { Choice.Custom(it.id) } ?: Choice.Slot(slot.index) }
+        return s.eqPreset?.let { Choice.Preset(it) }
+    }
+
+    /** The slot the buds play from (selected and not overridden by a live curve). */
+    private fun activeSlot(s: BudsState): CustomSlot? {
+        if (s.customEQ != null) return null
+        val sel = s.eqSelection ?: return null
+        return s.customSlots?.firstOrNull { it.selection == sel }
+    }
+
+    /**
+     * The app's EQ whose curve is on this slot: the one FlyEQ saved there, or, for an EQ without factory base,
+     * identical values.
+     */
+    fun slotOwner(slot: CustomSlot): CustomEQ? {
+        val bands = (slot.content as? CustomSlotContent.Bands)?.bands ?: return null
+        val list = _customEQs.value
+        return list.firstOrNull { it.slotBands == bands }
+            ?: list.firstOrNull { it.base == null && PEQSlots.decodeUI(PEQSlots.uiData(it.bands)) == bands }
+    }
+
+    fun savedSlot(eq: CustomEQ, s: BudsState): CustomSlot? = s.customSlots?.firstOrNull { slotOwner(it)?.id == eq.id }
+
+    fun budsState(eq: CustomEQ, s: BudsState): BudsSlotState {
+        if (_savingEQ.value == eq.id) return BudsSlotState.Saving
+        if (s.chip?.isVerified != true || s.customSlots == null) return BudsSlotState.Unknown
+        val slot = savedSlot(eq, s) ?: return BudsSlotState.AppOnly
+        val current = eq.slotBands == null || (eq.slotSource == eq.bands && eq.slotBase == eq.base)
+        return if (current) BudsSlotState.Saved(slot.index) else BudsSlotState.Outdated(slot.index)
+    }
+
+    /** "On the buds" block (at most four); without a connection the last known state is used. */
+    fun isOnBuds(eq: CustomEQ, s: BudsState): Boolean = when (budsState(eq, s)) {
+        is BudsSlotState.Saved, is BudsSlotState.Outdated -> true
+        BudsSlotState.Unknown, BudsSlotState.Saving -> eq.slotBands != null
+        BudsSlotState.AppOnly -> false
+    }
+
+    fun slotsFull(s: BudsState): Boolean = !s.customSlots.isNullOrEmpty() && s.customSlots!!.none { it.content.isFree }
+
+    private suspend fun readSlots() {
+        if (buds.value.chip?.isVerified != true) return
+        repeat(2) { if (buds.value.customSlots == null) runCatching { session.readSlots() } }
+        matchSlotsByCurve()
+    }
+
+    /**
+     * Recognises slots that hold an EQ FlyEQ saved on another device (or before a reinstall): the curve on the buds
+     * is recomputed from the EQ and the factory tuning, the same way it was saved. Nothing is written.
+     */
+    private suspend fun matchSlotsByCurve() {
+        val slots = buds.value.customSlots ?: return
+        val open = slots.filter { slotOwner(it) == null }.mapNotNull { (it.content as? CustomSlotContent.Bands)?.bands }
+        if (open.isEmpty()) return
+        for (eq in _customEQs.value.filter { it.slotBands == null }) {
+            val curve = eq.base?.let { _stockCurves.value[it] } ?: continue
+            val stored = withContext(Dispatchers.Default) {
+                PEQSlots.decodeUI(PEQSlots.uiData(PEQFit.tuned(curve, eq.bands)))
+            } ?: continue
+            if (stored !in open || slots.any { slotOwner(it) != null && it.content == CustomSlotContent.Bands(stored) }) continue
+            setList(_customEQs.value.map { if (it.id == eq.id) it.copy(slotBands = stored, slotSource = eq.bands, slotBase = eq.base) else it })
+        }
+    }
+
+    /** The buds button: its own slot, else a free one, else the user picks one to replace. */
+    fun writeToBuds(id: String) {
+        val eq = customEQ(id) ?: return
+        val s = buds.value
+        if (!canUseSlots(s)) return
+        savedSlot(eq, s)?.let { return saveToSlot(id, it.index) }
+        s.customSlots!!.firstOrNull { it.content.isFree }?.let { return saveToSlot(id, it.index) }
+        _slotChoice.value = id
+    }
+
+    /** For the replace dialog: what a slot holds now. */
+    fun slotDescription(slot: CustomSlot): String {
+        val c = getApplication<Application>()
+        return slotOwner(slot)?.let { c.getString(R.string.slot_swap_with, it.name) } ?: c.getString(R.string.slot_replace_foreign, slot.index + 1)
+    }
+
+    /** Stores the curve the app also sends live (factory base + own bands, fitted) on the buds and activates it. */
+    fun saveToSlot(id: String, index: Int) {
+        val eq = customEQ(id) ?: return
+        if (_pendingSlot.value != null) return
+        _slotChoice.value = null
+        val replaced = buds.value.customSlots?.firstOrNull { it.index == index }?.let(::slotOwner)?.takeIf { it.id != id }
+        _pendingSlot.value = index
+        _savingEQ.value = id
+        viewModelScope.launch {
+            try {
+                queuedCurve = null
+                sendJob?.join()
+                val base = eq.base?.let { _stockCurves.value[it] }
+                val (fitted, master) = withContext(Dispatchers.Default) {
+                    val b = base?.let { PEQFit.tuned(it, eq.bands) } ?: eq.bands
+                    b to PEQFit.levelMatchedMaster(b, PEQFit.targetDB(base, eq.bands))
+                }
+                // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
+                val stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) ?: throw BudsError.Rejected
+                session.saveSlot(index, stored, master)
+                setList(_customEQs.value.map {
+                    when {
+                        it.id == id -> it.copy(slotBands = stored, slotSource = eq.bands, slotBase = eq.base)
+                        it.slotBands == stored -> it.copy(slotBands = null)
+                        else -> it
+                    }
+                })
+                setActive(null)
+                _error.value = null
+                if (replaced != null) {
+                    offerUndo(getApplication<Application>().getString(R.string.slot_replaced, replaced.name)) {
+                        saveToSlot(replaced.id, index)
+                    }
+                }
+            } catch (e: Exception) {
+                report(e)
+            } finally {
+                _pendingSlot.value = null
+                _savingEQ.value = null
+            }
+        }
+    }
+
+    /** Plays a slot (stored on the buds, stays after a restart). */
+    private fun selectSlot(index: Int) {
+        if (_pendingSlot.value != null) return
+        _pendingSlot.value = index
+        viewModelScope.launch {
+            try {
+                queuedCurve = null
+                sendJob?.join()
+                session.selectSlot(index)
+                setActive(null)
+                _error.value = null
+            } catch (e: Exception) {
+                report(e)
+            } finally {
+                _pendingSlot.value = null
+            }
+        }
+    }
+
+    /** Writes a flat curve: the slot counts as free again (the buds cannot delete a slot). */
+    private fun freeSlot(index: Int) {
+        if (_pendingSlot.value != null) return
+        _pendingSlot.value = index
+        viewModelScope.launch {
+            try {
+                sendJob?.join()
+                session.resetSlot(index)
+            } catch (e: Exception) {
+                report(e)
+            } finally {
+                _pendingSlot.value = null
+            }
         }
     }
 

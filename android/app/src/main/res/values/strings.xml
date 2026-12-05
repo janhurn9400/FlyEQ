@@ -132,7 +132,7 @@
     <string name="error_stock_pending">The factory tuning has not been read yet. Only your curve is sent.</string>
     <string name="error_stock_unknown">The factory tunings of these earbuds are unknown. Only your curve is sent (like “Flat”).</string>
     <string name="section_custom_eq">Custom equalizers</string>
-    <string name="custom_footer">Only in the app: they play while FlyEQ is connected and are sent again on every connect. Swipe left to delete, long-press for more.</string>
+    <string name="custom_footer">To try out: not saved on the buds, they play only while FlyEQ is connected. The buds button writes an EQ to the buds or swaps it with one there. Swipe left to delete, long-press for more.</string>
     <string name="custom_empty">Build your own sound on top of a factory tuning.</string>
     <string name="new_eq">New EQ</string>
     <string name="edit">Edit</string>
@@ -190,4 +190,22 @@
     <string name="frequency">Frequency</string>
     <string name="gain">Gain</string>
     <string name="q_width">Width (Q)</string>
+
+    <string name="section_on_buds">Custom equalizers · On the buds</string>
+    <string name="on_buds_footer">Saved on the buds (at most 4): they sound like this without the app and after a restart.</string>
+    <string name="section_app_only">Only in the app</string>
+    <string name="app_only_empty">All your EQs are on the buds.</string>
+    <string name="buds_saved">Saved on the buds (slot %1$d). The EQ sounds like this without the app and after the buds restart.</string>
+    <string name="buds_outdated">An older version is on the buds. Tap to update it.</string>
+    <string name="buds_write_hint">Only in the app: plays only while FlyEQ is connected. Tap to write it to the buds.</string>
+    <string name="buds_swap_hint">Only in the app: plays only while FlyEQ is connected. Tap to swap it with an EQ on the buds.</string>
+    <string name="buds_write">Write to the buds</string>
+    <string name="buds_swap">Swap with an EQ on the buds …</string>
+    <string name="buds_update">Update on the buds</string>
+    <string name="slot_dialog_title">Swap with which EQ on the buds?</string>
+    <string name="slot_dialog_msg">There is room for 4 EQs on the buds. The swapped EQ stays in the app under “Only in the app”. An EQ of another app is gone afterwards.</string>
+    <string name="slot_swap_with">Swap with “%1$s”</string>
+    <string name="slot_replace_foreign">Replace slot %1$d (EQ of another app)</string>
+    <string name="slot_replaced">“%1$s” replaced on the buds</string>
+    <string name="keep_app_only">Keep only in the app</string>
 </resources>

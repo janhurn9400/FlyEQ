@@ -117,4 +117,41 @@ class SessionTest {
             fail()
         } catch (_: BudsError.NotConnected) {}
     }
+
+    @Test fun saveSelectAndResetSlotOnBothBuds() = runTest {
+        val (s, buds) = make()
+        s.refresh()
+        val slots = s.readSlots()
+        assertTrue(slots.all { it.content == CustomSlotContent.Empty })
+
+        val bands = listOf(PEQBand(100.0, 6.0, 1.0), PEQBand(3000.0, -2.5, 2.0))
+        s.saveSlot(1, bands, masterGain = -3.0)
+        val saved = s.state.value.customSlots!!.first { it.index == 1 }
+        assertEquals(CustomSlotContent.Bands(bands), saved.content)
+        assertEquals(6, saved.selection)
+        assertEquals(6, s.state.value.eqSelection)
+        assertEquals(null, s.state.value.eqPreset)
+        // Partner first (relay), every NVKEY read back from both buds.
+        assertTrue(buds.written.any { RaceFrame.decodeOrNull(it)?.id == RaceID.RELAY })
+        assertEquals(0x65, s.state.value.settings!!.byte(10)) // 6 groups, group 6 selected
+
+        s.setEQPreset(EQPreset.HIFI)
+        assertEquals(0x63, s.state.value.settings!!.byte(10))
+        s.selectSlot(1)
+        assertEquals(6, s.state.value.eqSelection)
+
+        s.setEQPreset(EQPreset.HIFI)
+        s.resetSlot(1)
+        assertEquals(CustomSlotContent.Flat, s.state.value.customSlots!!.first { it.index == 1 }.content)
+        assertEquals(EQPreset.HIFI, s.state.value.eqPreset) // reset keeps the selection
+    }
+
+    @Test fun saveSlotWithOneBud() = runTest {
+        val (s, buds) = make { single = true }
+        s.refresh()
+        s.readSlots()
+        s.saveSlot(0, PEQSlots.flatBands.map { it.copy(gain = 2.0) })
+        assertFalse(buds.written.any { RaceFrame.decodeOrNull(it)?.id == RaceID.RELAY })
+        assertEquals(6, s.state.value.eqSelection)
+    }
 }

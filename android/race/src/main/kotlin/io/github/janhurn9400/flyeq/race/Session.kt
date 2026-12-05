@@ -277,6 +277,151 @@ class BudsSession(
         _state.update { it.copy(customEQ = null) }
     }
 
+    // ---- Custom EQ slots (PeqSlots.kt). Every write goes to the partner bud first (relay 0x0D01), then to the
+    // agent, and is read back from both. Approved + verified with the CLI 2026-12-05. Mirror of BudsSession+Slots.swift.
+
+    /** Reads the four custom slots (group list + UI data, agent only). */
+    suspend fun readSlots(): List<CustomSlot> {
+        val list = readNVKey(PEQSlots.GROUP_LIST)
+        if (PEQSlots.parseGroupList(list) == null) throw BudsError.Rejected
+        val slots = (0 until PEQSlots.COUNT).map { i ->
+            val selection = PEQSlots.selectionIndex(list, i)
+            var content: CustomSlotContent = CustomSlotContent.Empty
+            if (selection != null) {
+                val bands = PEQSlots.decodeUI(readNVKey(PEQSlots.keys(i).ui))
+                content = when {
+                    bands == null || bands.isEmpty() -> CustomSlotContent.Unknown
+                    bands.all { it.gain == 0.0 } -> CustomSlotContent.Flat
+                    else -> CustomSlotContent.Bands(bands)
+                }
+            }
+            CustomSlot(i, content, selection)
+        }
+        _state.update { it.copy(customSlots = slots) }
+        return slots
+    }
+
+    /**
+     * Saves bands to a slot like Flycc's "Save" (overwrites it), activates it and verifies on both buds.
+     * With [select] false the previous selection is restored afterwards (used for resetting a slot).
+     */
+    suspend fun saveSlot(slot: Int, bands: List<PEQBand>, masterGain: Double = 0.0, select: Boolean = true) {
+        checkWritable()
+        if (slot !in 0 until PEQSlots.COUNT) throw BudsError.Rejected
+        AirohaPEQ.validate(bands)
+        val keys = PEQSlots.keys(slot)
+        val coef = withContext(compute) { PEQSlots.coefficientData(bands, masterGain) }
+        val data = mutableListOf(
+            keys.ui to PEQSlots.uiData(bands),
+            keys.extra to PEQSlots.extraData(slot, bands.size),
+            keys.coef to coef,
+        )
+        val previous = readEQSelection()
+        val partner = partnerAddress()
+        val list = readNVKey(PEQSlots.GROUP_LIST)
+        val newList = PEQSlots.groupList(list, slot) ?: throw BudsError.Rejected
+        val index = PEQSlots.selectionIndex(newList, slot) ?: throw BudsError.Rejected
+        if (!newList.contentEquals(list)) {
+            if (partner != null && !readNVKeyVia(PEQSlots.GROUP_LIST, partner).contentEquals(list)) {
+                throw BudsError.VerificationFailed("EQ-Liste der Buds unterschiedlich")
+            }
+            data += PEQSlots.GROUP_LIST to newList
+        }
+        for ((key, value) in data) writeNVKey(key, value, partner)
+        for ((key, value) in data) {
+            if (!readNVKey(key).contentEquals(value)) throw BudsError.VerificationFailed("NVKEY 0x%04X nicht übernommen".format(key))
+            if (partner != null && !readNVKeyVia(key, partner).contentEquals(value)) {
+                throw BudsError.VerificationFailed("NVKEY 0x%04X am zweiten Bud nicht übernommen".format(key))
+            }
+        }
+        applySlot(slot, partner)
+        selectEQ(index)
+        if (!select && previous != null && previous != index) selectEQ(previous)
+        _state.update { it.copy(customEQ = null) }
+        readSlots()
+    }
+
+    /** Writes the flat curve: the slot shows as free afterwards. */
+    suspend fun resetSlot(slot: Int) = saveSlot(slot, PEQSlots.flatBands, select = false)
+
+    /** Activates a saved slot (`0x0900`, read back with `0x0901`). */
+    suspend fun selectSlot(slot: Int) {
+        checkWritable()
+        val index = _state.value.customSlots?.firstOrNull { it.index == slot }?.selection ?: throw BudsError.Rejected
+        selectEQ(index)
+        _state.update { it.copy(customEQ = null) }
+    }
+
+    private suspend fun readEQSelection(): Int? {
+        val d = response(RaceFrame.encode(RaceType.COMMAND, RaceID.EQ_CURRENT, bytesOf(0, 0)))
+        return if (d.size >= 4) d.u8(3) else null
+    }
+
+    private suspend fun selectEQ(index: Int) {
+        response(RaceFrame.encode(RaceType.COMMAND, RaceID.EQ_SELECT, bytesOf(0, 0, index)))
+        val now = readEQSelection()
+        runCatching { readSettings() }
+        if (now != index) throw BudsError.VerificationFailed("EQ-Auswahl nicht übernommen")
+    }
+
+    /** Partner bud address from `0x0D00` (null when only one bud is connected). */
+    private suspend fun partnerAddress(): ByteArray? {
+        val msg = request(RaceFrame.encode(RaceType.COMMAND, RaceID.TARGETS, ByteArray(0))) {
+            it is FlyccMessage.Other && it.packet.id == RaceID.TARGETS && it.packet.type == RaceType.RESPONSE
+        } as FlyccMessage.Other
+        val p = msg.packet.payload
+        return if (p.size >= 2) p.copyOfRange(0, 2) else null
+    }
+
+    private suspend fun writeNVKey(key: Int, data: ByteArray, partner: ByteArray?) {
+        val prep = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_PREPARE, le16(data.size))
+        val write = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_WRITE, le16(key) + data)
+        if (partner != null) {
+            expect(relay(prep, partner), bytesOf(1))
+            expect(relay(write, partner), bytesOf(0))
+        }
+        expect(response(prep), bytesOf(1))
+        expect(response(write), bytesOf(0))
+    }
+
+    private suspend fun applySlot(slot: Int, partner: ByteArray?) {
+        val prep = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_PREPARE, bytesOf(6, 0))
+        val apply = RaceFrame.encode(RaceType.COMMAND, RaceID.PEQ_GROUP_APPLY, bytesOf(0) + le16(PEQSlots.keys(slot).coef))
+        expect(response(prep), bytesOf(1))
+        if (partner != null) expect(relay(apply, partner), bytesOf(0))
+        expect(response(apply), bytesOf(0))
+    }
+
+    private suspend fun readNVKeyVia(key: Int, partner: ByteArray): ByteArray = nvkeyLock.withLock {
+        val d = relay(FlyccCommand.requestNVKey(key), partner)
+        if (d.size < 2) throw BudsError.Rejected
+        val n = d.u16(0)
+        if (d.size >= 2 + n && n > 1) d.copyOfRange(2, 2 + n) else ByteArray(0)
+    }
+
+    private fun expect(got: ByteArray, wanted: ByteArray) {
+        if (!got.contentEquals(wanted)) throw BudsError.Rejected
+    }
+
+    /** Payload of the agent's response to one command. */
+    private suspend fun response(frame: ByteArray): ByteArray {
+        val id = frame.u16(4)
+        val msg = request(frame, 4_000) { it is FlyccMessage.Other && it.packet.id == id && it.packet.type == RaceType.RESPONSE }
+        return (msg as FlyccMessage.Other).packet.payload
+    }
+
+    /** Payload of the partner's answer to a relayed command (indication `0x0D01`: address + inner response frame). */
+    private suspend fun relay(inner: ByteArray, partner: ByteArray): ByteArray {
+        val id = inner.u16(4)
+        fun innerOf(m: FlyccMessage): RacePacket? {
+            val p = (m as? FlyccMessage.Other)?.packet ?: return null
+            if (p.id != RaceID.RELAY || p.type != RaceType.INDICATION || p.payload.size < 8) return null
+            return RaceFrame.decodeOrNull(p.payload.copyOfRange(2, p.payload.size))
+        }
+        val msg = request(RaceFrame.encode(RaceType.COMMAND, RaceID.RELAY, partner + inner), 4_000) { innerOf(it)?.id == id }
+        return innerOf(msg)?.payload ?: throw BudsError.Rejected
+    }
+
     // ---- Internals
 
     /** One NVKEY read (`0x0A00`), queued behind any other NVKEY read. */
@@ -427,6 +572,17 @@ class BudsSession(
                     }
                 }
                 if (p.id == RaceID.NVKEY_READ && d.size == 4) return "$prefix NVKEY 0x%04X lesen".format(d.u16(0))
+                when (p.id) {
+                    RaceID.NVKEY_PREPARE -> if (d.size == 2) return "$prefix NVKEY-Schreiben vorbereiten (${d.u16(0)} Bytes)"
+                    RaceID.NVKEY_WRITE -> if (d.size >= 2) return "$prefix NVKEY 0x%04X schreiben (EQ-Platz)".format(d.u16(0))
+                    RaceID.PEQ_GROUP_APPLY -> if (d.size == 3) return "$prefix EQ-Platz übernehmen (0x%04X)".format(d.u16(1))
+                    RaceID.EQ_SELECT -> if (d.size == 3) return "$prefix EQ-Gruppe ${d.u8(2)} wählen"
+                    RaceID.EQ_CURRENT -> return "$prefix gewählte EQ-Gruppe lesen"
+                    RaceID.TARGETS -> return "$prefix Buds abfragen"
+                    RaceID.RELAY -> if (d.size >= 8) {
+                        RaceFrame.decodeOrNull(d.copyOfRange(2, d.size))?.let { return "$prefix an zweiten Bud: ${describe(it)}" }
+                    }
+                }
                 return prefix
             }
             fun f(l: Level) = "${l.percent} %${if (l.charging) " ⚡" else ""}"
@@ -435,7 +591,8 @@ class BudsSession(
                     "$prefix Akku L ${f(it.left)}, R ${f(it.right)}, Case ${f(it.case)}, Deckel ${if (it.lidOpen) "offen" else "zu"}"
                 }
                 is FlyccMessage.Settings ->
-                    "$prefix Einstellungen: ${m.settings.noiseControl?.logName ?: "?"}, EQ ${m.settings.eqPreset?.displayName ?: "?"}"
+                    "$prefix Einstellungen: ${m.settings.noiseControl?.logName ?: "?"}, EQ ${m.settings.eqPreset?.displayName
+                        ?: m.settings.eqSelection?.let { if (it > EQPreset.entries.size) "Gruppe $it (eigener Platz)" else null } ?: "?"}"
                 is FlyccMessage.SetAck -> "$prefix Setzen 0x%02X: ${if (m.ok) "OK" else "abgelehnt"}".format(m.setting)
                 is FlyccMessage.NoiseControlChanged -> "$prefix Noise Control am Bud → ${m.value.logName}"
                 is FlyccMessage.GameModeChanged -> "$prefix Gaming-Modus ${if (m.on) "an" else "aus"}"

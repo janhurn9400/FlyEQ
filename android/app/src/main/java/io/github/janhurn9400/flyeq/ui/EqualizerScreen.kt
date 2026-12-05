@@ -6,6 +6,22 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Earbuds
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import io.github.janhurn9400.flyeq.race.BudsState
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -107,8 +123,13 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
     val custom by model.customEQs.collectAsStateWithLifecycle()
     val active by model.activeCustomID.collectAsStateWithLifecycle()
     val sending by model.isSendingCustom.collectAsStateWithLifecycle()
+    val pendingSlot by model.pendingSlot.collectAsStateWithLifecycle()
+    val savingEQ by model.savingEQ.collectAsStateWithLifecycle()
+    val slotChoice by model.slotChoice.collectAsStateWithLifecycle()
+    // Recomputed whenever one of the collected states above changes.
+    val choice = model.choice(buds).also { pending; active; custom; pendingSlot }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val enabled = AppModel.canWrite(buds) && pending == null
+    val enabled = AppModel.canWrite(buds) && pending == null && pendingSlot == null
     val list = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
 
@@ -129,8 +150,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                     Section(stringResource(R.string.section_stock_eq)) {
                         Column(Modifier.padding(vertical = 4.dp)) {
                             EQPreset.entries.forEach { preset ->
-                                val selected = pending == preset ||
-                                    (pending == null && active == null && buds.eqPreset == preset && buds.customEQ == null)
+                                val selected = choice == AppModel.Choice.Preset(preset)
                                 val db = curves[preset]?.let { c -> remember(c) { c.responseDB(miniFreqs).toList() } }
                                 PresetRow(
                                     title = model.presetName(preset, buds),
@@ -149,34 +169,53 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                     Text(stringResource(R.string.stock_eq_footer), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                 }
-                item {
-                    Section(stringResource(R.string.section_custom_eq)) {
+                // Own EQs: those saved on the buds first (at most four), then the ones only in the app.
+                val onBuds = custom.filter { model.isOnBuds(it, buds) }
+                val appOnly = custom.filter { !model.isOnBuds(it, buds) }
+                fun row(eq: CustomEQ): @Composable () -> Unit = {
+                    key(eq.id) {
+                        CustomRow(
+                            eq = eq,
+                            selected = choice == AppModel.Choice.Custom(eq.id),
+                            pending = (sending && active == eq.id) ||
+                                (pendingSlot != null && pendingSlot == model.savedSlot(eq, buds)?.index && savingEQ == null),
+                            enabled = enabled,
+                            onClick = { model.applyCustom(eq.id) },
+                            onEdit = { onEdit(eq.id) },
+                            onDuplicate = { model.duplicateCustom(eq.id) },
+                            onDelete = {
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                model.deleteCustom(eq.id)
+                            },
+                            budsButton = { BudsButton(model, eq, buds) },
+                            budsMenu = { close -> BudsMenuItem(model, eq, buds, close) },
+                        )
+                    }
+                }
+                if (onBuds.isNotEmpty()) {
+                    item(key = "buds") {
+                        Section(stringResource(R.string.section_on_buds)) {
+                            Column(Modifier.padding(vertical = 4.dp).animateContentSize()) { onBuds.forEach { row(it)() } }
+                        }
+                    }
+                    item {
+                        Text(stringResource(R.string.on_buds_footer), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    }
+                }
+                item(key = "app") {
+                    Section(stringResource(if (onBuds.isEmpty()) R.string.section_custom_eq else R.string.section_app_only)) {
                         Column(Modifier.padding(vertical = 4.dp).animateContentSize()) {
-                            if (custom.isEmpty()) {
-                                Text(stringResource(R.string.custom_empty), style = MaterialTheme.typography.bodyMedium,
+                            if (appOnly.isEmpty()) {
+                                Text(stringResource(if (custom.isEmpty()) R.string.custom_empty else R.string.app_only_empty),
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
                             }
-                            custom.forEach { eq ->
-                                key(eq.id) {
-                                    CustomRow(
-                                        eq = eq,
-                                        selected = pending == null && active == eq.id,
-                                        pending = sending && active == eq.id,
-                                        enabled = enabled,
-                                        onClick = { model.applyCustom(eq.id) },
-                                        onEdit = { onEdit(eq.id) },
-                                        onDuplicate = { model.duplicateCustom(eq.id) },
-                                        onDelete = {
-                                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            model.deleteCustom(eq.id)
-                                        },
-                                    )
-                                }
-                            }
+                            appOnly.forEach { row(it)() }
                         }
                     }
                 }
-                if (custom.isNotEmpty()) item {
+                if (appOnly.isNotEmpty()) item {
                     Text(stringResource(R.string.custom_footer), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                 }
@@ -190,6 +229,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
             )
         }
     }
+    slotChoice?.let { id -> SlotChoiceDialog(model, id, buds) }
 }
 
 private val miniFreqs = DoubleArray(48) { 20.0 * 1000.0.pow(it / 47.0) }
@@ -200,6 +240,7 @@ private val miniFreqs = DoubleArray(48) { 20.0 * 1000.0.pow(it / 47.0) }
 private fun CustomRow(
     eq: CustomEQ, selected: Boolean, pending: Boolean, enabled: Boolean,
     onClick: () -> Unit, onEdit: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit,
+    budsButton: @Composable () -> Unit = {}, budsMenu: @Composable (close: () -> Unit) -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     val dismiss = rememberSwipeToDismissBoxState()
@@ -220,6 +261,7 @@ private fun CustomRow(
                 title = eq.name, icon = Icons.Rounded.GraphicEq, curve = db, selected = selected, pending = pending,
                 enabled = enabled, onClick = onClick, onLongClick = { menu = true },
                 extra = {
+                    budsButton()
                     IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit)) }
                 },
                 absolute = true,
@@ -229,6 +271,7 @@ private fun CustomRow(
                     leadingIcon = { Icon(Icons.Rounded.Edit, null) })
                 DropdownMenuItem({ Text(stringResource(R.string.duplicate)) }, { menu = false; onDuplicate() },
                     leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) })
+                budsMenu { menu = false }
                 HorizontalDivider()
                 DropdownMenuItem({ Text(stringResource(R.string.delete)) }, { menu = false; onDelete() },
                     leadingIcon = { Icon(Icons.Rounded.Delete, null) })
@@ -299,4 +342,82 @@ private fun MiniCurve(response: List<Double>, color: Color, centered: Boolean) {
         drawLine(color.copy(alpha = 0.25f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.dp.toPx())
         drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
     }
+}
+
+
+/** The buds icon next to an own EQ: on the buds, outdated there, or only in the app. Tapping writes or updates it. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BudsButton(model: AppModel, eq: CustomEQ, buds: BudsState) {
+    val state = model.budsState(eq, buds)
+    val full = model.slotsFull(buds)
+    val tooltip = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
+    val text = when (state) {
+        is AppModel.BudsSlotState.Saved -> stringResource(R.string.buds_saved, state.slot + 1)
+        is AppModel.BudsSlotState.Outdated -> stringResource(R.string.buds_outdated)
+        else -> stringResource(if (full) R.string.buds_swap_hint else R.string.buds_write_hint)
+    }
+    when (state) {
+        AppModel.BudsSlotState.Unknown -> Unit
+        AppModel.BudsSlotState.Saving -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(28.dp)) }
+        else -> TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+            tooltip = { PlainTooltip { Text(text) } },
+            state = tooltip,
+        ) {
+            IconButton(
+                onClick = {
+                    if (state is AppModel.BudsSlotState.Saved) scope.launch { tooltip.show() } else model.writeToBuds(eq.id)
+                },
+                enabled = state is AppModel.BudsSlotState.Saved || model.canUseSlots(buds),
+            ) {
+                Icon(
+                    when (state) {
+                        is AppModel.BudsSlotState.Saved -> Icons.Rounded.Earbuds
+                        is AppModel.BudsSlotState.Outdated -> Icons.Rounded.Sync
+                        else -> if (full) Icons.Rounded.SwapVert else Icons.Rounded.Download
+                    },
+                    contentDescription = text,
+                    tint = if (state is AppModel.BudsSlotState.AppOnly) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+/** Menu entry matching the buds icon. */
+@Composable
+private fun BudsMenuItem(model: AppModel, eq: CustomEQ, buds: BudsState, close: () -> Unit) {
+    val state = model.budsState(eq, buds)
+    val full = model.slotsFull(buds)
+    val (label, icon) = when (state) {
+        AppModel.BudsSlotState.AppOnly -> (if (full) R.string.buds_swap else R.string.buds_write) to (if (full) Icons.Rounded.SwapVert else Icons.Rounded.Download)
+        is AppModel.BudsSlotState.Outdated -> R.string.buds_update to Icons.Rounded.Sync
+        else -> return
+    }
+    DropdownMenuItem({ Text(stringResource(label)) }, { close(); model.writeToBuds(eq.id) },
+        leadingIcon = { Icon(icon, null) }, enabled = model.canUseSlots(buds))
+}
+
+/** All four slots are taken: which one to replace. */
+@Composable
+private fun SlotChoiceDialog(model: AppModel, id: String, buds: BudsState) {
+    AlertDialog(
+        onDismissRequest = { model.dismissSlotChoice() },
+        icon = { Icon(Icons.Rounded.SwapVert, null) },
+        title = { Text(stringResource(R.string.slot_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.slot_dialog_msg))
+                buds.customSlots.orEmpty().forEach { slot ->
+                    OutlinedButton(onClick = { model.saveToSlot(id, slot.index) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(model.slotDescription(slot), maxLines = 1)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { model.dismissSlotChoice() }) { Text(stringResource(R.string.keep_app_only)) } },
+    )
 }
