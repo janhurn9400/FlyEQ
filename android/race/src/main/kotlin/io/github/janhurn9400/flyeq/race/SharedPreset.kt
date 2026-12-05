@@ -1,0 +1,399 @@
+package io.github.janhurn9400.flyeq.race
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import java.net.URI
+import java.text.BreakIterator
+import java.util.Base64
+
+/**
+ * A custom EQ as it is shared: parameters only, never RACE bytes (CLAUDE.md Phase 5, shared/preset-format.md).
+ * The app builds the commands itself when applying, with the same limits as in the editor.
+ * Mirror of RaceKit/Sources/RaceKit/SharedPreset.swift; both read and write the same links and files.
+ */
+data class SharedPreset(
+    val name: String,
+    val author: String? = null,
+    /** Factory preset index 0–4 the curve is added to, null = flat. */
+    val base: Int?,
+    val curve: Curve,
+    val theme: Int = 0,
+    val chip: String = CHIP_FAMILY,
+) {
+    sealed interface Curve {
+        /** Bass, mids, treble in whole dB (−6…6). */
+        data class Basic(val tone: List<Int>) : Curve
+        /** Ten octave bands 32 Hz … 16 kHz in whole dB (−12…12). */
+        data class Graphic(val gains: List<Int>) : Curve
+        /** 1–10 peaking bands. */
+        data class Parametric(val bands: List<PEQBand>) : Curve
+    }
+
+    /** Every value inside the format's limits; names cleaned. Throws for things that cannot be repaired. */
+    fun validated(): SharedPreset {
+        val n = clean(name)
+        if (n.isEmpty()) throw PresetError.Invalid("Name fehlt")
+        val a = author?.let(::clean)?.takeIf { it.isNotEmpty() }
+        if (base != null && base !in 0..4) throw PresetError.Invalid("Basis $base unbekannt")
+        val c = when (curve) {
+            is Curve.Basic -> {
+                if (curve.tone.size != 3) throw PresetError.Invalid("Einfach braucht 3 Werte, nicht ${curve.tone.size}")
+                Curve.Basic(curve.tone.map { it.coerceIn(-6, 6) })
+            }
+            is Curve.Graphic -> {
+                if (curve.gains.size != 10) throw PresetError.Invalid("10-Band braucht 10 Werte, nicht ${curve.gains.size}")
+                Curve.Graphic(curve.gains.map { it.coerceIn(-12, 12) })
+            }
+            is Curve.Parametric -> {
+                if (curve.bands.size !in 1..AirohaPEQ.MAX_BANDS) throw PresetError.Invalid("${curve.bands.size} Bänder (1–10 erlaubt)")
+                if (!curve.bands.all { it.frequency.isFinite() && it.gain.isFinite() && it.q.isFinite() }) {
+                    throw PresetError.Invalid("ungültige Zahl in den Bändern")
+                }
+                Curve.Parametric(curve.bands.map { b ->
+                    val k = b.clamped
+                    PEQBand(k.frequency.whole(), (k.gain * 10).whole() / 10, (k.q * 100).whole() / 100)
+                })
+            }
+        }
+        return copy(name = n, author = a, theme = theme.coerceIn(0, THEME_COUNT - 1), curve = c)
+    }
+
+    /** Whether the preset was made for the chip family FlyEQ writes to. */
+    val matchesChip: Boolean get() = chip.uppercase() == CHIP_FAMILY.uppercase()
+
+    // Link / QR (binary)
+
+    /** `flyeq://preset?d=…` for QR codes and links. */
+    fun link(): String = "$SCHEME://preset?d=${binary().base64URL()}"
+
+    fun binary(): ByteArray {
+        val p = validated()
+        val out = mutableListOf<Byte>(BINARY_VERSION.toByte())
+        val mode = when (p.curve) { is Curve.Basic -> 0; is Curve.Graphic -> 1; is Curve.Parametric -> 2 }
+        out += (mode or ((p.base ?: 7) shl 2)).toByte()
+        out += p.theme.toByte()
+        for (text in listOf(p.name, p.author ?: "")) {
+            val bytes = text.toByteArray(Charsets.UTF_8).take(120)
+            out += bytes.size.toByte()
+            out += bytes
+        }
+        when (val c = p.curve) {
+            is Curve.Basic -> c.tone.forEach { out += it.toByte() }
+            is Curve.Graphic -> c.gains.forEach { out += it.toByte() }
+            is Curve.Parametric -> {
+                out += c.bands.size.toByte()
+                for (b in c.bands) {
+                    val f = b.frequency.whole().toInt()
+                    val q = (b.q * 100).whole().toInt()
+                    out += listOf(f.toByte(), (f shr 8).toByte(), (b.gain * 10).whole().toInt().toByte(), q.toByte(), (q shr 8).toByte())
+                }
+            }
+        }
+        val bytes = out.toByteArray()
+        return bytes + crc8(bytes)
+    }
+
+    // File (.flyeq, JSON)
+
+    fun fileJson(): JsonObject {
+        val p = validated()
+        val m = sortedMapOf<String, JsonElement>(
+            "format" to JsonPrimitive("flyeq-preset"),
+            "version" to JsonPrimitive(1),
+            "chip" to JsonPrimitive(p.chip),
+            "name" to JsonPrimitive(p.name),
+            "base" to (p.base?.let(::JsonPrimitive) ?: JsonNull),
+            "theme" to JsonPrimitive(p.theme),
+        )
+        p.author?.let { m["author"] = JsonPrimitive(it) }
+        when (val c = p.curve) {
+            is Curve.Basic -> { m["mode"] = JsonPrimitive("basic"); m["tone"] = JsonArray(c.tone.map(::JsonPrimitive)) }
+            is Curve.Graphic -> { m["mode"] = JsonPrimitive("graphic"); m["gains"] = JsonArray(c.gains.map(::JsonPrimitive)) }
+            is Curve.Parametric -> {
+                m["mode"] = JsonPrimitive("parametric")
+                m["bands"] = JsonArray(c.bands.map { b ->
+                    JsonObject(sortedMapOf("frequency" to num(b.frequency), "gain" to num(b.gain), "q" to num(b.q)))
+                })
+            }
+        }
+        return JsonObject(m)
+    }
+
+    fun fileData(): ByteArray = PRETTY.encodeToString(JsonObject.serializer(), fileJson()).toByteArray(Charsets.UTF_8)
+
+    companion object {
+        const val CHIP_FAMILY = "AB157x"
+        const val MAX_NAME_LENGTH = 40
+        const val THEME_COUNT = 8
+        const val SCHEME = "flyeq"
+        const val FILE_EXTENSION = "flyeq"
+        /** Largest `.flyeq` file accepted (a real one is a few hundred bytes). */
+        const val MAX_FILE_SIZE = 64 * 1024
+        internal const val BINARY_VERSION = 1
+        internal val PRETTY = Json { prettyPrint = true }
+
+        /** Whole numbers without ".0", like the Swift encoder writes them. */
+        private fun num(v: Double): JsonPrimitive = if (v == v.whole() && kotlin.math.abs(v) < 1e9) JsonPrimitive(v.toLong()) else JsonPrimitive(v)
+
+        /** Reads a `flyeq://preset?d=…` link. */
+        fun fromLink(link: String): SharedPreset {
+            val d = linkData(link, "preset", 1024) ?: throw PresetError.NotAPreset
+            return fromBinary(d)
+        }
+
+        fun fromBinary(b: ByteArray): SharedPreset {
+            if (b.size < 6) throw PresetError.NotAPreset
+            if (crc8(b.copyOf(b.size - 1)) != b.last()) throw PresetError.Checksum
+            if (b[0].toInt() != BINARY_VERSION) throw PresetError.UnsupportedVersion(b[0].toInt() and 0xFF)
+            var i = 1
+            fun take(n: Int): ByteArray {
+                if (n < 0 || i + n > b.size - 1) throw PresetError.Invalid("Daten zu kurz")
+                return b.copyOfRange(i, i + n).also { i += n }
+            }
+            fun u8() = take(1)[0].toInt() and 0xFF
+            val head = u8()
+            val theme = u8()
+            val name = String(take(u8()), Charsets.UTF_8)
+            val author = String(take(u8()), Charsets.UTF_8)
+            val baseBits = (head shr 2) and 0x07
+            val chip = if (head shr 5 == 0) CHIP_FAMILY else "unbekannt (${head shr 5})"
+            val curve = when (head and 0x03) {
+                0 -> Curve.Basic(take(3).map { it.toInt() })
+                1 -> Curve.Graphic(take(10).map { it.toInt() })
+                2 -> {
+                    val n = u8()
+                    Curve.Parametric((0 until minOf(n, 11)).map {
+                        val x = take(5)
+                        PEQBand(
+                            ((x[0].toInt() and 0xFF) or ((x[1].toInt() and 0xFF) shl 8)).toDouble(),
+                            x[2].toInt() / 10.0,
+                            ((x[3].toInt() and 0xFF) or ((x[4].toInt() and 0xFF) shl 8)) / 100.0,
+                        )
+                    })
+                }
+                else -> throw PresetError.Invalid("Stufe unbekannt")
+            }
+            if (i != b.size - 1) throw PresetError.Invalid("überzählige Daten")
+            if (baseBits > 4 && baseBits != 7) throw PresetError.Invalid("Basis $baseBits unbekannt")
+            return SharedPreset(name, author.ifEmpty { null }, if (baseBits == 7) null else baseBits, curve, theme, chip).validated()
+        }
+
+        fun fromFileData(data: ByteArray): SharedPreset {
+            if (data.size > MAX_FILE_SIZE) throw PresetError.Invalid("Datei zu groß")
+            val obj = parseObject(data) ?: throw PresetError.NotAPreset
+            return fromJson(obj)
+        }
+
+        internal fun parseObject(data: ByteArray): JsonObject? =
+            runCatching { Json.parseToJsonElement(String(data, Charsets.UTF_8)) as? JsonObject }.getOrNull()
+
+        /** One preset object of a `.flyeq` file (or of a `.flyeqlib` collection). */
+        internal fun fromJson(m: JsonObject): SharedPreset {
+            fun str(k: String): String? = (m[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            fun int(k: String): Int? = when (val e = m[k]) {
+                null, JsonNull -> null
+                is JsonPrimitive -> if (e.isString) throw PresetError.NotAPreset else e.intOrNull ?: throw PresetError.NotAPreset
+                else -> throw PresetError.NotAPreset
+            }
+            fun ints(k: String): List<Int> = when (val e = m[k]) {
+                null, JsonNull -> emptyList()
+                is JsonArray -> e.map { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.intOrNull ?: throw PresetError.NotAPreset }
+                else -> throw PresetError.NotAPreset
+            }
+            val format = str("format") ?: throw PresetError.NotAPreset
+            val version = int("version") ?: throw PresetError.NotAPreset
+            val name = str("name") ?: throw PresetError.NotAPreset
+            val mode = str("mode") ?: throw PresetError.NotAPreset
+            if (format != "flyeq-preset") throw PresetError.NotAPreset
+            if (version != 1) throw PresetError.UnsupportedVersion(version)
+            val base = int("base")
+            if (base != null && base !in 0..4) throw PresetError.Invalid("Basis $base unbekannt")
+            val curve = when (mode) {
+                "basic" -> Curve.Basic(ints("tone"))
+                "graphic" -> Curve.Graphic(ints("gains"))
+                "parametric" -> Curve.Parametric(when (val e = m["bands"]) {
+                    null, JsonNull -> emptyList()
+                    is JsonArray -> e.map { el ->
+                        val o = el as? JsonObject ?: throw PresetError.NotAPreset
+                        fun d(k: String) = (o[k] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull ?: throw PresetError.NotAPreset
+                        PEQBand(d("frequency"), d("gain"), d("q"))
+                    }
+                    else -> throw PresetError.NotAPreset
+                })
+                else -> throw PresetError.Invalid("Stufe „$mode“ unbekannt")
+            }
+            return SharedPreset(name, str("author"), base, curve, int("theme") ?: 0, str("chip") ?: CHIP_FAMILY).validated()
+        }
+
+        /** The `d` parameter of `flyeq://<host>?d=…`, decoded; null if it is not such a link. */
+        internal fun linkData(link: String, host: String, maxLength: Int): ByteArray? {
+            val uri = runCatching { URI(link.trim()) }.getOrNull() ?: return null
+            if (uri.scheme?.lowercase() != SCHEME || uri.host?.lowercase() != host) return null
+            val d = uri.rawQuery?.split('&')?.firstOrNull { it.startsWith("d=") }?.removePrefix("d=") ?: return null
+            if (d.length >= maxLength || !d.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '_' }) return null
+            return runCatching { Base64.getUrlDecoder().decode(d) }.getOrNull()
+        }
+
+        /** CRC-8, polynomial 0x07, init 0. */
+        fun crc8(bytes: ByteArray): Byte {
+            var c = 0
+            for (byte in bytes) {
+                c = c xor (byte.toInt() and 0xFF)
+                repeat(8) { c = if (c and 0x80 != 0) ((c shl 1) xor 0x07) and 0xFF else (c shl 1) and 0xFF }
+            }
+            return c.toByte()
+        }
+
+        /** Control and format characters removed, trimmed, at most 40 characters (grapheme clusters, like Swift). */
+        fun clean(s: String): String {
+            val sb = StringBuilder()
+            s.codePoints().forEach { cp ->
+                val t = Character.getType(cp)
+                if (t != Character.CONTROL.toInt() && t != Character.FORMAT.toInt()) sb.appendCodePoint(cp)
+            }
+            val text = sb.toString().trim()
+            val chars = BreakIterator.getCharacterInstance()
+            chars.setText(text)
+            var end = 0
+            repeat(MAX_NAME_LENGTH) { val next = chars.next(); if (next == BreakIterator.DONE) return text; end = next }
+            return text.substring(0, end)
+        }
+    }
+}
+
+sealed class PresetError(message: String) : Exception(message) {
+    class Invalid(val why: String) : PresetError(why) {
+        override fun equals(other: Any?) = other is Invalid && other.why == why
+        override fun hashCode() = why.hashCode()
+    }
+    data class UnsupportedVersion(val version: Int) : PresetError("Format $version")
+    data object NotAPreset : PresetError("kein FlyEQ-Preset") { private fun readResolve(): Any = NotAPreset }
+    data object Checksum : PresetError("Prüfsumme") { private fun readResolve(): Any = Checksum }
+}
+
+internal fun ByteArray.base64URL(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(this)
+
+/**
+ * All of a user's own EQs, for moving them to another device. Built from [SharedPreset]s only.
+ * File `.flyeqlib`: `{"format": "flyeq-library", "version": 1, "presets": [...]}`; link `flyeq://library?d=…`.
+ * Mirror of RaceKit/Sources/RaceKit/PresetLibrary.swift.
+ */
+data class PresetLibrary(val presets: List<SharedPreset>) {
+    fun validated(): PresetLibrary {
+        if (presets.size !in 1..MAX_COUNT) throw PresetError.Invalid("1 bis $MAX_COUNT EQs erlaubt")
+        return PresetLibrary(presets.map { it.validated() })
+    }
+
+    fun binary(): ByteArray {
+        val lib = validated()
+        val out = mutableListOf(BINARY_VERSION.toByte(), lib.presets.size.toByte())
+        for (p in lib.presets) {
+            val b = p.binary()
+            if (b.size > 255) throw PresetError.Invalid("Preset zu groß")
+            out += b.size.toByte()
+            out += b.toList()
+        }
+        val bytes = out.toByteArray()
+        return bytes + SharedPreset.crc8(bytes)
+    }
+
+    fun link(): String = "${SharedPreset.SCHEME}://library?d=${binary().base64URL()}"
+
+    /** The link, if it is short enough for a QR code that scans reliably off a screen. */
+    fun qrLink(): String? = runCatching { link() }.getOrNull()?.takeIf { it.length <= MAX_QR_LINK_LENGTH }
+
+    fun fileData(): ByteArray {
+        val lib = validated()
+        val obj = JsonObject(sortedMapOf(
+            "format" to JsonPrimitive("flyeq-library"),
+            "version" to JsonPrimitive(1),
+            "presets" to JsonArray(lib.presets.map { it.fileJson() }),
+        ))
+        return SharedPreset.PRETTY.encodeToString(JsonObject.serializer(), obj).toByteArray(Charsets.UTF_8)
+    }
+
+    companion object {
+        const val MAX_COUNT = 30
+        const val FILE_EXTENSION = "flyeqlib"
+        const val MAX_FILE_SIZE = 512 * 1024
+        const val MAX_QR_LINK_LENGTH = 1100
+        private const val BINARY_VERSION = 1
+
+        fun isLibraryLink(link: String): Boolean = runCatching { URI(link.trim()) }.getOrNull()
+            ?.let { it.scheme?.lowercase() == SharedPreset.SCHEME && it.host?.lowercase() == "library" } == true
+
+        fun fromLink(link: String): PresetLibrary =
+            fromBinary(SharedPreset.linkData(link, "library", 16 * 1024) ?: throw PresetError.NotAPreset)
+
+        fun fromBinary(b: ByteArray): PresetLibrary {
+            if (b.size < 3) throw PresetError.NotAPreset
+            if (SharedPreset.crc8(b.copyOf(b.size - 1)) != b.last()) throw PresetError.Checksum
+            if (b[0].toInt() != BINARY_VERSION) throw PresetError.UnsupportedVersion(b[0].toInt() and 0xFF)
+            val count = b[1].toInt() and 0xFF
+            var i = 2
+            val presets = mutableListOf<SharedPreset>()
+            repeat(count) {
+                if (i >= b.size - 1) throw PresetError.Invalid("Daten zu kurz")
+                val n = b[i].toInt() and 0xFF
+                i += 1
+                if (i + n > b.size - 1) throw PresetError.Invalid("Daten zu kurz")
+                presets += SharedPreset.fromBinary(b.copyOfRange(i, i + n))
+                i += n
+            }
+            if (i != b.size - 1) throw PresetError.Invalid("überzählige Daten")
+            return PresetLibrary(presets).validated()
+        }
+
+        fun fromFileData(data: ByteArray): PresetLibrary {
+            if (data.size > MAX_FILE_SIZE) throw PresetError.Invalid("Datei zu groß")
+            val obj = SharedPreset.parseObject(data) ?: throw PresetError.NotAPreset
+            if ((obj["format"] as? JsonPrimitive)?.content != "flyeq-library") throw PresetError.NotAPreset
+            val version = (obj["version"] as? JsonPrimitive)?.intOrNull ?: throw PresetError.NotAPreset
+            if (version != 1) throw PresetError.UnsupportedVersion(version)
+            val list = obj["presets"] as? JsonArray ?: throw PresetError.NotAPreset
+            return PresetLibrary(list.map { SharedPreset.fromJson(it as? JsonObject ?: throw PresetError.NotAPreset) }).validated()
+        }
+    }
+}
+
+// CustomEQ ↔ SharedPreset
+
+/** The theme the share card uses: the chosen one, else a stable pick from the id (first UUID byte, like iOS). */
+val CustomEQ.effectiveTheme: Int
+    get() = theme ?: (id.take(2).toIntOrNull(16) ?: 0) % SharedPreset.THEME_COUNT
+
+/** Only parameters of the active editing mode go into the preset, so it opens in the same mode. */
+fun CustomEQ.shared(author: String?): SharedPreset = SharedPreset(
+    name = name,
+    author = author,
+    base = base?.raw,
+    curve = when (mode) {
+        EQMode.BASIC -> SharedPreset.Curve.Basic(tone.map { it.whole().toInt() })
+        EQMode.GRAPHIC -> SharedPreset.Curve.Graphic(bands.map { it.gain.whole().toInt() })
+        EQMode.PARAMETRIC -> SharedPreset.Curve.Parametric(bands)
+    },
+    theme = effectiveTheme,
+)
+
+/** A new custom EQ from a received preset. */
+fun CustomEQ.Companion.from(p: SharedPreset): CustomEQ {
+    val base = p.base?.let(EQPreset::of)
+    val eq = when (val c = p.curve) {
+        is SharedPreset.Curve.Basic -> {
+            val t = c.tone.map { it.toDouble() }
+            CustomEQ(name = p.name, bands = ToneEQ.bands(t), mode = EQMode.BASIC, tone = t, base = base)
+        }
+        is SharedPreset.Curve.Graphic -> CustomEQ(name = p.name, bands = GraphicEQ.bands(c.gains.map { it.toDouble() }), mode = EQMode.GRAPHIC, base = base)
+        is SharedPreset.Curve.Parametric -> CustomEQ(name = p.name, bands = c.bands, mode = EQMode.PARAMETRIC, base = base)
+    }
+    return eq.copy(theme = p.theme).sanitized
+}
+
+/** The bands as the editor builds them (for the curve on the card). */
+val SharedPreset.displayBands: List<PEQBand> get() = CustomEQ.from(this).bands

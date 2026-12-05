@@ -8,6 +8,8 @@ kotlin { jvmToolchain(17) }
 
 dependencies {
     implementation(libs.kotlinx.coroutines.core)
+    // Preset files (.flyeq / .flyeqlib): the JSON tree API only, no compiler plugin.
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.kotlinx.serialization.json)

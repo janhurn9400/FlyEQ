@@ -74,4 +74,22 @@ import Testing
         let json = #"{"format":"flyeq-preset","version":1,"chip":"AB1562","name":"x","mode":"basic","tone":[0,0,0]}"#
         #expect(try SharedPreset(fileData: Data(json.utf8)).matchesChip == false)
     }
+
+    /// The same links as the Android port (shared/fixtures/shared-presets.json, checked by both test suites).
+    @Test func matchesAndroidVectors() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appending(path: "shared/fixtures/shared-presets.json"))
+        let fx = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        for v in fx["presets"] as! [[String: Any]] {
+            let file = try JSONSerialization.data(withJSONObject: v["file"]!)
+            let link = v["link"] as! String
+            let p = try SharedPreset(fileData: file)
+            #expect(try p.link().absoluteString == link)
+            #expect(try SharedPreset(link: URL(string: link)!) == p)
+        }
+        let lib = fx["library"] as! [String: Any]
+        let l = try PresetLibrary(fileData: JSONSerialization.data(withJSONObject: lib["file"]!))
+        #expect(try l.link().absoluteString == lib["link"] as! String)
+        #expect(try PresetLibrary(link: URL(string: lib["link"] as! String)!) == l)
+    }
 }
