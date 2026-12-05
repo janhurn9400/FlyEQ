@@ -65,4 +65,61 @@
 
     <string name="coming_soon">Kommt im nächsten Schritt.</string>
     <string name="log_empty">Noch nichts gesendet oder empfangen.</string>
+
+    <string name="preset_number">Preset %1$d</string>
+    <string name="section_stock_eq">Werks-Equalizer</string>
+    <string name="stock_eq_footer">Die Abstimmungen der Earbuds. Eigene Equalizer folgen im nächsten Schritt.</string>
+
+    <string name="section_playback">Wiedergabe</string>
+    <string name="section_mics">Mikrofone und Geräuschunterdrückung</string>
+    <string name="section_controls">Bedienung</string>
+    <string name="controls_footer">Gilt für das Drücken am Stiel. Was ein Druck auslöst, stellst du in den Bluetooth-Einstellungen des Geräts ein.</string>
+    <string name="section_spatial">Räumliches Audio</string>
+    <string name="section_general">Allgemein</string>
+    <string name="section_info">Info</string>
+    <string name="language">Sprache</string>
+    <string name="language_detail">Folgt dem System, außer du stellst sie hier ein</string>
+    <string name="info_device">Gerät</string>
+    <string name="info_chip">Chip</string>
+    <string name="info_firmware">Firmware</string>
+    <string name="info_access">Zugriff</string>
+    <string name="access_verified">Getestet</string>
+    <string name="access_experimental">Experimentell</string>
+    <string name="access_read_only">Nur lesen</string>
+    <string name="locked_footer">Einstellungen mit Schloss werden angezeigt, lassen sich aber noch nicht ändern. Die Befehle werden zuerst an echten Earbuds getestet.</string>
+    <string name="not_connected_footer">Verbinde die Earbuds, um Einstellungen zu ändern.</string>
+    <string name="standard">Standard</string>
+
+    <string name="option_wear_detection">Trageerkennung</string>
+    <string name="option_wear_detection_detail">Pausiert die Wiedergabe, wenn ein Earbud aus dem Ohr genommen wird.</string>
+    <string name="option_anc_filter_detail">Abstimmung der aktiven Geräuschunterdrückung.</string>
+    <string name="option_wind_noise">Windgeräuschunterdrückung</string>
+    <string name="option_wind_noise_detail">Reduziert Windgeräusche an den Außenmikrofonen.</string>
+    <string name="option_wind_sensitivity">Empfindlichkeit bei Wind</string>
+    <string name="option_wind_sensitivity_detail">Ab wann die Windgeräuschunterdrückung eingreift.</string>
+    <string name="wind_low">Niedrig</string>
+    <string name="wind_medium">Mittel</string>
+    <string name="wind_high">Hoch</string>
+    <string name="option_head_tracking">Head Tracking</string>
+    <string name="option_head_tracking_detail">Das Klangbild folgt dem Kopf oder bleibt fixiert.</string>
+    <string name="head_off">Aus</string>
+    <string name="head_dynamic">Dynamisch</string>
+    <string name="head_fixed">Fixiert</string>
+    <string name="option_press_left">Drucksensor links</string>
+    <string name="option_press_right">Drucksensor rechts</string>
+    <string name="option_press_detail">Wie fest du am Stiel drücken musst. Standard 75 %.</string>
+    <string name="percent">%1$d %%</string>
+    <string name="option_press_speed">Drückgeschwindigkeit</string>
+    <string name="option_long_press">Dauer für langes Drücken</string>
+    <string name="press_timing_detail">Wie schnell Doppel- und Dreifachdrücken sein müssen und wie lange langes Drücken dauert.</string>
+    <string name="speed_default">Standard</string>
+    <string name="speed_slower">Langsamer</string>
+    <string name="speed_slowest">Am langsamsten</string>
+    <string name="hold_default">Standard</string>
+    <string name="hold_shorter">Kürzer</string>
+    <string name="hold_shortest">Am kürzesten</string>
+    <string name="option_end_call">Anruf beenden</string>
+    <string name="option_end_call_detail">Mit welchem Drücken du einen Anruf beendest.</string>
+    <string name="end_call_once">Einmal drücken</string>
+    <string name="end_call_twice">Zweimal drücken</string>
 </resources>

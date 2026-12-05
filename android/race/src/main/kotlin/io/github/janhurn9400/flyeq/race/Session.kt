@@ -268,6 +268,10 @@ class BudsSession(
         _state.update { it.copy(customEQ = bands) }
     }
 
+    /** Reads a preset's factory tuning (NVKEY `0xE410 + preset`, `0x0A00`, read only). */
+    suspend fun readStockCurve(preset: EQPreset): StockCurve =
+        StockCurve.parse(readNVKey(StockCurve.NVKEY_BASE + preset.raw)) ?: throw BudsError.Rejected
+
     /** Forgets the custom curve marker (after another app or the buds changed the EQ). */
     fun clearCustomEQ() {
         _state.update { it.copy(customEQ = null) }

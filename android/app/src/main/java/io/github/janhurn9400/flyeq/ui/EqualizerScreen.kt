@@ -1,0 +1,182 @@
+package io.github.janhurn9400.flyeq.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.janhurn9400.flyeq.AppModel
+import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.race.EQPreset
+import io.github.janhurn9400.flyeq.race.StockCurve
+import kotlin.math.pow
+
+fun EQPreset.icon(): ImageVector = when (this) {
+    EQPreset.SL_EQ -> Icons.Rounded.Tune
+    EQPreset.PURE_VOICE -> Icons.Rounded.RecordVoiceOver
+    EQPreset.ELECTRIC_SOUND -> Icons.Rounded.Bolt
+    EQPreset.HIFI -> Icons.Rounded.MusicNote
+    EQPreset.ULTRA_BASS -> Icons.Rounded.Speaker
+}
+
+/** Factory presets (custom EQs follow in step 3), as the iPhone "Equalizer" tab. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit) {
+    val buds by model.buds.collectAsStateWithLifecycle()
+    val pending by model.pendingEQ.collectAsStateWithLifecycle()
+    val curves by model.stockCurves.collectAsStateWithLifecycle()
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val enabled = AppModel.canWrite(buds) && pending == null
+
+    Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
+        MediumFlexibleTopAppBar(
+            title = { Text(stringResource(R.string.tab_equalizer)) },
+            actions = { LogAction(onShowLog) },
+            scrollBehavior = scroll,
+        )
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item {
+                Section(stringResource(R.string.section_stock_eq)) {
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        EQPreset.entries.forEach { preset ->
+                            val selected = buds.eqPreset == preset && buds.customEQ == null
+                            PresetRow(
+                                title = model.presetName(preset, buds),
+                                icon = preset.icon(),
+                                curve = curves[preset],
+                                selected = selected,
+                                pending = pending == preset,
+                                enabled = enabled,
+                                onClick = { model.setEQ(preset) },
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                Text(stringResource(R.string.stock_eq_footer), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PresetRow(
+    title: String, icon: ImageVector, curve: StockCurve?, selected: Boolean, pending: Boolean, enabled: Boolean, onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val badge by animateColorAsState(if (selected) scheme.primary else scheme.surfaceContainerHighest, label = "badge")
+    val badgeContent by animateColorAsState(if (selected) scheme.onPrimary else scheme.onSurfaceVariant, label = "badgeContent")
+    ListItem(
+        headlineContent = {
+            Text(title, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        },
+        leadingContent = {
+            // Selected preset: a filled cookie, like the status badge on the overview.
+            val shape = if (selected) MaterialShapes.Cookie9Sided.toShape() else MaterialShapes.Circle.toShape()
+            Box(Modifier.size(40.dp).clip(shape).background(badge), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(22.dp), tint = badgeContent)
+            }
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (curve != null) MiniCurve(curve, if (selected) scheme.primary else scheme.outline)
+                Spacer(Modifier.width(12.dp))
+                AnimatedContent(
+                    targetState = when { pending && !selected -> 1; selected -> 2; else -> 0 },
+                    transitionSpec = { (scaleIn() + fadeIn()) togetherWith (scaleOut() + fadeOut()) },
+                    label = "mark",
+                    modifier = Modifier.size(24.dp),
+                ) { mark ->
+                    when (mark) {
+                        1 -> LoadingIndicator(Modifier.size(24.dp))
+                        2 -> Icon(Icons.Rounded.Check, null, tint = scheme.primary)
+                        else -> Box(Modifier.size(24.dp))
+                    }
+                }
+            }
+        },
+        colors = transparentItem(),
+        modifier = Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
+    )
+}
+
+/** The factory curve, 20 Hz–20 kHz on a log axis, ±10 dB around its mean. */
+@Composable
+private fun MiniCurve(curve: StockCurve, color: Color) {
+    val db = remember(curve) {
+        val f = DoubleArray(48) { 20.0 * 1000.0.pow(it / 47.0) }
+        val r = curve.responseDB(f)
+        val mean = r.average()
+        r.map { (it - mean).coerceIn(-10.0, 10.0) }
+    }
+    Canvas(Modifier.width(64.dp).height(28.dp)) {
+        val path = Path()
+        db.forEachIndexed { i, v ->
+            val p = Offset(size.width * i / db.lastIndex, (size.height / 2 - v / 10 * size.height / 2).toFloat())
+            if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+        }
+        drawLine(color.copy(alpha = 0.25f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.dp.toPx())
+        drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+    }
+}

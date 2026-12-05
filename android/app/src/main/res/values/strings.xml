@@ -67,4 +67,61 @@
 
     <string name="coming_soon">Coming in the next step.</string>
     <string name="log_empty">Nothing sent or received yet.</string>
+
+    <string name="preset_number">Preset %1$d</string>
+    <string name="section_stock_eq">Factory equalizer</string>
+    <string name="stock_eq_footer">The earbuds\' own tunings. Custom equalizers follow in the next step.</string>
+
+    <string name="section_playback">Playback</string>
+    <string name="section_mics">Microphones and noise cancelling</string>
+    <string name="section_controls">Controls</string>
+    <string name="controls_footer">Applies to pressing the stem. What a press does is set in the phone\'s Bluetooth settings.</string>
+    <string name="section_spatial">Spatial audio</string>
+    <string name="section_general">General</string>
+    <string name="section_info">Info</string>
+    <string name="language">Language</string>
+    <string name="language_detail">Follows the system unless set here</string>
+    <string name="info_device">Device</string>
+    <string name="info_chip">Chip</string>
+    <string name="info_firmware">Firmware</string>
+    <string name="info_access">Access</string>
+    <string name="access_verified">Tested</string>
+    <string name="access_experimental">Experimental</string>
+    <string name="access_read_only">Read only</string>
+    <string name="locked_footer">Settings with a lock are shown but cannot be changed yet. The commands are tested on real earbuds first.</string>
+    <string name="not_connected_footer">Connect the earbuds to change settings.</string>
+    <string name="standard">Default</string>
+
+    <string name="option_wear_detection">Ear detection</string>
+    <string name="option_wear_detection_detail">Pauses playback when an earbud is taken out of the ear.</string>
+    <string name="option_anc_filter_detail">Tuning of the active noise cancelling.</string>
+    <string name="option_wind_noise">Wind noise reduction</string>
+    <string name="option_wind_noise_detail">Reduces wind noise on the outer microphones.</string>
+    <string name="option_wind_sensitivity">Sensitivity to wind</string>
+    <string name="option_wind_sensitivity_detail">When wind noise reduction steps in.</string>
+    <string name="wind_low">Low</string>
+    <string name="wind_medium">Medium</string>
+    <string name="wind_high">High</string>
+    <string name="option_head_tracking">Head tracking</string>
+    <string name="option_head_tracking_detail">The sound follows your head or stays fixed.</string>
+    <string name="head_off">Off</string>
+    <string name="head_dynamic">Dynamic</string>
+    <string name="head_fixed">Fixed</string>
+    <string name="option_press_left">Press sensitivity left</string>
+    <string name="option_press_right">Press sensitivity right</string>
+    <string name="option_press_detail">How firmly you have to press the stem. Default 75 %.</string>
+    <string name="percent">%1$d %%</string>
+    <string name="option_press_speed">Press speed</string>
+    <string name="option_long_press">Press and hold duration</string>
+    <string name="press_timing_detail">How fast double and triple presses must be and how long a long press takes.</string>
+    <string name="speed_default">Default</string>
+    <string name="speed_slower">Slower</string>
+    <string name="speed_slowest">Slowest</string>
+    <string name="hold_default">Default</string>
+    <string name="hold_shorter">Shorter</string>
+    <string name="hold_shortest">Shortest</string>
+    <string name="option_end_call">End call</string>
+    <string name="option_end_call_detail">Which press ends a call.</string>
+    <string name="end_call_once">Press once</string>
+    <string name="end_call_twice">Press twice</string>
 </resources>

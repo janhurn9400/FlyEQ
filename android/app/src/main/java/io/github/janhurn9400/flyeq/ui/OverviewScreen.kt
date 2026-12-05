@@ -383,9 +383,11 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
 fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: Int, detail: Int) {
     val pending by model.pendingOption.collectAsStateWithLifecycle()
     val on = buds.settings?.isOn(option)
+    // Connected but the buds report no known value (e.g. FF): the function is missing, so the row is hidden.
+    if (buds.isReady && buds.settings?.value(option)?.let { it in option.values } != true) return
     val enabled = model.optionWritable(option, buds) && on != null && pending == null
     ListItem(
-        headlineContent = { Text(stringResource(title)) },
+        headlineContent = { OptionTitle(option, title) },
         supportingContent = { Text(stringResource(detail)) },
         trailingContent = {
             Switch(

@@ -9,6 +9,11 @@ import io.github.janhurn9400.flyeq.race.BudsOption
 import io.github.janhurn9400.flyeq.race.BudsSession
 import io.github.janhurn9400.flyeq.race.BudsState
 import io.github.janhurn9400.flyeq.race.DemoBuds
+import io.github.janhurn9400.flyeq.race.DemoStock
+import io.github.janhurn9400.flyeq.race.EQPreset
+import io.github.janhurn9400.flyeq.race.StockCurve
+import io.github.janhurn9400.flyeq.race.hex
+import io.github.janhurn9400.flyeq.race.hexBytes
 import io.github.janhurn9400.flyeq.race.NoiseControl
 import io.github.janhurn9400.flyeq.race.OutgoingGuard
 import io.github.janhurn9400.flyeq.race.PEQError
@@ -18,6 +23,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -37,7 +45,7 @@ sealed interface Connection {
 class AppModel(app: Application) : AndroidViewModel(app) {
     val isDemo: Boolean = DemoMode.enabled
     private val link: SppLink? = if (isDemo) null else SppLink(app, viewModelScope)
-    private val demo: DemoBuds? = if (isDemo) DemoBuds(viewModelScope) else null
+    private val demo: DemoBuds? = if (isDemo) DemoBuds(viewModelScope, nvkeys = DemoStock.nvkeys) else null
     val session = BudsSession(link ?: demo!!, viewModelScope)
 
     val buds: StateFlow<BudsState> = session.state
@@ -62,9 +70,24 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val _pendingOption = MutableStateFlow<BudsOption?>(null)
     val pendingOption: StateFlow<BudsOption?> = _pendingOption.asStateFlow()
 
+    private val _pendingEQ = MutableStateFlow<EQPreset?>(null)
+    val pendingEQ: StateFlow<EQPreset?> = _pendingEQ.asStateFlow()
+
+    /** Factory tuning per preset (NVKEY `0xE410 + n`, read only), cached for one pair of buds and firmware. */
+    private val prefs = app.getSharedPreferences("stock", 0)
+    private val _stockCurves = MutableStateFlow(loadStock())
+    val stockCurves: StateFlow<Map<EQPreset, StockCurve>> = _stockCurves.asStateFlow()
+
     /** One message at a time, shown as a snackbar. */
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    init {
+        // Once per connection, after the chip is known: read the factory curves the app does not have yet.
+        viewModelScope.launch {
+            buds.map { it.isReady && it.chip != null }.distinctUntilChanged().filter { it }.collect { readStockCurves() }
+        }
+    }
 
     fun start() {
         link?.start()
@@ -96,6 +119,51 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    fun setEQ(value: EQPreset) {
+        val s = buds.value
+        if (_pendingEQ.value != null || (value == s.eqPreset && s.customEQ == null)) return
+        _pendingEQ.value = value
+        viewModelScope.launch {
+            try {
+                session.setEQPreset(value)
+                _error.value = null
+            } catch (e: Exception) {
+                report(e)
+            } finally {
+                _pendingEQ.value = null
+            }
+        }
+    }
+
+    /** Flycc's names are only known for tested chips; other chips get neutral numbers. */
+    fun presetName(preset: EQPreset, state: BudsState): String =
+        if (state.chip?.isVerified == true) preset.displayName
+        else getApplication<Application>().getString(io.github.janhurn9400.flyeq.R.string.preset_number, preset.raw + 1)
+
+    private suspend fun readStockCurves() {
+        val chip = buds.value.chip ?: return
+        if (!chip.isVerified) return // NVKEY layout only known for AB157x
+        // The cached curves belong to one pair of buds: other buds (or new firmware) may be tuned differently.
+        val owner = "${chip.name} ${chip.firmware ?: "?"}"
+        if (prefs.getString("owner", null) != owner) {
+            prefs.edit().clear().putString("owner", owner).apply()
+            _stockCurves.value = emptyMap()
+        }
+        for (preset in EQPreset.entries) {
+            repeat(2) {
+                if (_stockCurves.value.containsKey(preset) || !buds.value.isReady) return@repeat
+                val data = runCatching { session.readNVKey(StockCurve.NVKEY_BASE + preset.raw) }.getOrNull() ?: return@repeat
+                val curve = StockCurve.parse(data) ?: return@repeat
+                _stockCurves.value += preset to curve
+                prefs.edit().putString(preset.name, data.hex()).apply()
+            }
+        }
+    }
+
+    private fun loadStock(): Map<EQPreset, StockCurve> = EQPreset.entries.mapNotNull { p ->
+        prefs.getString(p.name, null)?.let(::hexBytes)?.let(StockCurve::parse)?.let { p to it }
+    }.toMap()
 
     /** A further setting can be changed: buds writable and the command approved (tested with the CLI). */
     fun optionWritable(option: BudsOption, state: BudsState): Boolean =

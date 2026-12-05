@@ -90,23 +90,11 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
             ) { padding ->
                 when (Tab.entries[tab]) {
                     Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = { showLog = true })
-                    Tab.EQUALIZER, Tab.SETTINGS -> Placeholder(Tab.entries[tab], padding)
+                    Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = { showLog = true })
+                    Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = { showLog = true })
                 }
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Placeholder(tab: Tab, padding: PaddingValues) {
-    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-        Text(
-            stringResource(R.string.coming_soon),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(24.dp),
-        )
     }
 }
 
