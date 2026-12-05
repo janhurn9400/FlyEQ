@@ -184,16 +184,16 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     }
 
     private fun open(device: BluetoothDevice): BluetoothSocket? {
-        adapter?.cancelDiscovery()
+        // No cancelDiscovery(): it needs BLUETOOTH_SCAN, and FlyEQ never scans.
         val s = try {
             device.createRfcommSocketToServiceRecord(AIROHA_SPP)
-        } catch (_: IOException) {
+        } catch (_: Exception) {
             return null
         }
         return try {
             s.connect() // blocks until connected or refused (SDP has no Airoha service, channel busy, out of range)
             s
-        } catch (_: IOException) {
+        } catch (_: Exception) { // IOException, or SecurityException if a permission is missing: never crash
             runCatching { s.close() }
             null
         }
