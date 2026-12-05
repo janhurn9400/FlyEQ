@@ -1015,16 +1015,6 @@
         }
       }
     },
-    "Laufen nur, solange FlyEQ verbunden ist. Über das Symbol daneben auf die Buds holen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only play while FlyEQ is connected. Use the icon next to one to move it to the earbuds."
-          }
-        }
-      }
-    },
     "Mit EQ auf den Buds tauschen …": {
       "localizations": {
         "en": {

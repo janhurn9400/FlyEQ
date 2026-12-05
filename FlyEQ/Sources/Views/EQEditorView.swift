@@ -148,13 +148,23 @@ struct EQEditorView: View {
                 .background(AppColor.card, in: .rect(cornerRadius: 22))
                 .accessibilityHidden(true)
 
-            VStack(spacing: 14) {
-                ForEach(0..<3, id: \.self) { i in
-                    toneRow(eq, i)
+            if ProcessInfo.processInfo.arguments.contains("-toneSliders") {
+                VStack(spacing: 14) {
+                    ForEach(0..<3, id: \.self) { i in
+                        toneRow(eq, i)
+                    }
                 }
+                .padding(14)
+                .background(AppColor.card, in: .rect(cornerRadius: 22))
+            } else {
+                ToneBlob(tone: eq.tone) { i, g in
+                    model.updateCustom(eq.withTone(i, g))
+                } onFocus: { focusedTone = $0 }
+                .frame(maxWidth: 320)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .background(AppColor.card, in: .rect(cornerRadius: 22))
             }
-            .padding(14)
-            .background(AppColor.card, in: .rect(cornerRadius: 22))
 
             explanation(focusedTone.map { "\(ToneEQ.names[$0]) · \(ToneEQ.ranges[$0]): \(ToneEQ.details[$0])" })
             resetRow(eq)
