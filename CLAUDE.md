@@ -4,7 +4,9 @@ Arbeitstitel „FlyEQ“. Eigene native App für **iOS und macOS**, die die Funk
 
 Die Earbuds sind AirPods-Pro-Replikas mit **Airoha AB1571AM** (AB157x-Plattform, die Flycc ab Version 1.1.1 unterstützt). Bei Befehlen aus fremden Projekten darauf achten, für welche Plattform sie gelten: Beispiele für AB155x/AB156x können auf AB157x abweichen. Gesteuert werden sie über das proprietäre Airoha-Protokoll **RACE** (Realtek/Airoha Command Extensions) über **GATT**. Das läuft sehr wahrscheinlich über die bestehende Classic-Audio-Verbindung (GATT über BR/EDR), siehe `docs/protocol.md`.
 
-**Plattform-Entscheidung (2026-12-03):** Nur native Apps über **CoreBluetooth**. Eine Web-App (Web Bluetooth) ist kein Ziel mehr. Chrome kann am Mac kein GATT zu Buds, die mit dem Mac gekoppelt sind (im Chromium-Quellcode nachvollzogen). Safari und Firefox unterstützen Web Bluetooth gar nicht. Unter Android hat sonabud bei diesen Buds auch kein GATT hinbekommen. CoreBluetooth funktioniert dagegen nachweislich, auch während die Buds als Kopfhörer verbunden sind. Android deckt sonabud ab.
+**Plattform-Entscheidung (2026-12-03):** Nur native Apps über **CoreBluetooth**. Eine Web-App (Web Bluetooth) ist kein Ziel mehr. Chrome kann am Mac kein GATT zu Buds, die mit dem Mac gekoppelt sind (im Chromium-Quellcode nachvollzogen). Safari und Firefox unterstützen Web Bluetooth gar nicht. Unter Android hat sonabud bei diesen Buds auch kein GATT hinbekommen. CoreBluetooth funktioniert dagegen nachweislich, auch während die Buds als Kopfhörer verbunden sind.
+
+**Android (ab 2026-12-05):** Eigene native App in `android/` (Kotlin, Compose, Material 3 Expressive), gleiche Logik wie iOS. Transport **RFCOMM/SPP** wie Flycc Android (UUID `00000000-0000-0000-0099-AABBCCDDEEFF`), nicht GATT. Protokollmodul `android/race` spiegelt RaceKit und testet gegen `shared/fixtures/` (`./gradlew :race:test`).
 
 ---
 
@@ -138,6 +140,7 @@ shared/preset-format.md  # Spezifikation .flyeq / QR-Kodierung
 tools/            # Python: parse_pklg.py, race_cli.py (+ Tests, .venv, requirements.txt)
 RaceKit/          # Swift Package (iOS + macOS)
 FlyEQ/            # SwiftUI-Multiplatform-App (iOS + macOS)
+android/          # Android-App (Kotlin/Compose): race/ = Protokoll (Spiegel von RaceKit), app/ = UI
 web/              # verworfen: Web-Bluetooth-Prototyp, nur noch Referenz
 ```
 

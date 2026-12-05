@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_overview">Übersicht</string>
+    <string name="tab_equalizer">Equalizer</string>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="debug_log">Debug-Log</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="back">Zurück</string>
+    <string name="close">Schließen</string>
+    <string name="demo_badge">Demo</string>
+
+    <string name="earbuds">Earbuds</string>
+    <string name="status_starting">Startet …</string>
+    <string name="status_no_permission">Keine Bluetooth-Berechtigung</string>
+    <string name="status_bluetooth_off">Bluetooth ist aus</string>
+    <string name="status_unsupported">Bluetooth wird nicht unterstützt</string>
+    <string name="status_searching">Suche Earbuds …</string>
+    <string name="status_connecting">Verbinde …</string>
+    <string name="status_connected">Verbunden</string>
+    <string name="status_connected_chip">Verbunden · %1$s</string>
+    <string name="status_reconnecting">Getrennt, verbinde neu …</string>
+
+    <string name="hint_searching">Earbuds aus dem Case nehmen und mit diesem Handy verbinden. Die Flycc-App darf nicht gleichzeitig offen sein.</string>
+    <string name="hint_permission">FlyEQ braucht die Berechtigung „Geräte in der Nähe“, um mit deinen gekoppelten Earbuds zu sprechen. Die App sucht nicht nach Geräten und fragt nie nach deinem Standort.</string>
+    <string name="hint_bluetooth_off">Schalte Bluetooth ein, um zu verbinden.</string>
+    <string name="allow">Erlauben</string>
+    <string name="open_settings">Einstellungen öffnen</string>
+    <string name="notice_read_only_unknown">Der Chip dieser Earbuds ließ sich nicht lesen. FlyEQ zeigt nur an und sendet keine Einstellungen.</string>
+    <string name="notice_read_only">Diese Earbuds (%1$s) antworten nicht wie Flycc-Earbuds. FlyEQ zeigt nur an und sendet nichts.</string>
+    <string name="notice_experimental">Experimentell: %1$s ist nicht getestet. Jede Änderung wird zurückgelesen; nicht unterstützte Funktionen meldet FlyEQ als nicht übernommen.</string>
+
+    <string name="section_battery">Akku</string>
+    <string name="battery_left">Links</string>
+    <string name="battery_right">Rechts</string>
+    <string name="battery_case">Case</string>
+    <string name="lid_open">offen</string>
+    <string name="lid_closed">zu</string>
+    <string name="battery_value">%1$d Prozent</string>
+    <string name="battery_value_charging">%1$d Prozent, lädt</string>
+    <string name="unknown">unbekannt</string>
+
+    <string name="section_noise">Noise Control</string>
+    <string name="noise_off">Aus</string>
+    <string name="noise_anc">ANC</string>
+    <string name="noise_transparency">Transparenz</string>
+    <string name="noise_adaptive">Adaptiv</string>
+
+    <string name="option_anc_filter">ANC-Filter</string>
+    <string name="anc_traffic">Traffic</string>
+    <string name="anc_indoor">Indoor</string>
+    <string name="anc_meditation">Meditation</string>
+    <string name="option_conversation">Conversation Awareness</string>
+    <string name="option_conversation_detail">Senkt die Lautstärke und aktiviert Transparenz, sobald du sprichst.</string>
+    <string name="option_game_mode">Low-Latency-Modus</string>
+    <string name="option_game_mode_detail">Verringert die Audio-Latenz, z. B. für Spiele und Videos. Kann die Verbindungsstabilität verringern.</string>
+
+    <string name="error_not_connected">Nicht verbunden.</string>
+    <string name="error_timeout">Die Earbuds antworten nicht. Ist die Flycc-App noch offen?</string>
+    <string name="error_rejected">Die Earbuds haben den Befehl abgelehnt.</string>
+    <string name="error_not_applied">Die Earbuds haben die Änderung nicht übernommen. Bitte erneut versuchen.</string>
+    <string name="error_blocked">Blockiert: %1$s</string>
+    <string name="error_unverified_chip">Nur lesen: Der Chip %1$s ist noch nicht getestet, FlyEQ sendet deshalb nichts.</string>
+    <string name="error_eq_invalid">EQ ungültig: %1$s</string>
+    <string name="error_eq_library">Diese EQ-Kurve lässt sich nicht berechnen.</string>
+
+    <string name="coming_soon">Kommt im nächsten Schritt.</string>
+    <string name="log_empty">Noch nichts gesendet oder empfangen.</string>
+</resources>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">FlyEQ</string>
+
+    <string name="tab_overview">Overview</string>
+    <string name="tab_equalizer">Equalizer</string>
+    <string name="tab_settings">Settings</string>
+    <string name="debug_log">Debug log</string>
+    <string name="refresh">Refresh</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="demo_badge">Demo</string>
+
+    <string name="earbuds">Earbuds</string>
+    <string name="status_starting">Starting …</string>
+    <string name="status_no_permission">No Bluetooth permission</string>
+    <string name="status_bluetooth_off">Bluetooth is off</string>
+    <string name="status_unsupported">Bluetooth is not supported</string>
+    <string name="status_searching">Looking for earbuds …</string>
+    <string name="status_connecting">Connecting …</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_connected_chip">Connected · %1$s</string>
+    <string name="status_reconnecting">Disconnected, reconnecting …</string>
+
+    <string name="hint_searching">Take the earbuds out of the case and connect them to this phone. The Flycc app must not be open at the same time.</string>
+    <string name="hint_permission">FlyEQ needs the “Nearby devices” permission to talk to your paired earbuds. It does not scan and never asks for your location.</string>
+    <string name="hint_bluetooth_off">Turn on Bluetooth to connect.</string>
+    <string name="allow">Allow</string>
+    <string name="open_settings">Open settings</string>
+    <string name="notice_read_only_unknown">The chip of these earbuds could not be read. FlyEQ only shows information and sends no settings.</string>
+    <string name="notice_read_only">These earbuds (%1$s) do not answer like Flycc earbuds. FlyEQ only shows information and sends nothing.</string>
+    <string name="notice_experimental">Experimental: %1$s is not tested. Every change is read back; FlyEQ reports unsupported functions as not applied.</string>
+
+    <string name="section_battery">Battery</string>
+    <string name="battery_left">Left</string>
+    <string name="battery_right">Right</string>
+    <string name="battery_case">Case</string>
+    <string name="lid_open">open</string>
+    <string name="lid_closed">closed</string>
+    <string name="battery_value">%1$d percent</string>
+    <string name="battery_value_charging">%1$d percent, charging</string>
+    <string name="unknown">unknown</string>
+
+    <string name="section_noise">Noise control</string>
+    <string name="noise_off">Off</string>
+    <string name="noise_anc">Noise cancelling</string>
+    <string name="noise_transparency">Transparency</string>
+    <string name="noise_adaptive">Adaptive</string>
+
+    <string name="option_anc_filter">ANC filter</string>
+    <string name="anc_traffic">Traffic</string>
+    <string name="anc_indoor">Indoor</string>
+    <string name="anc_meditation">Meditation</string>
+    <string name="option_conversation">Conversation awareness</string>
+    <string name="option_conversation_detail">Lowers the volume and switches to transparency as soon as you speak.</string>
+    <string name="option_game_mode">Low latency mode</string>
+    <string name="option_game_mode_detail">Lowers the audio latency, e.g. for games and videos. Can make the connection less stable.</string>
+
+    <string name="error_not_connected">Not connected.</string>
+    <string name="error_timeout">The earbuds do not answer. Is the Flycc app still open?</string>
+    <string name="error_rejected">The earbuds rejected the command.</string>
+    <string name="error_not_applied">The earbuds did not apply the change. Please try again.</string>
+    <string name="error_blocked">Blocked: %1$s</string>
+    <string name="error_unverified_chip">Read only: the chip %1$s is not tested yet, so FlyEQ sends nothing.</string>
+    <string name="error_eq_invalid">Invalid EQ: %1$s</string>
+    <string name="error_eq_library">This EQ curve cannot be computed.</string>
+
+    <string name="coming_soon">Coming in the next step.</string>
+    <string name="log_empty">Nothing sent or received yet.</string>
+</resources>

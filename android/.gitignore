@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+# signing material stays out of the repo
+*.jks
+*.keystore
+keystore.properties
