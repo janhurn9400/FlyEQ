@@ -3,8 +3,7 @@ import SwiftUI
 /// Basic mode as one control: three rails (bass, mids, treble), each with three dots for −6, 0 and +6 dB,
 /// and a clear Liquid Glass blob that reaches out along each rail to its value.
 /// Dragging moves only the rail you grabbed; the other two stay where they are. The rail being edited
-/// lights up. The blob is a metaball shape (a centre ball plus one ball per rail, melted together),
-/// so it stays a soft drop with gentle dents between the rails instead of three bumps.
+/// lights up. The blob is one smooth drop through the three values (see `DropBlob`).
 struct ToneBlob: View {
     /// Gains in dB for bass, mids, treble.
     let tone: [Double]
@@ -24,24 +23,26 @@ struct ToneBlob: View {
     var body: some View {
         GeometryReader { geo in
             // The rails form a Y: full length up, half the length down. Fit that, not a circle.
-            let m = Metrics(railEnd: min((geo.size.width - 90) / (2 * cos(.pi / 6)), (geo.size.height - 70) / 1.5))
-            let center = CGPoint(x: geo.size.width / 2, y: (geo.size.height - 1.5 * m.railEnd) / 2 + m.railEnd + 4)
+            let m = Metrics(railEnd: min((geo.size.width - 90) / (2 * cos(.pi / 6)), (geo.size.height - 70) / 1.75))
+            let center = CGPoint(x: geo.size.width / 2, y: (geo.size.height - 1.75 * m.railEnd) / 2 + m.railEnd + 4)
             let reach = (0..<3).map { i -> CGFloat in
                 m.reach(for: drag?.index == i ? drag!.gain : gain(i))
             }
-            let shape = MetaBlob(reach: reach, angles: Self.angles, core: m.core, lobe: m.lobe, center: center)
-
             ZStack {
                 pad(m, center: center)
 
-                shape
-                    .fill(.clear)
-                    .glassEffect(.clear.tint(drag == nil ? .clear : AppColor.accent.opacity(0.12)).interactive(), in: shape)
-                    .allowsHitTesting(false)
+                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                    let shape = DropBlob(reach: reach, angles: Self.angles, center: center,
+                                         time: context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000))
+                    shape
+                        .fill(.clear)
+                        .glassEffect(.clear.tint(drag == nil ? .clear : AppColor.accent.opacity(0.12)).interactive(), in: shape)
+                }
+                .allowsHitTesting(false)
             }
             .contentShape(.rect)
             .gesture(
-                DragGesture(minimumDistance: 0)
+                DragGesture(minimumDistance: 3)
                     .onChanged { value in
                         let index = drag?.index ?? nearestRail(to: value.startLocation, center: center)
                         let along = (value.location.x - center.x) * Self.units[index].dx
@@ -161,21 +162,18 @@ struct ToneBlob: View {
 
     /// Radii on the pad, from its size (room left past the rail ends for the labels).
     struct Metrics {
-        let railEnd, minus, zero, plus, core, lobe: CGFloat
+        let railEnd, minus, zero, plus: CGFloat
 
         init(railEnd: CGFloat) {
             self.railEnd = railEnd
             minus = railEnd * 0.16
             zero = railEnd * 0.52
             plus = railEnd - 9
-            // A bit slimmer than the first version (0.3 of the rail), so big changes show more.
-            core = railEnd * 0.25
-            lobe = railEnd * 0.25
         }
 
         /// How far the blob reaches along a rail for a gain: just past that gain's position on the rail,
         /// so the dot stays visible under the glass edge.
-        func reach(for gain: Double) -> CGFloat { position(for: gain) + 12 }
+        func reach(for gain: Double) -> CGFloat { position(for: gain) + 10 }
 
         func position(for gain: Double) -> CGFloat {
             gain >= 0 ? zero + CGFloat(gain / ToneEQ.range.upperBound) * (plus - zero)
@@ -189,15 +187,16 @@ struct ToneBlob: View {
     }
 }
 
-/// Metaball outline: a ball in the centre plus one ball per rail, placed so the outline reaches `reach[i]`
-/// along rail i. Their fields add up (Σ r²/d²), and the outline is where the sum is 1, which melts the balls
-/// into one soft drop. Traced in polar form from the centre (the shape is star-shaped around it).
-struct MetaBlob: Shape {
+/// The blob outline, traced like the reference drops: one smooth closed curve, not lobes along the rails.
+/// The radius eases smoothly from rail to rail (a round drop when all three are equal, leaning towards the
+/// rails that are up, never past them); small 3rd–5th harmonics make it a bit squarish and
+/// uneven like a real drop, and their phases drift slowly so it looks liquid.
+struct DropBlob: Shape {
     var reach: [CGFloat]
     let angles: [Double]
-    let core: CGFloat
-    let lobe: CGFloat
     let center: CGPoint
+    /// Slowly increasing time (seconds) for the drift.
+    var time: Double
 
     var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
         get { AnimatablePair(reach[0], AnimatablePair(reach[1], reach[2])) }
@@ -205,37 +204,52 @@ struct MetaBlob: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
-        let c = center
-        // Ball centres along each rail. The summed field pushes the outline a bit past a single ball's
-        // edge, so pull each ball in by its lobe radius and a little more.
-        let balls: [(CGPoint, CGFloat)] = [(CGPoint.zero, core)] + zip(angles, reach).map { a, r in
-            let d = max(0, r - lobe * 1.18)
-            return (CGPoint(x: cos(a) * d, y: sin(a) * d), lobe)
-        }
-        func field(_ p: CGPoint) -> CGFloat {
-            balls.reduce(0) { sum, ball in
-                let dx = p.x - ball.0.x, dy = p.y - ball.0.y
-                return sum + ball.1 * ball.1 / max(dx * dx + dy * dy, 0.01)
+        // Rails sorted by angle; between two neighbours the radius eases from one value to the other
+        // (cosine ease, flat at each rail), so the drop never reaches further than the rails it lies between.
+        let order = angles.indices.sorted { wrapped(angles[$0]) < wrapped(angles[$1]) }
+        func base(_ t: Double) -> Double {
+            for k in 0..<3 {
+                let i = order[k], j = order[(k + 1) % 3]
+                var span = wrapped(angles[j]) - wrapped(angles[i])
+                if span <= 0 { span += 2 * .pi }
+                var d = wrapped(t) - wrapped(angles[i])
+                if d < 0 { d += 2 * .pi }
+                if d <= span {
+                    let e = (1 - cos(.pi * d / span)) / 2
+                    return Double(reach[i]) * (1 - e) + Double(reach[j]) * e
+                }
             }
+            return Double(reach[0])
         }
-        let limit = max(rect.width, rect.height)
+        // Sample, then blur the radius around the circle (Gaussian, ~25°): turns the dent at a low rail into a
+        // soft dip and keeps the curve within the rail values.
+        let steps = 180
+        let raw = (0..<steps).map { base(Double($0) / Double(steps) * 2 * .pi) }
+        let sigma = 12.5, reachK = 30
+        let kernel = (-reachK...reachK).map { exp(-Double($0 * $0) / (2 * sigma * sigma)) }
+        let kernelSum = kernel.reduce(0, +)
         var path = Path()
-        let steps = 160
         for s in 0..<steps {
             let t = Double(s) / Double(steps) * 2 * .pi
-            let dir = CGPoint(x: cos(t), y: sin(t))
-            // Walk in from the edge to the first point inside, then bisect.
-            var outer = limit, inner = limit
-            while inner > 1, field(CGPoint(x: dir.x * inner, y: dir.y * inner)) < 1 { outer = inner; inner -= 6 }
-            for _ in 0..<12 {
-                let mid = (inner + outer) / 2
-                if field(CGPoint(x: dir.x * mid, y: dir.y * mid)) >= 1 { inner = mid } else { outer = mid }
+            var smooth = 0.0
+            for (k, w) in kernel.enumerated() {
+                smooth += raw[(s + k - reachK + steps) % steps] * w
             }
-            let r = (inner + outer) / 2
-            let p = CGPoint(x: c.x + dir.x * r, y: c.y + dir.y * r)
+            smooth /= kernelSum
+            let organic = 1
+                + 0.032 * cos(4 * t + 0.6 + time * 0.31)
+                + 0.022 * cos(3 * t + 2.1 - time * 0.23)
+                + 0.012 * cos(5 * t + 4.0 + time * 0.17)
+            let r = max(8, smooth * organic)
+            let p = CGPoint(x: center.x + r * cos(t), y: center.y + r * sin(t))
             s == 0 ? path.move(to: p) : path.addLine(to: p)
         }
         path.closeSubpath()
         return path
+    }
+
+    private func wrapped(_ a: Double) -> Double {
+        let r = a.truncatingRemainder(dividingBy: 2 * .pi)
+        return r < 0 ? r + 2 * .pi : r
     }
 }
