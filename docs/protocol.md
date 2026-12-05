@@ -310,6 +310,15 @@ Folgen für die App:
 - **Folgerung:** Custom EQ = Werkskurve + Nutzerkurve, per Fit auf ≤ 10 Peaking-Bänder (Prototyp: SL EQ allein RMS 0,33 dB, mit Nutzer-Reglern 0,1–0,6 dB RMS, max. 2 dB bei extremem Zickzack). Gesendet wird weiter nur der freigegebene `0x0E03` mit Parametern im SDK-Rahmen.
 
 
+### Abgleich mit Flycc Android (HCI-Snoop, 2026-12-05)
+
+Mitschnitt von Flycc 2.0.29 auf einem Android-Handy (LineageOS 23.2, `adb bugreport`, Parser `tools/parse_btsnoop.py`).
+- Flycc Android spricht RACE über **RFCOMM/SPP** (Classic), nicht über GATT. Framing und IDs sind dieselben.
+- „Realtime“ im Custom-Editor sendet `0x0E03` mit zwei Blöcken, **48 kHz zuerst**, dann 44,1 kHz (wir: umgekehrt, der Chip nimmt beides an).
+- Die Custom-Ausgangskurve ist **flach**: 10 Bänder 32, 64, 125, 250, 500 Hz, 1, 2, 4, 8, 16 kHz, 0 dB, Q 2, Master 0 dB. Kein Aufbau auf dem gewählten Preset.
+- **Bitgenau:** `airoha_peq.realtime_payload` mit denselben Werten und Rate-Reihenfolge (48k, 44,1k) ergibt für flach, 250 Hz +8 dB Q 2 und 250 Hz +8 dB Q 1 exakt Flyccs 425 Bytes. Bei krummen Werten (8,1 dB) rechnet Flycc mit Float32: Mit auf Float32 gerundeten Eingaben ist auch das identisch, sonst weicht ein Byte (LSB) ab.
+- „Realtime“ schreibt keinen NVKEY. Ob „Speichern“ einen NVKEY schreibt, ist der nächste Mitschnitt.
+
 ## Chip-Erkennung und andere Earbuds (2026-12-04)
 
 - Beim Verbinden liest RaceKit (nur `0x0A00`) NVKEY `0x1002` (Chipname, ASCII, hier `AB1571AM_Earbuds`) und `0xFC06` (Firmware, hier `V310.1.705.59`).
