@@ -1,0 +1,66 @@
+package io.github.janhurn9400.flyeq
+
+import android.content.Context
+import io.github.janhurn9400.flyeq.race.CustomEQ
+import io.github.janhurn9400.flyeq.race.EQMode
+import io.github.janhurn9400.flyeq.race.EQPreset
+import io.github.janhurn9400.flyeq.race.PEQBand
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The user's curves and the active choice, as JSON in SharedPreferences (same fields as the iOS `customEQs.v2`).
+ * Demo mode keeps its own list, so trying things out never touches the real one.
+ */
+class CustomEQStore(context: Context, demo: Boolean) {
+    private val prefs = context.getSharedPreferences(if (demo) "customEQs.demo" else "customEQs", 0)
+
+    fun load(): List<CustomEQ> = runCatching {
+        val a = JSONArray(prefs.getString("list.v2", "[]"))
+        (0 until a.length()).mapNotNull { runCatching { decode(a.getJSONObject(it)).sanitized }.getOrNull() }
+    }.getOrDefault(emptyList())
+
+    fun save(list: List<CustomEQ>) {
+        prefs.edit().putString("list.v2", JSONArray(list.map(::encode)).toString()).apply()
+    }
+
+    var activeID: String?
+        get() = prefs.getString("active.v2", null)
+        set(v) = prefs.edit().putString("active.v2", v).apply()
+
+    private fun bandsJSON(b: List<PEQBand>) = JSONArray(b.map { JSONObject().put("frequency", it.frequency).put("gain", it.gain).put("q", it.q) })
+
+    private fun bands(a: JSONArray?): List<PEQBand>? = a?.let {
+        (0 until it.length()).map { i ->
+            val o = it.getJSONObject(i)
+            PEQBand(o.getDouble("frequency"), o.getDouble("gain"), o.getDouble("q"))
+        }
+    }
+
+    private fun encode(e: CustomEQ) = JSONObject()
+        .put("id", e.id).put("name", e.name).put("bands", bandsJSON(e.bands)).put("mode", e.mode.raw)
+        .put("tone", JSONArray(e.tone)).put("baseIndex", e.base?.raw ?: -1)
+        .apply {
+            e.theme?.let { put("theme", it) }
+            e.slotBands?.let { put("slotBands", bandsJSON(it)) }
+            e.slotSource?.let { put("slotSource", bandsJSON(it)) }
+            e.slotBase?.let { put("slotBase", it.raw) }
+        }
+
+    private fun decode(o: JSONObject): CustomEQ {
+        val tone = o.optJSONArray("tone")?.let { a -> (0 until a.length()).map { a.getDouble(it) } } ?: listOf(0.0, 0.0, 0.0)
+        val baseIndex = o.optInt("baseIndex", 0)
+        return CustomEQ(
+            id = o.getString("id"),
+            name = o.getString("name"),
+            bands = bands(o.getJSONArray("bands"))!!,
+            mode = EQMode.of(o.optInt("mode", 1)) ?: EQMode.GRAPHIC,
+            tone = tone,
+            base = if (baseIndex < 0) null else EQPreset.of(baseIndex) ?: EQPreset.SL_EQ,
+            theme = if (o.has("theme")) o.getInt("theme") else null,
+            slotBands = bands(o.optJSONArray("slotBands")),
+            slotSource = bands(o.optJSONArray("slotSource")),
+            slotBase = if (o.has("slotBase")) EQPreset.of(o.getInt("slotBase")) else null,
+        )
+    }
+}

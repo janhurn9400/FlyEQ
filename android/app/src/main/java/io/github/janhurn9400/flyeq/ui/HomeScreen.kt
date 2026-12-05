@@ -25,6 +25,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,52 +57,79 @@ private enum class Tab(val title: Int) { OVERVIEW(R.string.tab_overview), EQUALI
 @Composable
 fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var showLog by rememberSaveable { mutableStateOf(false) }
+    /** Opened over the tabs: null, "log", or "eq:<id>" (the editor). */
+    var overlay by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
+    val undoHost = remember { SnackbarHostState() }
     val error by model.error.collectAsStateWithLifecycle()
+    val undo by model.undoOffer.collectAsStateWithLifecycle()
+    val undoLabel = stringResource(R.string.undo)
 
     LaunchedEffect(error) {
         val message = error ?: return@LaunchedEffect
         snackbar.showSnackbar(message, withDismissAction = true)
         model.dismissError()
     }
+    // The undo bar stays until it is used, dismissed or the 30 s are up (then the offer goes and this is cancelled).
+    LaunchedEffect(undo) {
+        val offer = undo ?: return@LaunchedEffect
+        when (undoHost.showSnackbar(offer.title, actionLabel = undoLabel, withDismissAction = true, duration = SnackbarDuration.Indefinite)) {
+            SnackbarResult.ActionPerformed -> model.performUndo()
+            SnackbarResult.Dismissed -> model.dismissUndo()
+        }
+    }
 
-    BackHandler(enabled = showLog) { showLog = false }
+    BackHandler(enabled = overlay != null) { overlay = null }
 
-    AnimatedContent(targetState = showLog, label = "log") { log ->
-        if (log) {
-            LogScreen(model, onBack = { showLog = false })
-        } else {
-            Scaffold(
-                snackbarHost = { SnackbarHost(snackbar) },
-                bottomBar = {
-                    ShortNavigationBar {
-                        Tab.entries.forEachIndexed { i, t ->
-                            ShortNavigationBarItem(
-                                selected = tab == i,
-                                onClick = { tab = i },
-                                icon = {
-                                    Icon(
-                                        when (t) {
-                                            Tab.OVERVIEW -> Icons.Rounded.Earbuds
-                                            Tab.EQUALIZER -> Icons.Rounded.Equalizer
-                                            Tab.SETTINGS -> Icons.Rounded.Settings
-                                        },
-                                        contentDescription = null,
-                                    )
-                                },
-                                label = { Text(stringResource(t.title)) },
-                            )
+    Box(Modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = overlay,
+            transitionSpec = {
+                if (targetState != null) (slideInHorizontally { it / 3 } + fadeIn()) togetherWith fadeOut()
+                else fadeIn() togetherWith (slideOutHorizontally { it / 3 } + fadeOut())
+            },
+            label = "overlay",
+        ) { current ->
+            when {
+                current == "log" -> LogScreen(model, onBack = { overlay = null })
+                current?.startsWith("eq:") == true -> EQEditorScreen(model, current.removePrefix("eq:"), onBack = { overlay = null })
+                else -> Scaffold(
+                    bottomBar = {
+                        ShortNavigationBar {
+                            Tab.entries.forEachIndexed { i, t ->
+                                ShortNavigationBarItem(
+                                    selected = tab == i,
+                                    onClick = { tab = i },
+                                    icon = {
+                                        Icon(
+                                            when (t) {
+                                                Tab.OVERVIEW -> Icons.Rounded.Earbuds
+                                                Tab.EQUALIZER -> Icons.Rounded.Equalizer
+                                                Tab.SETTINGS -> Icons.Rounded.Settings
+                                            },
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    label = { Text(stringResource(t.title)) },
+                                )
+                            }
                         }
+                    },
+                ) { padding ->
+                    val showLog = { overlay = "log" }
+                    when (Tab.entries[tab]) {
+                        Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
+                        Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { overlay = "eq:$it" })
+                        Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog)
                     }
-                },
-            ) { padding ->
-                when (Tab.entries[tab]) {
-                    Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = { showLog = true })
-                    Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = { showLog = true })
-                    Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = { showLog = true })
                 }
             }
+        }
+        Column(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (overlay == null) 72.dp else 8.dp),
+        ) {
+            SnackbarHost(undoHost)
+            SnackbarHost(snackbar)
         }
     }
 }
