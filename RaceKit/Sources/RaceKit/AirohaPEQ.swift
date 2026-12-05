@@ -64,13 +64,15 @@ public enum AirohaPEQ {
 
     /// Payload of `0x0E03` as PeqStageRealTimeUpdate builds it:
     /// `00 | block count u16 LE | 00 00 | blocks`, block = `rate id u16 | short count u16 | shorts` (all LE).
-    public static func realtimePayload(_ bands: [PEQBand], masterGain: Double = 0) throws(PEQError) -> [UInt8] {
+    /// `rates`: block order; Flycc's saved slots use 48 kHz first (`PEQSlots.rates`).
+    public static func realtimePayload(_ bands: [PEQBand], masterGain: Double = 0,
+                                       rates: [Double] = realtimeRates) throws(PEQError) -> [UInt8] {
         try validate(bands, masterGain: masterGain)
         let raw = bands.map { (hz: $0.frequency, gain: $0.gain, width: $0.frequency / $0.q) }
         var out: [UInt8] = [0]
-        out += le(UInt16(realtimeRates.count))
+        out += le(UInt16(rates.count))
         out += [0, 0]
-        for fs in realtimeRates {
+        for fs in rates {
             let (code, shorts) = coefficients(sampleRate: fs, bands: raw, masterGain: masterGain)
             guard code == 0, let shorts else { throw .libraryRefused(code: code) }
             out += le(rateIDs[fs]!)

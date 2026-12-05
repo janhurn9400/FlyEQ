@@ -9,6 +9,14 @@ public enum RaceID {
     public static let peqRealtime: UInt16 = 0x0E03
     /// Airoha SDK RACE_GET_MMI_COMMON_CONFIG (AB1568 branch), read only. Payload: module id u16 LE.
     public static let mmiConfigGet: UInt16 = 0x2C83
+    // Custom EQ slots, as Flycc Android saves them (verified with the CLI 2026-12-05, PEQSlots.swift).
+    public static let nvkeyWrite: UInt16 = 0x0A01
+    public static let nvkeyPrepare: UInt16 = 0x0A03
+    /// Relay to the partner bud: partner address (2 bytes from 0x0D00) + inner frame; answer as indication.
+    public static let relay: UInt16 = 0x0D01
+    public static let peqGroupApply: UInt16 = 0x09FD
+    public static let eqSelect: UInt16 = 0x0900
+    public static let eqCurrent: UInt16 = 0x0901
 }
 
 public enum VendorSub {
@@ -79,6 +87,12 @@ public enum BudsOption: UInt8, CaseIterable, Sendable, Identifiable {
     case windNoise = 0x10
     case headTracking = 0x14
     case conversationAwareness = 0x21
+    // Flycc Android capture 2026-12-05, verified with the CLI the same day (docs/protocol.md).
+    case pressSensitivityLeft = 0x11
+    case pressSensitivityRight = 0x12
+    case pressTiming = 0x13
+    case windSensitivity = 0x16
+    case endCall = 0x1A
 
     public var id: UInt8 { rawValue }
 
@@ -90,6 +104,11 @@ public enum BudsOption: UInt8, CaseIterable, Sendable, Identifiable {
         case .windNoise: "Windgeräuschunterdrückung"
         case .headTracking: "Head Tracking"
         case .conversationAwareness: "Conversation Awareness"
+        case .pressSensitivityLeft: "Drucksensor links"
+        case .pressSensitivityRight: "Drucksensor rechts"
+        case .pressTiming: "Drücken"
+        case .windSensitivity: "Empfindlichkeit bei Wind"
+        case .endCall: "Anruf beenden"
         }
     }
 
@@ -101,8 +120,19 @@ public enum BudsOption: UInt8, CaseIterable, Sendable, Identifiable {
         case .windNoise: "Reduziert Windgeräusche an den Außenmikrofonen."
         case .headTracking: "Räumliches Audio: Klangbild folgt dem Kopf oder bleibt fixiert."
         case .conversationAwareness: "Senkt die Lautstärke und aktiviert Transparenz, sobald du sprichst."
+        case .pressSensitivityLeft, .pressSensitivityRight: "Wie fest du am Stiel drücken musst. Standard 75 %."
+        case .pressTiming: "Wie schnell Doppel- und Dreifachdrücken sein müssen und wie lange langes Drücken dauert."
+        case .windSensitivity: "Ab wann die Windgeräuschunterdrückung eingreift."
+        case .endCall: "Mit welchem Drücken du einen Anruf beendest."
         }
     }
+
+    /// Default of the press sensitivity ("Reset" in Flycc).
+    public static let pressSensitivityDefault: UInt8 = 75
+    /// Range the press sensitivity was seen and tested in (Flycc's slider, 50–100 %).
+    public static let pressSensitivityRange: ClosedRange<UInt8> = 50...100
+    /// Press timing byte: low nibble press speed, high nibble long press, each 0 (faster/shorter) … 2.
+    public static func pressTiming(speed: UInt8, longPress: UInt8) -> UInt8 { longPress << 4 | speed }
 
     /// Values with their names. The first value of an on/off option is "off".
     public var choices: [(value: UInt8, name: String)] {
@@ -112,6 +142,12 @@ public enum BudsOption: UInt8, CaseIterable, Sendable, Identifiable {
         case .headTracking: [(1, "Aus"), (2, "Dynamisch"), (3, "Fixiert")]
         // 01 = on (capture: set to 01, read back 01). 02 stood there before it was switched on: off, unconfirmed.
         case .conversationAwareness: [(2, "Aus"), (1, "An")]
+        case .pressSensitivityLeft, .pressSensitivityRight:
+            Self.pressSensitivityRange.map { ($0, "\($0) %") }
+        case .pressTiming:
+            (0...2).flatMap { long in (0...2).map { speed in (Self.pressTiming(speed: UInt8(speed), longPress: UInt8(long)), "\(speed)/\(long)") } }
+        case .windSensitivity: [(0, "Niedrig"), (1, "Mittel"), (2, "Hoch")]
+        case .endCall: [(0, "Einmal drücken"), (1, "Zweimal drücken")]
         }
     }
 

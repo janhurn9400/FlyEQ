@@ -1,0 +1,157 @@
+// Custom EQ slots on the buds (PEQSlots.swift): read, save, select. Every write goes to the partner bud first (relay
+// 0x0D01), then to the agent, and is read back from both. Approved + verified with the CLI 2026-12-05.
+
+extension BudsSession {
+    /// Reads the four custom slots (group list + UI data, agent only) and the current EQ selection.
+    @discardableResult
+    public func readSlots() async throws -> [CustomSlot] {
+        let list = try await readNVKey(PEQSlots.groupList)
+        guard PEQSlots.parseGroupList(list) != nil else { throw BudsError.rejected }
+        var slots: [CustomSlot] = []
+        for i in 0..<PEQSlots.count {
+            let selection = PEQSlots.selectionIndex(list, slot: i)
+            var content = CustomSlotContent.empty
+            if selection != nil {
+                let ui = try await readNVKey(PEQSlots.keys(i).ui)
+                if let bands = PEQSlots.decodeUI(ui), !bands.isEmpty {
+                    content = bands.allSatisfy { $0.gain == 0 } ? .flat : .bands(bands)
+                } else {
+                    content = .unknown
+                }
+            }
+            slots.append(CustomSlot(index: i, content: content, selection: selection))
+        }
+        customSlots = slots
+        eqSelection = try? await readEQSelection()
+        return slots
+    }
+
+    /// Saves bands to a slot like Flycc's "Save" (overwrites it), activates it and verifies on both buds.
+    /// With `select: false` the previous selection is restored afterwards (used for resetting a slot).
+    public func saveSlot(_ slot: Int, bands: [PEQBand], select: Bool = true) async throws {
+        try await checkWritable()
+        guard (0..<PEQSlots.count).contains(slot) else { throw BudsError.rejected }
+        try AirohaPEQ.validate(bands)
+        let keys = PEQSlots.keys(slot)
+        let coef = try await Task.detached(priority: .userInitiated) { try PEQSlots.coefficientData(bands) }.value
+        var data: [(UInt16, [UInt8])] = [
+            (keys.ui, PEQSlots.uiData(bands)),
+            (keys.extra, PEQSlots.extraData(slot: slot, bandCount: bands.count)),
+            (keys.coef, coef),
+        ]
+        let previous = try await readEQSelection()
+        let partner = try await partnerAddress()
+        let list = try await readNVKey(PEQSlots.groupList)
+        guard let newList = PEQSlots.groupList(list, adding: slot),
+              let index = PEQSlots.selectionIndex(newList, slot: slot) else { throw BudsError.rejected }
+        if newList != list {
+            if let partner, try await readNVKey(PEQSlots.groupList, via: partner) != list {
+                throw BudsError.verificationFailed("EQ-Liste der Buds unterschiedlich")
+            }
+            data.append((PEQSlots.groupList, newList))
+        }
+        for (key, value) in data { try await writeNVKey(key, value, partner: partner) }
+        for (key, value) in data {
+            guard try await readNVKey(key) == value else {
+                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X nicht übernommen", key))
+            }
+            if let partner, try await readNVKey(key, via: partner) != value {
+                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X am zweiten Bud nicht übernommen", key))
+            }
+        }
+        try await applySlot(slot, partner: partner)
+        try await selectEQ(index)
+        if !select, let previous, previous != index { try await selectEQ(previous) }
+        customEQ = nil
+        try await readSlots()
+    }
+
+    /// Writes the flat curve: the slot shows as free afterwards.
+    public func resetSlot(_ slot: Int) async throws {
+        try await saveSlot(slot, bands: PEQSlots.flatBands, select: false)
+    }
+
+    /// Activates a saved slot (`0x0900`, read back with `0x0901`).
+    public func selectSlot(_ slot: Int) async throws {
+        try await checkWritable()
+        guard let index = customSlots?.first(where: { $0.index == slot })?.selection else { throw BudsError.rejected }
+        try await selectEQ(index)
+        customEQ = nil
+    }
+
+    // MARK: - Internals
+
+    func readEQSelection() async throws -> Int? {
+        let d = try await response(RaceFrame.encode(type: .command, id: RaceID.eqCurrent, payload: [0, 0]))
+        return d.count >= 4 ? Int(d[3]) : nil
+    }
+
+    private func selectEQ(_ index: Int) async throws {
+        _ = try await response(RaceFrame.encode(type: .command, id: RaceID.eqSelect, payload: [0, 0, UInt8(index)]))
+        let now = try await readEQSelection()
+        eqSelection = now
+        guard now == index else { throw BudsError.verificationFailed("EQ-Auswahl nicht übernommen") }
+    }
+
+    /// Partner bud address from `0x0D00` (nil when only one bud is connected).
+    private func partnerAddress() async throws -> [UInt8]? {
+        let msg = try await request(RaceFrame.encode(type: .command, id: RaceID.targets)) {
+            if case .other(let p) = $0 { p.id == RaceID.targets && p.type == .response } else { false }
+        }
+        guard case .other(let p) = msg, p.payload.count >= 2 else { return nil }
+        return Array(p.payload.prefix(2))
+    }
+
+    private func writeNVKey(_ key: UInt16, _ data: [UInt8], partner: [UInt8]?) async throws {
+        let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: PEQSlots.le16(UInt16(data.count)))
+        let write = RaceFrame.encode(type: .command, id: RaceID.nvkeyWrite, payload: PEQSlots.le16(key) + data)
+        if let partner {
+            try expect(try await relay(prep, to: partner), [1])
+            try expect(try await relay(write, to: partner), [0])
+        }
+        try expect(try await response(prep), [1])
+        try expect(try await response(write), [0])
+    }
+
+    private func applySlot(_ slot: Int, partner: [UInt8]?) async throws {
+        let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: [6, 0])
+        let apply = RaceFrame.encode(type: .command, id: RaceID.peqGroupApply, payload: [0] + PEQSlots.le16(PEQSlots.keys(slot).coef))
+        try expect(try await response(prep), [1])
+        if let partner { try expect(try await relay(apply, to: partner), [0]) }
+        try expect(try await response(apply), [0])
+    }
+
+    private func readNVKey(_ key: UInt16, via partner: [UInt8]) async throws -> [UInt8] {
+        let d = try await relay(FlyccCommand.requestNVKey(key), to: partner)
+        guard d.count >= 2 else { throw BudsError.rejected }
+        let n = Int(PEQSlots.u16(d, 0))
+        return d.count >= 2 + n && n > 1 ? Array(d[2..<2 + n]) : []
+    }
+
+    private func expect(_ got: [UInt8], _ wanted: [UInt8]) throws {
+        guard got == wanted else { throw BudsError.rejected }
+    }
+
+    /// Payload of the agent's response to one command.
+    private func response(_ frame: [UInt8]) async throws -> [UInt8] {
+        let id = PEQSlots.u16(frame, 4)
+        let msg = try await request(frame, timeout: .seconds(4)) {
+            if case .other(let p) = $0 { p.id == id && p.type == .response } else { false }
+        }
+        guard case .other(let p) = msg else { throw BudsError.rejected }
+        return p.payload
+    }
+
+    /// Payload of the partner's answer to a relayed command (indication `0x0D01`: address + inner response frame).
+    private func relay(_ inner: [UInt8], to partner: [UInt8]) async throws -> [UInt8] {
+        let id = PEQSlots.u16(inner, 4)
+        let msg = try await request(RaceFrame.encode(type: .command, id: RaceID.relay, payload: partner + inner),
+                                    timeout: .seconds(4)) {
+            guard case .other(let p) = $0, p.id == RaceID.relay, p.type == .indication, p.payload.count >= 8,
+                  let q = try? RaceFrame.decode(Array(p.payload[2...])) else { return false }
+            return q.id == id
+        }
+        guard case .other(let p) = msg, let q = try? RaceFrame.decode(Array(p.payload[2...])) else { throw BudsError.rejected }
+        return q.payload
+    }
+}

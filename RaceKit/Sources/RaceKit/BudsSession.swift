@@ -69,7 +69,11 @@ public final class BudsSession {
 
     /// The custom EQ curve currently on the buds (sent with `0x0E03`), nil while a preset is active.
     /// Not readable from the buds: it is what this session last sent successfully.
-    public private(set) var customEQ: [PEQBand]?
+    public internal(set) var customEQ: [PEQBand]?
+    /// The four custom EQ slots stored on the buds, nil until `readSlots()` ran on this connection.
+    public internal(set) var customSlots: [CustomSlot]?
+    /// The `0x0900` EQ selection (1–5 factory presets, 6+ custom slots), nil until read.
+    public internal(set) var eqSelection: Int?
     /// Chip name and firmware, read once per connection before anything is written.
     public private(set) var chip: ChipInfo?
     /// Set when the chip could not be read; writes stay blocked then as well.
@@ -183,7 +187,7 @@ public final class BudsSession {
     }
 
     /// Writes go to a verified chip, or experimentally to another chip whose settings answer has the Flycc layout.
-    private func checkWritable() async throws {
+    func checkWritable() async throws {
         await ensureChip()
         if chip == nil, !chipUnknown { throw BudsError.timeout }  // buds did not answer; not a verdict on the chip
         guard let chip else { throw BudsError.unverifiedChip("unbekannt") }
@@ -273,6 +277,7 @@ public final class BudsSession {
             $0.eqPreset == value
         }
         customEQ = nil
+        eqSelection = nil
     }
 
     /// Sets a further setting and verifies it by reading the settings back.
@@ -308,7 +313,7 @@ public final class BudsSession {
     // MARK: - Internals
 
     /// One NVKEY read (`0x0A00`), queued behind any other NVKEY read.
-    private func readNVKey(_ key: UInt16, timeout: Duration? = nil) async throws -> [UInt8] {
+    func readNVKey(_ key: UInt16, timeout: Duration? = nil) async throws -> [UInt8] {
         let previous = nvkeyChain
         let task = Task { () async throws -> [UInt8] in
             await previous?.value
@@ -332,7 +337,7 @@ public final class BudsSession {
         guard check(after) else { throw BudsError.verificationFailed("\(label) nicht übernommen") }
     }
 
-    private func request(_ frame: [UInt8], timeout: Duration? = nil,
+    func request(_ frame: [UInt8], timeout: Duration? = nil,
                          matching: @escaping (FlyccMessage) -> Bool) async throws -> FlyccMessage {
         let id = UUID()
         let timeout = timeout ?? requestTimeout
@@ -440,6 +445,8 @@ public final class BudsSession {
     private func linkLost() {
         isReady = false
         customEQ = nil  // unknown after a reconnect (RAM only); the app re-sends its choice
+        customSlots = nil
+        eqSelection = nil
         chip = nil  // other buds may connect next
         chipUnknown = false
         keepAlive?.cancel()

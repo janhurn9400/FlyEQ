@@ -16,6 +16,12 @@ public enum OutgoingGuard {
         SettingID.windNoise: [0, 1],
         SettingID.headTracking: [1, 2, 3],
         SettingID.conversationAwareness: [1, 2],
+        // Flycc Android capture, approved + verified with the CLI 2026-12-05 (tools/test_new_settings.sh).
+        BudsOption.pressSensitivityLeft.rawValue: Set(BudsOption.pressSensitivityRange),
+        BudsOption.pressSensitivityRight.rawValue: Set(BudsOption.pressSensitivityRange),
+        BudsOption.pressTiming.rawValue: Set(BudsOption.pressTiming.choices.map(\.value)),
+        BudsOption.windSensitivity.rawValue: [0, 1, 2],
+        BudsOption.endCall.rawValue: [0, 1],
     ]
 
     /// Whether every value of a further setting may be written (the UI enables its control only then).
@@ -43,6 +49,12 @@ public enum OutgoingGuard {
             // approved + verified 2026-12-03 (audible, both buds, frequency/sign checked with test tones)
             if let why = checkRealtimePEQ(d) { return Verdict(allowed: false, reason: "Custom EQ ungültig: \(why)") }
             return Verdict(allowed: true, reason: "Custom EQ live (freigegeben)")
+        }
+        if [RaceID.nvkeyWrite, RaceID.nvkeyPrepare, RaceID.relay, RaceID.peqGroupApply, RaceID.eqSelect,
+            RaceID.eqCurrent].contains(p.id) {
+            // custom EQ slots: approved + verified with the CLI 2026-12-05 (overwrite slot 1, create free slot 3)
+            if let why = PEQSlots.check(id: p.id, payload: d) { return Verdict(allowed: false, reason: "EQ-Platz: \(why)") }
+            return Verdict(allowed: true, reason: "EQ-Platz (freigegeben)")
         }
         if p.id == RaceID.targets, d.isEmpty { return Verdict(allowed: true, reason: "Ziele lesen") }
         if p.id == RaceID.nvkeyRead, d.count == 4 { return Verdict(allowed: true, reason: "NVKEY lesen") }
