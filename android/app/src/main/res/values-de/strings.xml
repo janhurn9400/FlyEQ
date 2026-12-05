@@ -314,4 +314,10 @@
     <string name="aura_saturation">Sättigung</string>
     <string name="reset">Zurücksetzen</string>
     <string name="info_app_version">App-Version</string>
+    <string name="share_share">Teilen …</string>
+    <string name="share_save_gallery">In Galerie sichern</string>
+    <string name="share_save_files">In Dateien sichern …</string>
+    <string name="share_saved_gallery">In der Galerie gesichert (Bilder/FlyEQ)</string>
+    <string name="share_saved_file">Datei gesichert</string>
+    <string name="share_save_failed">Sichern hat nicht geklappt</string>
 </resources>

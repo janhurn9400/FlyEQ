@@ -30,6 +30,14 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Share
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.widget.Toast
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.Button
@@ -238,32 +246,76 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                     }
                 }
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(
-                        onClick = {
-                            val l = link ?: return@Button
-                            rendering = true
-                            scope.launch {
-                                val png = withContext(Dispatchers.Default) { Poster.png(context, shown, l, dark, t) }
-                                shareFile(context, png, "${shown.fileBaseName}.png", "image/png")
-                                rendering = false
-                            }
-                        },
-                        enabled = link != null && !rendering,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.share_image), maxLines = 1)
+                // Image and file each open a small menu: share, or keep a copy (gallery, Files), as on the Mac.
+                var imageMenu by remember { mutableStateOf(false) }
+                var fileMenu by remember { mutableStateOf(false) }
+                val savedImage = stringResource(R.string.share_saved_gallery)
+                val savedFile = stringResource(R.string.share_saved_file)
+                val failed = stringResource(R.string.share_save_failed)
+                val fileName = "${shown.fileBaseName}.${SharedPreset.FILE_EXTENSION}"
+                val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+                    val data = valid?.fileData() ?: return@rememberLauncherForActivityResult
+                    uri ?: return@rememberLauncherForActivityResult
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) {
+                            runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(data) } != null }.getOrDefault(false)
+                        }
+                        Toast.makeText(context, if (ok) savedFile else failed, Toast.LENGTH_SHORT).show()
                     }
-                    FilledTonalButton(
-                        onClick = { valid?.let { shareFile(context, it.fileData(), "${it.fileBaseName}.${SharedPreset.FILE_EXTENSION}", "application/json") } },
-                        enabled = link != null,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(Icons.Rounded.Description, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.share_file), maxLines = 1)
+                }
+                fun withPoster(block: suspend (ByteArray) -> Unit) {
+                    val l = link ?: return
+                    rendering = true
+                    scope.launch {
+                        try { block(withContext(Dispatchers.Default) { Poster.png(context, shown, l, dark, t) }) } finally { rendering = false }
+                    }
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        Button(
+                            onClick = { imageMenu = true },
+                            enabled = link != null && !rendering,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Rounded.Image, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.share_image), maxLines = 1)
+                        }
+                        DropdownMenu(imageMenu, { imageMenu = false }) {
+                            DropdownMenuItem({ Text(stringResource(R.string.share_share)) }, {
+                                imageMenu = false
+                                withPoster { shareFile(context, it, "${shown.fileBaseName}.png", "image/png") }
+                            }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
+                            DropdownMenuItem({ Text(stringResource(R.string.share_save_gallery)) }, {
+                                imageMenu = false
+                                withPoster { png ->
+                                    val ok = withContext(Dispatchers.IO) { saveToGallery(context, png, "${shown.fileBaseName}.png") }
+                                    Toast.makeText(context, if (ok) savedImage else failed, Toast.LENGTH_SHORT).show()
+                                }
+                            }, leadingIcon = { Icon(Icons.Rounded.Download, null) })
+                        }
+                    }
+                    Box(Modifier.weight(1f)) {
+                        FilledTonalButton(
+                            onClick = { fileMenu = true },
+                            enabled = link != null,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Rounded.Description, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.share_file), maxLines = 1)
+                        }
+                        DropdownMenu(fileMenu, { fileMenu = false }) {
+                            DropdownMenuItem({ Text(stringResource(R.string.share_share)) }, {
+                                fileMenu = false
+                                valid?.let { shareFile(context, it.fileData(), fileName, "application/json") }
+                            }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
+                            DropdownMenuItem({ Text(stringResource(R.string.share_save_files)) }, {
+                                fileMenu = false
+                                saveFile.launch(fileName)
+                            }, leadingIcon = { Icon(Icons.Rounded.Folder, null) })
+                        }
                     }
                     FilledTonalIconButton(
                         onClick = {
@@ -298,13 +350,36 @@ fun PosterHeader(preset: SharedPreset, primary: Color) {
 }
 
 /** Hands bytes to the system share sheet as a file (cache/shared, via FileProvider). */
+/** Saves a PNG to the gallery (Pictures/FlyEQ). No permission needed from Android 10 on. */
+fun saveToGallery(context: Context, png: ByteArray, name: String): Boolean = runCatching {
+    val resolver = context.contentResolver
+    val values = android.content.ContentValues().apply {
+        put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name)
+        put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "${android.os.Environment.DIRECTORY_PICTURES}/FlyEQ")
+        put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+    }
+    val uri = resolver.insert(android.provider.MediaStore.Images.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+        ?: return false
+    try {
+        resolver.openOutputStream(uri)?.use { it.write(png) } ?: error("no stream")
+        resolver.update(uri, android.content.ContentValues().apply { put(android.provider.MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+        true
+    } catch (e: Exception) {
+        resolver.delete(uri, null, null)
+        false
+    }
+}.getOrDefault(false)
+
 fun shareFile(context: Context, data: ByteArray, name: String, mime: String) {
     val dir = File(context.cacheDir, "shared").apply { mkdirs() }
     dir.listFiles()?.forEach { it.delete() } // only the latest share is kept
     val file = File(dir, name).apply { writeBytes(data) }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND).apply {
-        type = mime
+        // Few apps take "application/json" (on some phones none at all, so the chooser was empty): files other than
+        // pictures go out as a generic file, which messengers, mail, Drive and Bluetooth all accept.
+        type = if (mime.startsWith("image/")) mime else "application/octet-stream"
         putExtra(Intent.EXTRA_STREAM, uri)
         clipData = ClipData.newRawUri(name, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
