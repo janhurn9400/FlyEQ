@@ -62,3 +62,42 @@ struct SlotConfirmation: ViewModifier {
 extension View {
     func slotConfirmation() -> some View { modifier(SlotConfirmation()) }
 }
+
+/// Small tag on an EQ that sits on a slot of the buds; explains itself as tooltip (Mac) or on tap (iPhone).
+struct SlotBadge: View {
+    let slot: CustomSlot
+    @State private var explaining = false
+
+    private var explanation: String {
+        String(localized: "Auf Platz \(slot.index + 1) der Buds gespeichert. FlyEQ hat die Werte dort wiedererkannt und zeigt sie unter diesem Namen. Die Kurve bleibt auch ohne App auf den Buds.")
+    }
+
+    private var tag: some View {
+        Label(String(localized: "Platz \(slot.index + 1)"), systemImage: "earbuds")
+            .labelStyle(.titleAndIcon)
+            .font(.app(.caption2, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(.quaternary, in: .capsule)
+            .fixedSize()
+            .accessibilityHint(explanation)
+    }
+
+    var body: some View {
+        #if os(iOS)
+        Button { explaining = true } label: { tag }
+            .buttonStyle(.plain)
+            .popover(isPresented: $explaining) {
+                Text(explanation)
+                    .font(.app(.footnote))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 260)
+                    .padding()
+                    .presentationCompactAdaptation(.popover)
+            }
+        #else
+        tag.help(explanation)
+        #endif
+    }
+}

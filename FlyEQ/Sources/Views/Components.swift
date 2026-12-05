@@ -289,7 +289,7 @@ struct EQPresetList: View {
                 // Only applying needs the buds; editing, sharing and deleting work without them.
                 EQMenuRow(title: eq.name, symbol: "waveform.path.ecg",
                           selected: model.eqChoice == .custom(eq.id),
-                          badge: model.savedSlot(eq).map { String(localized: "Platz \($0.index + 1)") },
+                          slot: model.savedSlot(eq),
                           applyEnabled: model.canWrite,
                           onEdit: { onEdit(eq.id) },
                           onShare: share(eq.id),
@@ -349,7 +349,7 @@ private struct EQMenuRow: View {
     let symbol: String
     let selected: Bool
     /// The slot on the buds this EQ is saved to.
-    var badge: String?
+    var slot: CustomSlot?
     var applyEnabled = true
     var onEdit: (() -> Void)?
     /// Opens the share popup at the given button frame (panel coordinates).
@@ -383,14 +383,7 @@ private struct EQMenuRow: View {
                     Text(title)
                         .font(.app(.body, weight: selected ? .demiBold : .regular))
                         .lineLimit(1)
-                    if let badge {
-                        Text(badge)
-                            .font(.app(.caption2, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(.quaternary, in: .capsule)
-                    }
+                    if let slot { SlotBadge(slot: slot) }
                     Spacer(minLength: 0)
                 }
                 .padding(.vertical, 5)

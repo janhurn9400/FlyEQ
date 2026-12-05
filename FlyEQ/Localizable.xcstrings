@@ -394,6 +394,16 @@
         }
       }
     },
+    "Auf Platz %lld der Buds gespeichert. FlyEQ hat die Werte dort wiedererkannt und zeigt sie unter diesem Namen. Die Kurve bleibt auch ohne App auf den Buds.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to slot %lld on the earbuds. FlyEQ recognised the values there and shows them under this name. The curve stays on the earbuds even without the app."
+          }
+        }
+      }
+    },
     "Auf Platz %lld liegt %@. Er wird ersetzt.": {
       "localizations": {
         "en": {

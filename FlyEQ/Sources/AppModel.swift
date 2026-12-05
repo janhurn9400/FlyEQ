@@ -333,9 +333,12 @@ final class AppModel {
     }
 
     /// The app's EQ whose saved curve is on this slot.
+    /// Recognised by the curve FlyEQ saved there, or, for an EQ without factory base, by identical values (so a
+    /// curve another app wrote with exactly these bands counts as this EQ too).
     func slotOwner(_ slot: CustomSlot) -> CustomEQ? {
         guard case .bands(let bands) = slot.content else { return nil }
         return customEQs.first { $0.slotBands == bands }
+            ?? customEQs.first { $0.base == nil && PEQSlots.decodeUI(PEQSlots.uiData($0.bands)) == bands }
     }
 
     /// The slot holding this EQ, if any.

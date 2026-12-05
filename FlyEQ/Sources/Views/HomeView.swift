@@ -164,10 +164,10 @@ struct HomeView: View {
                 EQRowLabel(title: eq.name, symbol: "waveform.path.ecg",
                            selected: model.eqChoice == .custom(eq.id),
                            pending: (model.isSendingCustom && model.activeCustomID == eq.id)
-                               || (model.pendingSlot != nil && model.pendingSlot == model.savedSlot(eq)?.index),
-                           badge: model.savedSlot(eq).map { String(localized: "Platz \($0.index + 1)") })
+                               || (model.pendingSlot != nil && model.pendingSlot == model.savedSlot(eq)?.index))
             }
             .disabled(!model.canWrite)
+            if let slot = model.savedSlot(eq) { SlotBadge(slot: slot) }
             Button("Bearbeiten", systemImage: "slider.horizontal.3") { editing = eq.id }
                 .labelStyle(.iconOnly)
                 .glassButton()
@@ -228,8 +228,6 @@ private struct EQRowLabel: View {
     let symbol: String
     let selected: Bool
     let pending: Bool
-    /// The slot on the buds this EQ is saved to.
-    var badge: String?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -240,14 +238,6 @@ private struct EQRowLabel: View {
                 .font(.app(.body, weight: selected ? .demiBold : .medium))
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
-            if let badge {
-                Text(badge)
-                    .font(.app(.caption, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(.quaternary, in: .capsule)
-            }
             Spacer()
             if pending, !selected { ProgressView().controlSize(.small) }
             if selected {
