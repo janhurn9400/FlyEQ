@@ -169,7 +169,6 @@ struct EQEditorView: View {
                 .frame(maxWidth: 430)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
-                .background(AppColor.card, in: .rect(cornerRadius: 22))
             }
 
             explanation(focusedTone.map { "\(ToneEQ.names[$0]) · \(ToneEQ.ranges[$0]): \(ToneEQ.details[$0])" })

@@ -34,7 +34,9 @@ struct ToneBlob: View {
                 let shape = MetaBlob(reach: reach, angles: Self.angles, core: m.core, lobe: m.lobe, center: center)
                 shape
                     .fill(.clear)
-                    .glassEffect(.clear.tint(drag == nil ? .clear : AppColor.accent.opacity(0.12)).interactive(), in: shape)
+                    // A dark tint cancels the milky brightening of clear glass, so the inside reads as clear as the
+                    // background and the rim draws the drop.
+                    .glassEffect(.clear.tint(drag == nil ? Color.black.opacity(0.22) : AppColor.accent.opacity(0.14)).interactive(), in: shape)
                 .allowsHitTesting(false)
             }
             .contentShape(.rect)
@@ -196,6 +198,8 @@ struct MetaBlob: Shape {
     let core: CGFloat
     let lobe: CGFloat
     let center: CGPoint
+    /// How much the edges between rails bend in (fraction of the radius).
+    var sag: CGFloat = 0.06
 
     var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
         get { AnimatablePair(reach[0], AnimatablePair(reach[1], reach[2])) }
@@ -229,7 +233,9 @@ struct MetaBlob: Shape {
                 let mid = (inner + outer) / 2
                 if field(CGPoint(x: dir.x * mid, y: dir.y * mid)) >= 1 { inner = mid } else { outer = mid }
             }
-            let r = (inner + outer) / 2
+            // Edges between two rails bend in slightly towards the centre (0 at a rail, `sag` midway).
+            let between = angles.map { abs(remainder(t - $0, 2 * .pi)) }.min() ?? 0
+            let r = (inner + outer) / 2 * (1 - sag * pow(sin(between * 1.5), 2))
             let p = CGPoint(x: c.x + dir.x * r, y: c.y + dir.y * r)
             s == 0 ? path.move(to: p) : path.addLine(to: p)
         }
