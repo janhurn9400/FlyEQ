@@ -14,7 +14,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.util.Log
 import androidx.core.content.ContextCompat
+import io.github.janhurn9400.flyeq.BuildConfig
 import io.github.janhurn9400.flyeq.race.OutgoingGuard
 import io.github.janhurn9400.flyeq.race.RaceTransport
 import io.github.janhurn9400.flyeq.race.TransportException
@@ -88,8 +90,20 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
         writes.trySend(frame)
     }
 
+    /**
+     * Buds whose link just went down. The profile lists can still name them for a moment; connecting then would page
+     * them and pull them back with the phone as central, which the buds drop again about 20 s later (logcat
+     * 2026-12-05). Cleared when the buds come back on their own.
+     */
+    private val linkDown = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
+            val device = androidx.core.content.IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+            when (intent.action) {
+                BluetoothDevice.ACTION_ACL_DISCONNECTED -> device?.let { linkDown += it.address }
+                BluetoothDevice.ACTION_ACL_CONNECTED -> device?.let { linkDown -= it.address }
+            }
             poke.trySend(Unit)
         }
     }
@@ -102,6 +116,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
         val filter = IntentFilter().apply {
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
             addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
             addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED)
         }
@@ -111,6 +126,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
             for (frame in writes) {
                 val s = socket ?: continue
                 try {
+                    if (BuildConfig.DEBUG) Log.d(TAG, "→ " + frame.hex())
                     s.outputStream.write(frame)
                     s.outputStream.flush()
                 } catch (_: IOException) {
@@ -206,7 +222,10 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
             while (true) {
                 val n = input.read(buffer)
                 if (n < 0) break
-                if (n > 0) listener?.onData(buffer.copyOf(n))
+                if (n > 0) {
+                    if (BuildConfig.DEBUG) Log.d(TAG, "← " + buffer.copyOf(n).hex())
+                    listener?.onData(buffer.copyOf(n))
+                }
             }
         } catch (_: IOException) {
             // closed or out of range
@@ -219,8 +238,9 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     }
 
     /**
-     * Buds to try: devices connected for audio first (A2DP / headset), then other paired devices that list the
-     * Airoha SPP service in their cached SDP records.
+     * Buds to try: only devices that are connected for audio right now (A2DP / headset), Airoha ones first.
+     * Never paired buds that are not connected: opening the socket would page them and make the phone set up the
+     * audio link itself (or take the buds away from another phone or Mac). FlyEQ waits until they connect.
      */
     private fun candidates(adapter: BluetoothAdapter): List<BluetoothDevice> {
         val connected = buildList {
@@ -228,10 +248,11 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
             headset?.connectedDevices?.let { addAll(it) }
         }.distinctBy { it.address }
         val airoha = adapter.bondedDevices.orEmpty().filter { d -> d.uuids?.any { it.uuid == AIROHA_SPP } == true }
-        // Connected Airoha buds, then connected devices whose SDP cache is unknown, then paired Airoha buds.
-        val connectedAiroha = connected.filter { c -> airoha.any { it.address == c.address } }
-        val connectedUnknown = connected.filter { it.uuids == null }
-        return (connectedAiroha + connectedUnknown + airoha).distinctBy { it.address }
+        val up = connected.filter { it.address !in linkDown }
+        // Connected Airoha buds, then connected devices whose SDP cache is unknown.
+        val connectedAiroha = up.filter { c -> airoha.any { it.address == c.address } }
+        val connectedUnknown = up.filter { it.uuids == null }
+        return (connectedAiroha + connectedUnknown).distinctBy { it.address }
     }
 
     private fun ensureProxies(adapter: BluetoothAdapter) {
@@ -261,6 +282,8 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     }
 
     companion object {
+        private const val TAG = "FlyEQ.spp"
+        private fun ByteArray.hex() = joinToString(" ") { "%02X".format(it) }
         val AIROHA_SPP: UUID = UUID.fromString("00000000-0000-0000-0099-AABBCCDDEEFF")
     }
 }
