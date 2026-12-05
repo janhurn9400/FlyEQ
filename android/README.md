@@ -70,4 +70,11 @@ installieren. Den Keystore und die Passwörter also sicher aufheben (Passwort-Ma
    Android 13 (Android 12 stürzte dort ab), FlyEQ nicht mehr als eigenes Teilen-Ziel, Lint ohne Fehler.
    Release-Signatur und APK in `scripts/release.sh`.
 
-Noch nicht auf Android: geführter Funktionstest und Widgets.
+7. ✅ Homescreen-Widget (Glance) und Schnelleinstellungs-Kachel für Noise Control (ANC → Transparenz → Aus).
+   Ein Tipp startet `BudsActionService` (Vordergrund, `connectedDevice`, nur für die paar Sekunden), verbindet bei
+   Bedarf, schaltet über `AppModel` (Allowlist, Zurücklesen) und gibt den Kanal danach wieder frei, damit Flycc ihn
+   nutzen kann. Ausnahme: Spielt ein EQ nur aus der App (RAM), bleibt die Verbindung wie bisher bestehen. Ohne
+   Bluetooth-Berechtigung öffnen Widget und Kachel die App. `AppModel` gehört dazu jetzt dem Prozess (`FlyEQApp`),
+   nicht mehr einer Activity. Im Emulator (Demo) geprüft, an echten Buds noch nicht.
+
+Noch nicht auf Android: geführter Funktionstest.

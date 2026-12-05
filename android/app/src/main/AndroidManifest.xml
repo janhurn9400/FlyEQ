@@ -3,12 +3,16 @@
 
     <!-- RACE runs over RFCOMM (Classic) to buds that are already paired: no scanning, no location. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Widget and tile taps: a few seconds in the foreground to connect, switch and read back. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
     <!-- Only for scanning a preset's QR code; asked when the scanner opens. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
+        android:name=".FlyEQApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -24,6 +28,10 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Long press on the Quick Settings tile opens the app. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
             <!-- Shared presets: flyeq://preset?d=… and flyeq://library?d=… (QR codes, links). -->
             <intent-filter>
@@ -52,6 +60,30 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".widget.BudsActionService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice|shortService" />
+        <service
+            android:name=".widget.NoiseTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_flyeq_glyph"
+            android:label="@string/tile_noise"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="false" />
+        </service>
+        <receiver
+            android:name=".widget.FlyEQWidgetReceiver"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/flyeq_widget_info" />
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

@@ -18,13 +18,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import io.github.janhurn9400.flyeq.ui.FlyEQTheme
 import io.github.janhurn9400.flyeq.ui.HomeScreen
 
 class MainActivity : ComponentActivity() {
-    private val model: AppModel by viewModels()
+    private val model: AppModel get() = flyEQ
 
     private val askPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) model.permissionGranted()
@@ -83,7 +82,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        model.start()
+        model.uiVisible = true // also (re)connects
+    }
+
+    override fun onStop() {
+        super.onStop()
+        model.uiVisible = false
     }
 
     private fun hasPermission() =

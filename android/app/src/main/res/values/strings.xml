@@ -285,4 +285,14 @@
     <string name="diagnostics_export">Export diagnostics …</string>
     <string name="diagnostics_reading">Reading …</string>
     <string name="diagnostics_detail">Read only: chip, firmware and raw answers as a file for a GitHub issue</string>
+    <string name="channel_actions">Widget and tile</string>
+    <string name="action_connecting">Connecting to the earbuds …</string>
+    <string name="tile_noise">Noise control</string>
+    <string name="tile_unknown">Not connected</string>
+    <string name="widget_description">Battery and your EQ with its curve; switch between your own EQs.</string>
+    <string name="widget_no_eqs">No own EQ yet</string>
+    <string name="widget_no_eq">Factory EQ</string>
+    <string name="widget_not_connected">Not connected</string>
+    <string name="widget_previous">Previous EQ</string>
+    <string name="widget_next">Next EQ</string>
 </resources>

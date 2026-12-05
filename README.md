@@ -174,7 +174,7 @@ The widgets need an App Group. The IPA carries one; if your signing service repl
 
 ### Android · Android 12 or newer
 
-Download **`FlyEQ-<version>.apk`** from the [latest release](../../releases/latest), open it and allow your browser or file manager to install apps. FlyEQ only asks for **Nearby devices**: it talks to earbuds that are already paired and connected, never scans and never asks for your location. The Android app has the same equalizer, slots, sharing and transfer as the iPhone app; widgets and the guided function test are iPhone and Mac only for now.
+Download **`FlyEQ-<version>.apk`** from the [latest release](../../releases/latest), open it and allow your browser or file manager to install apps. FlyEQ only asks for **Nearby devices**: it talks to earbuds that are already paired and connected, never scans and never asks for your location. The Android app has the same equalizer, slots, sharing and transfer as the iPhone app, plus a **home screen widget** (battery, your EQ with its curve, arrows or a button per EQ) and a **Quick Settings tile** for noise control. A tap connects for a few seconds, switches, reads back and then lets go of the earbuds again, so there is no permanent notification. The guided function test is iPhone and Mac only for now.
 
 <a name="earbuds"></a>
 <p align="center">

@@ -1,8 +1,6 @@
 package io.github.janhurn9400.flyeq
 
 import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import io.github.janhurn9400.flyeq.bt.SppLink
 import io.github.janhurn9400.flyeq.race.BudsError
 import io.github.janhurn9400.flyeq.race.BudsOption
@@ -36,9 +34,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -56,8 +57,15 @@ sealed interface Connection {
     data class Reconnecting(val name: String) : Connection
 }
 
-/** Owns the Bluetooth link and the session; UI actions go through here. Mirror of FlyEQ/Sources/AppModel.swift. */
-class AppModel(app: Application) : AndroidViewModel(app) {
+/**
+ * Owns the Bluetooth link and the session; UI, widget and tile actions go through here. One per process
+ * ([FlyEQApp.model]), so the widget and the Quick Settings tile share it with the screens.
+ * Mirror of FlyEQ/Sources/AppModel.swift.
+ */
+class AppModel(private val app: Application) {
+    private val viewModelScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : Application> getApplication(): T = app as T
     val isDemo: Boolean = DemoMode.enabled
     private val link: SppLink? = if (isDemo) null else SppLink(app, viewModelScope)
     private val demo: DemoBuds? = if (isDemo) DemoBuds(viewModelScope, nvkeys = DemoStock.nvkeys).apply { seedForeignSlot() } else null
@@ -124,7 +132,64 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun start() {
+        releaseJob?.cancel()
         link?.start()
+    }
+
+    // ---- Widget and Quick Settings tile
+    //
+    // Their taps start [io.github.janhurn9400.flyeq.widget.BudsActionService], which connects if needed, runs the
+    // action through the same paths as the screens, and lets go of the channel afterwards (so Flycc can use it),
+    // unless a screen is open or a live curve plays: the buds keep that one in RAM only, so the link stays then.
+
+    /** A screen of the app is visible (between the activity's onStart and onStop). */
+    var uiVisible = false
+        set(value) {
+            field = value
+            if (value) start()
+        }
+    private var releaseJob: Job? = null
+
+    /** Waits until the buds are connected and known (chip, and the slots on a tested chip); false on timeout. */
+    suspend fun awaitReady(timeoutMillis: Long): Boolean = kotlinx.coroutines.withTimeoutOrNull(timeoutMillis) {
+        buds.first { it.isReady && (it.chip != null || it.chipUnknown) && (it.chip?.isVerified != true || it.customSlots != null) }
+        true
+    } ?: false
+
+    /** Waits until no write of the app is in flight. */
+    suspend fun awaitIdle(timeoutMillis: Long = 10_000) {
+        kotlinx.coroutines.withTimeoutOrNull(timeoutMillis) {
+            combine(_pendingNoise, _pendingEQ, _pendingSlot, _isSendingCustom, _pendingOption) { a, b, c, d, e ->
+                a == null && b == null && c == null && !d && e == null
+            }.first { it }
+        }
+    }
+
+    /** The next mode of the tile: noise cancelling → transparency → off → noise cancelling (adaptive goes to off). */
+    fun nextNoise(current: NoiseControl?): NoiseControl = when (current) {
+        NoiseControl.ANC -> NoiseControl.TRANSPARENCY
+        NoiseControl.TRANSPARENCY, NoiseControl.ADAPTIVE -> NoiseControl.OFF
+        NoiseControl.OFF, null -> NoiseControl.ANC
+    }
+
+    /** Switches to the custom EQ [offset] places from the playing one (wraps around). */
+    fun stepCustom(offset: Int) {
+        val list = _customEQs.value
+        if (list.isEmpty()) return
+        val current = (choice(buds.value) as? Choice.Custom)?.id
+        val i = list.indexOfFirst { it.id == current }
+        val next = if (i < 0) (if (offset >= 0) 0 else list.size - 1) else Math.floorMod(i + offset, list.size)
+        applyCustom(list[next].id)
+    }
+
+    /** After a widget or tile action: frees the channel a little later, if nothing needs it. */
+    fun releaseWhenIdle(delayMillis: Long = 15_000) {
+        releaseJob?.cancel()
+        releaseJob = viewModelScope.launch {
+            delay(delayMillis)
+            awaitIdle()
+            if (!uiVisible && _activeCustomID.value == null) link?.stop()
+        }
     }
 
     fun permissionGranted() {
@@ -803,8 +868,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    override fun onCleared() {
-        link?.stop()
+
+    init {
+        // Last in the class: every flow it reads is initialised by now.
+        io.github.janhurn9400.flyeq.widget.WidgetState.observe(this, app, viewModelScope)
     }
 
     companion object {

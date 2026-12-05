@@ -137,6 +137,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     }
 
     fun stop() {
+        val wasOpen = socket != null
         loop?.cancel()
         writer?.cancel()
         loop = null
@@ -147,6 +148,8 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
         a2dp = null
         headset = null
         _state.value = State.Idle
+        // The read loop was cancelled with the rest and cannot report the loss itself.
+        if (wasOpen) listener?.onDisconnect()
     }
 
     /** Called after the permission was granted. */

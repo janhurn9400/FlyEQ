@@ -283,4 +283,14 @@
     <string name="diagnostics_export">Diagnose exportieren …</string>
     <string name="diagnostics_reading">Wird gelesen …</string>
     <string name="diagnostics_detail">Nur lesen: Chip, Firmware und Rohantworten als Datei für ein GitHub-Issue</string>
+    <string name="channel_actions">Widget und Kachel</string>
+    <string name="action_connecting">Verbinde mit den Earbuds …</string>
+    <string name="tile_noise">Noise Control</string>
+    <string name="tile_unknown">Nicht verbunden</string>
+    <string name="widget_description">Akku und dein EQ mit seiner Kurve; wechsle zwischen deinen eigenen EQs.</string>
+    <string name="widget_no_eqs">Noch kein eigener EQ</string>
+    <string name="widget_no_eq">Werks-EQ</string>
+    <string name="widget_not_connected">Nicht verbunden</string>
+    <string name="widget_previous">Vorheriger EQ</string>
+    <string name="widget_next">Nächster EQ</string>
 </resources>
