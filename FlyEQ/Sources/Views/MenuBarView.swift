@@ -458,7 +458,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 try? await Task.sleep(for: .seconds(1.5))
                 guard let self else { return }
                 self.open()
-                if args.contains("-showEditor"), let first = model.customEQs.first {
+                if args.contains("-showEditor"), let first = model.customEQs.first ?? model.customEQ(model.newCustom()) {
                     try? await Task.sleep(for: .seconds(1.5))
                     withAnimation(MenuPanelState.morph) { self.state.editing = first.id }
                 }

@@ -157,9 +157,11 @@ struct EQEditorView: View {
                 .padding(14)
                 .background(AppColor.card, in: .rect(cornerRadius: 22))
             } else {
-                ToneBlob(tone: eq.tone) { i, g in
-                    model.updateCustom(eq.withTone(i, g))
-                } onFocus: { focusedTone = $0 }
+                ToneBlob(tone: eq.tone) { gains in
+                    var copy = eq
+                    for (i, g) in gains.enumerated() { copy = copy.withTone(i, g) }
+                    model.updateCustom(copy)
+                }
                 .frame(maxWidth: 320)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)

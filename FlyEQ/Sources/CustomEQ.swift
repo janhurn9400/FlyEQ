@@ -281,7 +281,10 @@ struct CustomEQStore {
         if let data = try? JSONEncoder().encode(raw) { defaults.set(data, forKey: stockKey) }
     }
 
-    private let defaults = UserDefaults.standard
+    /// Demo mode (`-demo`) keeps its own EQs, so trying things out never touches the real ones.
+    private let defaults = ProcessInfo.processInfo.arguments.contains("-demo")
+        ? UserDefaults(suiteName: "io.github.flyeq.FlyEQ.demo") ?? .standard
+        : .standard
     private let listKey = "customEQs.v2"
     private let activeKey = "activeCustomEQ.v2"
 

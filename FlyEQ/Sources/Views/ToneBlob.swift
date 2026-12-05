@@ -1,184 +1,210 @@
 import SwiftUI
 
-/// Basic mode as one control: three arms (bass, mids, treble) and a Liquid Glass blob through their handles.
-/// Dragging a handle along its arm sets that tone (−6…+6 dB); on release it snaps to whole dB with a little wobble.
+/// Basic mode as one control: a clear Liquid Glass drop on a pad with three rails (bass, mids, treble).
+/// The drop's position sets the tone: towards a rail raises that range and lowers the other two
+/// (gain of rail i = 6 dB × projection of the offset onto rail i). While dragged the drop stretches
+/// in the direction of motion and wobbles back when released.
 struct ToneBlob: View {
     /// Gains in dB for bass, mids, treble.
     let tone: [Double]
-    /// Called with (index, new gain) whenever a whole-dB step is crossed.
-    let onChange: (Int, Double) -> Void
-    /// Index of the arm being dragged (for the explanation below the control).
-    var onFocus: (Int) -> Void = { _ in }
+    /// Called with all three gains whenever one crosses a whole-dB step.
+    let onChange: ([Double]) -> Void
 
-    /// Arm directions (screen angles): bass lower left, mids top, treble lower right.
+    /// Rail directions (screen angles): bass lower left, mids top, treble lower right.
     static let angles: [Double] = [150, 270, 30].map { $0 * .pi / 180 }
-    private static let range = ToneEQ.range
+    private static let units = angles.map { CGVector(dx: cos($0), dy: sin($0)) }
+    private static let maxGain = ToneEQ.range.upperBound
 
-    /// Live, unrounded radius of the arm being dragged.
-    @State private var drag: (index: Int, radius: CGFloat)?
+    /// Drop offset from the centre, as a fraction of the travel (|offset| ≤ 1). Nil: follow `tone`.
+    @State private var live: CGPoint?
+    @State private var dragStart: CGPoint?
+    /// Stretch amount (0…0.3) and its direction.
+    @State private var stretch: CGFloat = 0
+    @State private var stretchAngle: Double = 0
 
     var body: some View {
         GeometryReader { geo in
             let size = min(geo.size.width, geo.size.height)
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
-            let metrics = Metrics(size: size)
-            let radii = (0..<3).map { i -> CGFloat in
-                if let drag, drag.index == i { return drag.radius }
-                return metrics.radius(for: gain(i))
-            }
+            let ring = size / 2 - 34
+            let travel = ring * 0.42
+            let dropRadius = ring * 0.44
+            let offset = live ?? Self.offset(for: tone)
+            let dropCenter = CGPoint(x: center.x + offset.x * travel, y: center.y + offset.y * travel)
 
             ZStack {
-                arms(metrics, center: center)
+                pad(center: center, ring: ring)
 
-                GlassEffectContainer(spacing: 18) {
-                    ZStack {
-                        BlobShape(radii: radii, angles: Self.angles)
-                            .fill(.clear)
-                            .glassEffect(.regular.tint(AppColor.accent.opacity(0.25)).interactive(), in: BlobShape(radii: radii, angles: Self.angles))
-                        ForEach(0..<3, id: \.self) { i in
-                            Circle()
-                                .fill(.clear)
-                                .frame(width: 30, height: 30)
-                                .glassEffect(.regular.tint(drag?.index == i ? AppColor.accent.opacity(0.5) : .clear).interactive(), in: .circle)
-                                .position(point(center, radius: radii[i], arm: i))
-                        }
-                    }
-                }
-
-                ForEach(0..<3, id: \.self) { i in label(i, metrics: metrics, center: center) }
+                DropShape(stretch: stretch, stretchAngle: stretchAngle)
+                    .fill(.clear)
+                    .frame(width: dropRadius * 2, height: dropRadius * 2)
+                    .glassEffect(.clear.interactive(), in: DropShape(stretch: stretch, stretchAngle: stretchAngle))
+                    .position(dropCenter)
+                    .allowsHitTesting(false)
             }
             .contentShape(.rect)
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        let index = drag?.index ?? nearestArm(to: value.startLocation, center: center)
-                        let r = projected(value.location, center: center, arm: index)
-                        let clamped = min(max(r, metrics.inner - 10), metrics.outer + 10)
-                        drag = (index, clamped)
-                        onFocus(index)
-                        let g = metrics.gain(for: clamped).rounded()
-                        if g != gain(index) { onChange(index, g) }
+                        let start = dragStart ?? offset
+                        if dragStart == nil { dragStart = start }
+                        var p = CGPoint(x: start.x + value.translation.width / travel,
+                                        y: start.y + value.translation.height / travel)
+                        let length = hypot(p.x, p.y)
+                        if length > 1 { p = CGPoint(x: p.x / length, y: p.y / length) }
+                        live = p
+
+                        let v = value.velocity
+                        let speed = hypot(v.width, v.height)
+                        withAnimation(.interactiveSpring(duration: 0.25)) {
+                            stretch = min(speed / 3000, 0.28)
+                            if speed > 30 { stretchAngle = atan2(v.height, v.width) }
+                        }
+
+                        let gains = Self.gains(for: p)
+                        if gains != rounded(tone) { onChange(gains) }
                     }
                     .onEnded { _ in
-                        withAnimation(.spring(duration: 0.5, bounce: 0.45)) { drag = nil }
+                        dragStart = nil
+                        withAnimation(.spring(duration: 0.6, bounce: 0.55)) {
+                            stretch = 0
+                            live = nil   // settle on the whole-dB position of the new tone
+                        }
                     }
             )
-            .animation(.spring(duration: 0.45, bounce: 0.35), value: tone)
+            .simultaneousGesture(
+                TapGesture(count: 2).onEnded {
+                    withAnimation(.spring(duration: 0.5, bounce: 0.4)) { onChange([0, 0, 0]) }
+                }
+            )
+            .animation(.spring(duration: 0.5, bounce: 0.4), value: tone)
             .sensoryFeedback(.selection, trigger: tone)
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Klang"))
         .accessibilityValue(Text((0..<3).map { "\(ToneEQ.names[$0]) \(Int(gain($0))) dB" }.joined(separator: ", ")))
+        .accessibilityHint(Text("Zum Verschieben ziehen, doppelt tippen zum Zurücksetzen."))
         .accessibilityActions {
             ForEach(0..<3, id: \.self) { i in
-                Button("\(ToneEQ.names[i]) +1 dB") { onChange(i, min(gain(i) + 1, Self.range.upperBound)) }
-                Button("\(ToneEQ.names[i]) −1 dB") { onChange(i, max(gain(i) - 1, Self.range.lowerBound)) }
+                Button("Mehr \(ToneEQ.names[i])") { nudge(i, by: 1) }
+                Button("Weniger \(ToneEQ.names[i])") { nudge(i, by: -1) }
             }
         }
     }
 
-    // MARK: Parts
+    // MARK: Pad
 
-    private func arms(_ m: Metrics, center: CGPoint) -> some View {
-        Canvas { context, _ in
-            // 0 dB ring, ±6 dB rings.
-            for (r, dash) in [(m.zero, [4.0, 5.0]), (m.inner, []), (m.outer, [])] as [(CGFloat, [CGFloat])] {
-                let ring = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r))
-                context.stroke(ring, with: .style(.secondary.opacity(dash.isEmpty ? 0.12 : 0.3)),
-                               style: StrokeStyle(lineWidth: 1, dash: dash))
+    /// Outer ring, three rails meeting in the centre (as one outlined channel) with grid dots, and labels.
+    private func pad(center c: CGPoint, ring: CGFloat) -> some View {
+        let railLength = ring * 0.8
+        let railWidth: CGFloat = 14
+        return ZStack {
+            Canvas { context, _ in
+                context.stroke(Path(ellipseIn: CGRect(x: c.x - ring, y: c.y - ring, width: 2 * ring, height: 2 * ring)),
+                               with: .style(.secondary.opacity(0.35)), lineWidth: 1)
+
+                var channel = Path()
+                for u in Self.units {
+                    var rail = Path()
+                    rail.move(to: c)
+                    rail.addLine(to: CGPoint(x: c.x + u.dx * railLength, y: c.y + u.dy * railLength))
+                    let capsule = rail.strokedPath(StrokeStyle(lineWidth: railWidth, lineCap: .round))
+                    channel = channel.isEmpty ? capsule : channel.union(capsule)
+                }
+                context.fill(channel, with: .style(.secondary.opacity(0.06)))
+                context.stroke(channel, with: .style(.secondary.opacity(0.4)), lineWidth: 1)
+
+                for u in Self.units {
+                    for f in [0.36, 0.64, 0.92] as [CGFloat] {
+                        let p = CGPoint(x: c.x + u.dx * railLength * f, y: c.y + u.dy * railLength * f)
+                        context.fill(Path(ellipseIn: CGRect(x: p.x - 2.5, y: p.y - 2.5, width: 5, height: 5)),
+                                     with: .style(.secondary.opacity(0.7)))
+                    }
+                }
             }
-            for i in 0..<3 {
-                var line = Path()
-                line.move(to: point(center, radius: m.inner, arm: i))
-                line.addLine(to: point(center, radius: m.outer, arm: i))
-                context.stroke(line, with: .style(.secondary.opacity(0.35)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+
+            ForEach(0..<3, id: \.self) { i in
+                let g = gain(i)
+                VStack(spacing: 0) {
+                    Text(ToneEQ.names[i].uppercased())
+                        .font(.app(.caption2, weight: .demiBold))
+                        .tracking(1.2)
+                        .foregroundStyle(.secondary)
+                    Text(g == 0 ? "0 dB" : String(format: "%+.0f dB", g))
+                        .font(.app(.caption2))
+                        .monospacedDigit()
+                        .foregroundStyle(g == 0 ? .tertiary : .primary)
+                        .contentTransition(.numericText(value: g))
+                }
+                .fixedSize()
+                .position(x: c.x + Self.units[i].dx * (ring + 20), y: c.y + Self.units[i].dy * (ring + 20))
             }
         }
         .accessibilityHidden(true)
     }
 
-    private func label(_ i: Int, metrics m: Metrics, center: CGPoint) -> some View {
-        let g = gain(i)
-        return VStack(spacing: 1) {
-            Text(ToneEQ.names[i]).font(.app(.footnote, weight: .demiBold))
-            Text(g == 0 ? "0 dB" : String(format: "%+.0f dB", g))
-                .font(.app(.caption))
-                .monospacedDigit()
-                .foregroundStyle(g == 0 ? .secondary : .primary)
-                .contentTransition(.numericText(value: g))
-        }
-        .fixedSize()
-        .position(point(center, radius: m.outer + 30, arm: i))
-        .allowsHitTesting(false)
-    }
-
-    // MARK: Geometry
+    // MARK: Mapping
 
     private func gain(_ i: Int) -> Double { tone.indices.contains(i) ? tone[i] : 0 }
 
-    private func point(_ c: CGPoint, radius: CGFloat, arm i: Int) -> CGPoint {
-        CGPoint(x: c.x + radius * cos(Self.angles[i]), y: c.y + radius * sin(Self.angles[i]))
-    }
+    private func rounded(_ t: [Double]) -> [Double] { (0..<3).map { t.indices.contains($0) ? t[$0].rounded() : 0 } }
 
-    private func nearestArm(to p: CGPoint, center c: CGPoint) -> Int {
-        let a = atan2(p.y - c.y, p.x - c.x)
-        return (0..<3).min { abs(angleDistance(a, Self.angles[$0])) < abs(angleDistance(a, Self.angles[$1])) } ?? 0
-    }
-
-    private func angleDistance(_ a: Double, _ b: Double) -> Double {
-        var d = (a - b).truncatingRemainder(dividingBy: 2 * .pi)
-        if d > .pi { d -= 2 * .pi } else if d < -.pi { d += 2 * .pi }
-        return d
-    }
-
-    private func projected(_ p: CGPoint, center c: CGPoint, arm i: Int) -> CGFloat {
-        (p.x - c.x) * cos(Self.angles[i]) + (p.y - c.y) * sin(Self.angles[i])
-    }
-
-    /// Radii for −6, 0 and +6 dB, from the control's size (room left for the labels).
-    struct Metrics {
-        let inner, zero, outer: CGFloat
-
-        init(size: CGFloat) {
-            outer = size / 2 - 40
-            inner = outer * 0.12
-            zero = (inner + outer) / 2
+    /// Gains for an offset (|p| ≤ 1): projection onto each rail, whole dB.
+    static func gains(for p: CGPoint) -> [Double] {
+        units.map { u in
+            let g = Double(p.x * u.dx + p.y * u.dy) * maxGain
+            return min(max(g.rounded(), -maxGain), maxGain)
         }
+    }
 
-        func radius(for gain: Double) -> CGFloat {
-            zero + CGFloat(gain / ToneEQ.range.upperBound) * (outer - zero)
+    /// The offset that gives a tone (least squares; a tone whose gains don't sum to zero lands on the
+    /// nearest position, the common part is only overall loudness).
+    static func offset(for tone: [Double]) -> CGPoint {
+        var x = 0.0, y = 0.0
+        for (i, u) in units.enumerated() where tone.indices.contains(i) {
+            x += tone[i] * Double(u.dx)
+            y += tone[i] * Double(u.dy)
         }
+        let k = 2.0 / 3.0 / maxGain
+        var p = CGPoint(x: x * k, y: y * k)
+        let length = hypot(p.x, p.y)
+        if length > 1 { p = CGPoint(x: p.x / length, y: p.y / length) }
+        return p
+    }
 
-        func gain(for radius: CGFloat) -> Double {
-            min(max(Double((radius - zero) / (outer - zero)) * ToneEQ.range.upperBound, ToneEQ.range.lowerBound), ToneEQ.range.upperBound)
-        }
+    private func nudge(_ i: Int, by step: CGFloat) {
+        var p = Self.offset(for: tone)
+        p.x += Self.units[i].dx * step / CGFloat(Self.maxGain)
+        p.y += Self.units[i].dy * step / CGFloat(Self.maxGain)
+        onChange(Self.gains(for: p))
     }
 }
 
-/// A soft closed curve around three arm radii: each arm pulls (or pushes) its own lobe.
-/// r(θ) is a periodic, normalized blend of the three radii (von Mises weights), so it has no corners
-/// and passes (almost exactly) through each handle.
-struct BlobShape: Shape {
-    var radii: [CGFloat]
-    let angles: [Double]
-    /// How narrow each lobe is.
-    var sharpness = 3.2
+/// A soft, slightly squarish drop that stretches along a direction.
+/// r(θ) = 1 + small 4th harmonic (organic, not a perfect circle), times an elliptic stretch.
+struct DropShape: Shape {
+    var stretch: CGFloat
+    var stretchAngle: Double
 
-    var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
-        get { AnimatablePair(radii[0], AnimatablePair(radii[1], radii[2])) }
-        set { radii = [newValue.first, newValue.second.first, newValue.second.second] }
+    var animatableData: AnimatablePair<CGFloat, Double> {
+        get { AnimatablePair(stretch, stretchAngle) }
+        set { stretch = newValue.first; stretchAngle = newValue.second }
     }
 
     func path(in rect: CGRect) -> Path {
-        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let base = min(rect.width, rect.height) / 2
         var path = Path()
         let steps = 120
         for s in 0...steps {
             let t = Double(s) / Double(steps) * 2 * .pi
-            let weights = angles.map { exp(sharpness * cos(t - $0)) }
-            let r = max(6, zip(weights, radii).map { $0 * Double($1) }.reduce(0, +) / weights.reduce(0, +))
-            let p = CGPoint(x: center.x + r * cos(t), y: center.y + r * sin(t))
+            let organic = 1 + 0.055 * cos(4 * (t - 0.35)) + 0.02 * cos(3 * t + 1)
+            // Longer along the motion, a bit narrower across it (area stays about the same).
+            let along = cos(t - stretchAngle)
+            let elastic = 1 + Double(stretch) * (along * along * 2 - 1)
+            let r = base * organic * elastic * 0.92
+            let p = CGPoint(x: c.x + r * cos(t), y: c.y + r * sin(t))
             s == 0 ? path.move(to: p) : path.addLine(to: p)
         }
         path.closeSubpath()
