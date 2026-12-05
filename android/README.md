@@ -41,7 +41,8 @@ Das Debug-Log (Terminal-Symbol oben rechts) zeigt jeden gesendeten und empfangen
 ## Stand
 
 1. ✅ Transport (RFCOMM), Protokollmodul mit Tests, Akku + Noise Control (+ ANC-Filter, Conversation Awareness,
-   Low Latency in der Übersicht). **An den echten Buds noch zu prüfen.**
+   Low Latency in der Übersicht). **An den Buds geprüft 2026-12-05** (Android 16, AB1571AM): RFCOMM verbindet,
+   Chip, Akku, Noise Control und ANC-Filter gelesen, Umschalten mit Zurücklesen ohne Fehler.
 2. Settings und Werks-Presets
 3. Eigene EQs (Einfach, 10 Bänder, Parametrisch)
 4. Speicherplätze auf den Buds
