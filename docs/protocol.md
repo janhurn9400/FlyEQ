@@ -22,6 +22,8 @@ Jeder Schreib-Befehl wird einzeln vom User freigegeben und in beiden Allowlists 
 
 | Tastenempfindlichkeit L/R, Druck-Timing, Wind-Empfindlichkeit, Anruf beenden | `05 5A 07 00 00 21 0F <11/12/13/16/1A> 00 00 <wert>`, Werte: 11/12 `50–100` (%), 13 `(lang << 4) \| tempo` mit je 0–2, 16 `0–2`, 1A `0/1` | 2026-12-05 | **verifiziert 2026-12-05** im CLI (`tools/test_new_settings.sh`): je ein Byte an Index = ID geändert (17, 18, 19, 22, 26), Rückstellung ohne Abweichung zum Backup. Befehle aus dem Flycc-Android-Mitschnitt |
 
+| Custom EQ auf Platz 1–4 speichern (wie Flycc „Save“): `0x0D00`, `0x0D01` Relay, `0x0A03 <len>`, `0x0A01` nur `0xEF00–03`, `0xEF10–13`, `0xE42C–2F`, `0xE402` (Gruppenliste), `0x09FD 00 <0xE42C–2F>`, `0x0900 00 00 <1–9>`, `0x0901 00 00` | Struktur je Schlüssel geprüft (`tools/peq_slots.py`, `check_slot_frame`), Daten nur aus Parametern gebaut. `0xE430` gesperrt | 2026-12-05 | **verifiziert 2026-12-05** (`race_cli.py peq-save --slot 1`): Platz 1 gesichert, Testkurve 1 kHz +8 dB geschrieben, auf Agent und Partner identisch zurückgelesen, Sicherung zurückgeschrieben und identisch zurückgelesen, Auswahl wiederhergestellt. Gruppenliste dabei nicht geschrieben (Platz belegt) |
+
 Test-Ablauf (`race_cli.py set-noise` / `set-eq`): Einstellungen lesen und nach `captures/settings-backup-*.hex` sichern → setzen → zurücklesen (Index 9) → mit dem Stand davor vergleichen → nach 10 s zurückstellen und wieder prüfen. `set-eq` meldet alle geänderten Bytes (auch Index 10), um die Position des Presets im Settings-Array zu finden. Das Rückstell-Preset kommt per `--back`.
 Abweichung von CLAUDE.md Regel 3: Erster Test im CLI statt in der Web-App, weil Chrome am Mac nicht verbinden kann (siehe unten).
 

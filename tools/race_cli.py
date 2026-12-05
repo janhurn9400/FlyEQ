@@ -31,7 +31,8 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import airoha_peq  # noqa: E402
+import airoha_peq
+import peq_slots  # noqa: E402
 from parse_pklg import RACE_SERVICE_UUID, RaceStream, decode_race, hexs, looks_like_race  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +44,14 @@ ID_VENDOR = 0x2100
 ID_NVKEY_READ = 0x0A00
 ID_TARGETS = 0x0D00
 ID_PEQ_REALTIME = airoha_peq.ID_DSP_REALTIME_PEQ  # 0x0E03
+# Custom EQ slots (Flycc "Save", capture 2026-12-05, peq_slots.py). Approved by the user 2026-12-05 for the CLI test.
+ID_NVKEY_WRITE = 0x0A01
+ID_NVKEY_PREPARE = 0x0A03      # sent by Flycc before every NVKEY write: data length u16
+ID_RELAY = 0x0D01              # to the partner bud: partner address (2 bytes) + inner RACE frame
+ID_PEQ_GROUP_APPLY = 0x09FD    # 00 + coefficient key, after saving
+ID_EQ_SELECT = 0x0900          # 00 00 <group index, 1-based>
+ID_EQ_CURRENT = 0x0901         # 00 00 -> 00 00 00 <index>
+PEQ_SLOTS_APPROVED = True
 
 # Custom EQ realtime (0x0E03): approved by the user on 2026-12-03 for the listening test
 # (docs/protocol.md "Freigegebene Schreib-Befehle"). Structure-checked by check_peq_realtime.
@@ -191,6 +200,9 @@ def check_outgoing(frame: bytes) -> tuple[bool, str]:
             return False, "Custom EQ (0x0E03) noch nicht freigegeben"
         why = check_peq_realtime(bytes(p.payload))
         return (True, "Custom EQ live (freigegeben)") if why is None else (False, f"Custom EQ ungültig: {why}")
+    if p.cmd_id in (ID_NVKEY_WRITE, ID_NVKEY_PREPARE, ID_RELAY, ID_PEQ_GROUP_APPLY, ID_EQ_SELECT, ID_EQ_CURRENT):
+        why = check_slot_frame(p.cmd_id, bytes(p.payload))
+        return (True, f"Custom-Platz: 0x{p.cmd_id:04X} (freigegeben)") if why is None else (False, f"Custom-Platz: {why}")
     if p.cmd_id == ID_VENDOR and p.payload:
         if p.payload[0] == SUB_SETTINGS and len(p.payload) == 1:
             return True, "Einstellungen lesen"
@@ -202,6 +214,69 @@ def check_outgoing(frame: bytes) -> tuple[bool, str]:
                 and d[1] in APPROVED_SETTINGS and d[4] in APPROVED_SETTINGS[d[1]]:
             return True, f"{setting_label(d[1])} setzen (freigegeben)"
     return False, f"nicht freigegeben: {hexs(frame)}"
+
+
+SLOT_UI_KEYS = {peq_slots.UI_BASE + i: i for i in range(peq_slots.SLOTS)}
+SLOT_EXTRA_KEYS = {peq_slots.EXTRA_BASE + i: i for i in range(peq_slots.SLOTS)}
+SLOT_COEF_KEYS = {peq_slots.COEF_BASE + i: i for i in range(peq_slots.SLOTS)}
+GROUP_KEYS = {0xE410 + i for i in range(5)} | {0xE42A, 0xE42B} | set(SLOT_COEF_KEYS)
+
+
+def check_slot_frame(cmd_id: int, d: bytes, relayed: bool = False) -> str | None:
+    """None if this frame is one of the custom-slot frames Flycc sends, with exactly that structure."""
+    if not PEQ_SLOTS_APPROVED:
+        return "nicht freigegeben"
+    if cmd_id == ID_NVKEY_PREPARE:
+        return None if len(d) == 2 and 0 < struct.unpack("<H", d)[0] <= 1024 else "Länge ungültig"
+    if cmd_id == ID_EQ_CURRENT:
+        return None if d == b"\x00\x00" else "ungültig"
+    if cmd_id == ID_EQ_SELECT:
+        return None if not relayed and len(d) == 3 and d[:2] == b"\x00\x00" and 1 <= d[2] <= 9 else "ungültig"
+    if cmd_id == ID_PEQ_GROUP_APPLY:
+        return None if len(d) == 3 and d[0] == 0 and struct.unpack_from("<H", d, 1)[0] in SLOT_COEF_KEYS else "ungültig"
+    if cmd_id == ID_RELAY:
+        if relayed or len(d) < 8:
+            return "Relay ungültig"
+        inner = d[2:]
+        if not looks_like_race(inner) or struct.unpack_from("<H", inner, 2)[0] != len(inner) - 4:
+            return "Relay: kein vollständiger RACE-Frame"
+        q = decode_race(inner)
+        if q.rtype != CMD:
+            return "Relay: nur CMD"
+        if q.cmd_id == ID_NVKEY_READ and len(q.payload) == 4:
+            return None
+        if q.cmd_id in (ID_NVKEY_WRITE, ID_NVKEY_PREPARE, ID_PEQ_GROUP_APPLY):
+            return check_slot_frame(q.cmd_id, bytes(q.payload), relayed=True)
+        return "Relay: Befehl nicht erlaubt"
+    if cmd_id == ID_NVKEY_WRITE:
+        if len(d) < 3:
+            return "zu kurz"
+        key, data = struct.unpack_from("<H", d)[0], d[2:]
+        if key in SLOT_UI_KEYS:
+            bands = peq_slots.decode_ui(data)
+            if bands is None or not bands or peq_slots.ui_data(bands) != data:
+                return "UI-Daten ungültig"
+            try:
+                airoha_peq.validate(bands)
+            except ValueError as e:
+                return f"Bänder ungültig: {e}"
+            return None
+        if key in SLOT_EXTRA_KEYS:
+            ok = any(data == peq_slots.extra_data(SLOT_EXTRA_KEYS[key], n) for n in range(1, airoha_peq.MAX_BANDS + 1))
+            return None if ok else "Extra-Daten ungültig"
+        if key in SLOT_COEF_KEYS:
+            why = check_peq_realtime(b"\x00" + data)
+            return None if why is None else f"Koeffizienten ungültig: {why}"
+        if key == peq_slots.GROUP_LIST:
+            try:
+                groups = peq_slots.parse_group_list(data)
+            except (ValueError, struct.error):
+                return "Gruppenliste ungültig"
+            if not 5 <= len(groups) <= 9 or any(k not in GROUP_KEYS for g in groups for _, k in g):
+                return "Gruppenliste: unerwartete Schlüssel"
+            return None
+        return f"NVKEY 0x{key:04X} nicht erlaubt"
+    return "unbekannt"
 
 
 def setting_label(sid: int, value: int | None = None) -> str:
@@ -848,6 +923,149 @@ async def cmd_peq_read(args) -> int:
     return 0
 
 
+# -- custom EQ slots -----------------------------------------------------------------------------------------------
+
+class SlotWriter:
+    """Writes custom-slot NVKEYs the way Flycc does: partner first (relay), then the agent, 0x0A03 before each."""
+
+    def __init__(self, s: Session, log):
+        self.s, self.log = s, log
+        self.partner: bytes | None = None
+
+    async def nvkey(self, key: int, relayed: bool = False) -> bytes:
+        frame = request_nvkey(key)
+        if not relayed:
+            rsp = await self.s.request(frame, lambda p: p.cmd_id == ID_NVKEY_READ and p.rtype == RSP, timeout=3)
+            d = bytes(rsp.payload)
+        else:
+            d = await self._relay(frame, ID_NVKEY_READ)
+        (n,) = struct.unpack_from("<H", d)
+        return d[2:2 + n] if len(d) >= 2 + n and n > 1 else b""
+
+    async def find_partner(self) -> None:
+        rsp = await self.s.request(encode(CMD, ID_TARGETS), lambda p: p.cmd_id == ID_TARGETS and p.rtype == RSP)
+        self.partner = bytes(rsp.payload[:2]) if len(rsp.payload) >= 2 else None
+        self.log("INFO", f"Partner-Bud: {hexs(self.partner) if self.partner else 'keiner'}")
+
+    async def _relay(self, inner: bytes, inner_id: int) -> bytes:
+        """Inner answer from the partner (arrives as 0x0D01 indication: address + inner response frame)."""
+        def pred(p):
+            if p.cmd_id != ID_RELAY or p.rtype != IND or len(p.payload) < 8:
+                return False
+            q = decode_race(bytes(p.payload[2:]))
+            return q.cmd_id == inner_id
+        rsp = await self.s.request(encode(CMD, ID_RELAY, self.partner + inner), pred, timeout=4)
+        return bytes(decode_race(bytes(rsp.payload[2:])).payload)
+
+    async def _local(self, frame: bytes, cmd_id: int) -> bytes:
+        rsp = await self.s.request(frame, lambda p: p.cmd_id == cmd_id and p.rtype == RSP, timeout=4)
+        return bytes(rsp.payload)
+
+    async def write(self, key: int, data: bytes) -> bool:
+        prep = encode(CMD, ID_NVKEY_PREPARE, struct.pack("<H", len(data)))
+        write = encode(CMD, ID_NVKEY_WRITE, struct.pack("<H", key) + data)
+        ok = True
+        if self.partner:
+            ok &= await self._relay(prep, ID_NVKEY_PREPARE) == b"\x01"
+            ok &= await self._relay(write, ID_NVKEY_WRITE) == b"\x00"
+        ok &= await self._local(prep, ID_NVKEY_PREPARE) == b"\x01"
+        ok &= await self._local(write, ID_NVKEY_WRITE) == b"\x00"
+        self.log("INFO" if ok else "ERR", f"NVKEY 0x{key:04X} geschrieben ({len(data)} Byte): {'OK' if ok else 'FEHLER'}")
+        return ok
+
+    async def apply(self, slot: int, index: int) -> bool:
+        key = peq_slots.COEF_BASE + slot
+        prep = encode(CMD, ID_NVKEY_PREPARE, struct.pack("<H", 6))
+        apply_ = encode(CMD, ID_PEQ_GROUP_APPLY, b"\x00" + struct.pack("<H", key))
+        ok = await self._local(prep, ID_NVKEY_PREPARE) == b"\x01"
+        if self.partner:
+            ok &= await self._relay(apply_, ID_PEQ_GROUP_APPLY) == b"\x00"
+        ok &= await self._local(apply_, ID_PEQ_GROUP_APPLY) == b"\x00"
+        ok &= await self.select(index)
+        return ok
+
+    async def select(self, index: int) -> bool:
+        await self._local(encode(CMD, ID_EQ_SELECT, bytes([0, 0, index])), ID_EQ_SELECT)
+        cur = await self.current()
+        self.log("INFO" if cur == index else "WARN", f"EQ-Auswahl {index}, zurückgelesen {cur}")
+        return cur == index
+
+    async def current(self) -> int | None:
+        d = await self._local(encode(CMD, ID_EQ_CURRENT, b"\x00\x00"), ID_EQ_CURRENT)
+        return d[3] if len(d) >= 4 else None
+
+
+async def cmd_peq_save(args) -> int:
+    """Write test: back up a custom slot, save a test curve there (like Flycc), read back on both buds,
+    let the user listen, restore the backup and read back again."""
+    slot = args.slot - 1
+    ui_key, extra_key, coef_key = peq_slots.keys(slot)
+    bands = [airoha_peq.Band(f, args.gain if f == args.hz else 0.0, args.q if f == args.hz else 2.0)
+             for f in (32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)]
+    if args.hz not in [b.hz for b in bands]:
+        print("--hz muss eine der 10 Flycc-Frequenzen sein")
+        return 1
+    new = {ui_key: peq_slots.ui_data(bands), extra_key: peq_slots.extra_data(slot, len(bands)),
+           coef_key: peq_slots.coef_data(bands)}
+    print(f"Schreib-Test Custom-Platz {args.slot}: {args.hz:.0f} Hz {args.gain:+.1f} dB Q {args.q}, Rest flach")
+    print("  Ablauf: aktuelle Auswahl + Platz sichern → schreiben (Partner, dann Agent) → aktivieren → "
+          "auf beiden Buds zurücklesen → hören → Sicherung zurückschreiben → zurücklesen")
+    if not args.yes and input("Fortfahren? [j/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
+        print("Abgebrochen, nichts gesendet.")
+        return 1
+    log = _open_log(args)
+    try:
+        async with Session(args, log) as s:
+            w = SlotWriter(s, log)
+            await w.find_partner()
+            groups = await w.nvkey(peq_slots.GROUP_LIST)
+            index = peq_slots.group_index(groups, slot)
+            if index is None:
+                log("ERR", f"Platz {args.slot} steht nicht in der Gruppenliste. Dieser Test überschreibt nur belegte Plätze.")
+                return 1
+            before_index = await w.current()
+            backup = {k: await w.nvkey(k) for k in new}
+            out = ROOT / "captures" / f"slot{args.slot}-backup-{datetime.now():%Y%m%d-%H%M%S}.json"
+            out.write_text(json.dumps({"slot": args.slot, "eqIndex": before_index, "groupList": groups.hex(),
+                                       **{f"0x{k:04X}": v.hex() for k, v in backup.items()}}, indent=2))
+            log("INFO", f"Gesichert: {out.name} (aktuelle Auswahl {before_index}, Gruppe des Platzes {index})")
+            if any(not v for v in backup.values()):
+                log("ERR", "Sicherung unvollständig, breche ab.")
+                return 1
+
+            async def write_all(data: dict[int, bytes], what: str) -> bool:
+                ok = True
+                for k, v in data.items():
+                    ok &= await w.write(k, v)
+                ok &= await w.apply(slot, index)
+                for k, v in data.items():
+                    agent = await w.nvkey(k)
+                    partner = await w.nvkey(k, relayed=True) if w.partner else v
+                    same = agent == v and partner == v
+                    ok &= same
+                    log("INFO" if same else "ERR", f"{what}: 0x{k:04X} Agent {'=' if agent == v else '≠'}, "
+                                                   f"Partner {'=' if partner == v else '≠'}")
+                return ok
+
+            ok = await write_all(new, "Test")
+            log("INFO" if ok else "ERR", f"Testkurve aktiv auf Platz {args.slot}. Hör rein, {args.hold:.0f} s …")
+            await s.wait(args.hold)
+            ok2 = await write_all(backup, "Wiederhergestellt")
+            if before_index:
+                ok2 &= await w.select(before_index)
+            log("INFO" if ok and ok2 else "ERR", "Test erfolgreich." if ok and ok2 else "Test mit Fehlern, siehe oben.")
+            return 0 if ok and ok2 else 1
+    except asyncio.TimeoutError:
+        log("ERR", "Keine Antwort.")
+        return 1
+    except Exception as e:  # noqa: BLE001
+        log("ERR", f"{type(e).__name__}: {e}")
+        return 1
+    finally:
+        log.close()
+        print(f"\nLog gespeichert: {log.path}")
+
+
 def _add_conn_args(p) -> None:
     p.add_argument("--address", help="Geräte-ID aus 'scan' (macOS: UUID)")
     p.add_argument("--timeout", type=float, default=15)
@@ -911,9 +1129,19 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--keys", nargs="+", metavar="HEX",
                    help="nur diese Schlüssel aus der Liste lesen, z. B. E42A E42B")
 
+    ps = sub.add_parser("peq-save", help="SCHREIB-TEST: Testkurve auf einen belegten Custom-Platz (1–4) speichern, "
+                                         "zurücklesen, Sicherung zurückschreiben")
+    _add_conn_args(ps)
+    ps.add_argument("--slot", type=int, required=True, choices=range(1, peq_slots.SLOTS + 1))
+    ps.add_argument("--hz", type=float, default=1000)
+    ps.add_argument("--gain", type=float, default=8)
+    ps.add_argument("--q", type=float, default=1.4)
+    ps.add_argument("--hold", type=float, default=20, help="Sekunden zum Hören (Standard 20)")
+    ps.add_argument("--yes", action="store_true", help="ohne Rückfrage")
+
     args = ap.parse_args(argv)
     fn = {"scan": cmd_scan, "listen": cmd_listen, "set-noise": cmd_set_noise, "set-eq": cmd_set_eq, "set-option": cmd_set_option,
-          "peq-read": cmd_peq_read,
+          "peq-read": cmd_peq_read, "peq-save": cmd_peq_save,
           "peq-realtime": cmd_peq_realtime}[args.cmd]
     try:
         return asyncio.run(fn(args))
