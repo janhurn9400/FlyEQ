@@ -21,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import io.github.janhurn9400.flyeq.ui.share.IncomingSheets
 import io.github.janhurn9400.flyeq.ui.share.ScannerScreen
 import io.github.janhurn9400.flyeq.ui.share.ShareScreen
@@ -83,6 +84,9 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
     }
 
     BackHandler(enabled = overlay != null) { overlay = null }
+    // The tabs leave the composition while a screen is open over them; this keeps their scroll position
+    // (and that of each tab when switching) instead of starting at the top again.
+    val saved = rememberSaveableStateHolder()
 
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(
@@ -127,12 +131,12 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                     },
                 ) { padding ->
                     val showLog = { overlay = "log" }
-                    when (Tab.entries[tab]) {
+                    saved.SaveableStateProvider(Tab.entries[tab].name) { when (Tab.entries[tab]) {
                         Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
                         Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { overlay = "eq:$it" },
                             onShare = { overlay = "share:$it" }, onScan = { overlay = "scan" })
                         Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { overlay = "scan:transfer" })
-                    }
+                    } }
                 }
             }
         }

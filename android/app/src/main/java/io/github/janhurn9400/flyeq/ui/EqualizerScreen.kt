@@ -335,15 +335,28 @@ private fun CustomRow(
 ) {
     var menu by remember { mutableStateOf(false) }
     val dismiss = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
     val db = remember(eq.bands) { AirohaPEQ.responseDB(eq.bands, miniFreqs).toList() }
+    // Like Gmail: one action per direction. Left deletes (undoable), right shares; the row then springs back.
     SwipeToDismissBox(
         state = dismiss,
-        enableDismissFromStartToEnd = false,
-        onDismiss = { if (it == SwipeToDismissBoxValue.EndToStart) onDelete() },
+        onDismiss = {
+            when (it) {
+                SwipeToDismissBoxValue.EndToStart -> onDelete()
+                SwipeToDismissBoxValue.StartToEnd -> { scope.launch { dismiss.reset() }; onShare() }
+                else -> Unit
+            }
+        },
         backgroundContent = {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = 24.dp),
-                contentAlignment = Alignment.CenterEnd) {
-                Icon(Icons.Rounded.Delete, stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onErrorContainer)
+            val share = dismiss.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            Box(
+                Modifier.fillMaxSize()
+                    .background(if (share) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = if (share) Alignment.CenterStart else Alignment.CenterEnd,
+            ) {
+                if (share) Icon(Icons.Rounded.Share, stringResource(R.string.share), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                else Icon(Icons.Rounded.Delete, stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onErrorContainer)
             }
         },
     ) {
