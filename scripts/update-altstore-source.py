@@ -22,6 +22,7 @@ RAW = f"https://raw.githubusercontent.com/{REPO}/main"
 project = (ROOT / "FlyEQ" / "project.yml").read_text()
 version = re.search(r'MARKETING_VERSION: "(.+?)"', project).group(1)
 build = re.search(r'CURRENT_PROJECT_VERSION: "(.+?)"', project).group(1)
+bundle_id = re.search(r'PRODUCT_BUNDLE_IDENTIFIER: (\S+)\n', project).group(1)
 ipa = ROOT / "build" / "release" / f"FlyEQ-{version}.ipa"
 if not ipa.exists():
     sys.exit(f"{ipa} missing, run scripts/release.sh first")
@@ -47,10 +48,13 @@ source.update({
 })
 apps = source.setdefault("apps", [{}])
 app = apps[0]
+if app.get("bundleIdentifier") not in (None, bundle_id):
+    # A new bundle ID is a new app for the signing apps: older IPAs carry the old ID, so drop their entries.
+    app["versions"] = []
 app.update({
     "name": "FlyEQ",
-    "bundleIdentifier": "io.github.flyeq.FlyEQ",
-    "developerName": "FlyEQ contributors",
+    "bundleIdentifier": bundle_id,
+    "developerName": "janhurn9400",
     "subtitle": "Battery, noise control and a real EQ for Airoha earbuds",
     "localizedDescription": (
         "FlyEQ controls earbuds with an Airoha AB157x chip. Battery for both buds and the case, noise control, "

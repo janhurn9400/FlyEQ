@@ -48,7 +48,7 @@ struct FlyEQActivityAttributes: ActivityAttributes {
 enum LiveEQStore {
     /// The group this project registers. Signing services with their own certificate cannot add it, but they
     /// often give the app the App Groups of their own profile instead.
-    static let preferredGroup = "group.io.github.flyeq.FlyEQ"
+    static let preferredGroup = "group.io.github.janhurn9400.FlyEQ"
     /// Keys carry the app's name: a group handed out by a signing service may be shared with other apps.
     private static let key = "io.github.flyeq.liveEQ.state"
     private static let savedKey = "io.github.flyeq.liveEQ.savedAt"

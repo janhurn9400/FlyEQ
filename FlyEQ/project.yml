@@ -1,7 +1,7 @@
 # Generate the Xcode project with:  cd FlyEQ && xcodegen
 name: FlyEQ
 options:
-  bundleIdPrefix: io.github.flyeq
+  bundleIdPrefix: io.github.janhurn9400
   # Strings in the code are German; English is the fallback for every other system language.
   developmentLanguage: en
   deploymentTarget:
@@ -73,7 +73,7 @@ targets:
         UIBackgroundModes: [bluetooth-central]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.flyeq.FlyEQ
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.janhurn9400.FlyEQ
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: FlyEQ
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -115,7 +115,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.flyeq.FlyEQ.Widgets
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.janhurn9400.FlyEQ.Widgets
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: FlyEQ
         SWIFT_EMIT_LOC_STRINGS: YES

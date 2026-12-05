@@ -43,7 +43,7 @@ final class AppModel {
             return
         }
         #endif
-        let link = CoreBluetoothLink(restoreIdentifier: "io.github.flyeq.FlyEQ.central")
+        let link = CoreBluetoothLink(restoreIdentifier: "io.github.janhurn9400.FlyEQ.central")
         self.link = link
         transport = link
         session = BudsSession(transport: link)

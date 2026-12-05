@@ -283,7 +283,7 @@ struct CustomEQStore {
 
     /// Demo mode (`-demo`) keeps its own EQs, so trying things out never touches the real ones.
     private let defaults = ProcessInfo.processInfo.arguments.contains("-demo")
-        ? UserDefaults(suiteName: "io.github.flyeq.FlyEQ.demo") ?? .standard
+        ? UserDefaults(suiteName: "io.github.janhurn9400.FlyEQ.demo") ?? .standard
         : .standard
     private let listKey = "customEQs.v2"
     private let activeKey = "activeCustomEQ.v2"
