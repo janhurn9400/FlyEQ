@@ -214,4 +214,5 @@
     <string name="slot_clear_msg">Die Kurve auf diesem Platz wird von den Buds gelöscht.</string>
     <string name="slot_clear_msg_foreign">Die Kurve wurde von Flycc oder einer anderen App gespeichert und ist danach weg. Übernimm sie vorher in FlyEQ, wenn du sie behalten willst.</string>
     <string name="on_buds_footer_foreign">Die Buds haben 4 Plätze. Kurven aus Flycc kannst du in FlyEQ übernehmen und dann bearbeiten (die Lautstärke kann leicht abweichen).</string>
+    <string name="setting_saved">Übernommen</string>
 </resources>

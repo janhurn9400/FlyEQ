@@ -77,8 +77,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private val _pendingNoise = MutableStateFlow<NoiseControl?>(null)
     val pendingNoise: StateFlow<NoiseControl?> = _pendingNoise.asStateFlow()
-    private val _pendingOption = MutableStateFlow<BudsOption?>(null)
-    val pendingOption: StateFlow<BudsOption?> = _pendingOption.asStateFlow()
+    /** A setting being written, with the value the controls already show (the buds confirm by reading back). */
+    data class OptionWrite(val option: BudsOption, val value: Int)
+    private val _pendingOption = MutableStateFlow<OptionWrite?>(null)
+    val pendingOption: StateFlow<OptionWrite?> = _pendingOption.asStateFlow()
+    /** Picked while another setting was being written; sent right after it. */
+    private var queuedOption: OptionWrite? = null
+    /** The setting the buds just confirmed: a check shows briefly next to its title. */
+    private val _savedOption = MutableStateFlow<BudsOption?>(null)
+    val savedOption: StateFlow<BudsOption?> = _savedOption.asStateFlow()
+    private var savedJob: Job? = null
+
+    /** The value a setting's controls show: the one being written, else what the buds report. */
+    fun shownValue(option: BudsOption, s: BudsState, pending: OptionWrite?): Int? =
+        queuedOption?.takeIf { it.option == option }?.value
+            ?: pending?.takeIf { it.option == option }?.value
+            ?: s.settings?.value(option)
 
     private val _pendingEQ = MutableStateFlow<EQPreset?>(null)
     val pendingEQ: StateFlow<EQPreset?> = _pendingEQ.asStateFlow()
@@ -617,16 +631,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         canWrite(state) && OutgoingGuard.isApproved(option)
 
     fun setOption(option: BudsOption, value: Int) {
-        if (_pendingOption.value != null || buds.value.settings?.value(option) == value) return
-        _pendingOption.value = option
+        val write = OptionWrite(option, value)
+        if (_pendingOption.value != null) {
+            // The controls stay usable while one setting is written: the latest pick follows right after.
+            queuedOption = write
+            _pendingOption.value = _pendingOption.value?.copy() // recompose with the queued value
+            return
+        }
+        if (buds.value.settings?.value(option) == value) return
+        _pendingOption.value = write
         viewModelScope.launch {
             try {
                 session.setOption(option, value)
                 _error.value = null
+                _savedOption.value = option
+                savedJob?.cancel()
+                savedJob = viewModelScope.launch { delay(1_500); _savedOption.value = null }
             } catch (e: Exception) {
                 report(e)
             } finally {
                 _pendingOption.value = null
+                queuedOption?.let { queuedOption = null; setOption(it.option, it.value) }
             }
         }
     }

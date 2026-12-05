@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Translate
@@ -201,27 +202,37 @@ private fun InfoRow(title: Int, value: String?) {
 
 /** Title with a lock while the command is not approved yet (tested on the buds first). */
 @Composable
-fun OptionTitle(option: BudsOption, title: Int) {
+fun OptionTitle(option: BudsOption, title: Int, saved: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(title))
         if (!OutgoingGuard.isApproved(option)) {
             Icon(Icons.Rounded.Lock, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        // The buds confirmed the new value (read back): a short check instead of a toast.
+        androidx.compose.animation.AnimatedVisibility(saved,
+            enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut()) {
+            Icon(Icons.Rounded.CheckCircle, stringResource(R.string.setting_saved), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+        }
     }
 }
+
+@Composable
+fun isSaved(model: AppModel, option: BudsOption): Boolean = model.savedOption.collectAsStateWithLifecycle().value == option
 
 /** A setting with a few values as a connected button group under its title. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ChoiceRow(
     model: AppModel, buds: BudsState, option: BudsOption, title: Int, detail: Int?, choices: List<Pair<Int, Int>>,
-    current: Int? = buds.settings?.value(option), onPick: (Int) -> Unit = { model.setOption(option, it) },
+    current: Int? = null, onPick: (Int) -> Unit = { model.setOption(option, it) },
 ) {
     val pending by model.pendingOption.collectAsStateWithLifecycle()
-    val enabled = model.optionWritable(option, buds) && current != null && pending == null
+    val shown = current ?: model.shownValue(option, buds, pending)
+    val enabled = model.optionWritable(option, buds) && shown != null
     Column(Modifier.padding(bottom = 12.dp)) {
         ListItem(
-            headlineContent = { OptionTitle(option, title) },
+            headlineContent = { OptionTitle(option, title, isSaved(model, option)) },
             supportingContent = detail?.let { { Text(stringResource(it)) } },
             colors = transparentItem(),
         )
@@ -231,7 +242,7 @@ private fun ChoiceRow(
         ) {
             choices.forEachIndexed { i, (value, name) ->
                 FilledTonalToggleButton(
-                    checked = current == value,
+                    checked = shown == value,
                     onCheckedChange = { onPick(value) },
                     enabled = enabled,
                     shapes = when (i) {
@@ -253,7 +264,8 @@ private fun ChoiceRow(
 /** Press speed and press-and-hold duration share one settings byte (`0x13`): low nibble speed, high nibble hold. */
 @Composable
 private fun PressTiming(model: AppModel, buds: BudsState) {
-    val raw = buds.settings?.value(BudsOption.PRESS_TIMING)?.takeIf { it in BudsOption.PRESS_TIMING.values }
+    val pending by model.pendingOption.collectAsStateWithLifecycle()
+    val raw = model.shownValue(BudsOption.PRESS_TIMING, buds, pending)?.takeIf { it in BudsOption.PRESS_TIMING.values }
     ChoiceRow(model, buds, BudsOption.PRESS_TIMING, R.string.option_press_speed, R.string.press_timing_detail,
         listOf(0 to R.string.speed_default, 1 to R.string.speed_slower, 2 to R.string.speed_slowest),
         current = raw?.and(0x0F)) { v -> raw?.let { model.setOption(BudsOption.PRESS_TIMING, BudsOption.pressTiming(v, it shr 4)) } }
@@ -266,13 +278,13 @@ private fun PressTiming(model: AppModel, buds: BudsState) {
 @Composable
 private fun PressSlider(model: AppModel, buds: BudsState, option: BudsOption, title: Int) {
     val pending by model.pendingOption.collectAsStateWithLifecycle()
-    val stored = buds.settings?.value(option)?.takeIf { it in BudsOption.PRESS_SENSITIVITY_RANGE }
+    val stored = model.shownValue(option, buds, pending)?.takeIf { it in BudsOption.PRESS_SENSITIVITY_RANGE }
     var dragging by remember { mutableStateOf<Float?>(null) }
-    val enabled = model.optionWritable(option, buds) && stored != null && pending == null
+    val enabled = model.optionWritable(option, buds) && stored != null
     val shown = dragging ?: stored?.toFloat()
     Column(Modifier.padding(bottom = 8.dp)) {
         ListItem(
-            headlineContent = { OptionTitle(option, title) },
+            headlineContent = { OptionTitle(option, title, isSaved(model, option)) },
             supportingContent = { Text(stringResource(R.string.option_press_detail)) },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {

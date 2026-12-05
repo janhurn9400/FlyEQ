@@ -50,6 +50,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -348,10 +349,13 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
             )
             AnimatedVisibility(current == NoiseControl.ANC, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Column(Modifier.padding(top = 8.dp)) {
-                    Text(stringResource(R.string.option_anc_filter), style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp))
-                    val filter = buds.settings?.ancFilter
-                    val canFilter = model.optionWritable(BudsOption.ANC_FILTER, buds) && pendingOption == null
+                    Row(Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)) {
+                        ProvideTextStyle(MaterialTheme.typography.titleSmall) {
+                            OptionTitle(BudsOption.ANC_FILTER, R.string.option_anc_filter, isSaved(model, BudsOption.ANC_FILTER))
+                        }
+                    }
+                    val filter = model.shownValue(BudsOption.ANC_FILTER, buds, pendingOption)?.let(ANCFilter::of)
+                    val canFilter = model.optionWritable(BudsOption.ANC_FILTER, buds)
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -382,12 +386,13 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
 @Composable
 fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: Int, detail: Int) {
     val pending by model.pendingOption.collectAsStateWithLifecycle()
-    val on = buds.settings?.isOn(option)
+    val shown = model.shownValue(option, buds, pending)
+    val on = shown?.let { it == option.onValue }
     // Connected but the buds report no known value (e.g. FF): the function is missing, so the row is hidden.
     if (buds.isReady && buds.settings?.value(option)?.let { it in option.values } != true) return
-    val enabled = model.optionWritable(option, buds) && on != null && pending == null
+    val enabled = model.optionWritable(option, buds) && on != null
     ListItem(
-        headlineContent = { OptionTitle(option, title) },
+        headlineContent = { OptionTitle(option, title, isSaved(model, option)) },
         supportingContent = { Text(stringResource(detail)) },
         trailingContent = {
             Switch(

@@ -216,4 +216,5 @@
     <string name="slot_clear_msg">The curve in this slot is deleted from the buds.</string>
     <string name="slot_clear_msg_foreign">This curve was saved by Flycc or another app and will be gone. Add it to FlyEQ first if you want to keep it.</string>
     <string name="on_buds_footer_foreign">The buds have 4 slots. Curves from Flycc can be added to FlyEQ and edited there (the level may differ slightly).</string>
+    <string name="setting_saved">Saved</string>
 </resources>
