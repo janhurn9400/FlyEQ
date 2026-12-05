@@ -202,10 +202,10 @@
     <string name="buds_write">Write to the buds</string>
     <string name="buds_swap">Swap with an EQ on the buds …</string>
     <string name="buds_update">Update on the buds</string>
-    <string name="slot_dialog_title">Swap with which EQ on the buds?</string>
-    <string name="slot_dialog_msg">There is room for 4 EQs on the buds. The swapped EQ stays in the app under “Only in the app”. An EQ of another app is gone afterwards.</string>
-    <string name="slot_swap_with">Swap with “%1$s”</string>
-    <string name="slot_replace_foreign">Replace slot %1$d (EQ of another app)</string>
+    <string name="slot_dialog_title">Which slot should it replace?</string>
+    <string name="slot_dialog_msg">There is room for 4 EQs on the buds and all are taken. The swapped FlyEQ EQ stays in the app under “Only in the app”. An EQ from Flycc or another app is gone afterwards.</string>
+    <string name="slot_swap_with">Slot %1$d · “%2$s”</string>
+    <string name="slot_replace_foreign">Slot %1$d · EQ from Flycc or another app</string>
     <string name="slot_replaced">“%1$s” replaced on the buds</string>
     <string name="keep_app_only">Keep only in the app</string>
 </resources>

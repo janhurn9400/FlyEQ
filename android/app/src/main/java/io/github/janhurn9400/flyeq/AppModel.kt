@@ -401,14 +401,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val s = buds.value
         if (!canUseSlots(s)) return
         savedSlot(eq, s)?.let { return saveToSlot(id, it.index) }
-        s.customSlots!!.firstOrNull { it.content.isFree }?.let { return saveToSlot(id, it.index) }
+        val slots = s.customSlots!!
+        slots.firstOrNull { it.content.isFree }?.let { return saveToSlot(id, it.index) }
+        // A second copy of a curve that is already in another slot loses nothing when overwritten.
+        slots.firstOrNull { isDuplicate(it, slots) }?.let { return saveToSlot(id, it.index) }
         _slotChoice.value = id
     }
+
+    /** The same curve as a slot with a lower number. */
+    private fun isDuplicate(slot: CustomSlot, slots: List<CustomSlot>): Boolean =
+        slot.content is CustomSlotContent.Bands && slots.any { it.index < slot.index && it.content == slot.content }
 
     /** For the replace dialog: what a slot holds now. */
     fun slotDescription(slot: CustomSlot): String {
         val c = getApplication<Application>()
-        return slotOwner(slot)?.let { c.getString(R.string.slot_swap_with, it.name) } ?: c.getString(R.string.slot_replace_foreign, slot.index + 1)
+        return slotOwner(slot)?.let { c.getString(R.string.slot_swap_with, slot.index + 1, it.name) }
+            ?: c.getString(R.string.slot_replace_foreign, slot.index + 1)
     }
 
     /** Stores the curve the app also sends live (factory base + own bands, fitted) on the buds and activates it. */

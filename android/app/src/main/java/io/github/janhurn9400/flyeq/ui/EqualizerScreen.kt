@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import io.github.janhurn9400.flyeq.race.AirohaPEQ
 import io.github.janhurn9400.flyeq.race.CustomEQ
+import io.github.janhurn9400.flyeq.race.CustomSlotContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -290,6 +291,10 @@ private fun PresetRow(
     val badge by animateColorAsState(if (selected) scheme.primary else scheme.surfaceContainerHighest, label = "badge")
     val badgeContent by animateColorAsState(if (selected) scheme.onPrimary else scheme.onSurfaceVariant, label = "badgeContent")
     ListItem(
+        // Own EQs carry more buttons: their curve goes under the name, so the name keeps its room.
+        supportingContent = if (absolute && curve != null) {
+            { MiniCurve(curve, if (selected) scheme.primary else scheme.outline, centered = false, width = 88.dp, height = 20.dp) }
+        } else null,
         headlineContent = {
             Text(title, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
         },
@@ -302,7 +307,7 @@ private fun PresetRow(
         },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (curve != null) MiniCurve(curve, if (selected) scheme.primary else scheme.outline, centered = !absolute)
+                if (curve != null && !absolute) MiniCurve(curve, if (selected) scheme.primary else scheme.outline, centered = true)
                 Spacer(Modifier.width(12.dp))
                 AnimatedContent(
                     targetState = when { pending && !selected -> 1; selected -> 2; else -> 0 },
@@ -328,12 +333,12 @@ private fun PresetRow(
 
 /** A curve, 20 Hz–20 kHz on a log axis. Factory curves are centred on their mean; custom curves sit on 0 dB. ±10 dB. */
 @Composable
-private fun MiniCurve(response: List<Double>, color: Color, centered: Boolean) {
+private fun MiniCurve(response: List<Double>, color: Color, centered: Boolean, width: androidx.compose.ui.unit.Dp = 64.dp, height: androidx.compose.ui.unit.Dp = 28.dp) {
     val db = remember(response, centered) {
         val mean = if (centered) response.average() else 0.0
         response.map { (it - mean).coerceIn(-10.0, 10.0) }
     }
-    Canvas(Modifier.width(64.dp).height(28.dp)) {
+    Canvas(Modifier.width(width).height(height)) {
         val path = Path()
         db.forEachIndexed { i, v ->
             val p = Offset(size.width * i / db.lastIndex, (size.height / 2 - v / 10 * size.height / 2).toFloat())
@@ -412,7 +417,11 @@ private fun SlotChoiceDialog(model: AppModel, id: String, buds: BudsState) {
                 Text(stringResource(R.string.slot_dialog_msg))
                 buds.customSlots.orEmpty().forEach { slot ->
                     OutlinedButton(onClick = { model.saveToSlot(id, slot.index) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(model.slotDescription(slot), maxLines = 1)
+                        Text(model.slotDescription(slot), modifier = Modifier.weight(1f), maxLines = 2)
+                        (slot.content as? CustomSlotContent.Bands)?.let { c ->
+                            val db = remember(c) { AirohaPEQ.responseDB(c.bands, miniFreqs).toList() }
+                            MiniCurve(db, MaterialTheme.colorScheme.primary, centered = false, width = 48.dp, height = 22.dp)
+                        }
                     }
                 }
             }
