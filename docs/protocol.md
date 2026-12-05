@@ -349,6 +349,25 @@ Alle über `0x2100 / 0F <id> 00 00 <wert>`, Antwort `0F <id> 01 00 00`. **Index 
 
 Array-Bytes mit Wert, aber noch ohne bekannte Funktion (Kandidaten, nicht ausprobieren): 3, 4–7, 12–15, 21, 23–25, 30, 34, 37. `FF` = vermutlich nicht unterstützt.
 
+### Funktionsumfang der Flycc-Familie (Ressourcen Flycc Android 2.0.29, sonabud, 2026-12-05)
+
+Aus `res/layout/fragment_setting.xml` und `res/values/arrays.xml` (unverschlüsselt). Flycc blendet je nach Modell Abschnitte aus; auf AB1571AM sichtbar waren nur ein Teil. Die Setting-IDs der ausgeblendeten Funktionen sind **unbekannt** (Code ist gepackt), nicht ausprobieren.
+
+- **Noise Control:** Aus / ANC / Transparenz / Adaptiv, „Vivid transparent“, ANC-Filter (`ANC_7X_Select`: traffic, Original, meditation).
+- **Gedrückt halten (Drucksensor) links/rechts** (`PressSensor_Control_Pro2`): Voice Control, ANC/Tran., ANC/Off/Tran., Off/Tran./Adap., Off/Adap./ANC, Tran./Adap./ANC, Off/Tran., Off/Adap., Off/ANC, Tran./Adap., Adap./ANC, Off/Tran./Adap./ANC.
+- **ANC-Taste** (`anc_button_select`): ANC/Off, Transparent/Off, ANC/Transparent, ANC/Off/Transparent.
+- **Tippen per Beschleunigungssensor** (G-Sensor) links/rechts: Doppeltippen (Voice Control, Play/Pause, Next, Previous, aus), Dreifach (Noise Control-Varianten bzw. Next/Previous), Fünffach (Game Mode an/aus).
+- **Trageerkennung** mit Empfindlichkeit links/rechts (Reset), „Intelligent wearable linkage“ (Sensoren nur im Ohr aktiv).
+- **Head Tracking** (ID 20, sonabud verifiziert), Gyro-Kalibrierung, **Kopfgesten** (Nicken = annehmen, Schütteln = ablehnen).
+- **Conversation Awareness** (ID 33), **Windgeräusch** (ID 16, Empfindlichkeit ID 22), **Game Mode** (ID 11).
+- **EMP (Enhanced Multi Point):** Modus Smart/Normal, „EMP Start“ (zeitlich begrenzt). sonabud: Array-Index 21 = EMP-Modus.
+- **Ladecase-Töne** an/aus (wirkt erst nach Herausnehmen und Zurücklegen bei offenem Deckel).
+- **Links/rechts automatisch tauschen**, Voice Control (ID 2), Anrufsteuerung (ID 26), Flycc-Popup.
+- **Find Me** (`0x2C01 01 01 02` / `00 00 02`, sonabud), Umbenennen (NVKEY `0xF203`, sonabud).
+- Nur Over-Ear „Max“: Digital Crown, Farbstil. Engineering-Modus (Passwort, ANC-Dumps, Antennentest): nicht anfassen.
+
+Kandidaten im Array (nur Hypothesen, Zuordnung per Mitschnitt oder Beobachten): Paare L/R wie 0x11/0x12 liegen nebeneinander, also z. B. 4/5, 6/7, 12/13, 14/15, 23/24 für Drucksensor-, G-Sensor- oder Trage-Empfindlichkeit L/R.
+
 ## Chip-Erkennung und andere Earbuds (2026-12-04)
 
 - Beim Verbinden liest RaceKit (nur `0x0A00`) NVKEY `0x1002` (Chipname, ASCII, hier `AB1571AM_Earbuds`) und `0xFC06` (Firmware, hier `V310.1.705.59`).
