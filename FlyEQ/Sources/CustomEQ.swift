@@ -21,8 +21,6 @@ struct CustomEQ: Codable, Identifiable, Hashable {
     /// The bands and base the slot was written from: when they differ now, the copy on the buds is outdated.
     var slotSource: [PEQBand]?
     var slotBase: EQPreset?
-    /// False for a new or imported EQ until the app asked whether to write it to the buds.
-    var askedAboutBuds = true
 
     var advanced: Bool { mode == .parametric }
 
@@ -36,7 +34,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         self.base = base
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, askedAboutBuds }
+    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -51,7 +49,6 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         try c.encodeIfPresent(slotBands, forKey: .slotBands)
         try c.encodeIfPresent(slotSource, forKey: .slotSource)
         try c.encodeIfPresent(slotBase.map { Int($0.rawValue) }, forKey: .slotBase)
-        try c.encode(askedAboutBuds, forKey: .askedAboutBuds)
     }
 
     init(from decoder: Decoder) throws {
@@ -72,7 +69,6 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         slotBands = try c.decodeIfPresent([PEQBand].self, forKey: .slotBands)
         slotSource = try c.decodeIfPresent([PEQBand].self, forKey: .slotSource)
         slotBase = try c.decodeIfPresent(Int.self, forKey: .slotBase).flatMap { EQPreset(rawValue: UInt8(clamping: $0)) }
-        askedAboutBuds = try c.decodeIfPresent(Bool.self, forKey: .askedAboutBuds) ?? true
     }
 
     /// A flat new curve on top of `base` (the preset that is playing, so the sound does not change when applied).

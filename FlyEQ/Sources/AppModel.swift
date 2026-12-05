@@ -239,7 +239,6 @@ final class AppModel {
         // Same starting point as what plays now: the active custom EQ's base, else the preset the buds report.
         let base = activeCustomID.flatMap { customEQ($0)?.base } ?? session.eqPreset ?? .slEQ
         var eq = CustomEQ.new(named: String(localized: "Mein EQ \(n)"), base: base)
-        eq.askedAboutBuds = false
         customEQs.append(eq)
         return eq.id
     }
@@ -377,7 +376,6 @@ final class AppModel {
         var name = eq.name, n = 2
         while customEQs.contains(where: { $0.name == name }) { name = "\(eq.name) \(n)"; n += 1 }
         eq.name = name
-        eq.askedAboutBuds = false
         customEQs.append(eq)
         incomingPreset = nil
         Task { await matchSlotsByCurve() }
@@ -462,8 +460,6 @@ final class AppModel {
         let eqID: UUID
     }
 
-    /// A new EQ waiting for "write to the buds?".
-    var budsPrompt: UUID?
     var slotChoice: SlotChoice?
     private(set) var pendingSlot: Int?
     @ObservationIgnored private var savingEQ: UUID?
@@ -541,13 +537,6 @@ final class AppModel {
             customEQs[i].slotSource = eq.bands
             customEQs[i].slotBase = eq.base
         }
-    }
-
-    /// Asked once per new EQ, when its editor closes or an import is added.
-    func askAboutBuds(_ id: UUID) {
-        guard let i = customEQs.firstIndex(where: { $0.id == id }), !customEQs[i].askedAboutBuds else { return }
-        customEQs[i].askedAboutBuds = true
-        if session.chip?.isVerified == true, session.customSlots != nil { budsPrompt = id }
     }
 
     /// The buds icon or "write to the buds": its own slot, else a free one, else the user picks one to replace.

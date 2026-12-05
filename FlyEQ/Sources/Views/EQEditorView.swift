@@ -54,8 +54,6 @@ struct EQEditorView: View {
             .navigationTitle(eq.name)
             #endif
             .auraPage()
-            // A new EQ: asked once whether to write it to the buds.
-            .onDisappear { model.askAboutBuds(id) }
             #if os(iOS)
             .sheet(isPresented: $sharing) {
                 // Grows out of the share button.

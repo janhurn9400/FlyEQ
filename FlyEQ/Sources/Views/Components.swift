@@ -307,6 +307,14 @@ struct EQPresetList: View {
                 .padding(.top, model.budsEQs.isEmpty ? 0 : 10)
                 .padding(.bottom, 3)
                 .help(String(localized: "Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist."))
+            if !model.appOnlyEQs.isEmpty {
+                Text("Laufen nur, solange FlyEQ verbunden ist. Über das Symbol daneben auf die Buds holen.")
+                    .font(.app(.caption))
+                    .foregroundStyle(.tertiary)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(model.appOnlyEQs) { eq in customRow(eq) }
             EQMenuRow(title: String(localized: "Neuer EQ …"), symbol: "plus", selected: false, action: onNew)
                 .disabled(model.customEQs.count >= 30)

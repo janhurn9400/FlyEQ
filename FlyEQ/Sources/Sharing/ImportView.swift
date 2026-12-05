@@ -60,13 +60,8 @@ struct ImportView: View {
                     }
                     .glassButton()
                     Button {
-                        let id = model.importPreset(preset)
+                        model.importPreset(preset)
                         onDone()
-                        // Once the import sheet is gone: write the new EQ to the buds?
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(600))
-                            model.askAboutBuds(id)
-                        }
                     } label: {
                         Text("Hinzufügen").frame(maxWidth: .infinity)
                     }

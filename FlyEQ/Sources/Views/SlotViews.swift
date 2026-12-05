@@ -93,44 +93,24 @@ struct WriteToBudsButton: View {
     }
 }
 
-/// "Write the new EQ to the buds?" and, when all four slots are taken, which one to replace.
+/// When all four slots are taken: which one to replace.
 private struct BudsDialogs: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content
-            .confirmationDialog(
-                Text("„\(model.budsPrompt.flatMap { model.customEQ($0)?.name } ?? "")“ auf die Buds schreiben?"),
-                isPresented: Binding(get: { model.budsPrompt != nil }, set: { if !$0 { model.budsPrompt = nil } }),
-                titleVisibility: .visible,
-                presenting: model.budsPrompt
-            ) { id in
-                Button("Auf die Buds schreiben") {
-                    // Let this dialog close first: writing may need the next one (all slots taken).
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(450))
-                        model.writeToBuds(id)
-                    }
-                }
-                Button("Nur in der App (zum Ausprobieren)", role: .cancel) {}
-            } message: { _ in
-                Text("Auf den Buds klingt er auch ohne App und nach einem Neustart so. Sonst bleibt er unter „Nur in der App“; du kannst ihn jederzeit über das Symbol daneben auf die Buds holen.")
+        content.confirmationDialog(
+            "Mit welchem EQ auf den Buds tauschen?",
+            isPresented: Binding(get: { model.slotChoice != nil }, set: { if !$0 { model.slotChoice = nil } }),
+            titleVisibility: .visible,
+            presenting: model.slotChoice
+        ) { choice in
+            ForEach(model.slots) { slot in
+                Button(model.slotDescription(slot), role: .destructive) { model.saveToSlot(choice.eqID, slot.index) }
             }
-            .background {
-                Color.clear.confirmationDialog(
-                    "Mit welchem EQ auf den Buds tauschen?",
-                    isPresented: Binding(get: { model.slotChoice != nil }, set: { if !$0 { model.slotChoice = nil } }),
-                    titleVisibility: .visible,
-                    presenting: model.slotChoice
-                ) { choice in
-                    ForEach(model.slots) { slot in
-                        Button(model.slotDescription(slot), role: .destructive) { model.saveToSlot(choice.eqID, slot.index) }
-                    }
-                    Button("Nur in der App lassen", role: .cancel) {}
-                } message: { _ in
-                    Text("Auf den Buds ist Platz für 4 EQs. Der getauschte EQ bleibt in der App unter „Nur in der App“. Ein EQ einer anderen App ist danach weg.")
-                }
-            }
+            Button("Nur in der App lassen", role: .cancel) {}
+        } message: { _ in
+            Text("Auf den Buds ist Platz für 4 EQs. Der getauschte EQ bleibt in der App unter „Nur in der App“. Ein EQ einer anderen App ist danach weg.")
+        }
     }
 }
 
