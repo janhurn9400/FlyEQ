@@ -13,13 +13,20 @@ struct AuraPage: ViewModifier {
     /// The system's light or dark mode (read outside the override below).
     @Environment(\.colorScheme) private var scheme
 
+    /// Set by `auraBackdrop()`: one aura already lies behind several columns, so each column stays clear.
+    @Environment(\.auraBackdropShown) private var backdropShown
+
     func body(content: Content) -> some View {
         if style == .aura {
             content
                 .scrollContentBackground(.hidden)
                 .containerBackground(for: .navigation) {
-                    AppAuraBackground(theme: AppStyle.auraTheme(index: auraIndex, custom: auraCustom), glow: glow)
-                        .environment(\.colorScheme, scheme)
+                    if backdropShown {
+                        Color.clear
+                    } else {
+                        AppAuraBackground(theme: AppStyle.auraTheme(index: auraIndex, custom: auraCustom), glow: glow)
+                            .environment(\.colorScheme, scheme)
+                    }
                 }
                 // Dark: a lighter accent, the default blue disappears on the blue and violet blobs.
                 .tint(scheme == .dark ? Color(red: 0.56, green: 0.76, blue: 1.0) : AppColor.accent)
@@ -77,8 +84,50 @@ struct AuraRows: ViewModifier {
     }
 }
 
+/// One aura behind side-by-side columns (wide layout), so the blobs run across the whole screen.
+struct AuraBackdrop: ViewModifier {
+    @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
+    @AppStorage(AppStyle.themeKey) private var auraIndex = 0
+    @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
+    @AppStorage(AppStyle.glowKey) private var glow = AppStyle.defaultGlow
+
+    func body(content: Content) -> some View {
+        if style == .aura {
+            content
+                .environment(\.auraBackdropShown, true)
+                .background { AppAuraBackground(theme: AppStyle.auraTheme(index: auraIndex, custom: auraCustom), glow: glow) }
+        } else {
+            content
+        }
+    }
+}
+
+/// Keeps list rows at a readable width on wide screens: the side margins grow, the background still fills.
+struct ReadableWidth: ViewModifier {
+    var maxWidth: CGFloat
+    @State private var margin: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            // nil keeps the list's own insets (rounded inset-grouped rows) while the screen is narrow enough.
+            .contentMargins(.horizontal, margin > 0 ? margin : nil, for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                margin = max(0, (width - maxWidth) / 2)
+            }
+    }
+}
+
 extension EnvironmentValues {
     @Entry var auraActive = false
+    @Entry var auraBackdropShown = false
+}
+
+extension View {
+    /// One aura behind several columns; the pages inside keep a clear navigation background.
+    func auraBackdrop() -> some View { modifier(AuraBackdrop()) }
+
+    /// Lists and forms no wider than `maxWidth` (centered) on wide screens.
+    func readableWidth(_ maxWidth: CGFloat = 680) -> some View { modifier(ReadableWidth(maxWidth: maxWidth)) }
 }
 
 #endif

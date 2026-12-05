@@ -3,19 +3,35 @@ import RaceKit
 import SwiftUI
 
 /// iPhone / iPad home screen: a native inset-grouped list; toolbar and controls use Liquid Glass.
+/// Wide screens (iPad, the inner screen of a foldable iPhone) show Overview and Equalizer side by side under one
+/// aura instead of stretching each list across the whole width.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var editing: UUID?
     @State private var sharing: UUID?
     @State private var importRoute: PresetImportRoute?
+    @State private var tab = HomeTab.overview
+
+    enum HomeTab: Hashable { case overview, equalizer, settings }
+
+    /// Width of the overview column next to the equalizer on wide screens.
+    static let overviewColumnWidth: CGFloat = 400
+
+    private var wide: Bool { sizeClass == .regular }
 
     var body: some View {
-        TabView {
-            Tab("Overview", systemImage: "earbuds") { overview }
-            Tab("Equalizer", systemImage: "slider.vertical.3") { equalizer }
-            Tab("Settings", systemImage: "gearshape") {
+        TabView(selection: Binding(get: { wide && tab == .equalizer ? .overview : tab }, set: { tab = $0 })) {
+            if wide {
+                Tab("Overview", systemImage: "earbuds", value: HomeTab.overview) { sideBySide }
+            } else {
+                Tab("Overview", systemImage: "earbuds", value: HomeTab.overview) { overview }
+                Tab("Equalizer", systemImage: "slider.vertical.3", value: HomeTab.equalizer) { equalizer }
+            }
+            Tab("Settings", systemImage: "gearshape", value: HomeTab.settings) {
                 NavigationStack {
                     BudsSettingsView()
+                        .readableWidth()
                         .toolbar {
                             ToolbarItem(placement: .topBarTrailing) {
                                 NavigationLink { LogView() } label: {
@@ -57,6 +73,16 @@ struct HomeView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
         }
+    }
+
+    /// Wide screens: overview as a fixed column, the equalizer (and its editor) in the rest, one aura behind both.
+    private var sideBySide: some View {
+        HStack(spacing: 0) {
+            overview
+                .frame(width: Self.overviewColumnWidth)
+            equalizer
+        }
+        .auraBackdrop()
     }
 
     /// Quick settings: battery, noise control and the most used switches.
@@ -160,6 +186,7 @@ struct HomeView: View {
             .animation(.smooth, value: model.errorMessage)
             .animation(.smooth, value: model.customEQs)
             .sensoryFeedback(.selection, trigger: model.eqChoice)
+            .readableWidth()
             .navigationTitle("Equalizer")
             .navigationDestination(item: $editing) { id in EQEditorView(id: id) }
         }
