@@ -96,7 +96,7 @@ final class AppModel {
             return String(localized: "Der Chip dieser Earbuds ließ sich nicht lesen. FlyEQ zeigt nur an und sendet keine Einstellungen.")
         }
         if let chip = session.chip, session.writeAccess == .readOnly {
-            return String(localized: "Diese Earbuds (\(chip.shortName)) antworten nicht wie Flycc-Earbuds. FlyEQ zeigt nur an und sendet nichts. Ein Diagnose-Export hilft, sie freizuschalten.")
+            return String(localized: "Diese Earbuds (\(chip.shortName)) antworten nicht wie Flycc-Earbuds. FlyEQ zeigt nur an und sendet keine Einstellungen. Ein Diagnose-Export hilft, sie freizuschalten.")
         }
         return nil
     }

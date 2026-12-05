@@ -2,7 +2,7 @@
   "name": "FlyEQ",
   "identifier": "io.github.flyeq.source",
   "subtitle": "Controller for Airoha earbuds",
-  "description": "FlyEQ controls earbuds with an Airoha AB157x chip: battery, noise control and a real equalizer. Also available for Mac and Android on GitHub.",
+  "description": "FlyEQ controls earbuds with an Airoha AB157x chip: battery, noise control and a real equalizer.",
   "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/FlyEQ/Assets.xcassets/AppIcon.appiconset/ios-1024.png",
   "headerURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/banner.png",
   "website": "https://github.com/janhurn9400/FlyEQ",
@@ -35,6 +35,15 @@
         }
       },
       "versions": [
+        {
+          "version": "0.6.0",
+          "buildVersion": "14",
+          "date": "2026-12-05",
+          "localizedDescription": "## Earbuds FlyEQ does not support yet\n\n- **Report for other earbuds** (read only): if FlyEQ finds no earbuds with the Airoha control channel, it can record which Bluetooth services your earbuds offer. Save it as a file or open a prefilled GitHub issue that you create yourself. Nothing is sent by the app.\n- **Huilian earbuds (StarFun app)** are recognised and marked in amber as \"not supported yet\". On Android a read test (model, firmware, battery, noise mode; nothing is written) can be started for them.\n- **HR builds (BullSuper app)**: on Android, earbuds with an Airoha 1562/1563 chip get a \"Check for HR build\" button. It sends one status request and writes nothing. Not tested on real HR earbuds yet.\n- **Which model do you have?** For earbuds that are not supported yet, FlyEQ lists the models with your chip, as the AirReps community lists them, plus \"I don't know\". The choice only goes into the diagnostics report and unlocks nothing.\n\n## Also new\n\n- **iPhone: \"Export diagnostics\" right in the overview** for earbuds that are not unlocked yet (before, it was only in Settings › Info).\n\n- **Android: first-start setup** like on iOS (welcome, appearance, connecting the earbuds with a chip check).\n- **Paste link**: open a `flyeq://` preset link from the clipboard (iOS, Mac with ⌘V, Android).\n- Android: save images to the gallery and files to Files; sharing falls back to text on phones without a file app.\n- App version in the info card, plainer light and dark share cards, Android Aura look with its own colours and transparency.\n\n**Install:** Android → `FlyEQ-0.6.0.apk`, Mac → `FlyEQ-0.6.0.dmg`, iPhone → `FlyEQ-0.6.0.ipa` via AltStore or SideStore. Details in the README.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.6.0/FlyEQ-0.6.0.ipa",
+          "size": 3340722,
+          "minOSVersion": "26.0"
+        },
         {
           "version": "0.5.0",
           "buildVersion": "13",

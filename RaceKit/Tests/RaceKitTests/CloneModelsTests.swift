@@ -30,6 +30,7 @@ import Testing
         #expect(ae.contains("tb-pro2-v5.2") && ae.contains("hr-pro2-v5.3"))
         #expect(!CloneModels.candidates(chipName: "AB1562AE").contains { $0.id == "tb-pro3-v6" })
         #expect(CloneModels.candidates(chipName: "ab1571am_earbuds").map(\.id) == ["tb-pro3-v7", "tb-pro2-v5.3", "tb-4-v3"])
+        #expect(CloneModels.candidates(chipName: "AB1562E_Earbuds").first?.id == "tb-pro2-v5.2")  // Issue #1
         #expect(CloneModels.candidates(chipName: nil).isEmpty)
         #expect(CloneModels.candidates(chipName: "AB1585").isEmpty)
         #expect(CloneModels.candidates(guess: "huilian").count == 6)

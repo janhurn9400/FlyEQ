@@ -436,7 +436,7 @@ Quelle: airpodsreplicas.com (`/useful-apps`, StarFun- und FlyCC-Anleitung, `/int
 | Hersteller / Chip | Modell-Versionen (Community-Namen) | App Android / iOS | Bedeutung für FlyEQ |
 |---|---|---|---|
 | TigerBuilder (TB), Airoha **1571AM** | Pro 3 V7 TB, Pro 2 V5.3 TB, 4 V3 TB | FlyCC / FlyCC | **verifiziert** (unsere Buds) |
-| TigerBuilder, Airoha **1562AE** | Pro 2 V5.2 TB, Max V3 TB, Pro 1 V4.9 | FlyCC / FlyCC | experimentell (Flycc-Layout erwartet) |
+| TigerBuilder, Airoha **1562AE** | Pro 2 V5.2 TB (auch mit **1562E**, BLE-Name `cc ultra`: Issue #1 und eigene Erinnerung des Maintainers, 2026-12-05), Max V3 TB, Pro 1 V4.9 | FlyCC / FlyCC | experimentell (Flycc-Layout erwartet) |
 | TigerBuilder, Airoha **1563E / 1562E** | Pro 3 V6 TB, 4 V2 TB, 2 V3E | FlyCC / FlyCC | experimentell; laut Community nur „Standard-EQ, Touch, Firmware“ |
 | TigerBuilder, Airoha **1561M / 1562F** | Max V3P, Max V2 Metal, ältere | FlyCC (Max-EQ früher Airoha156x) | experimentell oder nur lesen |
 | **HR**-Builds, Airoha 1562AE/E | ältere Pro 2 V5.3 HR / V5.2 HR | BullSuper / G&Link | Airoha-Chip, Einstellungen aber über AT-Text-Befehle auf SPP `0x1101`, nur der EQ über Airoha-SDK (siehe „HR-Builds“) → vermutlich Nur-lesen |

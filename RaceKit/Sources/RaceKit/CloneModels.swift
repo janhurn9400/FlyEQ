@@ -46,7 +46,7 @@ public enum CloneModels {
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-4-v3", name: "4 V3 TB", builder: "TigerBuilder", chips: ["AB1571AM"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
-        .init(id: "tb-pro2-v5.2", name: "Pro 2 V5.2 TB", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
+        .init(id: "tb-pro2-v5.2", name: "Pro 2 V5.2 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-max-v3", name: "Max V3 TB", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),

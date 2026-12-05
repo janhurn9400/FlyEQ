@@ -69,7 +69,8 @@
       "name": "Pro 2 V5.2 TB",
       "builder": "TigerBuilder",
       "chips": [
-        "AB1562AE"
+        "AB1562AE",
+        "AB1562E"
       ],
       "app": "FlyCC",
       "features": [
@@ -80,7 +81,8 @@
         "pressureSensitivity",
         "headTracking",
         "ancBalance"
-      ]
+      ],
+      "note": "5.2 TB auch mit AB1562E (Issue #1, BLE-Name cc ultra)"
     },
     {
       "id": "tb-max-v3",

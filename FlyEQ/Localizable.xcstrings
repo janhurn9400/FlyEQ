@@ -985,6 +985,16 @@
         }
       }
     },
+    "Diese Earbuds (%@) antworten nicht wie Flycc-Earbuds. FlyEQ zeigt nur an und sendet keine Einstellungen. Ein Diagnose-Export hilft, sie freizuschalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These earbuds (%@) do not respond like Flycc earbuds. FlyEQ only shows information and sends no settings. A diagnostics export helps to add support for them."
+          }
+        }
+      }
+    },
     "Dieser Chip wird noch nicht unterstützt. Du kannst helfen, ihn freizuschalten: Erstelle unten einen Bericht und schick ihn als GitHub-Issue.": {
       "localizations": {
         "en": {
@@ -2254,16 +2264,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "This EQ curve cannot be calculated."
-          }
-        }
-      }
-    },
-    "Diese Earbuds (%@) antworten nicht wie Flycc-Earbuds. FlyEQ zeigt nur an und sendet nichts. Ein Diagnose-Export hilft, sie freizuschalten.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "These earbuds (%@) do not respond like Flycc earbuds. FlyEQ only shows information and sends nothing. A diagnostics export helps to add support for them."
           }
         }
       }

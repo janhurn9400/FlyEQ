@@ -34,6 +34,7 @@ class CloneModelsTest {
         assertTrue("tb-pro2-v5.2" in ae && "hr-pro2-v5.3" in ae)
         assertTrue(CloneModels.candidates("AB1562AE").none { it.id == "tb-pro3-v6" })  // 1562E is not 1562AE
         assertEquals(listOf("tb-pro3-v7", "tb-pro2-v5.3", "tb-4-v3"), CloneModels.candidates("ab1571am_earbuds").map { it.id })
+        assertEquals("tb-pro2-v5.2", CloneModels.candidates("AB1562E_Earbuds").first().id)  // Issue #1
         assertTrue(CloneModels.candidates(null).isEmpty())
         assertTrue(CloneModels.candidates("AB1585").isEmpty())
         assertEquals(6, CloneModels.candidatesForGuess("huilian").size)
