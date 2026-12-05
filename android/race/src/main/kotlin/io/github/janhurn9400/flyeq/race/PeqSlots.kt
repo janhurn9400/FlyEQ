@@ -130,49 +130,49 @@ object PEQSlots {
     internal fun check(id: Int, d: ByteArray, relayed: Boolean = false): String? {
         when (id) {
             RaceID.NVKEY_PREPARE ->
-                return if (d.size == 2 && d.u16(0) in 1..1024) null else "Länge ungültig"
+                return if (d.size == 2 && d.u16(0) in 1..1024) null else "invalid length"
             RaceID.EQ_CURRENT ->
-                return if (d.size == 2 && d.u8(0) == 0 && d.u8(1) == 0) null else "ungültig"
+                return if (d.size == 2 && d.u8(0) == 0 && d.u8(1) == 0) null else "invalid"
             RaceID.EQ_SELECT ->
-                return if (!relayed && d.size == 3 && d.u8(0) == 0 && d.u8(1) == 0 && d.u8(2) in 1..9) null else "ungültig"
+                return if (!relayed && d.size == 3 && d.u8(0) == 0 && d.u8(1) == 0 && d.u8(2) in 1..9) null else "invalid"
             RaceID.PEQ_GROUP_APPLY ->
-                return if (d.size == 3 && d.u8(0) == 0 && (d.u16(1) - COEF_BASE) in 0 until COUNT) null else "ungültig"
+                return if (d.size == 3 && d.u8(0) == 0 && (d.u16(1) - COEF_BASE) in 0 until COUNT) null else "invalid"
             RaceID.RELAY -> {
-                if (relayed || d.size < 8) return "Relay ungültig"
+                if (relayed || d.size < 8) return "invalid relay"
                 val innerBytes = d.copyOfRange(2, d.size)
-                val inner = RaceFrame.decodeOrNull(innerBytes) ?: return "Relay ungültig"
-                if (inner.type != RaceType.COMMAND || !inner.bytes.contentEquals(innerBytes)) return "Relay ungültig"
+                val inner = RaceFrame.decodeOrNull(innerBytes) ?: return "invalid relay"
+                if (inner.type != RaceType.COMMAND || !inner.bytes.contentEquals(innerBytes)) return "invalid relay"
                 if (inner.id == RaceID.NVKEY_READ && inner.payload.size == 4) return null
                 if (inner.id !in setOf(RaceID.NVKEY_WRITE, RaceID.NVKEY_PREPARE, RaceID.PEQ_GROUP_APPLY)) {
-                    return "Relay: Befehl nicht erlaubt"
+                    return "relay: command not allowed"
                 }
                 return check(inner.id, inner.payload, relayed = true)
             }
             RaceID.NVKEY_WRITE -> {
-                if (d.size < 3) return "zu kurz"
+                if (d.size < 3) return "too short"
                 val key = d.u16(0)
                 val data = d.copyOfRange(2, d.size)
                 if (slotIndex(key, UI_BASE) != null) {
                     val bands = decodeUI(data)
                     val ok = bands != null && bands.isNotEmpty() && uiData(bands).contentEquals(data) &&
                         runCatching { AirohaPEQ.validate(bands) }.isSuccess
-                    return if (ok) null else "UI-Daten ungültig"
+                    return if (ok) null else "invalid UI data"
                 }
                 slotIndex(key, EXTRA_BASE)?.let { slot ->
                     return if ((1..AirohaPEQ.MAX_BANDS).any { data.contentEquals(extraData(slot, it)) }) null
-                    else "Extra-Daten ungültig"
+                    else "invalid extra data"
                 }
                 if (slotIndex(key, COEF_BASE) != null) {
-                    return OutgoingGuard.checkRealtimePEQ(bytesOf(0) + data)?.let { "Koeffizienten ungültig: $it" }
+                    return OutgoingGuard.checkRealtimePEQ(bytesOf(0) + data)?.let { "invalid coefficients: $it" }
                 }
                 if (key == GROUP_LIST) {
                     val groups = parseGroupList(data)
                     val ok = groups != null && groups.size in 5..9 && groups.all { g -> g.all { it.key in groupKeys } }
-                    return if (ok) null else "Gruppenliste ungültig"
+                    return if (ok) null else "invalid group list"
                 }
-                return "NVKEY 0x%04X nicht erlaubt".format(key)
+                return "NVKEY 0x%04X not allowed".format(key)
             }
-            else -> return "unbekannt"
+            else -> return "unknown"
         }
     }
 

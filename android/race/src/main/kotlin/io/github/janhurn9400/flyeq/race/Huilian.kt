@@ -20,10 +20,10 @@ object Huilian {
     const val TIMEOUT_MS = 3_000L
 
     val probeReads: List<Pair<Int, String>> = listOf(
-        0x03 to "Modell",
+        0x03 to "Model",
         0x05 to "Firmware",
-        0x09 to "Akku",
-        0x59 to "ANC-Modus",
+        0x09 to "Battery",
+        0x59 to "ANC mode",
     )
 
     /** Audio device with SPP but without the Airoha channel: the read test may be offered. */
@@ -76,10 +76,10 @@ object Huilian {
         }
         0x59 -> payload.firstOrNull()?.let { b ->
             when (b.toInt() and 0xFF) {
-                0 -> "Aus"
+                0 -> "Off"
                 1 -> "ANC"
-                2 -> "Transparenz"
-                3, 5 -> "Adaptiv"
+                2 -> "Transparency"
+                3, 5 -> "Adaptive"
                 else -> null
             }
         }

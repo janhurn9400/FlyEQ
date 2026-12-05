@@ -39,7 +39,7 @@ import Testing
         let link = IssueLink.unknownEarbuds(report)
         #expect(link.shortened)
         #expect(link.url.absoluteString.count <= IssueLink.maxLength)
-        #expect(link.body.contains("attach the saved file `FlyEQ-Diagnose-ohne-RACE-"))
+        #expect(link.body.contains("attach the saved file `FlyEQ-Diagnostics-no-RACE-"))
         #expect(Self.query(link)["body"] == link.body)
         // Still valid JSON with the devices that fit.
         let decoded = try JSONDecoder.isoDates.decode(Diagnostics.self, from: Data(Self.jsonBlock(link.body).utf8))

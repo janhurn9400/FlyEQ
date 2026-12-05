@@ -21,7 +21,7 @@ class UnknownDevicesTest {
                 name = "Pro 2 Clone", connected = true, deviceClass = 0x240404, type = 3,
                 uuids = listOf("0000110B-0000-1000-8000-00805F9B34FB", "0000111e-0000-1000-8000-00805f9b34fb",
                     "1101", "74EC2172-0BAD-4D01-8F77-997B2BE0722A"),
-            ).copy(probe = mapOf("C0 05 Firmware" to "keine Antwort", "C0 03 Modell" to "C0 03 05 33 37 37 48 33"))
+            ).copy(probe = mapOf("C0 05 Firmware" to "no answer", "C0 03 Model" to "C0 03 05 33 37 37 48 33"))
             val apple = UnknownDevice(
                 name = "Pro 2 Clone", source = "connected", connected = true, race = false,
                 services = listOf(
@@ -49,8 +49,8 @@ class UnknownDevicesTest {
     fun raceReportsStayUnchanged() {
         val report = Diagnostics(Instant.EPOCH, "AB1571AM", "1.0", "verified")
         assertFalse("unknownDevices" in report.json())
-        assertTrue(report.fileName.startsWith("FlyEQ-Diagnose-AB1571AM-"))
-        assertTrue(sample.fileName.startsWith("FlyEQ-Diagnose-ohne-RACE-"))
+        assertTrue(report.fileName.startsWith("FlyEQ-Diagnostics-AB1571AM-"))
+        assertTrue(sample.fileName.startsWith("FlyEQ-Diagnostics-no-RACE-"))
     }
 
     @Test

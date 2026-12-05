@@ -15,7 +15,7 @@ import Testing
             uuids: ["0000110b-0000-1000-8000-00805f9b34fb", "0000111e-0000-1000-8000-00805f9b34fb",
                     "00001101-0000-1000-8000-00805f9b34fb", "74ec2172-0bad-4d01-8f77-997b2be0722a"])
         android.guess = "huilian"
-        android.probe = ["C0 03 Modell": "C0 03 05 33 37 37 48 33", "C0 05 Firmware": "keine Antwort"]
+        android.probe = ["C0 03 Model": "C0 03 05 33 37 37 48 33", "C0 05 Firmware": "no answer"]
         let apple = UnknownDevice(
             name: "Pro 2 Clone", source: "connected", connected: true, race: false,
             services: [
@@ -60,7 +60,7 @@ import Testing
     }
 
     @Test func fileNameSaysNoRace() {
-        #expect(Self.sample.fileName.hasPrefix("FlyEQ-Diagnose-ohne-RACE-"))
+        #expect(Self.sample.fileName.hasPrefix("FlyEQ-Diagnostics-no-RACE-"))
     }
 
     @Test func normalizesUUIDs() {

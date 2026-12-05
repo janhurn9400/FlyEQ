@@ -49,7 +49,7 @@ data class UnknownDevice(
     val error: String? = null,
     /** Chip family guessed without sending anything, e.g. `huilian`. */
     val guess: String? = null,
-    /** Harmless read test (Huilian `C0` reads): command → answer hex, or "keine Antwort". */
+    /** Harmless read test (Huilian `C0` reads): command → answer hex, or "no answer". */
     val probe: Map<String, String>? = null,
 ) {
     fun json(): JsonObject = buildJsonObject {

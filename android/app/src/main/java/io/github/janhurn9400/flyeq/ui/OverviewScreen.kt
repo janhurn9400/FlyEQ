@@ -96,7 +96,7 @@ import io.github.janhurn9400.flyeq.race.Level
 import io.github.janhurn9400.flyeq.race.NoiseControl
 import io.github.janhurn9400.flyeq.race.WriteAccess
 
-/** Quick settings: connection, battery, noise control and the most used switches (as the iPhone "Übersicht"). */
+/** Quick settings: connection, battery, noise control and the most used switches (as the iPhone "Overview"). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission: () -> Unit, onShowLog: () -> Unit) {

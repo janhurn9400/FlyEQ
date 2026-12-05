@@ -49,7 +49,7 @@ class HuilianTest {
     fun describesAnswers() {
         assertEquals("377H3", Huilian.describe(0x03, "377H3".toByteArray()))
         assertEquals("L 80 %, R 75 %, Case 40 %", Huilian.describe(0x09, byteArrayOf(80, 75, 40)))
-        assertEquals("Transparenz", Huilian.describe(0x59, byteArrayOf(2)))
+        assertEquals("Transparency", Huilian.describe(0x59, byteArrayOf(2)))
         assertNull(Huilian.describe(0x05, byteArrayOf(0, 1)))
     }
 }

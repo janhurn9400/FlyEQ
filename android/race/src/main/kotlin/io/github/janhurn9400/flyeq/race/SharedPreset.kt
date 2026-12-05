@@ -40,20 +40,20 @@ data class SharedPreset(
         val n = clean(name)
         if (n.isEmpty()) throw PresetError.Invalid("Name fehlt")
         val a = author?.let(::clean)?.takeIf { it.isNotEmpty() }
-        if (base != null && base !in 0..4) throw PresetError.Invalid("Basis $base unbekannt")
+        if (base != null && base !in 0..4) throw PresetError.Invalid("unknown base $base")
         val c = when (curve) {
             is Curve.Basic -> {
-                if (curve.tone.size != 3) throw PresetError.Invalid("Einfach braucht 3 Werte, nicht ${curve.tone.size}")
+                if (curve.tone.size != 3) throw PresetError.Invalid("basic needs 3 values, not ${curve.tone.size}")
                 Curve.Basic(curve.tone.map { it.coerceIn(-6, 6) })
             }
             is Curve.Graphic -> {
-                if (curve.gains.size != 10) throw PresetError.Invalid("10-Band braucht 10 Werte, nicht ${curve.gains.size}")
+                if (curve.gains.size != 10) throw PresetError.Invalid("10-band needs 10 values, not ${curve.gains.size}")
                 Curve.Graphic(curve.gains.map { it.coerceIn(-12, 12) })
             }
             is Curve.Parametric -> {
-                if (curve.bands.size !in 1..AirohaPEQ.MAX_BANDS) throw PresetError.Invalid("${curve.bands.size} Bänder (1–10 erlaubt)")
+                if (curve.bands.size !in 1..AirohaPEQ.MAX_BANDS) throw PresetError.Invalid("${curve.bands.size} bands (1–10 allowed)")
                 if (!curve.bands.all { it.frequency.isFinite() && it.gain.isFinite() && it.q.isFinite() }) {
-                    throw PresetError.Invalid("ungültige Zahl in den Bändern")
+                    throw PresetError.Invalid("invalid number in the bands")
                 }
                 Curve.Parametric(curve.bands.map { b ->
                     val k = b.clamped
@@ -158,7 +158,7 @@ data class SharedPreset(
             if (b[0].toInt() != BINARY_VERSION) throw PresetError.UnsupportedVersion(b[0].toInt() and 0xFF)
             var i = 1
             fun take(n: Int): ByteArray {
-                if (n < 0 || i + n > b.size - 1) throw PresetError.Invalid("Daten zu kurz")
+                if (n < 0 || i + n > b.size - 1) throw PresetError.Invalid("data too short")
                 return b.copyOfRange(i, i + n).also { i += n }
             }
             fun u8() = take(1)[0].toInt() and 0xFF
@@ -167,7 +167,7 @@ data class SharedPreset(
             val name = String(take(u8()), Charsets.UTF_8)
             val author = String(take(u8()), Charsets.UTF_8)
             val baseBits = (head shr 2) and 0x07
-            val chip = if (head shr 5 == 0) CHIP_FAMILY else "unbekannt (${head shr 5})"
+            val chip = if (head shr 5 == 0) CHIP_FAMILY else "unknown (${head shr 5})"
             val curve = when (head and 0x03) {
                 0 -> Curve.Basic(take(3).map { it.toInt() })
                 1 -> Curve.Graphic(take(10).map { it.toInt() })
@@ -182,15 +182,15 @@ data class SharedPreset(
                         )
                     })
                 }
-                else -> throw PresetError.Invalid("Stufe unbekannt")
+                else -> throw PresetError.Invalid("unknown mode")
             }
-            if (i != b.size - 1) throw PresetError.Invalid("überzählige Daten")
-            if (baseBits > 4 && baseBits != 7) throw PresetError.Invalid("Basis $baseBits unbekannt")
+            if (i != b.size - 1) throw PresetError.Invalid("extra data")
+            if (baseBits > 4 && baseBits != 7) throw PresetError.Invalid("unknown base $baseBits")
             return SharedPreset(name, author.ifEmpty { null }, if (baseBits == 7) null else baseBits, curve, theme, chip).validated()
         }
 
         fun fromFileData(data: ByteArray): SharedPreset {
-            if (data.size > MAX_FILE_SIZE) throw PresetError.Invalid("Datei zu groß")
+            if (data.size > MAX_FILE_SIZE) throw PresetError.Invalid("file too large")
             val obj = parseObject(data) ?: throw PresetError.NotAPreset
             return fromJson(obj)
         }
@@ -218,7 +218,7 @@ data class SharedPreset(
             if (format != "flyeq-preset") throw PresetError.NotAPreset
             if (version != 1) throw PresetError.UnsupportedVersion(version)
             val base = int("base")
-            if (base != null && base !in 0..4) throw PresetError.Invalid("Basis $base unbekannt")
+            if (base != null && base !in 0..4) throw PresetError.Invalid("unknown base $base")
             val curve = when (mode) {
                 "basic" -> Curve.Basic(ints("tone"))
                 "graphic" -> Curve.Graphic(ints("gains"))
@@ -231,7 +231,7 @@ data class SharedPreset(
                     }
                     else -> throw PresetError.NotAPreset
                 })
-                else -> throw PresetError.Invalid("Stufe „$mode“ unbekannt")
+                else -> throw PresetError.Invalid("unknown mode “$mode”")
             }
             return SharedPreset(name, str("author"), base, curve, int("theme") ?: 0, str("chip") ?: CHIP_FAMILY).validated()
         }
@@ -278,8 +278,8 @@ sealed class PresetError(message: String) : Exception(message) {
         override fun hashCode() = why.hashCode()
     }
     data class UnsupportedVersion(val version: Int) : PresetError("Format $version")
-    data object NotAPreset : PresetError("kein FlyEQ-Preset") { private fun readResolve(): Any = NotAPreset }
-    data object Checksum : PresetError("Prüfsumme") { private fun readResolve(): Any = Checksum }
+    data object NotAPreset : PresetError("not a FlyEQ preset") { private fun readResolve(): Any = NotAPreset }
+    data object Checksum : PresetError("checksum") { private fun readResolve(): Any = Checksum }
 }
 
 internal fun ByteArray.base64URL(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(this)
@@ -291,7 +291,7 @@ internal fun ByteArray.base64URL(): String = Base64.getUrlEncoder().withoutPaddi
  */
 data class PresetLibrary(val presets: List<SharedPreset>) {
     fun validated(): PresetLibrary {
-        if (presets.size !in 1..MAX_COUNT) throw PresetError.Invalid("1 bis $MAX_COUNT EQs erlaubt")
+        if (presets.size !in 1..MAX_COUNT) throw PresetError.Invalid("1 to $MAX_COUNT EQs allowed")
         return PresetLibrary(presets.map { it.validated() })
     }
 
@@ -300,7 +300,7 @@ data class PresetLibrary(val presets: List<SharedPreset>) {
         val out = mutableListOf(BINARY_VERSION.toByte(), lib.presets.size.toByte())
         for (p in lib.presets) {
             val b = p.binary()
-            if (b.size > 255) throw PresetError.Invalid("Preset zu groß")
+            if (b.size > 255) throw PresetError.Invalid("preset too large")
             out += b.size.toByte()
             out += b.toList()
         }
@@ -344,19 +344,19 @@ data class PresetLibrary(val presets: List<SharedPreset>) {
             var i = 2
             val presets = mutableListOf<SharedPreset>()
             repeat(count) {
-                if (i >= b.size - 1) throw PresetError.Invalid("Daten zu kurz")
+                if (i >= b.size - 1) throw PresetError.Invalid("data too short")
                 val n = b[i].toInt() and 0xFF
                 i += 1
-                if (i + n > b.size - 1) throw PresetError.Invalid("Daten zu kurz")
+                if (i + n > b.size - 1) throw PresetError.Invalid("data too short")
                 presets += SharedPreset.fromBinary(b.copyOfRange(i, i + n))
                 i += n
             }
-            if (i != b.size - 1) throw PresetError.Invalid("überzählige Daten")
+            if (i != b.size - 1) throw PresetError.Invalid("extra data")
             return PresetLibrary(presets).validated()
         }
 
         fun fromFileData(data: ByteArray): PresetLibrary {
-            if (data.size > MAX_FILE_SIZE) throw PresetError.Invalid("Datei zu groß")
+            if (data.size > MAX_FILE_SIZE) throw PresetError.Invalid("file too large")
             val obj = SharedPreset.parseObject(data) ?: throw PresetError.NotAPreset
             if ((obj["format"] as? JsonPrimitive)?.content != "flyeq-library") throw PresetError.NotAPreset
             val version = (obj["version"] as? JsonPrimitive)?.intOrNull ?: throw PresetError.NotAPreset

@@ -94,7 +94,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     override fun write(frame: ByteArray) {
         val verdict = OutgoingGuard.check(frame)
         if (!verdict.allowed) throw TransportException("blockiert: ${verdict.reason}")
-        if (!isReady) throw TransportException("nicht verbunden")
+        if (!isReady) throw TransportException("not connected")
         writes.trySend(frame)
     }
 
@@ -308,9 +308,9 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
      * cannot be opened.
      */
     suspend fun probeHR(): String = withContext(Dispatchers.IO) {
-        val adapter = adapter ?: throw IOException("Bluetooth nicht verfügbar")
-        val address = connectedAddress ?: throw IOException("Keine Earbuds verbunden")
-        if (!hasPermission() || !adapter.isEnabled) throw IOException("Bluetooth aus oder keine Berechtigung")
+        val adapter = adapter ?: throw IOException("Bluetooth not available")
+        val address = connectedAddress ?: throw IOException("No earbuds connected")
+        if (!hasPermission() || !adapter.isEnabled) throw IOException("Bluetooth off or no permission")
         val s = adapter.getRemoteDevice(address).createRfcommSocketToServiceRecord(UUID.fromString(HR.SPP_UUID))
         try {
             s.connect()
@@ -351,13 +351,13 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
      * [Huilian.TIMEOUT_MS] per read and closes again. Nothing is written. Throws when the channel cannot be opened.
      */
     suspend fun probeHuilian(address: String): List<ProbeAnswer> = withContext(Dispatchers.IO) {
-        val adapter = adapter ?: throw IOException("Bluetooth nicht verfügbar")
-        if (!hasPermission() || !adapter.isEnabled) throw IOException("Bluetooth aus oder keine Berechtigung")
+        val adapter = adapter ?: throw IOException("Bluetooth not available")
+        if (!hasPermission() || !adapter.isEnabled) throw IOException("Bluetooth off or no permission")
         val connected = buildSet {
             a2dp?.connectedDevices?.forEach { add(it.address) }
             headset?.connectedDevices?.forEach { add(it.address) }
         }
-        if (address !in connected) throw IOException("Gerät nicht verbunden")
+        if (address !in connected) throw IOException("Device not connected")
         val device = adapter.getRemoteDevice(address)
         val s = device.createRfcommSocketToServiceRecord(UUID.fromString(Huilian.SPP_UUID))
         try {

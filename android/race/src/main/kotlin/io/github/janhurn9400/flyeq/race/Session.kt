@@ -41,14 +41,14 @@ interface RaceTransport {
 class TransportException(message: String) : Exception(message)
 
 sealed class BudsError(message: String) : Exception(message) {
-    object NotConnected : BudsError("nicht verbunden")
-    class Blocked(val reason: String) : BudsError("blockiert: $reason")
-    object Timeout : BudsError("keine Antwort")
-    object Rejected : BudsError("abgelehnt")
+    object NotConnected : BudsError("not connected")
+    class Blocked(val reason: String) : BudsError("blocked: $reason")
+    object Timeout : BudsError("no answer")
+    object Rejected : BudsError("rejected")
     class VerificationFailed(val what: String) : BudsError(what)
 
     /** The buds report a chip the write commands were not verified on; the session stays read only. */
-    class UnverifiedChip(val chip: String) : BudsError("Chip $chip nicht verifiziert")
+    class UnverifiedChip(val chip: String) : BudsError("chip $chip not verified")
 }
 
 /** What the buds report about themselves (NVKEY `0x1002` chip name, `0xFC06` firmware, read only). */
@@ -208,15 +208,15 @@ class BudsSession(
             val info = ChipInfo(name, firmware)
             _state.update { it.copy(chip = info, chipUnknown = false) }
             append(LogEntry.Direction.INFO, "Chip ${info.name}, Firmware ${info.firmware ?: "?"}" +
-                if (info.isVerified) "" else " (nicht verifiziert)")
+                if (info.isVerified) "" else " (not verified)")
         } catch (_: BudsError.Timeout) {
             // No answer (yet): leave it open, the next refresh or write asks again.
-            append(LogEntry.Direction.INFO, "Chip noch nicht gelesen (keine Antwort)")
+            append(LogEntry.Direction.INFO, "Chip not read yet (no answer)")
         } catch (e: BudsError.NotConnected) {
             throw e
         } catch (_: Exception) {
             _state.update { it.copy(chipUnknown = true) }
-            append(LogEntry.Direction.INFO, "Chip nicht lesbar, nur lesen")
+            append(LogEntry.Direction.INFO, "Chip not readable, read only")
         }
     }
 
@@ -225,7 +225,7 @@ class BudsSession(
         ensureChip()
         val s = _state.value
         if (s.chip == null && !s.chipUnknown) throw BudsError.Timeout // no answer; not a verdict on the chip
-        val chip = s.chip ?: throw BudsError.UnverifiedChip("unbekannt")
+        val chip = s.chip ?: throw BudsError.UnverifiedChip("unknown")
         if (chip.isVerified) return
         if (s.settings == null) runCatching { readSettings() }
         if (_state.value.settings?.looksLikeFlycc != true) throw BudsError.UnverifiedChip(chip.shortName)
@@ -323,15 +323,15 @@ class BudsSession(
         val index = PEQSlots.selectionIndex(newList, slot) ?: throw BudsError.Rejected
         if (!newList.contentEquals(list)) {
             if (partner != null && !readNVKeyVia(PEQSlots.GROUP_LIST, partner).contentEquals(list)) {
-                throw BudsError.VerificationFailed("EQ-Liste der Buds unterschiedlich")
+                throw BudsError.VerificationFailed("EQ list differs between the buds")
             }
             data += PEQSlots.GROUP_LIST to newList
         }
         for ((key, value) in data) writeNVKey(key, value, partner)
         for ((key, value) in data) {
-            if (!readNVKey(key).contentEquals(value)) throw BudsError.VerificationFailed("NVKEY 0x%04X nicht übernommen".format(key))
+            if (!readNVKey(key).contentEquals(value)) throw BudsError.VerificationFailed("NVKEY 0x%04X not applied".format(key))
             if (partner != null && !readNVKeyVia(key, partner).contentEquals(value)) {
-                throw BudsError.VerificationFailed("NVKEY 0x%04X am zweiten Bud nicht übernommen".format(key))
+                throw BudsError.VerificationFailed("NVKEY 0x%04X not applied on the second bud".format(key))
             }
         }
         applySlot(slot, partner)
@@ -361,7 +361,7 @@ class BudsSession(
         response(RaceFrame.encode(RaceType.COMMAND, RaceID.EQ_SELECT, bytesOf(0, 0, index)))
         val now = readEQSelection()
         runCatching { readSettings() }
-        if (now != index) throw BudsError.VerificationFailed("EQ-Auswahl nicht übernommen")
+        if (now != index) throw BudsError.VerificationFailed("EQ selection not applied")
     }
 
     /** Partner bud address from `0x0D00` (null when only one bud is connected). */
@@ -435,11 +435,11 @@ class BudsSession(
         val nvkeys = linkedMapOf<String, String>()
         for ((key, label) in Diagnostics.nvKeys) {
             nvkeys["0x%04X %s".format(key, label)] = try {
-                readNVKey(key, short).let { if (it.isEmpty()) "leer" else it.hex() }
+                readNVKey(key, short).let { if (it.isEmpty()) "empty" else it.hex() }
             } catch (e: BudsError.NotConnected) {
                 throw e
             } catch (_: Exception) {
-                "keine Antwort"
+                "no answer"
             }
         }
         val mmi = linkedMapOf<String, String>()
@@ -452,7 +452,7 @@ class BudsSession(
             } catch (e: BudsError.NotConnected) {
                 throw e
             } catch (_: Exception) {
-                "keine Antwort"
+                "no answer"
             }
         }
         val s = _state.value
@@ -478,7 +478,7 @@ class BudsSession(
         val ack = request(frame) { it is FlyccMessage.SetAck && it.setting == setting } as FlyccMessage.SetAck
         if (!ack.ok) throw BudsError.Rejected
         val after = readSettings()
-        if (!check(after)) throw BudsError.VerificationFailed("$label nicht übernommen")
+        if (!check(after)) throw BudsError.VerificationFailed("$label not applied")
     }
 
     /** Sends [frame] and waits for the first message that [match]es. Must run on [scope]'s thread. */
@@ -525,8 +525,8 @@ class BudsSession(
                         while (unsolicited.size > 50) unsolicited.removeFirst()
                     }
                 }
-                is StreamItem.Junk -> append(LogEntry.Direction.RX, "Kein vollständiger RACE-Frame", item.bytes)
-                is StreamItem.Incomplete -> append(LogEntry.Direction.RX, "Kein vollständiger RACE-Frame", item.bytes)
+                is StreamItem.Junk -> append(LogEntry.Direction.RX, "No complete RACE frame", item.bytes)
+                is StreamItem.Incomplete -> append(LogEntry.Direction.RX, "No complete RACE frame", item.bytes)
             }
         }
     }
@@ -578,7 +578,7 @@ class BudsSession(
             it.copy(isReady = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false)
         }
         keepAlive?.cancel()
-        append(LogEntry.Direction.INFO, "Verbindung getrennt")
+        append(LogEntry.Direction.INFO, "Disconnected")
         for (w in waiters.toList()) w.result.completeExceptionally(BudsError.NotConnected)
         waiters.clear()
     }
@@ -606,25 +606,25 @@ class BudsSession(
             if (p.type == RaceType.COMMAND) {
                 if (p.id == RaceID.VENDOR && d.isNotEmpty()) {
                     when (d.u8(0)) {
-                        VendorSub.INFO -> return "$prefix Geräteinfo abfragen"
-                        VendorSub.SETTINGS -> return "$prefix Einstellungen lesen"
+                        VendorSub.INFO -> return "$prefix Request device info"
+                        VendorSub.SETTINGS -> return "$prefix Read settings"
                     }
                 }
                 if (p.id == RaceID.PEQ_REALTIME) {
                     AirohaPEQ.parseRealtimePayload(d)?.let { b ->
-                        return "$prefix Custom EQ: ${b.firstOrNull()?.shorts?.firstOrNull() ?: 0} Bänder, ${b.size} Raten"
+                        return "$prefix Custom EQ: ${b.firstOrNull()?.shorts?.firstOrNull() ?: 0} band(s), ${b.size} rates"
                     }
                 }
-                if (p.id == RaceID.NVKEY_READ && d.size == 4) return "$prefix NVKEY 0x%04X lesen".format(d.u16(0))
+                if (p.id == RaceID.NVKEY_READ && d.size == 4) return "$prefix Read NVKEY 0x%04X".format(d.u16(0))
                 when (p.id) {
-                    RaceID.NVKEY_PREPARE -> if (d.size == 2) return "$prefix NVKEY-Schreiben vorbereiten (${d.u16(0)} Bytes)"
-                    RaceID.NVKEY_WRITE -> if (d.size >= 2) return "$prefix NVKEY 0x%04X schreiben (EQ-Platz)".format(d.u16(0))
-                    RaceID.PEQ_GROUP_APPLY -> if (d.size == 3) return "$prefix EQ-Platz übernehmen (0x%04X)".format(d.u16(1))
-                    RaceID.EQ_SELECT -> if (d.size == 3) return "$prefix EQ-Gruppe ${d.u8(2)} wählen"
-                    RaceID.EQ_CURRENT -> return "$prefix gewählte EQ-Gruppe lesen"
-                    RaceID.TARGETS -> return "$prefix Buds abfragen"
+                    RaceID.NVKEY_PREPARE -> if (d.size == 2) return "$prefix Prepare NVKEY write (${d.u16(0)} bytes)"
+                    RaceID.NVKEY_WRITE -> if (d.size >= 2) return "$prefix Write NVKEY 0x%04X (EQ slot)".format(d.u16(0))
+                    RaceID.PEQ_GROUP_APPLY -> if (d.size == 3) return "$prefix Apply EQ slot (0x%04X)".format(d.u16(1))
+                    RaceID.EQ_SELECT -> if (d.size == 3) return "$prefix Select EQ group ${d.u8(2)}"
+                    RaceID.EQ_CURRENT -> return "$prefix Read selected EQ group"
+                    RaceID.TARGETS -> return "$prefix Request buds"
                     RaceID.RELAY -> if (d.size >= 8) {
-                        RaceFrame.decodeOrNull(d.copyOfRange(2, d.size))?.let { return "$prefix an zweiten Bud: ${describe(it)}" }
+                        RaceFrame.decodeOrNull(d.copyOfRange(2, d.size))?.let { return "$prefix to second bud: ${describe(it)}" }
                     }
                 }
                 return prefix
@@ -632,18 +632,18 @@ class BudsSession(
             fun f(l: Level) = "${l.percent} %${if (l.charging) " ⚡" else ""}"
             return when (val m = FlyccMessage.of(p)) {
                 is FlyccMessage.BatteryMsg -> m.battery.let {
-                    "$prefix Akku L ${f(it.left)}, R ${f(it.right)}, Case ${f(it.case)}, Deckel ${if (it.lidOpen) "offen" else "zu"}"
+                    "$prefix Battery L ${f(it.left)}, R ${f(it.right)}, Case ${f(it.case)}, lid ${if (it.lidOpen) "open" else "closed"}"
                 }
                 is FlyccMessage.Settings ->
-                    "$prefix Einstellungen: ${m.settings.noiseControl?.logName ?: "?"}, EQ ${m.settings.eqPreset?.displayName
-                        ?: m.settings.eqSelection?.let { if (it > EQPreset.entries.size) "Gruppe $it (eigener Platz)" else null } ?: "?"}"
-                is FlyccMessage.SetAck -> "$prefix Setzen 0x%02X: ${if (m.ok) "OK" else "abgelehnt"}".format(m.setting)
-                is FlyccMessage.NoiseControlChanged -> "$prefix Noise Control am Bud → ${m.value.logName}"
-                is FlyccMessage.GameModeChanged -> "$prefix Gaming-Modus ${if (m.on) "an" else "aus"}"
+                    "$prefix Settings: ${m.settings.noiseControl?.logName ?: "?"}, EQ ${m.settings.eqPreset?.displayName
+                        ?: m.settings.eqSelection?.let { if (it > EQPreset.entries.size) "group $it (custom slot)" else null } ?: "?"}"
+                is FlyccMessage.SetAck -> "$prefix Set 0x%02X: ${if (m.ok) "OK" else "rejected"}".format(m.setting)
+                is FlyccMessage.NoiseControlChanged -> "$prefix Noise Control on the bud → ${m.value.logName}"
+                is FlyccMessage.GameModeChanged -> "$prefix Gaming mode ${if (m.on) "on" else "off"}"
                 is FlyccMessage.StatusEvent -> "$prefix Status-Event 0x%02X".format(m.event)
-                is FlyccMessage.Info -> "$prefix Geräteinfo"
-                is FlyccMessage.NvkeyValue -> "$prefix NVKEY-Wert (${m.value.size} Byte)"
-                is FlyccMessage.PeqAck -> "$prefix Custom EQ: ${if (m.ok) "OK" else "abgelehnt"}"
+                is FlyccMessage.Info -> "$prefix Device info"
+                is FlyccMessage.NvkeyValue -> "$prefix NVKEY value (${m.value.size} bytes)"
+                is FlyccMessage.PeqAck -> "$prefix Custom EQ: ${if (m.ok) "OK" else "rejected"}"
                 is FlyccMessage.Other -> prefix
             }
         }

@@ -174,6 +174,6 @@ class SessionTest {
         }
         val json = String(d.jsonData())
         assertTrue(json.contains("\"format\": \"flyeq-diagnose-1\""))
-        assertTrue(d.fileName.startsWith("FlyEQ-Diagnose-AB1571AM-"))
+        assertTrue(d.fileName.startsWith("FlyEQ-Diagnostics-AB1571AM-"))
     }
 }

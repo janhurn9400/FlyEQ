@@ -67,10 +67,10 @@ class SharedPresetTest {
         bytes[0] = 2
         bytes[bytes.size - 1] = SharedPreset.crc8(bytes.copyOf(bytes.size - 1))
         assertEquals(PresetError.UnsupportedVersion(2), runCatching { SharedPreset.fromBinary(bytes) }.exceptionOrNull())
-        assertEquals(PresetError.Invalid("10-Band braucht 10 Werte, nicht 3"), runCatching {
+        assertEquals(PresetError.Invalid("10-band needs 10 values, not 3"), runCatching {
             SharedPreset.fromFileData(json("""{"format":"flyeq-preset","version":1,"name":"x","mode":"graphic","gains":[1,2,3]}"""))
         }.exceptionOrNull())
-        assertEquals(PresetError.Invalid("0 Bänder (1–10 erlaubt)"), runCatching {
+        assertEquals(PresetError.Invalid("0 bands (1–10 allowed)"), runCatching {
             SharedPreset.fromFileData(json("""{"format":"flyeq-preset","version":1,"name":"x","mode":"parametric","bands":[]}"""))
         }.exceptionOrNull())
         assertEquals(PresetError.NotAPreset, runCatching { SharedPreset.fromFileData(json("{}")) }.exceptionOrNull())

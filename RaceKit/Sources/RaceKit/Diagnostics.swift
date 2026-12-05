@@ -54,12 +54,12 @@ public struct Diagnostics: Codable, Sendable {
 
     public static let noRaceAccess = "noRace"
 
-    /// File name like `FlyEQ-Diagnose-AB1571AM-2026-12-04.json` (`…-ohne-RACE-…` for unknown earbuds).
+    /// File name like `FlyEQ-Diagnostics-AB1571AM-2026-12-04.json` (`…-no-RACE-…` for unknown earbuds).
     public var fileName: String {
-        let fallback = unknownDevices != nil ? "ohne-RACE" : "unknown"
+        let fallback = unknownDevices != nil ? "no-RACE" : "unknown"
         let chipPart = chip.map { String($0.split(separator: "_").first ?? Substring($0)) } ?? fallback
         let day = created.formatted(.iso8601.year().month().day())
-        return "FlyEQ-Diagnose-\(chipPart)-\(day).json"
+        return "FlyEQ-Diagnostics-\(chipPart)-\(day).json"
     }
 }
 

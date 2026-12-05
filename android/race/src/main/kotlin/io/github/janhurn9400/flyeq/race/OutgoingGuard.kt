@@ -36,50 +36,50 @@ object OutgoingGuard {
     data class Verdict(val allowed: Boolean, val reason: String)
 
     fun check(frame: ByteArray): Verdict {
-        val p = RaceFrame.decodeOrNull(frame) ?: return Verdict(false, "kein gültiger RACE-Frame: ${frame.hex()}")
-        if (p.type != RaceType.COMMAND) return Verdict(false, "nur CMD (0x5A) erlaubt")
+        val p = RaceFrame.decodeOrNull(frame) ?: return Verdict(false, "not a valid RACE frame: ${frame.hex()}")
+        if (p.type != RaceType.COMMAND) return Verdict(false, "only CMD (0x5A) allowed")
         val d = p.payload
 
         if (p.id == RaceID.PEQ_REALTIME) {
             // approved + verified 2026-12-03 (audible, both buds, frequency/sign checked with test tones)
-            checkRealtimePEQ(d)?.let { return Verdict(false, "Custom EQ ungültig: $it") }
-            return Verdict(true, "Custom EQ live (freigegeben)")
+            checkRealtimePEQ(d)?.let { return Verdict(false, "custom EQ invalid: $it") }
+            return Verdict(true, "Custom EQ live (approved)")
         }
         if (p.id in setOf(RaceID.NVKEY_WRITE, RaceID.NVKEY_PREPARE, RaceID.RELAY, RaceID.PEQ_GROUP_APPLY,
                 RaceID.EQ_SELECT, RaceID.EQ_CURRENT)
         ) {
             // custom EQ slots: approved + verified with the CLI 2026-12-05 (overwrite slot 1, create free slot 3)
-            PEQSlots.check(p.id, d)?.let { return Verdict(false, "EQ-Platz: $it") }
-            return Verdict(true, "EQ-Platz (freigegeben)")
+            PEQSlots.check(p.id, d)?.let { return Verdict(false, "EQ slot: $it") }
+            return Verdict(true, "EQ slot (approved)")
         }
-        if (p.id == RaceID.TARGETS && d.isEmpty()) return Verdict(true, "Ziele lesen")
-        if (p.id == RaceID.NVKEY_READ && d.size == 4) return Verdict(true, "NVKEY lesen")
+        if (p.id == RaceID.TARGETS && d.isEmpty()) return Verdict(true, "Read targets")
+        if (p.id == RaceID.NVKEY_READ && d.size == 4) return Verdict(true, "Read NVKEY")
         if (p.id == RaceID.MMI_CONFIG_GET && d.size == 2 && d.u16(0) in mmiReadModules) {
-            return Verdict(true, "MMI-Konfiguration lesen")
+            return Verdict(true, "Read MMI config")
         }
         if (p.id == RaceID.VENDOR && d.isNotEmpty()) {
             val sub = d.u8(0)
-            if (sub == VendorSub.SETTINGS && d.size == 1) return Verdict(true, "Einstellungen lesen")
-            if (sub == VendorSub.INFO && d.size == 7) return Verdict(true, "Geräteinfo lesen")
+            if (sub == VendorSub.SETTINGS && d.size == 1) return Verdict(true, "Read settings")
+            if (sub == VendorSub.INFO && d.size == 7) return Verdict(true, "Read device info")
             if (sub == VendorSub.SET && d.size == 5 && d.u8(2) == 0 && d.u8(3) == 0 &&
                 approvedSettings[d.u8(1)]?.contains(d.u8(4)) == true
             ) {
-                return Verdict(true, "Setting 0x%02X setzen (freigegeben)".format(d.u8(1)))
+                return Verdict(true, "Setting 0x%02X set (approved)".format(d.u8(1)))
             }
         }
-        return Verdict(false, "nicht freigegeben: ${frame.hex()}")
+        return Verdict(false, "not approved: ${frame.hex()}")
     }
 
     /** Structure check for `0x0E03` payloads, mirror of check_peq_realtime() in tools/race_cli.py. Null = allowed. */
     internal fun checkRealtimePEQ(payload: ByteArray): String? {
         val blocks = AirohaPEQ.parseRealtimePayload(payload) ?: return "Aufbau"
         val allowedRates = AirohaPEQ.realtimeRates.mapNotNull { AirohaPEQ.rateIDs[it] }.toSet()
-        if (blocks.size !in 1..allowedRates.size) return "${blocks.size} Blöcke"
+        if (blocks.size !in 1..allowedRates.size) return "${blocks.size} blocks"
         val rates = blocks.map { it.rateID }
-        if (rates.toSet().size != rates.size || !allowedRates.containsAll(rates)) return "Raten $rates"
+        if (rates.toSet().size != rates.size || !allowedRates.containsAll(rates)) return "rates $rates"
         for (b in blocks) {
             val n = if (b.shorts.isEmpty()) 0 else b.shorts[0].toInt()
-            if (n !in 1..AirohaPEQ.MAX_BANDS || b.shorts.size != 3 + 10 * n) return "Bandzahl $n"
+            if (n !in 1..AirohaPEQ.MAX_BANDS || b.shorts.size != 3 + 10 * n) return "band count $n"
         }
         return null
     }

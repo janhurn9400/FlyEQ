@@ -29,9 +29,9 @@
           "com.apple.security.application-groups"
         ],
         "privacy": {
-          "NSBluetoothAlwaysUsageDescription": "FlyEQ verbindet sich per Bluetooth mit deinen Earbuds, um Akku, Noise Control und EQ zu steuern.",
-          "NSCameraUsageDescription": "FlyEQ nutzt die Kamera, um QR-Codes geteilter EQ-Presets zu scannen.",
-          "NSPhotoLibraryAddUsageDescription": "FlyEQ sichert die Karte eines geteilten EQs als Bild in deiner Fotomediathek."
+          "NSBluetoothAlwaysUsageDescription": "FlyEQ connects to your earbuds over Bluetooth to control battery, noise control and EQ.",
+          "NSCameraUsageDescription": "FlyEQ uses the camera to scan QR codes of shared EQ presets.",
+          "NSPhotoLibraryAddUsageDescription": "FlyEQ saves the card of a shared EQ as an image to your photo library."
         }
       },
       "versions": [

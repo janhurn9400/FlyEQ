@@ -235,14 +235,14 @@ class AppModel(private val app: Application) {
     suspend fun probeHR(): HRResult {
         val text = try {
             if (DemoMode.hr) { delay(800); DEMO_HR_ANSWER }
-            else (link ?: throw java.io.IOException("Bluetooth nicht verfügbar")).probeHR()
+            else (link ?: throw java.io.IOException("Bluetooth not available")).probeHR()
         } catch (e: Exception) {
-            _hrResult.value = HRResult(false, emptyMap(), mapOf("AT+CB" to "Kanal nicht offen: ${e.message ?: e.javaClass.simpleName}"))
+            _hrResult.value = HRResult(false, emptyMap(), mapOf("AT+CB" to "channel not open: ${e.message ?: e.javaClass.simpleName}"))
             throw e
         }
         val answer = io.github.janhurn9400.flyeq.race.HR.parse(text)
         val result = HRResult(io.github.janhurn9400.flyeq.race.HR.isHR(answer), answer,
-            answer.ifEmpty { mapOf("AT+CB" to if (text.isBlank()) "keine Antwort" else "keine KEY=Wert-Zeilen") })
+            answer.ifEmpty { mapOf("AT+CB" to if (text.isBlank()) "no answer" else "no KEY=value lines") })
         _hrResult.value = result
         return result
     }
@@ -280,13 +280,13 @@ class AppModel(private val app: Application) {
     suspend fun probeHuilian(address: String): List<SppLink.ProbeAnswer> {
         val answers = try {
             if (DemoMode.huilian && address == DemoHuilian.ADDRESS) DemoHuilian.probe()
-            else (link ?: throw java.io.IOException("Bluetooth nicht verfügbar")).probeHuilian(address)
+            else (link ?: throw java.io.IOException("Bluetooth not available")).probeHuilian(address)
         } catch (e: Exception) {
-            probeResults[address] = mapOf("SPP" to "Verbindung nicht möglich: ${e.message ?: e.javaClass.simpleName}")
+            probeResults[address] = mapOf("SPP" to "could not connect: ${e.message ?: e.javaClass.simpleName}")
             throw e
         }
         probeResults[address] = answers.associate { a ->
-            "C0 %02X %s".format(a.cmd, a.label) to (a.raw?.joinToString(" ") { "%02X".format(it) } ?: "keine Antwort")
+            "C0 %02X %s".format(a.cmd, a.label) to (a.raw?.joinToString(" ") { "%02X".format(it) } ?: "no answer")
         }
         return answers
     }

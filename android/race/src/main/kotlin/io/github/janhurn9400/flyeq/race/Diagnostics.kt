@@ -26,9 +26,9 @@ data class Diagnostics(
     val info: String? = null,
     /** `0x2100 / 0A` settings array (hex). */
     val settings: String? = null,
-    /** NVKEY → value (hex), "leer" or "keine Antwort". */
+    /** NVKEY → value (hex), "empty" or "no answer". */
     val nvkeys: Map<String, String> = emptyMap(),
-    /** `0x2C83` module → answer payload (hex) or "keine Antwort". */
+    /** `0x2C83` module → answer payload (hex) or "no answer". */
     val mmiConfig: Map<String, String> = emptyMap(),
     val log: List<String> = emptyList(),
     /** Where the report was made, e.g. "Android 16, Pixel 9". */
@@ -60,12 +60,12 @@ data class Diagnostics(
 
     fun jsonData(): ByteArray = pretty.encodeToString(JsonObject.serializer(), json()).toByteArray()
 
-    /** File name like `FlyEQ-Diagnose-AB1571AM-2026-12-04.json`. */
+    /** File name like `FlyEQ-Diagnostics-AB1571AM-2026-12-04.json`. */
     val fileName: String
         get() {
-            val chipPart = chip?.substringBefore('_') ?: if (unknownDevices != null) "ohne-RACE" else "unbekannt"
+            val chipPart = chip?.substringBefore('_') ?: if (unknownDevices != null) "no-RACE" else "unknown"
             val day = DateTimeFormatter.ISO_LOCAL_DATE.format(created.atZone(ZoneId.systemDefault()))
-            return "FlyEQ-Diagnose-$chipPart-$day.json"
+            return "FlyEQ-Diagnostics-$chipPart-$day.json"
         }
 
     companion object {
@@ -87,18 +87,18 @@ data class Diagnostics(
         val nvKeys: List<Pair<Int, String>> = listOf(
             ChipInfo.NAME_KEY to "Chip",
             ChipInfo.FIRMWARE_KEY to "Firmware",
-            0xF202 to "Gerätename (Standard)",
-            0xF203 to "Gerätename (Nutzer)",
-            0xF2F0 to "Ohrerkennung (SDK AB155x)",
-            0xF2F3 to "Touch an/aus (SDK AB155x)",
-            0xF2E7 to "Tastenbelegung (SDK AB155x)",
-            0xF2EA to "Sprachassistent (SDK AB155x/1562)",
-            0xE18C to "Konfiguration (SDK AB155x)",
+            0xF202 to "Device name (default)",
+            0xF203 to "Device name (user)",
+            0xF2F0 to "In-ear detection (SDK AB155x)",
+            0xF2F3 to "Touch on/off (SDK AB155x)",
+            0xF2E7 to "Key mapping (SDK AB155x)",
+            0xF2EA to "Voice assistant (SDK AB155x/1562)",
+            0xE18C to "Configuration (SDK AB155x)",
         )
 
         /** Module ids for `0x2C83` GET_MMI_COMMON_CONFIG (SDK AB1568 branch). Mirror of RaceKit. */
         val mmiModules: List<Pair<Int, String>> = listOf(
-            0 to "Touch an/aus", 1 to "Auto-Power-Off", 2 to "Ohrerkennung / Auto-Pause", 12 to "Share-Mode",
+            0 to "Touch on/off", 1 to "Auto-Power-Off", 2 to "In-ear detection / auto pause", 12 to "Share-Mode",
         )
     }
 }

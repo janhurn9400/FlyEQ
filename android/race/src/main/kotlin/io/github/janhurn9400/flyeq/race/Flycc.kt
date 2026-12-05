@@ -46,7 +46,7 @@ object SettingID {
 }
 
 enum class NoiseControl(val raw: Int, val logName: String) {
-    OFF(1, "Aus"), ANC(2, "ANC"), TRANSPARENCY(3, "Transparenz"), ADAPTIVE(4, "Adaptiv");
+    OFF(1, "Off"), ANC(2, "ANC"), TRANSPARENCY(3, "Transparency"), ADAPTIVE(4, "Adaptive");
 
     companion object {
         fun of(raw: Int): NoiseControl? = entries.firstOrNull { it.raw == raw }
@@ -75,19 +75,19 @@ enum class ANCFilter(val raw: Int) {
  * (confirmed by the Flycc Android capture 2026-12-05). Writing needs approval per id in [OutgoingGuard].
  */
 enum class BudsOption(val raw: Int, val logName: String) {
-    WEAR_DETECTION(0x01, "Trageerkennung"),
-    ANC_FILTER(0x08, "ANC-Filter"),
-    GAME_MODE(0x0B, "Low-Latency-Modus"),
-    WIND_NOISE(0x10, "Windgeräuschunterdrückung"),
+    WEAR_DETECTION(0x01, "Wear detection"),
+    ANC_FILTER(0x08, "ANC filter"),
+    GAME_MODE(0x0B, "Low-latency mode"),
+    WIND_NOISE(0x10, "Wind noise reduction"),
     HEAD_TRACKING(0x14, "Head Tracking"),
     CONVERSATION_AWARENESS(0x21, "Conversation Awareness"),
 
     // Flycc Android capture 2026-12-05, verified with the CLI the same day (docs/protocol.md).
-    PRESS_SENSITIVITY_LEFT(0x11, "Drucksensor links"),
-    PRESS_SENSITIVITY_RIGHT(0x12, "Drucksensor rechts"),
-    PRESS_TIMING(0x13, "Drücken"),
-    WIND_SENSITIVITY(0x16, "Empfindlichkeit bei Wind"),
-    END_CALL(0x1A, "Anruf beenden");
+    PRESS_SENSITIVITY_LEFT(0x11, "Left stem sensitivity"),
+    PRESS_SENSITIVITY_RIGHT(0x12, "Right stem sensitivity"),
+    PRESS_TIMING(0x13, "Press timing"),
+    WIND_SENSITIVITY(0x16, "Wind sensitivity"),
+    END_CALL(0x1A, "End call");
 
     /** Allowed values. For on/off options the first value is "off", the second "on". */
     val values: List<Int>

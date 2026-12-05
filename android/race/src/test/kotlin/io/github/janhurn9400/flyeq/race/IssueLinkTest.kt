@@ -46,7 +46,7 @@ class IssueLinkTest {
         val link = IssueLink.unknownEarbuds(report(devices))
         assertTrue(link.shortened)
         assertTrue(link.url.length <= IssueLink.MAX_LENGTH)
-        assertTrue(link.body.contains("attach the saved file `FlyEQ-Diagnose-ohne-RACE-"))
+        assertTrue(link.body.contains("attach the saved file `FlyEQ-Diagnostics-no-RACE-"))
         assertEquals(link.body, query(link)["body"])
         val first = Json.parseToJsonElement(jsonBlock(link.body)).jsonObject["unknownDevices"]!!.jsonObject["devices"]!!.jsonArray[0].jsonObject
         assertEquals("Device 0", first["name"]!!.jsonPrimitive.content)

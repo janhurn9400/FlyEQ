@@ -1,25 +1,25 @@
-# Mitschnitte – Notizen
+# Captures – notes
 
-## Mitschnitt 1 (2026-12-03), Datei: `mitschnitt.pklg`
+## Capture 1 (2026-12-03), file: `mitschnitt.pklg`
 
-Buds vorher neu gekoppelt. Uhrzeiten = Mac-Uhr (stimmen mit dem Mitschnitt überein).
+Buds re-paired beforehand. Times = Mac clock (match the capture).
 
-| Zeit | Aktion |
+| Time | Action |
 |---|---|
-| 20:56:18 | Buds in Flycc-App ausgewählt (Verbindung/Init) |
+| 20:56:18 | Buds selected in the Flycc app (connection/init) |
 | 20:56:56 | Noise Control → ANC |
-| 20:57:13 | Noise Control → Transparenz |
-| 20:57:30 | Noise Control → Adaptiv |
-| 20:57:45 | Noise Control → Aus |
-| 20:58:09 | ANC-Filter → Indoor |
-| 20:58:27 | ANC-Filter → Meditation |
-| 20:58:50 | ANC-Filter → Traffic (Byte `01`; ursprünglich als „Indoor“ notiert, Namen 2026-12-04 korrigiert) |
-| 20:59:07 | Conversation Awareness → an |
+| 20:57:13 | Noise Control → Transparency |
+| 20:57:30 | Noise Control → Adaptive |
+| 20:57:45 | Noise Control → Off |
+| 20:58:09 | ANC filter → Indoor |
+| 20:58:27 | ANC filter → Meditation |
+| 20:58:50 | ANC filter → Traffic (byte `01`; originally noted as "Indoor", names corrected 2026-12-04) |
+| 20:59:07 | Conversation Awareness → on |
 | 20:59:35 | EQ → SL EQ |
 | 20:59:54 | EQ → Pure Voice |
 | 21:00:20 | EQ → Electric Sound |
 | 21:00:38 | EQ → HiFi |
 | 21:00:53 | EQ → Ultra Bass |
-| 21:01:16 | Wearing Detection (Ohrerkennung) → aus |
+| 21:01:16 | Wearing Detection (in-ear detection) → off |
 
-Hinweis: Nach diesem Mitschnitt ist Conversation Awareness an, die Ohrerkennung aus und der EQ steht auf Ultra Bass. Ggf. in Flycc zurückstellen.
+Note: after this capture, Conversation Awareness is on, in-ear detection is off and the EQ is set to Ultra Bass. Reset them in Flycc if needed.

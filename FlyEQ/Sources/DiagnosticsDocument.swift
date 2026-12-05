@@ -16,7 +16,7 @@ struct DiagnosticsDocument: FileDocument {
 
     init(configuration: ReadConfiguration) throws {
         data = configuration.file.regularFileContents ?? Data()
-        fileName = configuration.file.filename ?? "FlyEQ-Diagnose.json"
+        fileName = configuration.file.filename ?? "FlyEQ-Diagnostics.json"
     }
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }

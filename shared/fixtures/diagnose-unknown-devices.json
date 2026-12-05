@@ -15,8 +15,8 @@
         "guess": "huilian",
         "name": "Pro 2 Clone",
         "probe": {
-          "C0 03 Modell": "C0 03 05 33 37 37 48 33",
-          "C0 05 Firmware": "keine Antwort"
+          "C0 03 Model": "C0 03 05 33 37 37 48 33",
+          "C0 05 Firmware": "no answer"
         },
         "race": false,
         "source": "bonded",

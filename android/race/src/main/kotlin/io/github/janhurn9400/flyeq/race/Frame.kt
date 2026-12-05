@@ -46,8 +46,8 @@ class RacePacket(val type: RaceType, val id: Int, val payload: ByteArray = ByteA
 }
 
 sealed class RaceFrameError(message: String) : Exception(message) {
-    object NotRace : RaceFrameError("kein RACE-Frame")
-    data class LengthMismatch(val header: Int, val actual: Int) : RaceFrameError("Länge $header ≠ $actual")
+    object NotRace : RaceFrameError("not a RACE frame")
+    data class LengthMismatch(val header: Int, val actual: Int) : RaceFrameError("length $header ≠ $actual")
 }
 
 object RaceFrame {

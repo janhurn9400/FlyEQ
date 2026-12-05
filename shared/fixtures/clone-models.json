@@ -1,13 +1,13 @@
 {
-  "source": "airpodsreplicas.com (/useful-apps, /introduction/features), Stand 2026-12-05. Angaben der Community, nicht von FlyEQ geprüft.",
+  "source": "airpodsreplicas.com (/useful-apps, /introduction/features), as of 2026-12-05. Community information, not checked by FlyEQ.",
   "features": {
-    "eq": "EQ-Presets",
-    "customEQ": "Eigener EQ auf den Buds speichern",
-    "anc": "Noise Control (ANC/Transparenz)",
-    "touch": "Touch-/Druck-Belegung",
-    "pressureSensitivity": "Druck-Empfindlichkeit 1–5",
+    "eq": "EQ presets",
+    "customEQ": "Save a custom EQ on the buds",
+    "anc": "Noise Control (ANC/transparency)",
+    "touch": "Touch/press mapping",
+    "pressureSensitivity": "Press sensitivity 1–5",
     "headTracking": "Head Tracking",
-    "ancBalance": "ANC-Abgleich links/rechts"
+    "ancBalance": "ANC balance left/right"
   },
   "models": [
     {
@@ -82,7 +82,7 @@
         "headTracking",
         "ancBalance"
       ],
-      "note": "5.2 TB auch mit AB1562E (Issue #1, BLE-Name cc ultra)"
+      "note": "5.2 TB also with AB1562E (issue #1, BLE name cc ultra)"
     },
     {
       "id": "tb-max-v3",

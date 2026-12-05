@@ -54,13 +54,13 @@ object AirohaPEQ {
     // ---- Payload
 
     fun validate(bands: List<PEQBand>, masterGain: Double = 0.0) {
-        if (bands.size !in 1..MAX_BANDS) throw PEQError.Invalid("1 bis $MAX_BANDS Bänder erlaubt, nicht ${bands.size}")
+        if (bands.size !in 1..MAX_BANDS) throw PEQError.Invalid("1 to $MAX_BANDS bands allowed, not ${bands.size}")
         for (b in bands) {
-            if (b.frequency !in FREQUENCY_MIN..FREQUENCY_MAX) throw PEQError.Invalid("Frequenz ${b.frequency} Hz außerhalb des Bereichs")
-            if (b.gain !in GAIN_MIN..GAIN_MAX) throw PEQError.Invalid("Gain ${b.gain} dB außerhalb des Bereichs")
-            if (b.q !in Q_MIN..Q_MAX) throw PEQError.Invalid("Q ${b.q} außerhalb des Bereichs")
+            if (b.frequency !in FREQUENCY_MIN..FREQUENCY_MAX) throw PEQError.Invalid("frequency ${b.frequency} Hz out of range")
+            if (b.gain !in GAIN_MIN..GAIN_MAX) throw PEQError.Invalid("gain ${b.gain} dB out of range")
+            if (b.q !in Q_MIN..Q_MAX) throw PEQError.Invalid("Q ${b.q} out of range")
         }
-        if (masterGain !in MASTER_MIN..MASTER_MAX) throw PEQError.Invalid("Master-Gain $masterGain dB außerhalb des Bereichs")
+        if (masterGain !in MASTER_MIN..MASTER_MAX) throw PEQError.Invalid("master gain $masterGain dB out of range")
     }
 
     /**
