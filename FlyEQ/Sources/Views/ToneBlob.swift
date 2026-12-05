@@ -37,7 +37,20 @@ struct ToneBlob: View {
                     // A dark tint cancels the milky brightening of clear glass, so the inside reads as clear as the
                     // background and the rim draws the drop.
                     .glassEffect(.clear.tint(Color.black.opacity(0.22)).interactive(), in: shape)
-                .allowsHitTesting(false)
+                    .allowsHitTesting(false)
+                // Blue light from the grabbed rail's value, only inside the glass.
+                if let drag {
+                    let u = Self.units[drag.index]
+                    let r = m.position(for: drag.gain)
+                    let glow = UnitPoint(x: (center.x + u.dx * r) / max(geo.size.width, 1),
+                                         y: (center.y + u.dy * r) / max(geo.size.height, 1))
+                    shape
+                        .fill(RadialGradient(colors: [AppColor.accent.opacity(0.5), AppColor.accent.opacity(0)],
+                                             center: glow, startRadius: 0, endRadius: m.railEnd * 0.8))
+                        .blendMode(.plusLighter)
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                }
             }
             .contentShape(.rect)
             .gesture(
@@ -102,14 +115,7 @@ struct ToneBlob: View {
 
                 for (i, u) in Self.units.enumerated() {
                     let lit = i == active
-                    if lit, let drag {
-                        // Blue light from the grabbed rail's value, under the glass, so it shines through there only.
-                        let r = m.position(for: drag.gain)
-                        let glow = CGPoint(x: c.x + u.dx * r, y: c.y + u.dy * r)
-                        let size = m.railEnd * 0.75
-                        context.fill(Path(ellipseIn: CGRect(x: glow.x - size, y: glow.y - size, width: 2 * size, height: 2 * size)),
-                                     with: .radialGradient(Gradient(colors: [AppColor.accent.opacity(0.55), AppColor.accent.opacity(0)]),
-                                                           center: glow, startRadius: 0, endRadius: size))
+                    if lit {
                         context.fill(rail(u), with: .style(AppColor.accent.opacity(0.22)))
                         context.stroke(rail(u), with: .style(AppColor.accent.opacity(0.8)), lineWidth: 1)
                     }
@@ -206,7 +212,7 @@ struct MetaBlob: Shape {
     let lobe: CGFloat
     let center: CGPoint
     /// How much the edges between rails bend in (fraction of the radius).
-    var sag: CGFloat = 0.12
+    var sag: CGFloat = 0.18
 
     var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
         get { AnimatablePair(reach[0], AnimatablePair(reach[1], reach[2])) }

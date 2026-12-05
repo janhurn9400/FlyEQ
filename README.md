@@ -52,7 +52,7 @@ Battery for left, right and the case, noise control (off, ANC, transparency, ada
 
 Pick a factory tuning as your **sound base** and shape it from there, so you start from the sound you already know. Changes are live: you hear every move right away.
 
-- **Simple**: bass, mids and treble, ±6 dB
+- **Simple**: bass, mids and treble, ±6 dB. Drag the arms of a Liquid Glass blob, or switch to three sliders
 - **10-band**: octave bands from 32 Hz to 16 kHz, ±12 dB
 - **Parametric**: up to 10 free bands with frequency, gain and Q, with draggable points on the curve
 
@@ -75,6 +75,21 @@ To load one, **scan the QR code** in the app or with the Camera app, pick a **sc
   &nbsp;&nbsp;
   <img src="docs/images/import.gif" alt="Scanning a QR code in FlyEQ, listening and adding the preset" width="250">
 </p>
+
+### Saved on the earbuds
+
+Your earbuds have **four slots** for custom EQs. A saved EQ sounds the same without FlyEQ, after the earbuds restart and on any phone. Your EQs are listed in two groups:
+
+- **On the earbuds** (up to four): saved in a slot, marked with the earbuds icon
+- **Only in the app**: for trying things out; they play while FlyEQ is connected. Tap the icon next to one to save it. When all four slots are taken, FlyEQ asks which one to swap
+
+FlyEQ recognises its own EQs on the earbuds, also ones you saved from another device, so nothing is written twice. Before a slot is overwritten FlyEQ asks, and every write is read back from both earbuds.
+
+### Move to another device
+
+**Settings › Transfer to another device** bundles all your EQs into one QR code (or a `.flyeqlib` file when there are too many). Scan it on your other iPhone or Mac and everything is there, including which EQs are already on the earbuds. If you scan such a code by accident through the normal preset import, FlyEQ warns you first.
+
+Deleted an EQ or took over a collection by mistake? An **Undo** button stays for 30 seconds.
 
 ### Make it yours
 
@@ -174,7 +189,7 @@ On first launch FlyEQ reads the chip and tells you which group your earbuds are 
 Airoha's control protocol (RACE) can also write flash memory and RAM. FlyEQ is built so that it cannot damage your earbuds:
 
 - **Allowlist.** Every outgoing command is checked. Only settings commands confirmed by captures of the official apps or by Airoha's SDK get through.
-- **No firmware updates, no flash or RAM writes.** The custom EQ is sent with the real-time EQ command and lives only in RAM; FlyEQ sends it again on every connect.
+- **No firmware updates, no flash erase, no RAM writes.** EQs you try out are sent with the real-time EQ command and live only in RAM. The only stored data FlyEQ writes are the four custom-EQ slots, with the same commands and in the same order as the official app, checked against captures; every write is read back from both earbuds.
 - **Presets contain only EQ values**, never raw commands. FlyEQ builds the commands itself and clamps every value to the chip's limits.
 
 <a name="source"></a>
