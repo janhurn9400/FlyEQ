@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.toShape
@@ -240,11 +241,12 @@ private fun BatteryRow(battery: Battery?) {
     }
 }
 
-/** Wavy ring (Material 3 Expressive) with the percentage inside and a charging badge. */
+/** Ring with the percentage inside; while charging it turns wavy (Material 3 Expressive) and shows a bolt. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BatteryGauge(label: String, level: Level?, detail: String?) {
     val progress by animateFloatAsState((level?.percent ?: 0) / 100f, label = "battery")
+    val charging = level?.charging == true
     val value = level?.let {
         stringResource(if (it.charging) R.string.battery_value_charging else R.string.battery_value, it.percent)
     } ?: stringResource(R.string.unknown)
@@ -260,6 +262,10 @@ private fun BatteryGauge(label: String, level: Level?, detail: String?) {
                 progress = { progress },
                 modifier = Modifier.size(68.dp),
                 color = level?.let { AppColor.battery(it.percent) } ?: MaterialTheme.colorScheme.outline,
+                // The wave means "charging" (and travels); otherwise a smooth ring at any level. The default
+                // flattens only below 10 % / above 95 %, which looked random after switching tabs.
+                amplitude = { if (charging) 1f else 0f },
+                waveSpeed = if (charging) WavyProgressIndicatorDefaults.CircularWavelength else 0.dp,
             )
             Text(level?.percent?.toString() ?: "–", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             androidx.compose.animation.AnimatedVisibility(level?.charging == true, Modifier.align(Alignment.TopEnd),
