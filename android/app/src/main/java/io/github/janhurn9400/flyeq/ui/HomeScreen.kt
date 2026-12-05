@@ -21,6 +21,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarHost
+import io.github.janhurn9400.flyeq.ui.share.IncomingSheets
+import io.github.janhurn9400.flyeq.ui.share.ScannerScreen
+import io.github.janhurn9400.flyeq.ui.share.ShareScreen
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -92,7 +95,14 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
         ) { current ->
             when {
                 current == "log" -> LogScreen(model, onBack = { overlay = null })
-                current?.startsWith("eq:") == true -> EQEditorScreen(model, current.removePrefix("eq:"), onBack = { overlay = null })
+                current?.startsWith("eq:") == true -> EQEditorScreen(model, current.removePrefix("eq:"), onBack = { overlay = null },
+                    onShare = { overlay = "share:$it" })
+                current?.startsWith("share:") == true -> ShareScreen(model, current.removePrefix("share:"), onBack = { overlay = null })
+                current == "scan" || current == "scan:transfer" -> {
+                    val transfer = current == "scan:transfer"
+                    ScannerScreen(if (transfer) R.string.scan_hint_transfer else R.string.scan_hint,
+                        onFound = { overlay = null; model.openLink(it, transfer) }, onBack = { overlay = null })
+                }
                 else -> Scaffold(
                     bottomBar = {
                         ShortNavigationBar {
@@ -119,12 +129,14 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                     val showLog = { overlay = "log" }
                     when (Tab.entries[tab]) {
                         Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
-                        Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { overlay = "eq:$it" })
-                        Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog)
+                        Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { overlay = "eq:$it" },
+                            onShare = { overlay = "share:$it" }, onScan = { overlay = "scan" })
+                        Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { overlay = "scan:transfer" })
                     }
                 }
             }
         }
+        IncomingSheets(model)
         Column(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (overlay == null) 72.dp else 8.dp),
         ) {

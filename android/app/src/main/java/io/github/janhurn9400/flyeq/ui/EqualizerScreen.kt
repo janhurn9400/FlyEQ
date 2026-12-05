@@ -6,6 +6,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Share
+import io.github.janhurn9400.flyeq.ui.share.ImportButton
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.MoreVert
@@ -121,7 +123,7 @@ fun EQPreset.icon(): ImageVector = when (this) {
 /** Factory presets and the user's own EQs, as the iPhone "Equalizer" tab. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit) {
+fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onShare: (String) -> Unit, onScan: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val pending by model.pendingEQ.collectAsStateWithLifecycle()
     val curves by model.stockCurves.collectAsStateWithLifecycle()
@@ -142,7 +144,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
             title = { Text(stringResource(R.string.tab_equalizer)) },
-            actions = { LogAction(onShowLog) },
+            actions = { ImportButton(model, onScan); LogAction(onShowLog) },
             scrollBehavior = scroll,
         )
         Box(Modifier.fillMaxSize()) {
@@ -192,6 +194,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                             onClick = { model.applyCustom(eq.id) },
                             onEdit = { onEdit(eq.id) },
                             onDuplicate = { model.duplicateCustom(eq.id) },
+                            onShare = { onShare(eq.id) },
                             onDelete = {
                                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                 model.deleteCustom(eq.id)
@@ -327,7 +330,7 @@ private val miniFreqs = DoubleArray(48) { 20.0 * 1000.0.pow(it / 47.0) }
 @Composable
 private fun CustomRow(
     eq: CustomEQ, selected: Boolean, pending: Boolean, enabled: Boolean,
-    onClick: () -> Unit, onEdit: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit,
+    onClick: () -> Unit, onEdit: () -> Unit, onDuplicate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit,
     budsButton: @Composable () -> Unit = {}, budsMenu: @Composable (close: () -> Unit) -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -359,6 +362,8 @@ private fun CustomRow(
                     leadingIcon = { Icon(Icons.Rounded.Edit, null) })
                 DropdownMenuItem({ Text(stringResource(R.string.duplicate)) }, { menu = false; onDuplicate() },
                     leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) })
+                DropdownMenuItem({ Text(stringResource(R.string.share)) }, { menu = false; onShare() },
+                    leadingIcon = { Icon(Icons.Rounded.Share, null) })
                 budsMenu { menu = false }
                 HorizontalDivider()
                 DropdownMenuItem({ Text(stringResource(R.string.delete)) }, { menu = false; onDelete() },

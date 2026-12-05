@@ -24,6 +24,11 @@ import io.github.janhurn9400.flyeq.race.NoiseControl
 import io.github.janhurn9400.flyeq.race.OutgoingGuard
 import io.github.janhurn9400.flyeq.race.PEQError
 import io.github.janhurn9400.flyeq.race.WriteAccess
+import io.github.janhurn9400.flyeq.race.PresetError
+import io.github.janhurn9400.flyeq.race.PresetLibrary
+import io.github.janhurn9400.flyeq.race.SharedPreset
+import io.github.janhurn9400.flyeq.race.from
+import io.github.janhurn9400.flyeq.race.shared
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -237,6 +242,121 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun renameCustom(id: String, name: String) {
         val trimmed = name.take(MAX_NAME_LENGTH)
         setList(_customEQs.value.map { if (it.id == id) it.copy(name = trimmed) else it })
+    }
+
+    // Shared presets (step 5): received by link, QR code or file, shown for confirmation before anything is stored.
+
+    /** A preset waiting for confirmation (import sheet). */
+    private val _incomingPreset = MutableStateFlow<SharedPreset?>(null)
+    val incomingPreset: StateFlow<SharedPreset?> = _incomingPreset.asStateFlow()
+
+    /** A collection of EQs from another device, waiting for confirmation. */
+    data class IncomingLibrary(val library: PresetLibrary, val warn: Boolean, val existing: Int) {
+        val count get() = library.presets.size
+    }
+    private val _incomingLibrary = MutableStateFlow<IncomingLibrary?>(null)
+    val incomingLibrary: StateFlow<IncomingLibrary?> = _incomingLibrary.asStateFlow()
+    fun dismissIncoming() { _incomingPreset.value = null; _incomingLibrary.value = null }
+
+    private val ui = app.getSharedPreferences("ui", 0)
+    private val _shareAuthor = MutableStateFlow(ui.getString("shareAuthor", "") ?: "")
+    val shareAuthor: StateFlow<String> = _shareAuthor.asStateFlow()
+    fun setShareAuthor(a: String) {
+        _shareAuthor.value = a.take(SharedPreset.MAX_NAME_LENGTH)
+        ui.edit().putString("shareAuthor", _shareAuthor.value).apply()
+    }
+
+    fun setTheme(id: String, theme: Int) {
+        setList(_customEQs.value.map { if (it.id == id) it.copy(theme = theme) else it })
+    }
+
+    /**
+     * A `flyeq://preset` or `flyeq://library` link. Only parses and validates; nothing is stored or sent yet.
+     * `transfer`: opened from "Transfer to another device"; a collection that arrives any other way comes with a warning.
+     */
+    fun openLink(link: String, transfer: Boolean = false) = receive(transfer) {
+        if (PresetLibrary.isLibraryLink(link)) return@receive receive(PresetLibrary.fromLink(link), transfer)
+        if (transfer) throw PresetError.NotAPreset
+        _incomingPreset.value = SharedPreset.fromLink(link)
+    }
+
+    /** A `.flyeq` or `.flyeqlib` file (content of at most 512 KB). */
+    fun openFile(data: ByteArray, transfer: Boolean = false) = receive(transfer) {
+        val single = runCatching { SharedPreset.fromFileData(data) }
+        if (single.isSuccess && !transfer) { _incomingPreset.value = single.getOrThrow(); return@receive }
+        val library = runCatching { PresetLibrary.fromFileData(data) }
+        if (library.isSuccess) return@receive receive(library.getOrThrow(), transfer)
+        throw if (transfer) PresetError.NotAPreset else single.exceptionOrNull()!!
+    }
+
+    fun reportImportError(message: String) { _error.value = message }
+
+    private fun receive(transfer: Boolean, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: PresetError) {
+            _error.value = if (transfer && e is PresetError.NotAPreset) getApplication<Application>().getString(R.string.import_not_transfer)
+            else presetMessage(e)
+        }
+    }
+
+    private fun receive(library: PresetLibrary, transfer: Boolean) {
+        _incomingLibrary.value = IncomingLibrary(library, warn = !transfer, existing = library.presets.count(::hasEQ))
+    }
+
+    fun presetMessage(e: PresetError): String {
+        val c = getApplication<Application>()
+        return when (e) {
+            PresetError.NotAPreset -> c.getString(R.string.import_not_preset)
+            PresetError.Checksum -> c.getString(R.string.import_checksum)
+            is PresetError.UnsupportedVersion -> c.getString(R.string.import_newer, e.version)
+            is PresetError.Invalid -> c.getString(R.string.import_invalid, e.why)
+        }
+    }
+
+    /** All own EQs for another device; null without any. */
+    fun libraryForTransfer(): PresetLibrary? = _customEQs.value.takeIf { it.isNotEmpty() }
+        ?.let { list -> PresetLibrary(list.take(PresetLibrary.MAX_COUNT).map { it.shared(null) }) }
+
+    /** An EQ with this name and curve is already in the app. */
+    private fun hasEQ(p: SharedPreset): Boolean {
+        val eq = CustomEQ.from(p)
+        return _customEQs.value.any { it.name == eq.name && it.bands == eq.bands && it.base == eq.base && it.mode == eq.mode }
+    }
+
+    private fun uniqueName(name: String): String {
+        var n = name
+        var i = 2
+        while (_customEQs.value.any { it.name == n }) n = "$name ${i++}"
+        return n
+    }
+
+    /** Stores a confirmed preset as a new custom EQ (name made unique). */
+    fun importPreset(p: SharedPreset): String? {
+        _incomingPreset.value = null
+        if (_customEQs.value.size >= MAX_EQS) { _error.value = getApplication<Application>().getString(R.string.import_full, MAX_EQS); return null }
+        val eq = CustomEQ.from(p).let { it.copy(name = uniqueName(it.name)) }
+        setList(_customEQs.value + eq)
+        viewModelScope.launch { matchSlotsByCurve() }
+        return eq.id
+    }
+
+    /** Adds the EQs that are not in the app yet. Nothing is written to the buds: EQs already there are recognised. */
+    fun importLibrary(library: PresetLibrary) {
+        _incomingLibrary.value = null
+        val added = mutableListOf<String>()
+        for (p in library.presets) {
+            if (hasEQ(p) || _customEQs.value.size >= MAX_EQS) continue
+            val eq = CustomEQ.from(p).let { it.copy(name = uniqueName(it.name)) }
+            setList(_customEQs.value + eq)
+            added += eq.id
+        }
+        if (added.isEmpty()) return
+        viewModelScope.launch { matchSlotsByCurve() }
+        offerUndo(getApplication<Application>().resources.getQuantityString(R.plurals.import_added, added.size, added.size)) {
+            if (_activeCustomID.value in added) setActive(null)
+            setList(_customEQs.value.filter { it.id !in added })
+        }
     }
 
     fun duplicateCustom(id: String) {

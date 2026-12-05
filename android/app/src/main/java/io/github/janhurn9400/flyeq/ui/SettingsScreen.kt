@@ -18,6 +18,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import io.github.janhurn9400.flyeq.ui.share.TransferSendDialog
+import io.github.janhurn9400.flyeq.ui.share.readLimited
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.ButtonGroupDefaults
@@ -62,7 +72,7 @@ import kotlin.math.roundToInt
 /** Rarely changed settings plus device info, as the iPhone "Einstellungen". */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit) {
+fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onScanTransfer: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val connection by model.connection.collectAsStateWithLifecycle()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -131,6 +141,8 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                         listOf(1 to R.string.head_off, 2 to R.string.head_dynamic, 3 to R.string.head_fixed))
                 }
             }
+            item { TransferSection(model, onScanTransfer) }
+            item { Footer(stringResource(R.string.transfer_footer)) }
             item {
                 Section(stringResource(R.string.section_general)) {
                     ListItem(
@@ -312,4 +324,46 @@ private fun PressSlider(model: AppModel, buds: BudsState, option: BudsOption, ti
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
+}
+
+/** "Transfer to another device": send all own EQs (QR code or file), or receive them. */
+@Composable
+private fun TransferSection(model: AppModel, onScan: () -> Unit) {
+    val custom by model.customEQs.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val unreadable = stringResource(R.string.import_not_preset)
+    val file = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val data = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { readLimited(context, uri) }
+            if (data == null) model.reportImportError(unreadable) else model.openFile(data, transfer = true)
+        }
+    }
+    Section(stringResource(R.string.transfer_title)) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.transfer_send)) },
+            leadingContent = { Icon(Icons.Rounded.Upload, null) },
+            colors = transparentItem(),
+            modifier = Modifier.clickable(enabled = custom.isNotEmpty()) { sending = true },
+        )
+        Box {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.transfer_receive)) },
+                leadingContent = { Icon(Icons.Rounded.Download, null) },
+                colors = transparentItem(),
+                modifier = Modifier.clickable { menu = true },
+            )
+            DropdownMenu(menu, { menu = false }, offset = androidx.compose.ui.unit.DpOffset(56.dp, 0.dp)) {
+                DropdownMenuItem({ Text(stringResource(R.string.import_scan)) }, { menu = false; onScan() },
+                    leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) })
+                DropdownMenuItem({ Text(stringResource(R.string.import_file)) }, { menu = false; file.launch(arrayOf("*/*")) },
+                    leadingIcon = { Icon(Icons.Rounded.Folder, null) })
+            }
+        }
+    }
+    if (sending) TransferSendDialog(model) { sending = false }
 }

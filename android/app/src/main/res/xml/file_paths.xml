@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared preset images and files (written to cache/shared just before sharing). -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+</paths>

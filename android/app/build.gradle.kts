@@ -53,5 +53,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
+    // QR codes: ZXing (Apache 2.0) draws and reads them, CameraX feeds the camera. No ML Kit / Play services.
+    implementation(libs.zxing.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

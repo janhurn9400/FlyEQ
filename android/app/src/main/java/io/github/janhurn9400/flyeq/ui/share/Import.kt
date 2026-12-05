@@ -1,0 +1,205 @@
+package io.github.janhurn9400.flyeq.ui.share
+
+import android.content.Context
+import android.graphics.ImageDecoder
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.janhurn9400.flyeq.AppModel
+import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.race.PresetLibrary
+import io.github.janhurn9400.flyeq.race.displayBands
+import io.github.janhurn9400.flyeq.ui.AppColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Reads a picked or received file, at most [max] bytes (preset files are small). */
+fun readLimited(context: Context, uri: Uri, max: Int = PresetLibrary.MAX_FILE_SIZE): ByteArray? = runCatching {
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            out.write(buf, 0, n)
+            if (out.size() > max) return null
+        }
+        out.toByteArray()
+    }
+}.getOrNull()
+
+/** FlyEQ links in the QR codes of a picture. */
+fun linksInImage(context: Context, uri: Uri): List<String> = runCatching {
+    val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, info, _ ->
+        d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val long = maxOf(info.size.width, info.size.height)
+        if (long > 3000) d.setTargetSampleSize((long + 2999) / 3000)
+    }
+    QRReader.links(bitmap)
+}.getOrDefault(emptyList())
+
+/**
+ * "Import preset": from a file, by scanning a QR code with the camera, or from a picture (a screenshot of a
+ * Reddit post, say). Every route ends in [AppModel.openLink] / [AppModel.openFile], which only parse and validate:
+ * the import sheet still asks before anything is stored or sent.
+ */
+@Composable
+fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var menu by remember { mutableStateOf(false) }
+    val noQR = stringResource(R.string.import_no_qr)
+    val unreadable = stringResource(R.string.import_not_preset)
+    val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val data = withContext(Dispatchers.IO) { readLimited(context, uri) }
+            if (data == null) model.reportImportError(unreadable) else model.openFile(data, transfer)
+        }
+    }
+    val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val link = withContext(Dispatchers.Default) { linksInImage(context, uri) }.firstOrNull()
+            if (link == null) model.reportImportError(noQR) else model.openLink(link, transfer)
+        }
+    }
+    Box {
+        IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.import_preset)) }
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem({ Text(stringResource(R.string.import_scan)) }, { menu = false; onScan() }, leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) })
+            DropdownMenuItem({ Text(stringResource(R.string.import_image)) }, {
+                menu = false
+                photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }, leadingIcon = { Icon(Icons.Rounded.Image, null) })
+            DropdownMenuItem({ Text(stringResource(R.string.import_file)) }, { menu = false; file.launch(arrayOf("*/*")) },
+                leadingIcon = { Icon(Icons.Rounded.Folder, null) })
+        }
+    }
+}
+
+/** Preview of a received preset, in the look of the share card. Nothing is stored or sent before the user confirms. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
+    val preset by model.incomingPreset.collectAsStateWithLifecycle()
+    val library by model.incomingLibrary.collectAsStateWithLifecycle()
+    val buds by model.buds.collectAsStateWithLifecycle()
+
+    preset?.let { p ->
+        val dark = isSystemInDarkTheme()
+        val primary = if (dark) Color.White else Color(0xFF111118)
+        val secondary = primary.copy(alpha = 0.62f)
+        val theme = PresetTheme.at(p.theme)
+        val t = blobTime()
+        ModalBottomSheet(onDismissRequest = model::dismissIncoming, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = baseColor(dark), dragHandle = null) {
+            Box {
+                Canvas(Modifier.matchParentSize()) { drawBlobs(theme, t, dark, base = false) }
+                Column(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp, 28.dp, 24.dp, 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    PosterHeader(p, primary)
+                    Text(p.name, color = primary, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(listOfNotNull(stringResource(R.string.share_base, p.posterBaseTitle), p.author).joinToString(" · "),
+                        color = secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Canvas(Modifier.fillMaxWidth().height(70.dp).padding(vertical = 4.dp)) { drawPresetCurve(p.displayBands, theme, secondary.copy(alpha = 0.4f)) }
+                    Text(stringResource(R.string.import_note), color = secondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    if (!p.matchesChip) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Warning, null, Modifier.size(16.dp), tint = AppColor.warn)
+                            Text(stringResource(R.string.import_other_chip, p.chip), color = AppColor.warn, style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(start = 6.dp))
+                        }
+                    } else if (p.base != null) {
+                        Text(stringResource(R.string.import_base_note), color = secondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = model::dismissIncoming, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel), maxLines = 1) }
+                        FilledTonalButton(onClick = { model.importPreset(p) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.import_add), maxLines = 1) }
+                        Button(
+                            onClick = { model.importPreset(p)?.let(model::applyCustom) },
+                            enabled = AppModel.canWrite(buds),
+                            modifier = Modifier.weight(1.15f),
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
+                            Text(stringResource(R.string.import_listen), maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    library?.let { inc ->
+        val names = inc.library.presets.take(6).joinToString(", ") { it.name } + if (inc.count > 6) " …" else ""
+        val new = inc.count - inc.existing
+        AlertDialog(
+            onDismissRequest = model::dismissIncoming,
+            title = { Text(if (inc.warn) stringResource(R.string.library_warn_title) else pluralStringResource(R.plurals.library_title, inc.count, inc.count)) },
+            text = {
+                Text(buildString {
+                    append(if (inc.warn) stringResource(R.string.library_warn_msg, inc.count, names) else "$names.")
+                    if (inc.existing > 0) append("\n").append(pluralStringResource(R.plurals.library_existing, inc.existing, inc.existing))
+                    append("\n").append(stringResource(R.string.library_no_write))
+                })
+            },
+            confirmButton = {
+                if (new > 0) TextButton(onClick = { model.importLibrary(inc.library) }) { Text(pluralStringResource(R.plurals.library_confirm, new, new)) }
+            },
+            dismissButton = { TextButton(onClick = model::dismissIncoming) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}

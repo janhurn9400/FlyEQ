@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
@@ -105,7 +106,7 @@ private fun EQMode.summary() = when (this) {
 /** Editor for one custom EQ. Every change is stored and, while the curve is active, sent live. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit) {
+fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (String) -> Unit) {
     val list by model.customEQs.collectAsStateWithLifecycle()
     val active by model.activeCustomID.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
@@ -134,6 +135,7 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit) {
                                 modifier = Modifier.padding(start = 4.dp))
                         }
                     }
+                    if (eq != null) IconButton(onClick = { onShare(id) }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
                 },
             )
         },
@@ -198,7 +200,7 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun BackButton(onBack: () -> Unit) {
+fun BackButton(onBack: () -> Unit) {
     IconButton(onClick = onBack) {
         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
     }

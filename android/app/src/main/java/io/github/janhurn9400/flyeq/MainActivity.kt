@@ -2,7 +2,18 @@ package io.github.janhurn9400.flyeq
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import androidx.core.content.IntentCompat
+import androidx.lifecycle.lifecycleScope
+import io.github.janhurn9400.flyeq.race.SharedPreset
+import io.github.janhurn9400.flyeq.ui.share.QRReader
+import io.github.janhurn9400.flyeq.ui.share.linksInImage
+import io.github.janhurn9400.flyeq.ui.share.readLimited
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,6 +41,44 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (!model.isDemo && !hasPermission()) requestPermission()
+        if (savedInstanceState == null) handle(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    /** A shared preset arriving from outside: link, file, or a picture with a QR code. Shown for confirmation only. */
+    private fun handle(intent: Intent?) {
+        intent ?: return
+        val data = intent.data
+        when (intent.action) {
+            Intent.ACTION_VIEW -> when {
+                data == null -> return
+                data.scheme == SharedPreset.SCHEME -> model.openLink(data.toString())
+                else -> readFile(data)
+            }
+            Intent.ACTION_SEND -> {
+                val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+                when {
+                    uri != null && intent.type?.startsWith("image/") == true -> lifecycleScope.launch {
+                        val link = withContext(Dispatchers.Default) { linksInImage(this@MainActivity, uri) }.firstOrNull()
+                        if (link == null) model.reportImportError(getString(R.string.import_no_qr)) else model.openLink(link)
+                    }
+                    uri != null -> readFile(uri)
+                    text != null -> QRReader.link(Regex("flyeq://\\S+").find(text)?.value)?.let(model::openLink)
+                }
+            }
+        }
+    }
+
+    private fun readFile(uri: Uri) {
+        lifecycleScope.launch {
+            val bytes = withContext(Dispatchers.IO) { readLimited(this@MainActivity, uri) }
+            if (bytes == null) model.reportImportError(getString(R.string.import_not_preset)) else model.openFile(bytes)
+        }
     }
 
     override fun onStart() {

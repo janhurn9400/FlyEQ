@@ -217,4 +217,71 @@
     <string name="slot_clear_msg_foreign">This curve was saved by Flycc or another app and will be gone. Add it to FlyEQ first if you want to keep it.</string>
     <string name="on_buds_footer_foreign">The buds have 4 slots. Curves from Flycc can be added to FlyEQ and edited there (the level may differ slightly).</string>
     <string name="setting_saved">Saved</string>
+    <string name="theme_aurora">Aurora</string>
+    <string name="theme_sunset">Sunset</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_lagoon">Lagoon</string>
+    <string name="theme_neon">Neon</string>
+    <string name="theme_ember">Ember</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_forest">Forest</string>
+    <string name="share">Share</string>
+    <string name="share_title">Share EQ</string>
+    <string name="share_name">Name</string>
+    <string name="share_base">Base: %1$s</string>
+    <string name="share_author">Author (optional)</string>
+    <string name="share_needs_name">Give the EQ a name to share it.</string>
+    <string name="share_image">Image</string>
+    <string name="share_file">File</string>
+    <string name="share_copy_link">Copy link</string>
+    <string name="import_preset">Import preset</string>
+    <string name="import_scan">Scan QR code</string>
+    <string name="import_image">From picture</string>
+    <string name="import_file">From files</string>
+    <string name="import_no_qr">No FlyEQ QR code found in the picture.</string>
+    <string name="import_not_preset">This is not a FlyEQ preset.</string>
+    <string name="import_checksum">The code is damaged or incomplete. Please scan again.</string>
+    <string name="import_newer">This preset comes from a newer FlyEQ version (format %1$d). Please update FlyEQ.</string>
+    <string name="import_invalid">The preset is invalid: %1$s.</string>
+    <string name="import_not_transfer">This is not a FlyEQ transfer. Import single presets with the QR button in the equalizer.</string>
+    <string name="import_full">At most %1$d custom EQs. Delete one first.</string>
+    <string name="import_note">Saved as a custom EQ. The preset contains EQ values only; FlyEQ checks and limits them before sending.</string>
+    <string name="import_other_chip">Made for %1$s. It may sound different on your earbuds.</string>
+    <string name="import_base_note">The base is a factory tuning and may sound different on other earbuds.</string>
+    <string name="import_add">Add</string>
+    <string name="import_listen">Listen</string>
+    <string name="library_warn_title">This is a whole EQ collection</string>
+    <string name="library_warn_msg">Not a single preset but %1$d EQs from another device: %2$s. Only add them if they are yours.</string>
+    <string name="library_no_write">Nothing is written to the buds.</string>
+    <string name="scan_hint">Point the camera at the QR code of a FlyEQ preset.</string>
+    <string name="scan_hint_transfer">Point the camera at the transfer code on the other device.</string>
+    <string name="scan_no_camera">No camera access. Allow FlyEQ to use the camera in the settings.</string>
+    <string name="transfer_title">Transfer to another device</string>
+    <string name="transfer_send">Send EQs …</string>
+    <string name="transfer_receive">Receive EQs …</string>
+    <string name="transfer_footer">Transfers all your custom EQs, e.g. from the phone to a Mac or iPhone. The other device recognises EQs already saved on the buds; nothing is written again.</string>
+    <string name="transfer_scan_hint">On the other device: FlyEQ › Settings › Receive EQs › Scan QR code.</string>
+    <string name="transfer_too_many">Too many EQs for one QR code. Share the file.</string>
+    <string name="transfer_file">Share as file</string>
+    <string name="done">Done</string>
+    <plurals name="import_added">
+        <item quantity="one">%d EQ added</item>
+        <item quantity="other">%d EQs added</item>
+    </plurals>
+    <plurals name="library_title">
+        <item quantity="one">Add %d EQ?</item>
+        <item quantity="other">Add %d EQs?</item>
+    </plurals>
+    <plurals name="library_existing">
+        <item quantity="one">%d of them is already in the app and is skipped.</item>
+        <item quantity="other">%d of them are already in the app and are skipped.</item>
+    </plurals>
+    <plurals name="library_confirm">
+        <item quantity="one">Add %d EQ</item>
+        <item quantity="other">Add %d EQs</item>
+    </plurals>
+    <plurals name="transfer_count">
+        <item quantity="one">%d EQ</item>
+        <item quantity="other">%d EQs</item>
+    </plurals>
 </resources>
