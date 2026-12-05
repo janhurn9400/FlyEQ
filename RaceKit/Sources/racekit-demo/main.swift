@@ -5,7 +5,7 @@
 //   swift run racekit-demo noise <off|anc|transparency|adaptive>
 //   swift run racekit-demo eq <sl|pure-voice|electric|hifi|ultra-bass>
 //   swift run racekit-demo slots             read the four custom EQ slots (read only)
-//   swift run racekit-demo slot-test <1-4>   save 1 kHz +6 dB to a free slot, hold 8 s, reset it to flat
+//   swift run racekit-demo slot-test <1-4>   save 1 kHz +6 dB (master -4 dB) to a free slot, hold 8 s, reset it to flat
 //   swift run racekit-demo slot-select <1-4> activate a saved custom slot
 //
 // Close Flycc on the iPhone first. Terminal needs the Bluetooth permission.
@@ -40,7 +40,7 @@ func summary(_ s: BudsSession) {
     }
     print("Noise Control: \(s.noiseControl?.displayName ?? "?")")
     print("ANC-Filter:    \(s.settings?.ancFilter?.displayName ?? "?")")
-    print("EQ-Preset:     \(s.eqPreset?.displayName ?? "?")")
+    print("EQ-Preset:     \(s.eqPreset?.displayName ?? s.eqSelection.map { "Custom-Platz \($0 - 5)" } ?? "?")")
 }
 
 @MainActor @discardableResult
@@ -112,7 +112,7 @@ func run() async -> Int32 {
             }
             let before = slots.first { $0.selection != nil && $0.selection == session.eqSelection }
             let test = PEQSlots.flatBands.map { PEQBand(frequency: $0.frequency, gain: $0.frequency == 1000 ? 6 : 0, q: 2) }
-            try await session.saveSlot(n - 1, bands: test)
+            try await session.saveSlot(n - 1, bands: test, masterGain: -4)
             print("✓ Platz \(n) gespeichert und aktiv (beide Buds zurückgelesen), 8 s hören …")
             try await printSlots(session)
             try await Task.sleep(for: .seconds(8))

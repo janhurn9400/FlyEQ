@@ -150,6 +150,7 @@ Live         0A 01 00 00 02 01 02 02 01 02 54 00 ... 01
 ```
 Index 9 = Noise Control passt (`03` Transparenz → `02` ANC).
 **Index 10 = EQ-Preset als `0x50 + Preset-Nummer`** (verifiziert 2026-12-03): SL `50`, Pure Voice `51`, Electric `52`, HiFi `53`, Ultra Bass `54`. Beim Setzen von Pure Voice wechselte nur dieses Byte `54→51`, beim Zurückstellen `51→54`.
+**Korrektur 2026-12-05:** Das obere Nibble ist die Zahl der EQ-Gruppen (5 Werks-Presets + je ein gespeicherter Custom-Platz), das untere die gewählte Gruppe ab 0. Mit 4 Custom-Plätzen: HiFi `93`, Custom 2 `96`. `0F 0A <preset>` verlässt einen aktiven Custom-Platz (an den Buds geprüft).
 Index 33 hat sich geändert, nachdem Conversation Awareness eingeschaltet wurde (noch unbestätigt).
  Laut sonabud steht der ANC-Filter an **Payload-Index 8** und der ANC-Modus an **Index 9** (Head Tracking 20, EMP 21). Im Mitschnitt: Filter `01`, Modus `03` (Transparenz). Hypothese: Index = Setting-ID. Für Index 10 (EQ) passt das nicht (`52`); klären.
 
@@ -339,6 +340,8 @@ Mitschnitt von Flycc 2.0.29 auf einem Android-Handy (LineageOS 23.2, `adb bugrep
 Danach wechselt Flycc zwischen Preset und gespeichertem Custom nur noch per `0x0900 00 00 <Gruppe>` (3 = Preset, 6 = Custom), ohne `0x0E03`. Der gespeicherte Custom EQ liegt also im Flash der Buds und bleibt erhalten.
 
 **Plätze am echten Gerät gelesen (2026-12-05, `peq-read`):** Platz 1 und 2 belegt (Flycc-Tests), 3 und 4 frei (`0xEF02/03`, `0xE42E/2F` = `00 00 00`, `0xEF12/13` mit Standardwerten). **`0xE430` ist kein freier Platz:** dort liegt eine flache 1-Band-Kurve (200 Hz, 0 dB) für 4 Raten, `0xEF14` fehlt. FlyEQ nutzt deshalb nur **Platz 1–4**.
+
+**RaceKit (2026-12-05):** `PEQSlots` + `BudsSession.readSlots/saveSlot/resetSlot/selectSlot`, Allowlist wie im CLI. Mit `racekit-demo slot-test 4` an den Buds geprüft (Partner + Agent zurückgelesen, danach flach). FlyEQ speichert die Kurve, die es auch live sendet (Werks-Basis + eigene Bänder, eingepasst), samt Master-Gain zum Pegelausgleich; Flycc speichert Master 0. Ein gespeicherter Master von −4 dB wurde angenommen und identisch zurückgelesen.
 
 Für FlyEQ heißt das: Ein dauerhafter Custom EQ wäre machbar, braucht aber NVKEY-Writes inkl. der Gruppenliste `0xE402` (Fehler dort können die Presets unbrauchbar machen). Nur nach Freigabe, vorher Sicherung aller betroffenen NVKEYs, erst im CLI testen (Regeln 2–7).
 

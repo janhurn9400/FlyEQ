@@ -72,8 +72,8 @@ public final class BudsSession {
     public internal(set) var customEQ: [PEQBand]?
     /// The four custom EQ slots stored on the buds, nil until `readSlots()` ran on this connection.
     public internal(set) var customSlots: [CustomSlot]?
-    /// The `0x0900` EQ selection (1–5 factory presets, 6+ custom slots), nil until read.
-    public internal(set) var eqSelection: Int?
+    /// The selected EQ group (1–5 factory presets, 6+ custom slots), from the settings answer.
+    public var eqSelection: Int? { settings?.eqSelection }
     /// Chip name and firmware, read once per connection before anything is written.
     public private(set) var chip: ChipInfo?
     /// Set when the chip could not be read; writes stay blocked then as well.
@@ -277,7 +277,6 @@ public final class BudsSession {
             $0.eqPreset == value
         }
         customEQ = nil
-        eqSelection = nil
     }
 
     /// Sets a further setting and verifies it by reading the settings back.
@@ -446,7 +445,6 @@ public final class BudsSession {
         isReady = false
         customEQ = nil  // unknown after a reconnect (RAM only); the app re-sends its choice
         customSlots = nil
-        eqSelection = nil
         chip = nil  // other buds may connect next
         chipUnknown = false
         keepAlive?.cancel()

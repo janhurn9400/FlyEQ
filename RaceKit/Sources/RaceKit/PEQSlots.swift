@@ -70,8 +70,10 @@ public enum PEQSlots {
     }
 
     /// `0xE42C+n`: the realtime payload without the leading 00, 48 kHz first.
-    public static func coefficientData(_ bands: [PEQBand]) throws(PEQError) -> [UInt8] {
-        Array(try AirohaPEQ.realtimePayload(bands, rates: rates).dropFirst())
+    /// Flycc always stores master gain 0; FlyEQ stores the level-matching gain it also sends live (the factory
+    /// presets carry one too, e.g. SL EQ about -4 dB).
+    public static func coefficientData(_ bands: [PEQBand], masterGain: Double = 0) throws(PEQError) -> [UInt8] {
+        Array(try AirohaPEQ.realtimePayload(bands, masterGain: masterGain, rates: rates).dropFirst())
     }
 
     /// Group list: count u16, per group: entry count u16, per entry path u16 + key u16. Nil when malformed.

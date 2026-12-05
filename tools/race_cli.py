@@ -106,7 +106,7 @@ SETTING_NOISE = 0x09
 NOISE_VALUES = {1: "off", 2: "anc", 3: "transparency", 4: "adaptive"}
 NOISE_BY_NAME = {v: k for k, v in NOISE_VALUES.items()}
 SETTINGS_IDX_NOISE = 9        # payload index in the 0A settings array (sonabud + verified)
-SETTINGS_IDX_EQ = 10          # EQ preset as 0x50 + preset number (verified 2026-12-03)
+SETTINGS_IDX_EQ = 10          # high nibble: EQ group count (5 + custom slots), low nibble: selected group (2026-12-05)
 SETTINGS_VOLATILE: set[int] = set()  # no byte known to change on its own
 
 SETTING_EQ = 0x0A
@@ -320,8 +320,10 @@ def describe(p) -> tuple[str, dict | None]:
             parts = [f"{len(d) - 1} Byte"]
             if len(d) > 10:
                 parts += [setting_label(0x09, d[9]), setting_label(0x08, d[8])]
-                if d[10] & 0xF0 == 0x50:
+                if d[10] & 0x0F < 5:
                     parts.append(setting_label(0x0A, d[10] & 0x0F))
+                else:
+                    parts.append(f"EQ Custom {(d[10] & 0x0F) - 4}")
             return "Einstellungen: " + ", ".join(parts), None
         if sub == SUB_INFO:
             return ("Geräteinfo abfragen" if is_cmd else "Geräteinfo"), None
@@ -759,7 +761,7 @@ async def cmd_set_eq(args) -> int:
             before = await s.read_settings()
             backup = ROOT / "captures" / f"settings-backup-{datetime.now():%Y%m%d-%H%M%S}.hex"
             backup.write_text(before.hex() + "\n")
-            cur = before[SETTINGS_IDX_EQ] - 0x50 if len(before) > SETTINGS_IDX_EQ else -1
+            cur = before[SETTINGS_IDX_EQ] & 0x0F if len(before) > SETTINGS_IDX_EQ else -1
             log("INFO", f"Gesichert: {backup.name}. Aktuell: {_eq_name(cur) if cur in EQ_VALUES else '?'}")
             if back is None:
                 if cur not in EQ_VALUES:
@@ -773,9 +775,9 @@ async def cmd_set_eq(args) -> int:
             changed = settings_diff(before, after, ignore=set())
             log("INFO", f"Geänderte Bytes nach Setzen auf {_eq_name(target)}: {_fmt_diff(changed)}")
             got = after[SETTINGS_IDX_EQ] if len(after) > SETTINGS_IDX_EQ else None
-            match = got == 0x50 + target
+            match = got is not None and got & 0x0F == target
             log("INFO" if match else "ERR", f"Zurückgelesen: Index {SETTINGS_IDX_EQ} = "
-                f"{got:02X}, erwartet {0x50 + target:02X} → {'stimmt' if match else 'WEICHT AB'}")
+                f"{got:02X}, erwartet x{target:X} → {'stimmt' if match else 'WEICHT AB'}")
             ok = ok and match
 
             if not args.keep:
@@ -831,7 +833,7 @@ async def cmd_peq_realtime(args) -> int:
             before = await s.read_settings()
             backup = ROOT / "captures" / f"settings-backup-{datetime.now():%Y%m%d-%H%M%S}.hex"
             backup.write_text(before.hex() + "\n")
-            cur = before[SETTINGS_IDX_EQ] - 0x50 if len(before) > SETTINGS_IDX_EQ else -1
+            cur = before[SETTINGS_IDX_EQ] & 0x0F if len(before) > SETTINGS_IDX_EQ else -1
             if cur not in EQ_VALUES:
                 log("ERR", f"Aktuelles Preset unbekannt (Index 10 = {before[SETTINGS_IDX_EQ]:02X}), breche ab.")
                 return 1

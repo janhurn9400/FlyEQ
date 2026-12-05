@@ -186,7 +186,9 @@ public struct Battery: Equatable, Sendable {
 public struct DeviceSettings: Equatable, Sendable {
     public static let noiseControlIndex = 9
     public static let ancFilterIndex = 8
-    public static let eqPresetIndex = 10  // 0x50 + preset
+    /// High nibble: number of EQ groups (5 factory presets, +1 per custom slot ever saved), low nibble: the selected
+    /// group, 0-based (seen 0x50 + preset before any slot existed, 0x92/0x96 with 9 groups, 2026-12-05).
+    public static let eqPresetIndex = 10
 
     public let raw: [UInt8]
 
@@ -195,15 +197,22 @@ public struct DeviceSettings: Equatable, Sendable {
     public var noiseControl: NoiseControl? { byte(Self.noiseControlIndex).flatMap(NoiseControl.init) }
     public var ancFilter: ANCFilter? { byte(Self.ancFilterIndex).flatMap(ANCFilter.init) }
     public var eqPreset: EQPreset? {
-        guard let b = byte(Self.eqPresetIndex), b & 0xF0 == 0x50 else { return nil }
-        return EQPreset(rawValue: b & 0x0F)
+        eqSelection.flatMap { $0 <= EQPreset.allCases.count ? EQPreset(rawValue: UInt8($0 - 1)) : nil }
+    }
+
+    /// The selected EQ group as `0x0900` counts it: 1–5 factory presets, 6+ custom slots.
+    public var eqSelection: Int? {
+        guard let b = byte(Self.eqPresetIndex) else { return nil }
+        let groups = Int(b >> 4), index = Int(b & 0x0F)
+        guard (5...9).contains(groups), index < groups else { return nil }
+        return index + 1
     }
 
     /// Layout of the Flycc settings answer as on AB1571AM: long enough for all known indices, noise control and
     /// EQ preset readable. Used to allow experimental writes on other chips.
     public var looksLikeFlycc: Bool {
         raw.count > Int(BudsOption.conversationAwareness.rawValue) && raw.first == VendorSub.settings
-            && noiseControl != nil && eqPreset != nil
+            && noiseControl != nil && eqSelection != nil
     }
 
     /// Raw value of a further setting (index = setting id, see `BudsOption`).

@@ -22,18 +22,17 @@ extension BudsSession {
             slots.append(CustomSlot(index: i, content: content, selection: selection))
         }
         customSlots = slots
-        eqSelection = try? await readEQSelection()
         return slots
     }
 
     /// Saves bands to a slot like Flycc's "Save" (overwrites it), activates it and verifies on both buds.
     /// With `select: false` the previous selection is restored afterwards (used for resetting a slot).
-    public func saveSlot(_ slot: Int, bands: [PEQBand], select: Bool = true) async throws {
+    public func saveSlot(_ slot: Int, bands: [PEQBand], masterGain: Double = 0, select: Bool = true) async throws {
         try await checkWritable()
         guard (0..<PEQSlots.count).contains(slot) else { throw BudsError.rejected }
         try AirohaPEQ.validate(bands)
         let keys = PEQSlots.keys(slot)
-        let coef = try await Task.detached(priority: .userInitiated) { try PEQSlots.coefficientData(bands) }.value
+        let coef = try await Task.detached(priority: .userInitiated) { try PEQSlots.coefficientData(bands, masterGain: masterGain) }.value
         var data: [(UInt16, [UInt8])] = [
             (keys.ui, PEQSlots.uiData(bands)),
             (keys.extra, PEQSlots.extraData(slot: slot, bandCount: bands.count)),
@@ -89,7 +88,7 @@ extension BudsSession {
     private func selectEQ(_ index: Int) async throws {
         _ = try await response(RaceFrame.encode(type: .command, id: RaceID.eqSelect, payload: [0, 0, UInt8(index)]))
         let now = try await readEQSelection()
-        eqSelection = now
+        _ = try? await readSettings()
         guard now == index else { throw BudsError.verificationFailed("EQ-Auswahl nicht übernommen") }
     }
 
