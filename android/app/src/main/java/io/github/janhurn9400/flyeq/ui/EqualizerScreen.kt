@@ -6,6 +6,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.SwapVert
@@ -133,6 +137,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
     val enabled = AppModel.canWrite(buds) && pending == null && pendingSlot == null
     val list = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
+    var clearing by remember { mutableStateOf<Int?>(null) }
 
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
@@ -171,8 +176,11 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 // Own EQs: those saved on the buds first (at most four), then the ones only in the app.
+                val entries = model.slotEntries(buds)
                 val onBuds = custom.filter { model.isOnBuds(it, buds) }
-                val appOnly = custom.filter { !model.isOnBuds(it, buds) }
+                // With the slot list known, everything that is not shown in a slot stays below (also while it is saved).
+                val inSlots = entries?.mapNotNull { (it as? AppModel.SlotEntry.Own)?.eq?.id }?.toSet()
+                val appOnly = custom.filter { if (inSlots != null) it.id !in inSlots else !model.isOnBuds(it, buds) }
                 fun row(eq: CustomEQ): @Composable () -> Unit = {
                     key(eq.id) {
                         CustomRow(
@@ -193,7 +201,27 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                         )
                     }
                 }
-                if (onBuds.isNotEmpty()) {
+                if (entries != null) {
+                    item(key = "buds") {
+                        Section(stringResource(R.string.section_on_buds)) {
+                            Column(Modifier.padding(vertical = 4.dp).animateContentSize()) {
+                                entries.forEach { entry ->
+                                    key("slot${entry.slot.index}") {
+                                        if (entry is AppModel.SlotEntry.Own) row(entry.eq)()
+                                        else SlotRow(model, entry, buds, choice == AppModel.Choice.Slot(entry.slot.index),
+                                            pendingSlot == entry.slot.index && savingEQ == null, enabled) { clearing = entry.slot.index }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        val foreign = entries.any { it is AppModel.SlotEntry.Foreign }
+                        Text(stringResource(if (foreign) R.string.on_buds_footer_foreign else R.string.on_buds_footer),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    }
+                } else if (onBuds.isNotEmpty()) {
                     item(key = "buds") {
                         Section(stringResource(R.string.section_on_buds)) {
                             Column(Modifier.padding(vertical = 4.dp).animateContentSize()) { onBuds.forEach { row(it)() } }
@@ -205,7 +233,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                     }
                 }
                 item(key = "app") {
-                    Section(stringResource(if (onBuds.isEmpty()) R.string.section_custom_eq else R.string.section_app_only)) {
+                    Section(stringResource(if (onBuds.isEmpty() && entries == null) R.string.section_custom_eq else R.string.section_app_only)) {
                         Column(Modifier.padding(vertical = 4.dp).animateContentSize()) {
                             if (appOnly.isEmpty()) {
                                 Text(stringResource(if (custom.isEmpty()) R.string.custom_empty else R.string.app_only_empty),
@@ -231,6 +259,66 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
         }
     }
     slotChoice?.let { id -> SlotChoiceDialog(model, id, buds) }
+    clearing?.let { index ->
+        val foreign = model.slotEntries(buds)?.firstOrNull { it.slot.index == index } is AppModel.SlotEntry.Foreign
+        AlertDialog(
+            onDismissRequest = { clearing = null },
+            icon = { Icon(Icons.Rounded.DeleteSweep, null) },
+            title = { Text(stringResource(R.string.slot_clear_title, index + 1)) },
+            text = { Text(stringResource(if (foreign) R.string.slot_clear_msg_foreign else R.string.slot_clear_msg)) },
+            confirmButton = { TextButton(onClick = { clearing = null; model.clearSlot(index) }) { Text(stringResource(R.string.slot_clear)) } },
+            dismissButton = { TextButton(onClick = { clearing = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** A slot no EQ of the app owns: a curve from Flycc or another app, a copy, an unreadable one, or a free one. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState, selected: Boolean, pending: Boolean, enabled: Boolean, onClear: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val n = entry.slot.index + 1
+    val bands = (entry.slot.content as? CustomSlotContent.Bands)?.bands
+    val db = bands?.let { remember(it) { AirohaPEQ.responseDB(it, miniFreqs).toList() } }
+    val canUse = enabled && model.canUseSlots(buds)
+    val title = when (entry) {
+        is AppModel.SlotEntry.Foreign -> stringResource(R.string.slot_foreign_title, n)
+        is AppModel.SlotEntry.Copy -> stringResource(R.string.slot_copy_title, n, entry.of)
+        is AppModel.SlotEntry.Unknown -> stringResource(R.string.slot_unknown_title, n)
+        else -> stringResource(R.string.slot_free_title, n)
+    }
+    if (entry is AppModel.SlotEntry.Free) {
+        ListItem(
+            headlineContent = { Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            leadingContent = {
+                Box(Modifier.size(40.dp).clip(MaterialShapes.Circle.toShape())
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialShapes.Circle.toShape()), contentAlignment = Alignment.Center) {
+                    Text("$n", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            colors = transparentItem(),
+        )
+        return
+    }
+    Box {
+        PresetRow(
+            title = title, icon = if (entry is AppModel.SlotEntry.Copy) Icons.Rounded.ContentCopy else Icons.Rounded.Earbuds,
+            curve = db, selected = selected, pending = pending, enabled = canUse,
+            onClick = { model.playSlot(entry.slot.index) }, onLongClick = { menu = true },
+            extra = {
+                if (entry is AppModel.SlotEntry.Foreign) IconButton(onClick = { model.importSlot(entry.slot.index) }) {
+                    Icon(Icons.Rounded.LibraryAdd, stringResource(R.string.slot_import))
+                } else IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, null) }
+            },
+            absolute = true,
+        )
+        DropdownMenu(menu, { menu = false }, Modifier.align(Alignment.TopEnd)) {
+            if (entry is AppModel.SlotEntry.Foreign) DropdownMenuItem({ Text(stringResource(R.string.slot_import)) },
+                { menu = false; model.importSlot(entry.slot.index) }, leadingIcon = { Icon(Icons.Rounded.LibraryAdd, null) })
+            DropdownMenuItem({ Text(stringResource(R.string.slot_clear)) }, { menu = false; onClear() },
+                leadingIcon = { Icon(Icons.Rounded.DeleteSweep, null) }, enabled = model.canUseSlots(buds))
+        }
+    }
 }
 
 private val miniFreqs = DoubleArray(48) { 20.0 * 1000.0.pow(it / 47.0) }

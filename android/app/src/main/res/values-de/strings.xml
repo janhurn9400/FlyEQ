@@ -206,4 +206,15 @@
     <string name="slot_replace_foreign">Platz %1$d · EQ aus Flycc oder einer anderen App</string>
     <string name="slot_replaced">„%1$s“ auf den Buds ersetzt</string>
     <string name="keep_app_only">Nur in der App lassen</string>
+    <string name="slot_foreign_title">EQ aus Flycc (Platz %1$d)</string>
+    <string name="slot_import_name">Aus Flycc (Platz %1$d)</string>
+    <string name="slot_copy_title">Kopie von „%2$s“ (Platz %1$d)</string>
+    <string name="slot_unknown_title">Unbekannter EQ (Platz %1$d)</string>
+    <string name="slot_free_title">Platz %1$d frei</string>
+    <string name="slot_import">In FlyEQ übernehmen</string>
+    <string name="slot_clear">Platz freigeben</string>
+    <string name="slot_clear_title">Platz %1$d freigeben?</string>
+    <string name="slot_clear_msg">Die Kurve auf diesem Platz wird von den Buds gelöscht.</string>
+    <string name="slot_clear_msg_foreign">Die Kurve wurde von Flycc oder einer anderen App gespeichert und ist danach weg. Übernimm sie vorher in FlyEQ, wenn du sie behalten willst.</string>
+    <string name="on_buds_footer_foreign">Die Buds haben 4 Plätze. Kurven aus Flycc kannst du in FlyEQ übernehmen und dann bearbeiten (die Lautstärke kann leicht abweichen).</string>
 </resources>

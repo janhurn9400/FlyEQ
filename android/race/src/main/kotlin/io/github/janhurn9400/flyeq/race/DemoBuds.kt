@@ -44,6 +44,18 @@ class DemoBuds(
     private val stored = listOf(mutableMapOf(PEQSlots.GROUP_LIST to defaultGroupList), mutableMapOf(PEQSlots.GROUP_LIST to defaultGroupList))
     private val partner = bytesOf(0x05, 0x04)
 
+    /** Puts a curve into slot 1 of both buds as Flycc would have saved it (for the demo list). */
+    fun seedForeignSlot(bands: List<PEQBand> = listOf(PEQBand(60.0, 4.0, 0.8), PEQBand(3000.0, -2.0, 1.2), PEQBand(10000.0, 3.0, 0.9))) {
+        val keys = PEQSlots.keys(0)
+        val list = PEQSlots.groupList(stored[0].getValue(PEQSlots.GROUP_LIST), 0) ?: return
+        for (bud in stored) {
+            bud[keys.ui] = PEQSlots.uiData(bands)
+            bud[keys.extra] = PEQSlots.extraData(0, bands.size)
+            bud[keys.coef] = PEQSlots.coefficientData(bands)
+            bud[PEQSlots.GROUP_LIST] = list
+        }
+    }
+
     /** No partner bud (only one bud connected): slot writes go to the agent only. */
     var single = false
 

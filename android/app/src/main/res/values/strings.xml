@@ -208,4 +208,15 @@
     <string name="slot_replace_foreign">Slot %1$d · EQ from Flycc or another app</string>
     <string name="slot_replaced">“%1$s” replaced on the buds</string>
     <string name="keep_app_only">Keep only in the app</string>
+    <string name="slot_foreign_title">EQ from Flycc (slot %1$d)</string>
+    <string name="slot_import_name">From Flycc (slot %1$d)</string>
+    <string name="slot_copy_title">Copy of “%2$s” (slot %1$d)</string>
+    <string name="slot_unknown_title">Unknown EQ (slot %1$d)</string>
+    <string name="slot_free_title">Slot %1$d free</string>
+    <string name="slot_import">Add to FlyEQ</string>
+    <string name="slot_clear">Free slot</string>
+    <string name="slot_clear_title">Free slot %1$d?</string>
+    <string name="slot_clear_msg">The curve in this slot is deleted from the buds.</string>
+    <string name="slot_clear_msg_foreign">This curve was saved by Flycc or another app and will be gone. Add it to FlyEQ first if you want to keep it.</string>
+    <string name="on_buds_footer_foreign">The buds have 4 slots. Curves from Flycc can be added to FlyEQ and edited there (the level may differ slightly).</string>
 </resources>

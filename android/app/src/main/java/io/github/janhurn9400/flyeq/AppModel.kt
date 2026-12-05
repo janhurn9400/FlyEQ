@@ -55,7 +55,7 @@ sealed interface Connection {
 class AppModel(app: Application) : AndroidViewModel(app) {
     val isDemo: Boolean = DemoMode.enabled
     private val link: SppLink? = if (isDemo) null else SppLink(app, viewModelScope)
-    private val demo: DemoBuds? = if (isDemo) DemoBuds(viewModelScope, nvkeys = DemoStock.nvkeys) else null
+    private val demo: DemoBuds? = if (isDemo) DemoBuds(viewModelScope, nvkeys = DemoStock.nvkeys).apply { seedForeignSlot() } else null
     val session = BudsSession(link ?: demo!!, viewModelScope)
 
     val buds: StateFlow<BudsState> = session.state
@@ -406,6 +406,66 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         // A second copy of a curve that is already in another slot loses nothing when overwritten.
         slots.firstOrNull { isDuplicate(it, slots) }?.let { return saveToSlot(id, it.index) }
         _slotChoice.value = id
+    }
+
+    /** One of the four slots as the list shows it. */
+    sealed interface SlotEntry {
+        val slot: CustomSlot
+        data class Own(override val slot: CustomSlot, val eq: CustomEQ) : SlotEntry
+        /** The same curve as a slot with a lower number: overwritten first. */
+        data class Copy(override val slot: CustomSlot, val of: String) : SlotEntry
+        /** A curve FlyEQ did not save (Flycc, another app). */
+        data class Foreign(override val slot: CustomSlot, val bands: List<PEQBand>) : SlotEntry
+        /** Saved, but the layout could not be read. */
+        data class Unknown(override val slot: CustomSlot) : SlotEntry
+        data class Free(override val slot: CustomSlot) : SlotEntry
+    }
+
+    /** All four slots in order; null while they are not known (not read, or a chip whose layout is unknown). */
+    fun slotEntries(s: BudsState): List<SlotEntry>? {
+        if (s.chip?.isVerified != true) return null
+        val slots = s.customSlots ?: return null
+        return slots.map { slot ->
+            val c = slot.content
+            when {
+                c.isFree -> SlotEntry.Free(slot)
+                c is CustomSlotContent.Bands && isDuplicate(slot, slots) -> {
+                    val first = slots.first { it.index < slot.index && it.content == c }
+                    SlotEntry.Copy(slot, slotOwner(first)?.name ?: getApplication<Application>().getString(R.string.slot_foreign_title, first.index + 1))
+                }
+                c is CustomSlotContent.Bands -> slotOwner(slot)?.let { SlotEntry.Own(slot, it) } ?: SlotEntry.Foreign(slot, c.bands)
+                else -> SlotEntry.Unknown(slot)
+            }
+        }
+    }
+
+    /** Plays a slot that no EQ of the app owns (stored there by Flycc or another app). */
+    fun playSlot(index: Int) {
+        if (_pendingEQ.value != null || !canUseSlots(buds.value)) return
+        selectSlot(index)
+    }
+
+    /**
+     * Turns a curve another app stored into an own EQ (flat base, the stored bands). It then owns that slot; nothing
+     * is written. The level that app stored with the curve cannot be read back, so it may play a little louder or
+     * quieter when sent live.
+     */
+    fun importSlot(index: Int) {
+        val slot = buds.value.customSlots?.firstOrNull { it.index == index } ?: return
+        val bands = (slot.content as? CustomSlotContent.Bands)?.bands ?: return
+        if (_customEQs.value.size >= MAX_EQS) return
+        val c = getApplication<Application>()
+        var name = c.getString(R.string.slot_import_name, index + 1)
+        var n = 2
+        while (_customEQs.value.any { it.name == name }) name = c.getString(R.string.slot_import_name, index + 1) + " ${n++}"
+        val eq = CustomEQ(name = name, bands = bands, mode = io.github.janhurn9400.flyeq.race.EQMode.PARAMETRIC, base = null).sanitized
+        setList(_customEQs.value + eq.copy(slotBands = bands, slotSource = eq.bands, slotBase = null))
+    }
+
+    /** Frees a slot (flat curve). The caller confirms first: a curve from another app is gone afterwards. */
+    fun clearSlot(index: Int) {
+        if (!canUseSlots(buds.value)) return
+        freeSlot(index)
     }
 
     /** The same curve as a slot with a lower number. */
