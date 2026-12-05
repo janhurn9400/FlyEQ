@@ -370,4 +370,5 @@
     <string name="setup_later">Später verbinden</string>
     <string name="import_not_link">Darin ist kein FlyEQ-Link. Ein Link beginnt mit flyeq://.</string>
     <string name="import_link_open">Öffnen</string>
+    <string name="share_no_app">Keine App auf diesem Handy kann Dateien empfangen. Nutze stattdessen „In Dateien sichern“.</string>
 </resources>

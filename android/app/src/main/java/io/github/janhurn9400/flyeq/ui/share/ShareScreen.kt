@@ -384,6 +384,26 @@ fun shareFile(context: Context, data: ByteArray, name: String, mime: String) {
         clipData = ClipData.newRawUri(name, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+    // Phones without messengers, mail or cloud apps may have nothing that takes a file (then Android only says
+    // "no app can perform this action"). Text files go out as text instead; otherwise say so.
+    if (!mime.startsWith("image/") && shareTargets(context, send) == 0) {
+        val text = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, name)
+            putExtra(Intent.EXTRA_TEXT, data.toString(Charsets.UTF_8))
+        }
+        if (data.size <= 100_000 && shareTargets(context, text) > 0) startChooser(context, text)
+        else Toast.makeText(context, context.getString(io.github.janhurn9400.flyeq.R.string.share_no_app), Toast.LENGTH_LONG).show()
+        return
+    }
+    startChooser(context, send)
+}
+
+/** Apps other than FlyEQ that take this share. */
+private fun shareTargets(context: Context, intent: Intent): Int =
+    context.packageManager.queryIntentActivities(intent, 0).count { it.activityInfo.packageName != context.packageName }
+
+private fun startChooser(context: Context, send: Intent) {
     val chooser = Intent.createChooser(send, null).apply {
         // FlyEQ accepts presets and pictures itself; sharing back into the app is never what is meant here.
         putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(context, io.github.janhurn9400.flyeq.MainActivity::class.java)))

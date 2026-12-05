@@ -372,4 +372,5 @@
     <string name="setup_later">Connect later</string>
     <string name="import_not_link">That is not a FlyEQ link. A link starts with flyeq://.</string>
     <string name="import_link_open">Open</string>
+    <string name="share_no_app">No app on this phone can receive files. Use “Save to Files” instead.</string>
 </resources>
