@@ -255,28 +255,118 @@ final class AppModel {
         customEQs[i].theme = theme
     }
 
+    // MARK: Undo
+
+    /// The last destructive action, undoable for `undoSeconds` (glass "Undo" button). Only one at a time: a new one
+    /// finalises the previous.
+    struct UndoOffer: Identifiable {
+        let id = UUID()
+        let title: String
+        let until: Date
+        let undo: @MainActor () -> Void
+        /// Runs when the time is up (e.g. freeing the slot of a deleted EQ), not when undone.
+        let commit: (@MainActor () -> Void)?
+    }
+
+    static let undoSeconds = 30.0
+    private(set) var undoOffer: UndoOffer?
+
+    func offerUndo(_ title: String, undo: @escaping @MainActor () -> Void, commit: (@MainActor () -> Void)? = nil) {
+        undoOffer?.commit?()
+        let offer = UndoOffer(title: title, until: Date().addingTimeInterval(Self.undoSeconds), undo: undo, commit: commit)
+        undoOffer = offer
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.undoSeconds))
+            guard let self, self.undoOffer?.id == offer.id else { return }
+            self.undoOffer = nil
+            offer.commit?()
+        }
+    }
+
+    func performUndo() {
+        guard let offer = undoOffer else { return }
+        undoOffer = nil
+        offer.undo()
+    }
+
+    func dismissUndo() {
+        guard let offer = undoOffer else { return }
+        undoOffer = nil
+        offer.commit?()
+    }
+
     // MARK: Shared presets
 
     /// A preset received by link, QR code or file, waiting for confirmation (`ImportView`).
     var incomingPreset: IncomingPreset?
 
-    /// `flyeq://preset?d=…` or a `.flyeq` file. Only parses and validates; nothing is stored or sent yet.
-    func open(_ url: URL) {
+    /// A collection of EQs from another device (`.flyeqlib` or `flyeq://library`), waiting for confirmation.
+    var incomingLibrary: IncomingLibrary?
+
+    /// `flyeq://preset?d=…`, a `.flyeq` file, or a whole collection (`flyeq://library?d=…`, `.flyeqlib`).
+    /// Only parses and validates; nothing is stored or sent yet. `transfer`: opened from "Transfer to another
+    /// device"; a collection that arrives any other way (preset import, a shared QR code) comes with a warning.
+    func open(_ url: URL, transfer: Bool = false) {
         do throws(PresetError) {
-            let preset: SharedPreset
             if url.isFileURL {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                // A preset file is a few hundred bytes; don't read anything big into memory.
+                // Preset files are small; don't read anything big into memory.
                 let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-                guard size <= SharedPreset.maxFileSize, let data = try? Data(contentsOf: url) else { throw .notAPreset }
-                preset = try SharedPreset(fileData: data)
+                guard size <= PresetLibrary.maxFileSize, let data = try? Data(contentsOf: url) else { throw .notAPreset }
+                if url.pathExtension.lowercased() == PresetLibrary.fileExtension || (try? SharedPreset(fileData: data)) == nil,
+                   let library = try? PresetLibrary(fileData: data) {
+                    return receive(library, transfer: transfer)
+                }
+                if transfer { throw .notAPreset }
+                incomingPreset = IncomingPreset(preset: try SharedPreset(fileData: data))
+            } else if PresetLibrary.isLibraryLink(url) {
+                receive(try PresetLibrary(link: url), transfer: transfer)
             } else {
-                preset = try SharedPreset(link: url)
+                if transfer { throw .notAPreset }
+                incomingPreset = IncomingPreset(preset: try SharedPreset(link: url))
             }
-            incomingPreset = IncomingPreset(preset: preset)
         } catch {
-            errorMessage = SharedPreset.message(for: error)
+            errorMessage = transfer && error == .notAPreset
+                ? String(localized: "Das ist keine FlyEQ-Übertragung. Einzelne Presets importierst du unter Equalizer › Preset importieren.")
+                : SharedPreset.message(for: error)
+        }
+    }
+
+    private func receive(_ library: PresetLibrary, transfer: Bool) {
+        let existing = library.presets.filter(hasEQ).count
+        incomingLibrary = IncomingLibrary(library: library, warn: !transfer, existing: existing)
+    }
+
+    /// All own EQs for another device; nil without any.
+    var libraryForTransfer: PresetLibrary? {
+        customEQs.isEmpty ? nil : PresetLibrary(presets: customEQs.prefix(PresetLibrary.maxCount).map { $0.shared(author: nil) })
+    }
+
+    /// An EQ with this name and curve is already in the app.
+    private func hasEQ(_ preset: SharedPreset) -> Bool {
+        let eq = CustomEQ(preset)
+        return customEQs.contains { $0.name == eq.name && $0.bands == eq.bands && $0.base == eq.base && $0.mode == eq.mode }
+    }
+
+    /// Adds the EQs that are not in the app yet. Nothing is written to the buds: EQs already there are recognised.
+    func importLibrary(_ library: PresetLibrary) {
+        incomingLibrary = nil
+        var added: [UUID] = []
+        for preset in library.presets where !hasEQ(preset) && customEQs.count < 30 {
+            var eq = CustomEQ(preset)
+            var name = eq.name, n = 2
+            while customEQs.contains(where: { $0.name == name }) { name = "\(eq.name) \(n)"; n += 1 }
+            eq.name = name
+            customEQs.append(eq)
+            added.append(eq.id)
+        }
+        guard !added.isEmpty else { return }
+        Task { await matchSlotsByCurve() }
+        offerUndo(String(localized: "\(added.count) EQs übernommen")) { [weak self] in
+            guard let self else { return }
+            if let active = self.activeCustomID, added.contains(active) { self.activeCustomID = nil }
+            self.customEQs.removeAll { added.contains($0.id) }
         }
     }
 
@@ -290,6 +380,7 @@ final class AppModel {
         eq.askedAboutBuds = false
         customEQs.append(eq)
         incomingPreset = nil
+        Task { await matchSlotsByCurve() }
         return eq.id
     }
 
@@ -300,31 +391,41 @@ final class AppModel {
         customEQs.append(copy)
     }
 
-    /// Deletes a curve and frees its slot on the buds (flat curve). If it was playing, the buds go back to the preset
-    /// they report.
+    /// Deletes a curve; undoable for a while. Its slot on the buds is freed (flat curve) only when that time is up.
+    /// If it was playing, the buds go back to the preset they report.
     func deleteCustom(_ id: UUID) {
-        guard let eq = customEQ(id) else { return }
+        guard let index = customEQs.firstIndex(where: { $0.id == id }) else { return }
+        let eq = customEQs[index]
         let playing = eqChoice == .custom(id)
         let slot = canUseSlots ? savedSlot(eq) : nil
-        customEQs.removeAll { $0.id == id }
-        guard canWrite else {
-            if activeCustomID == id { activeCustomID = nil }  // not connected: the live curve was RAM only
-            return
+        customEQs.remove(at: index)
+        if playing, canWrite {
+            setEQ(session.eqPreset ?? .slEQ)
+        } else if activeCustomID == id {
+            activeCustomID = nil  // not connected: the live curve was RAM only
         }
-        let preset = session.eqPreset ?? .slEQ
-        guard let slot else {
-            if playing { setEQ(preset) } else if activeCustomID == id { activeCustomID = nil }
-            return
+        offerUndo(String(localized: "„\(eq.name)“ gelöscht")) { [weak self] in
+            guard let self, !self.customEQs.contains(where: { $0.id == id }) else { return }
+            self.customEQs.insert(eq, at: min(index, self.customEQs.count))
+            if playing { self.applyCustom(id) }
+        } commit: { [weak self] in
+            guard let self, let slot, self.canUseSlots,
+                  // still holding the deleted EQ's curve (not replaced meanwhile)
+                  self.slots.first(where: { $0.index == slot.index })?.content == slot.content,
+                  self.slotOwner(slot) == nil else { return }
+            self.freeSlot(slot.index)
         }
-        if activeCustomID == id { activeCustomID = nil }
-        pendingSlot = slot.index
+    }
+
+    /// Writes a flat curve: the slot counts as free again (the buds cannot delete a slot).
+    private func freeSlot(_ index: Int) {
+        guard pendingSlot == nil else { return }
+        pendingSlot = index
         Task {
             defer { pendingSlot = nil }
             do {
-                queuedCurve = nil
                 await sendLoop?.value
-                try await session.resetSlot(slot.index)
-                if playing { try await session.setEQPreset(preset) }
+                try await session.resetSlot(index)
             } catch {
                 errorMessage = Self.message(for: error)
             }
@@ -417,6 +518,29 @@ final class AppModel {
     func readSlots() async {
         guard session.chip?.isVerified == true else { return }
         for _ in 0..<2 where session.customSlots == nil { _ = try? await session.readSlots() }
+        await matchSlotsByCurve()
+    }
+
+    /// Recognises slots that hold an EQ of this app that FlyEQ saved on another device (or before a reinstall):
+    /// the curve on the buds is recomputed from the EQ and the factory tuning, the same way it was saved. Nothing is
+    /// written; a match only marks the EQ as "on the buds".
+    func matchSlotsByCurve() async {
+        let open = slots.compactMap { slot -> [PEQBand]? in
+            guard slotOwner(slot) == nil, case .bands(let b) = slot.content else { return nil }
+            return b
+        }
+        guard !open.isEmpty else { return }
+        for eq in customEQs where eq.slotBands == nil {
+            guard let base = eq.base, let curve = stockCurves[base] else { continue }
+            let stored = await Task.detached(priority: .utility) {
+                PEQSlots.decodeUI(PEQSlots.uiData(Self.curveToSend(eq, base: curve, warmStart: nil).bands))
+            }.value
+            guard let stored, open.contains(stored), slots.allSatisfy({ slotOwner($0) == nil || $0.content != .bands(stored) }),
+                  let i = customEQs.firstIndex(where: { $0.id == eq.id }) else { continue }
+            customEQs[i].slotBands = stored
+            customEQs[i].slotSource = eq.bands
+            customEQs[i].slotBase = eq.base
+        }
     }
 
     /// Asked once per new EQ, when its editor closes or an import is added.
@@ -444,6 +568,7 @@ final class AppModel {
     /// Stores the curve the app also sends live (factory base + own bands, fitted) on the buds and activates it.
     func saveToSlot(_ id: UUID, _ index: Int) {
         guard let eq = customEQ(id), pendingSlot == nil else { return }
+        let replaced = slots.first { $0.index == index }.flatMap(slotOwner).flatMap { $0.id == id ? nil : $0 }
         pendingSlot = index
         savingEQ = id
         Task {
@@ -468,6 +593,11 @@ final class AppModel {
                 }
                 activeCustomID = nil
                 errorMessage = nil
+                if let replaced {
+                    offerUndo(String(localized: "„\(replaced.name)“ auf den Buds ersetzt")) { [weak self] in
+                        self?.saveToSlot(replaced.id, index)
+                    }
+                }
             } catch {
                 errorMessage = Self.message(for: error)
             }
@@ -606,6 +736,16 @@ final class AppModel {
             else { error.localizedDescription }
         }
     }
+}
+
+struct IncomingLibrary: Identifiable {
+    let id = UUID()
+    let library: PresetLibrary
+    /// Not opened from "Transfer to another device" (preset import, a QR code someone shared): warn first.
+    let warn: Bool
+    /// EQs already in the app (skipped).
+    let existing: Int
+    var count: Int { library.presets.count }
 }
 
 struct IncomingPreset: Identifiable {

@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@."
+          }
+        }
+      }
+    },
     "%@. Bitte erneut versuchen.": {
       "localizations": {
         "en": {
@@ -121,6 +131,56 @@
         }
       }
     },
+    "%lld davon sind schon in der App und werden übersprungen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of them are already in the app and will be skipped."
+          }
+        }
+      }
+    },
+    "%lld EQs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld EQs"
+          }
+        }
+      }
+    },
+    "%lld EQs übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %lld EQs"
+          }
+        }
+      }
+    },
+    "%lld EQs übernehmen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %lld EQs?"
+          }
+        }
+      }
+    },
+    "%lld EQs übernommen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld EQs added"
+          }
+        }
+      }
+    },
     "%lld Prozent": {
       "localizations": {
         "en": {
@@ -147,6 +207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "0"
+          }
+        }
+      }
+    },
+    "1 EQ übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add 1 EQ"
           }
         }
       }
@@ -293,6 +363,36 @@
         }
       }
     },
+    "Als Datei sichern …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as File …"
+          }
+        }
+      }
+    },
+    "Als Datei teilen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share as File"
+          }
+        }
+      }
+    },
+    "Am iPhone: FlyEQ › Einstellungen › EQs empfangen › QR-Code scannen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the iPhone: FlyEQ › Settings › Receive EQs › Scan QR Code."
+          }
+        }
+      }
+    },
     "Am kürzesten": {
       "localizations": {
         "en": {
@@ -309,6 +409,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slowest"
+          }
+        }
+      }
+    },
+    "Am Mac: FlyEQ-Einstellungen › EQs empfangen › QR-Code scannen, und den Code vor die Kamera halten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the Mac: FlyEQ Settings › Receive EQs, then hold the code up to the camera."
           }
         }
       }
@@ -370,6 +480,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reset to 0 dB"
+          }
+        }
+      }
+    },
+    "Auf anderes Gerät übertragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer to Another Device"
           }
         }
       }
@@ -440,6 +560,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Write to Earbuds"
+          }
+        }
+      }
+    },
+    "Auf die Buds wird nichts geschrieben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is written to the earbuds."
           }
         }
       }
@@ -655,6 +785,26 @@
         }
       }
     },
+    "Das ist eine ganze EQ-Sammlung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Is a Whole EQ Collection"
+          }
+        }
+      }
+    },
+    "Das ist keine FlyEQ-Übertragung. Einzelne Presets importierst du unter Equalizer › Preset importieren.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not a FlyEQ transfer. Import single presets under Equalizer › Import Preset."
+          }
+        }
+      }
+    },
     "Dauer für langes Drücken": {
       "localizations": {
         "en": {
@@ -755,6 +905,36 @@
         }
       }
     },
+    "EQs empfangen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receive EQs …"
+          }
+        }
+      }
+    },
+    "EQs senden …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send EQs …"
+          }
+        }
+      }
+    },
+    "FlyEQ-EQs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ EQs"
+          }
+        }
+      }
+    },
     "Gegen „%@“ tauschen": {
       "localizations": {
         "en": {
@@ -785,12 +965,32 @@
         }
       }
     },
+    "Halte die Kamera auf den Übertragungs-Code des anderen Geräts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point the camera at the transfer code on the other device."
+          }
+        }
+      }
+    },
     "Hoch": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "High"
+          }
+        }
+      }
+    },
+    "Kein einzelnes Preset, sondern %lld EQs von einem anderen Gerät: %@. Nur übernehmen, wenn es deine eigenen sind.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a single preset but %lld EQs from another device: %@. Only add them if they are your own."
           }
         }
       }
@@ -1015,6 +1215,26 @@
         }
       }
     },
+    "Rückgängig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        }
+      }
+    },
+    "Schließen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
     "Werks-Equalizer": {
       "localizations": {
         "en": {
@@ -1051,6 +1271,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Writing to the earbuds …"
+          }
+        }
+      }
+    },
+    "Wähle die FlyEQ-Datei vom anderen Gerät (.flyeqlib).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the FlyEQ file from the other device (.flyeqlib)."
           }
         }
       }
@@ -3124,6 +3354,16 @@
         }
       }
     },
+    "Zu viele EQs für einen QR-Code. Teile die Datei, z. B. per AirDrop oder über iCloud Drive.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many EQs for a QR code. Share the file, e.g. with AirDrop or via iCloud Drive."
+          }
+        }
+      }
+    },
     "Zugriff": {
       "localizations": {
         "en": {
@@ -3261,6 +3501,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open"
+          }
+        }
+      }
+    },
+    "Übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "Überträgt alle eigenen EQs, z. B. vom Mac aufs iPhone. EQs, die schon auf den Buds liegen, erkennt das andere Gerät; dort wird nichts neu geschrieben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfers all your custom EQs, e.g. from the Mac to the iPhone. The other device recognises EQs already on the earbuds; nothing is written again."
           }
         }
       }
@@ -4046,12 +4306,32 @@
         }
       }
     },
+    "„%@“ auf den Buds ersetzt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” replaced on the earbuds"
+          }
+        }
+      }
+    },
     "„%@“ auf die Buds schreiben?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Write “%@” to the earbuds?"
+          }
+        }
+      }
+    },
+    "„%@“ gelöscht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” deleted"
           }
         }
       }

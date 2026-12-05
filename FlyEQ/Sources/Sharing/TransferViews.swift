@@ -1,0 +1,234 @@
+import CoreTransferable
+import RaceKit
+import SwiftUI
+import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
+
+extension UTType {
+    /// `.flyeqlib`, declared in Info.plist (UTExportedTypeDeclarations).
+    static let flyeqLibrary = UTType(exportedAs: PresetLibrary.typeIdentifier, conformingTo: .json)
+}
+
+/// All EQs as a `.flyeqlib` file for the share sheet.
+struct LibraryFile: Transferable {
+    let library: PresetLibrary
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .flyeqLibrary) { try $0.library.fileData() }
+            .suggestedFileName { _ in "FlyEQ-EQs.\(PresetLibrary.fileExtension)" }
+    }
+}
+
+// MARK: - Settings section
+
+/// Settings › "Transfer to another device": send all own EQs (QR code or file), or receive them.
+struct TransferSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var sending = false
+    #if os(iOS)
+    @State private var picking = false
+    @State private var scanning = false
+    #endif
+
+    var body: some View {
+        Section {
+            Button("EQs senden …", systemImage: "arrow.up.forward.square") { sending = true }
+                .disabled(model.customEQs.isEmpty)
+            #if os(iOS)
+            Menu {
+                Button("QR-Code scannen", systemImage: "qrcode.viewfinder") { scanning = true }
+                Button("Aus Dateien", systemImage: "folder") { picking = true }
+            } label: {
+                Label("EQs empfangen …", systemImage: "arrow.down.forward.square")
+            }
+            #else
+            Button("EQs empfangen …", systemImage: "arrow.down.forward.square") {
+                MenuBarController.shared?.receiveTransfer()
+            }
+            #endif
+        } header: {
+            Text("Auf anderes Gerät übertragen")
+        } footer: {
+            Text("Überträgt alle eigenen EQs, z. B. vom Mac aufs iPhone. EQs, die schon auf den Buds liegen, erkennt das andere Gerät; dort wird nichts neu geschrieben.")
+        }
+        .sheet(isPresented: $sending) {
+            TransferSendView()
+                .environment(model)
+                #if os(iOS)
+                .presentationDragIndicator(.visible)
+                #endif
+        }
+        #if os(iOS)
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.flyeqLibrary, .json]) { result in
+            if case .success(let url) = result { model.open(url, transfer: true) }
+        }
+        .fullScreenCover(isPresented: $scanning) {
+            QRScannerSheet(hint: "Halte die Kamera auf den Übertragungs-Code des anderen Geräts.") { url in
+                scanning = false
+                model.open(url, transfer: true)
+            }
+        }
+        #endif
+    }
+}
+
+/// The QR code with all own EQs (when it is small enough to scan), and the file.
+struct TransferSendView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let library = model.libraryForTransfer
+        VStack(spacing: 16) {
+            Text("Auf anderes Gerät übertragen")
+                .font(.app(.title3, weight: .bold))
+            if let library {
+                Text("\(library.presets.count) EQs")
+                    .font(.app(.callout))
+                    .foregroundStyle(.secondary)
+                if let link = library.qrLink() {
+                    QRCodeView(text: link.absoluteString, logo: false, correction: "M")
+                        .frame(width: 260, height: 260)
+                        .padding(14)
+                        .background(.white, in: .rect(cornerRadius: 18))
+                    Text(scanHint)
+                        .font(.app(.footnote))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Label("Zu viele EQs für einen QR-Code. Teile die Datei, z. B. per AirDrop oder über iCloud Drive.",
+                          systemImage: "doc")
+                        .font(.app(.footnote))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                fileButton(library)
+            }
+            Button("Fertig") { dismiss() }
+                .glassButton()
+                .keyboardShortcut(.defaultAction)
+        }
+        .padding(24)
+        #if os(macOS)
+        .frame(width: 380)
+        #endif
+    }
+
+    private var scanHint: String {
+        #if os(iOS)
+        String(localized: "Am Mac: FlyEQ-Einstellungen › EQs empfangen › QR-Code scannen, und den Code vor die Kamera halten.")
+        #else
+        String(localized: "Am iPhone: FlyEQ › Einstellungen › EQs empfangen › QR-Code scannen.")
+        #endif
+    }
+
+    @ViewBuilder private func fileButton(_ library: PresetLibrary) -> some View {
+        #if os(iOS)
+        ShareLink(item: LibraryFile(library: library), preview: SharePreview("FlyEQ-EQs")) {
+            Label("Als Datei teilen", systemImage: "square.and.arrow.up")
+        }
+        .glassButton()
+        #else
+        Button("Als Datei sichern …", systemImage: "square.and.arrow.down") {
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = "FlyEQ-EQs.\(PresetLibrary.fileExtension)"
+            panel.allowedContentTypes = [.flyeqLibrary]
+            if panel.runModal() == .OK, let url = panel.url, let data = try? library.fileData() {
+                try? data.write(to: url)
+            }
+        }
+        .glassButton()
+        #endif
+    }
+}
+
+// MARK: - Confirmation
+
+extension IncomingLibrary {
+    var title: String {
+        warn ? String(localized: "Das ist eine ganze EQ-Sammlung") : String(localized: "\(count) EQs übernehmen?")
+    }
+
+    var message: String {
+        let names = library.presets.prefix(6).map(\.name).joined(separator: ", ") + (count > 6 ? " …" : "")
+        var text = warn
+            ? String(localized: "Kein einzelnes Preset, sondern \(count) EQs von einem anderen Gerät: \(names). Nur übernehmen, wenn es deine eigenen sind.")
+            : String(localized: "\(names).")
+        if existing > 0 { text += "\n" + String(localized: "\(existing) davon sind schon in der App und werden übersprungen.") }
+        text += "\n" + String(localized: "Auf die Buds wird nichts geschrieben.")
+        return text
+    }
+
+    var confirmTitle: String {
+        let new = count - existing
+        return new == 1 ? String(localized: "1 EQ übernehmen") : String(localized: "\(new) EQs übernehmen")
+    }
+}
+
+#if os(iOS)
+/// iPhone: asks before a received collection is added. (The Mac asks with an alert from `MenuBarController`.)
+struct LibraryConfirmation: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.alert(
+            model.incomingLibrary?.title ?? "",
+            isPresented: Binding(get: { model.incomingLibrary != nil }, set: { if !$0 { model.incomingLibrary = nil } }),
+            presenting: model.incomingLibrary
+        ) { incoming in
+            Button("Abbrechen", role: .cancel) {}
+            if incoming.count > incoming.existing {
+                Button(incoming.confirmTitle) { model.importLibrary(incoming.library) }
+            }
+        } message: { incoming in
+            Text(incoming.message)
+        }
+    }
+}
+#endif
+
+// MARK: - Undo
+
+/// Glass button that offers to undo the last destructive action, with the time left as a ring.
+struct UndoToast: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let offer = model.undoOffer {
+            HStack(spacing: 10) {
+                TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                    let left = max(0, offer.until.timeIntervalSince(context.date))
+                    ZStack {
+                        Circle().stroke(.secondary.opacity(0.3), lineWidth: 2.5)
+                        Circle()
+                            .trim(from: 0, to: left / AppModel.undoSeconds)
+                            .stroke(.tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .animation(.linear(duration: 0.25), value: left)
+                        Text("\(Int(left.rounded(.up)))")
+                            .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                    }
+                    .frame(width: 22, height: 22)
+                }
+                Text(offer.title)
+                    .font(.app(.callout, weight: .medium))
+                    .lineLimit(1)
+                Button("Rückgängig", systemImage: "arrow.uturn.backward") { withAnimation(.smooth) { model.performUndo() } }
+                    .font(.app(.callout, weight: .demiBold))
+                    .buttonStyle(.borderless)
+                Button("Schließen", systemImage: "xmark") { withAnimation(.smooth) { model.dismissUndo() } }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .id(offer.id)
+        }
+    }
+}

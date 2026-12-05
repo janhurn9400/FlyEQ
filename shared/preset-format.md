@@ -60,3 +60,22 @@ klingt dieselbe Kurve deshalb anders; mit „Flach“ ist ein Preset unabhängig
 
 Größter Fall (10 parametrische Bänder, 40 Zeichen Name, ohne Autor) ≈ 100 Byte ≈ 140 Zeichen Base64URL:
 ein QR-Code der Version 7–8, gut scanbar auch vom Bildschirm.
+
+## Sammlung (`.flyeqlib`, Übertragung auf ein anderes Gerät)
+
+Alle eigenen EQs auf einmal (höchstens 30), für den Umzug zwischen Mac und iPhone.
+
+- **Datei** `.flyeqlib` (UTType `io.github.flyeq.library`, JSON, höchstens 512 KB):
+  `{ "format": "flyeq-library", "version": 1, "presets": [ <Preset wie in der .flyeq-Datei>, … ] }`
+- **Link / QR-Code** `flyeq://library?d=<Base64URL>`, binär:
+
+| Bytes | Inhalt |
+|---|---|
+| 1 | Version (`1`) |
+| 1 | Anzahl Presets (1–30) |
+| je Preset | Länge (1 Byte) + Binärform des Einzel-Presets (siehe oben) |
+| letztes | CRC-8 (Polynom 0x07) über alle Bytes davor |
+
+Ein QR-Code wird nur erzeugt, wenn der Link höchstens 1100 Zeichen hat (Fehlerkorrektur M, ohne Logo), sonst nur die Datei.
+Beim Import gelten dieselben Prüfungen wie für Einzel-Presets. Kommt eine Sammlung über den normalen Preset-Import, warnt die App vorher.
+Die Sammlung enthält keine Slot-Zuordnung: Das empfangende Gerät erkennt EQs, die schon auf den Buds liegen, selbst (Neuberechnung der Kurve).

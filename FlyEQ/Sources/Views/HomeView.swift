@@ -28,6 +28,12 @@ struct HomeView: View {
         }
         .modifier(SharingSheets(sharing: $sharing))
         .budsDialogs()
+        .modifier(LibraryConfirmation())
+        // Undo for deleting, replacing on the buds, taking over a collection: above the tab bar.
+        .overlay(alignment: .bottom) {
+            UndoToast().padding(.bottom, 70).padding(.horizontal, 16)
+        }
+        .animation(.smooth, value: model.undoOffer?.id)
         // From Files, the camera or Photos: parsed and checked, then shown in the import preview.
         .modifier(PresetImportMenu(route: $importRoute))
     }

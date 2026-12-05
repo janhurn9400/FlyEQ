@@ -9,10 +9,10 @@ struct QRMatrix: Equatable {
 
     subscript(x: Int, y: Int) -> Bool { modules[y * size + x] }
 
-    init?(_ text: String) {
+    init?(_ text: String, correction: String = "H") {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
-        filter.correctionLevel = "H"
+        filter.correctionLevel = correction
         guard let image = filter.outputImage,
               let cg = CIContext(options: [.useSoftwareRenderer: true]).createCGImage(image, from: image.extent) else { return nil }
         let w = cg.width, h = cg.height
@@ -44,9 +44,11 @@ struct QRCodeView: View {
     let text: String
     var ink: Color = .black
     var logo = true
+    /// Error correction: H leaves room for the logo; a long transfer code uses M (no logo) to stay scannable.
+    var correction = "H"
 
     var body: some View {
-        if let m = QRMatrix(text) {
+        if let m = QRMatrix(text, correction: correction) {
             Canvas { ctx, size in
                 let cell = min(size.width, size.height) / CGFloat(m.size)
                 let hole = logo ? Self.logoModules(m.size) : 0

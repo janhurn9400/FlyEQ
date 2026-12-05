@@ -18,7 +18,7 @@ struct PresetImportMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .fileImporter(isPresented: isRoute(.files), allowedContentTypes: [.flyeqPreset, .json]) { result in
+            .fileImporter(isPresented: isRoute(.files), allowedContentTypes: [.flyeqPreset, .flyeqLibrary, .json]) { result in
                 if case .success(let url) = result { model.open(url) }
             }
             .photosPicker(isPresented: isRoute(.photos), selection: $photo, matching: .images)
@@ -76,8 +76,9 @@ struct PresetImportItems: View {
 }
 
 /// Full-screen camera that looks for a FlyEQ QR code and hands over the first one it sees.
-private struct QRScannerSheet: View {
+struct QRScannerSheet: View {
     @Environment(\.dismiss) private var dismiss
+    var hint: LocalizedStringKey = "Halte die Kamera auf den QR-Code eines FlyEQ-Presets."
     let found: (URL) -> Void
 
     var body: some View {
@@ -86,7 +87,7 @@ private struct QRScannerSheet: View {
                 if DataScannerViewController.isAvailable {
                     QRScannerView(found: found)
                         .ignoresSafeArea()
-                    Text("Halte die Kamera auf den QR-Code eines FlyEQ-Presets.")
+                    Text(hint)
                         .font(.app(.callout, weight: .demiBold))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 18)

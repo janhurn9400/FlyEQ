@@ -216,6 +216,8 @@ struct BudsSettingsView: View {
             .auraRows()
             AppearanceSection()
                 .auraRows()
+            TransferSection()
+                .auraRows()
             #if os(iOS)
             LiveActivitySection()
                 .auraRows()

@@ -44,6 +44,10 @@ struct MenuBarView: View {
         .animation(.smooth, value: model.isUnsupported)
         .padding(14)
         .frame(width: 340)
+        .overlay(alignment: .bottom) {
+            UndoToast().padding(.bottom, 10).padding(.horizontal, 10)
+        }
+        .animation(.smooth, value: model.undoOffer?.id)
         // A .flyeq file or a picture with a FlyEQ QR code, dropped onto the open menu.
         .dropDestination(for: URL.self) { urls, _ in
             MenuBarController.shared?.importFiles(urls)
@@ -97,6 +101,8 @@ final class MenuPanelState {
     var editing: UUID?
     /// A received preset waiting for confirmation.
     var importing: SharedPreset?
+    /// The scan page was opened from "Receive EQs" (a collection is expected, no warning).
+    var transferScan = false
     /// The camera page that scans a FlyEQ QR code.
     var scanning = false
     /// Height of the menu as laid out.
@@ -232,9 +238,13 @@ struct PanelRoot: View {
                     withAnimation(MenuPanelState.morph) { state.scanning = false }
                 } content: {
                     MacQRScanView { url in
-                        MenuBarController.shared?.handleOpen([url])
+                        MenuBarController.shared?.handleOpen([url], transfer: state.transferScan)
                     } onFile: {
-                        MenuBarController.shared?.importPreset()
+                        if state.transferScan {
+                            MenuBarController.shared?.receiveTransferFile()
+                        } else {
+                            MenuBarController.shared?.importPreset()
+                        }
                     }
                 }
                 .frame(width: MenuPanelState.scanSize.width, height: MenuPanelState.scanSize.height)
@@ -707,8 +717,14 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
     /// Links and `.flyeq` files opened from Finder, Safari, Messages …: shown as a page in the bubble.
-    func handleOpen(_ urls: [URL]) {
-        for url in urls { model.open(url) }
+    func handleOpen(_ urls: [URL], transfer: Bool = false) {
+        for url in urls { model.open(url, transfer: transfer) }
+        if model.incomingLibrary != nil {
+            withAnimation(MenuPanelState.morph) { state.scanning = false }
+            state.transferScan = false
+            confirmLibrary()
+            return
+        }
         if !state.isOpen { open() }
         if let incoming = model.incomingPreset {
             withAnimation(MenuPanelState.morph) {
@@ -733,7 +749,56 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
     @objc private func startScan() {
+        state.transferScan = false
         withAnimation(MenuPanelState.morph) { state.scanning = true }
+    }
+
+    /// Settings › "Receive EQs": the scan page (its file button opens a `.flyeqlib`).
+    func receiveTransfer() {
+        state.transferScan = true
+        if !state.isOpen { open() }
+        withAnimation(MenuPanelState.morph) {
+            state.editing = nil
+            state.scanning = true
+        }
+    }
+
+    func receiveTransferFile() {
+        close()
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.flyeqLibrary, .json]
+        panel.message = String(localized: "Wähle die FlyEQ-Datei vom anderen Gerät (.flyeqlib).")
+        panel.prompt = String(localized: "Übernehmen")
+        NSApp.activate()
+        panel.begin { [weak self] response in
+            guard response == .OK else { return }
+            self?.handleOpen(panel.urls, transfer: true)
+        }
+    }
+
+    /// Asks before a received collection is added (with a warning when it came the preset way).
+    private func confirmLibrary() {
+        guard let incoming = model.incomingLibrary else { return }
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = incoming.title
+        alert.informativeText = incoming.message
+        alert.alertStyle = incoming.warn ? .warning : .informational
+        let canAdd = incoming.count > incoming.existing
+        if canAdd { alert.addButton(withTitle: incoming.confirmTitle) }
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        if canAdd, incoming.warn {
+            // A collection that came the preset way: "Cancel" is the default (Return).
+            alert.buttons[0].keyEquivalent = ""
+            alert.buttons[1].keyEquivalent = "\r"
+        }
+        let response = alert.runModal()
+        if canAdd, response == .alertFirstButtonReturn {
+            model.importLibrary(incoming.library)
+            if !state.isOpen { open() }
+        } else {
+            model.incomingLibrary = nil
+        }
     }
 
     @objc private func importFromMenu() { importPreset() }
@@ -742,7 +807,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     func importPreset() {
         close()
         let open = NSOpenPanel()
-        open.allowedContentTypes = [.flyeqPreset, .json, .image]
+        open.allowedContentTypes = [.flyeqPreset, .flyeqLibrary, .json, .image]
         open.allowsMultipleSelection = false
         open.message = String(localized: "Wähle eine .flyeq-Datei oder ein Bild mit einem FlyEQ-QR-Code.")
         open.prompt = String(localized: "Importieren")
@@ -843,7 +908,8 @@ private final class StatusDropView: NSView {
     private func accepts(_ info: NSDraggingInfo) -> Bool {
         urls(info).contains { url in
             guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
-            return type.conforms(to: .flyeqPreset) || type.conforms(to: .json) || type.conforms(to: .image)
+            return type.conforms(to: .flyeqPreset) || type.conforms(to: .flyeqLibrary) || type.conforms(to: .json)
+                || type.conforms(to: .image)
         }
     }
 

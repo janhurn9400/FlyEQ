@@ -50,11 +50,21 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension: [flyeq]
               public.mime-type: [application/x-flyeq-preset]
+          - UTTypeIdentifier: io.github.flyeq.library
+            UTTypeDescription: FlyEQ-Sammlung
+            UTTypeConformsTo: [public.json, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [flyeqlib]
+              public.mime-type: [application/x-flyeq-library]
         CFBundleDocumentTypes:
           - CFBundleTypeName: FlyEQ-Preset
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes: [io.github.flyeq.preset]
+          - CFBundleTypeName: FlyEQ-Sammlung
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [io.github.flyeq.library]
         # iOS: tapping a .flyeq file in Files opens it in FlyEQ (read in place; AppModel.open reads it once).
         LSSupportsOpeningDocumentsInPlace: true
         # iOS: Live Activity in the Dynamic Island; its buttons switch EQs while the app is in the background,

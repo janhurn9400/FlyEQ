@@ -18,6 +18,18 @@
 				<string>io.github.flyeq.preset</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>FlyEQ-Sammlung</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>io.github.flyeq.library</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
@@ -75,6 +87,28 @@
 				<key>public.mime-type</key>
 				<array>
 					<string>application/x-flyeq-preset</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>FlyEQ-Sammlung</string>
+			<key>UTTypeIdentifier</key>
+			<string>io.github.flyeq.library</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>flyeqlib</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-flyeq-library</string>
 				</array>
 			</dict>
 		</dict>

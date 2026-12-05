@@ -183,7 +183,7 @@ extension SharedPreset {
     public static let fileExtension = "flyeq"
     public static let typeIdentifier = "io.github.flyeq.preset"
 
-    private struct FileModel: Codable {
+    struct FileModel: Codable {
         struct Band: Codable { var frequency: Double; var gain: Double; var q: Double }
         var format: String
         var version: Int
@@ -198,7 +198,7 @@ extension SharedPreset {
         var theme: Int?
     }
 
-    public func fileData() throws(PresetError) -> Data {
+    func fileModel() throws(PresetError) -> FileModel {
         let p = try validated()
         var m = FileModel(format: "flyeq-preset", version: 1, chip: p.chip, name: p.name, author: p.author,
                           base: p.base.map(Int.init), mode: "", theme: p.theme)
@@ -207,6 +207,11 @@ extension SharedPreset {
         case .graphic(let g): m.mode = "graphic"; m.gains = g
         case .parametric(let b): m.mode = "parametric"; m.bands = b.map { .init(frequency: $0.frequency, gain: $0.gain, q: $0.q) }
         }
+        return m
+    }
+
+    public func fileData() throws(PresetError) -> Data {
+        let m = try fileModel()
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]
         do { return try e.encode(m) } catch { throw .invalid("JSON") }
@@ -216,6 +221,10 @@ extension SharedPreset {
         guard data.count <= Self.maxFileSize else { throw .invalid("Datei zu groß") }
         let m: FileModel
         do { m = try JSONDecoder().decode(FileModel.self, from: data) } catch { throw .notAPreset }
+        try self.init(fileModel: m)
+    }
+
+    init(fileModel m: FileModel) throws(PresetError) {
         guard m.format == "flyeq-preset" else { throw .notAPreset }
         guard m.version == 1 else { throw .unsupportedVersion(m.version) }
         if let b = m.base, !(0...4).contains(b) { throw .invalid("Basis \(b) unbekannt") }
@@ -241,8 +250,8 @@ extension Array where Element == UInt8 {
 }
 
 extension Data {
-    init?(base64URL s: String) {
-        guard s.count < 1024, s.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }), s.allSatisfy(\.isASCII) else { return nil }
+    init?(base64URL s: String, maxLength: Int = 1024) {
+        guard s.count < maxLength, s.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }), s.allSatisfy(\.isASCII) else { return nil }
         var t = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         while t.count % 4 != 0 { t += "=" }
         self.init(base64Encoded: t)
