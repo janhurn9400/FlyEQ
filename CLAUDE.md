@@ -1,4 +1,4 @@
-# Projekt: FlyEQ – Companion-App für Airoha/Flycc-Earbuds (iOS + macOS)
+# Projekt: FlyEQ – Companion-App für Airoha/Flycc-Earbuds (iOS + macOS + Android)
 
 Arbeitstitel „FlyEQ“. Eigene native App für **iOS und macOS**, die die Funktionen der offiziellen **Flycc**-App nachbaut (ohne Firmware-Updates) und zusätzlich einen **frei einstellbaren EQ** bietet. Den hat Flycc auf iOS nicht, dort gibt es nur Presets. Am Mac gibt es Flycc gar nicht.
 

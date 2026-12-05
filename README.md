@@ -13,6 +13,7 @@
 <p align="center">
   <a href="#iphone">iPhone</a> ·
   <a href="#mac">Mac</a> ·
+  <a href="#android">Android</a> ·
   <a href="#install">Install</a> ·
   <a href="#earbuds">Earbuds</a> ·
   <a href="#source">Build</a>
@@ -32,6 +33,8 @@ The iPhone and Mac apps share one codebase; the Android app is native Kotlin wit
   <b>iPhone</b>: full app, widgets, Dynamic Island, QR scanner
   &nbsp;·&nbsp;
   <b>Mac</b>: menu bar app with webcam scanner, opens at login
+  &nbsp;·&nbsp;
+  <b>Android</b>: Material 3 app, home screen widget, Quick Settings tile
 </p>
 
 <a name="iphone"></a>
@@ -149,6 +152,25 @@ On first launch the setup reads the chip of your earbuds and shows what they sup
   <img src="docs/images/setup.png" alt="The setup checks which features your earbuds support" width="440">
 </p>
 
+<a name="android"></a>
+<p align="center">
+  <img src="docs/images/card-android.png" alt="FlyEQ for Android: on your home screen" width="100%">
+</p>
+
+### The same app, made for Android
+
+Battery, noise control, the factory presets and the same equalizer as on the iPhone: simple, 10-band and parametric, the four slots on the earbuds, sharing by card, file or link, the QR scanner and the transfer to another device. FlyEQ follows your wallpaper colours (Material You) and speaks English and German.
+
+### Widget and Quick Settings tile
+
+The **home screen widget** shows the battery and your active EQ with its curve. Small, it steps through your EQs with arrows; wider, it has a button for each. The **Quick Settings tile** switches noise control from anywhere: ANC, transparency, off.
+
+A tap connects for a few seconds, switches, reads the setting back and then lets go of the earbuds again. There is no permanent notification and nothing running in the background.
+
+### Light on permissions
+
+FlyEQ only asks for **Nearby devices**. It talks to earbuds that are already paired and connected, never scans and never asks for your location. If your earbuds have an untested chip, **Export diagnostics** (Settings › Info) writes the same read-only report as on the iPhone and Mac. The guided function test is iPhone and Mac only for now.
+
 <a name="install"></a>
 <p align="center">
   <img src="docs/images/card-install.png" alt="Install" width="100%">
@@ -174,7 +196,11 @@ The widgets need an App Group. The IPA carries one; if your signing service repl
 
 ### Android · Android 12 or newer
 
-Download **`FlyEQ-<version>.apk`** from the [latest release](../../releases/latest), open it and allow your browser or file manager to install apps. FlyEQ only asks for **Nearby devices**: it talks to earbuds that are already paired and connected, never scans and never asks for your location. The Android app has the same equalizer, slots, sharing and transfer as the iPhone app, plus a **home screen widget** (battery, your EQ with its curve, arrows or a button per EQ) and a **Quick Settings tile** for noise control. A tap connects for a few seconds, switches, reads back and then lets go of the earbuds again, so there is no permanent notification. The guided function test is iPhone and Mac only for now.
+1. Download **`FlyEQ-<version>.apk`** from the [latest release](../../releases/latest) and open it. Allow your browser or file manager to install apps when Android asks.
+2. Allow **Nearby devices**. FlyEQ finds earbuds that are paired and connected in the Bluetooth settings.
+3. Add the widget from your home screen's widget list, and the tile by editing Quick Settings.
+
+Updates install over the old version. Every APK is signed with the same key; its SHA-256 fingerprint is listed in [android/README.md](android/README.md).
 
 <a name="earbuds"></a>
 <p align="center">
@@ -187,7 +213,7 @@ Download **`FlyEQ-<version>.apk`** from the [latest release](../../releases/late
 - 🧪 **Other Airoha chips** that answer on the same control channel: experimental. Every change is read back, FlyEQ reports anything the earbuds did not take
 - 👀 **Everything else**: read only. FlyEQ shows what it can read and sends no settings
 
-On first launch FlyEQ reads the chip and tells you which group your earbuds are in. **Not supported yet?** A short guided **function test** checks what works: you start each step yourself and just tap what you hear, FlyEQ only uses commands it sends anyway and restores everything at the end. Or export a read-only diagnostic report with one click. Nothing is uploaded. Attach the report to an issue and help add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
+On first launch FlyEQ reads the chip and tells you which group your earbuds are in. **Not supported yet?** On the iPhone and Mac a short guided **function test** checks what works: you start each step yourself and just tap what you hear, FlyEQ only uses commands it sends anyway and restores everything at the end. Or export a read-only diagnostic report with one click, on every platform. Nothing is uploaded. Attach the report to an issue and help add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Safe by design
 
@@ -207,15 +233,17 @@ brew install xcodegen
 cd FlyEQ && xcodegen && open FlyEQ.xcodeproj
 ```
 
+For Android, open `android/` in Android Studio or run `./gradlew :app:assembleDebug` there.
+
 - **`RaceKit/`**: Swift package with the protocol: framing, commands, allowlist, CoreBluetooth link. Tests: `cd RaceKit && swift test`
 - **`FlyEQ/`**: The SwiftUI app for iOS and macOS. Debug builds have a demo mode without Bluetooth (launch argument `-demo`)
 - **`android/`**: The Android app (Kotlin, Jetpack Compose); `race/` is the protocol module, a mirror of RaceKit with the same test vectors. See [android/README.md](android/README.md)
 - **`tools/`**: Python command line tool (`race_cli.py`, uses `bleak`) for testing commands on real earbuds, and a parser for Bluetooth captures
 - **`docs/protocol.md`**: Everything known about the protocol
-- **`shared/`**: Test vectors shared by the Python and Swift tests, and the preset format
+- **`shared/`**: Test vectors shared by the Python, Swift and Kotlin tests, and the preset format
 - **`scripts/`**: `release.sh` builds the DMG, the IPA and the APK; `render-assets.swift` renders the icon, the DMG background and the banner, `render-readme-cards.swift` the title cards of this page
 
-Translations live in `FlyEQ/Localizable.xcstrings`; new languages are welcome.
+Translations live in `FlyEQ/Localizable.xcstrings` and `android/app/src/main/res/values*/strings.xml`; new languages are welcome.
 
 ### Credits
 

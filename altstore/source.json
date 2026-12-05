@@ -2,7 +2,7 @@
   "name": "FlyEQ",
   "identifier": "io.github.flyeq.source",
   "subtitle": "Controller for Airoha earbuds",
-  "description": "FlyEQ controls earbuds with an Airoha AB157x chip: battery, noise control and a real equalizer.",
+  "description": "FlyEQ controls earbuds with an Airoha AB157x chip: battery, noise control and a real equalizer. Also available for Mac and Android on GitHub.",
   "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/FlyEQ/Assets.xcassets/AppIcon.appiconset/ios-1024.png",
   "headerURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/banner.png",
   "website": "https://github.com/janhurn9400/FlyEQ",

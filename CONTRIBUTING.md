@@ -12,8 +12,9 @@ Connect the earbuds, then:
 
 - **Mac:** menu bar icon → `⋯` → **Export diagnostics …**
 - **iPhone:** Settings (in FlyEQ) → Info → **Diagnostics → Export …**
+- **Android:** Settings tab → Info → **Export diagnostics …** (also on the Overview tab for untested chips)
 
-The first-launch setup offers the same button. The report **only reads**: chip name, firmware, the settings answer, some read-only memory areas and the last lines of the log. It contains the device name of your earbuds. FlyEQ does not ask the earbuds for their Bluetooth address; the file is plain JSON, so you can look it over before posting it.
+On iPhone and Mac the first-launch setup offers the same button. The report **only reads**: chip name, firmware, the settings answer, some read-only memory areas and the last lines of the log. It contains the device name of your earbuds. FlyEQ does not ask the earbuds for their Bluetooth address; the file is plain JSON, so you can look it over before posting it.
 
 ### 2. Open an issue
 
