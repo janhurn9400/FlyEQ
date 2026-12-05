@@ -12,7 +12,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     /// Names in their own language, so anyone finds theirs.
     var title: String {
         switch self {
-        case .system: String(localized: "Systemsprache")
+        case .system: String(localized: "System language")
         case .de: "Deutsch"
         case .en: "English"
         }
@@ -44,19 +44,19 @@ struct LanguagePicker: View {
             Picker(selection: Binding(get: { selection }, set: choose)) {
                 ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
             } label: {
-                Label("Sprache", systemImage: "globe")
+                Label("Language", systemImage: "globe")
             }
             if restartNeeded {
                 #if os(macOS)
                 HStack(spacing: 6) {
-                    Text("Wird nach einem Neustart übernommen.")
-                    Button("Jetzt neu starten") { AppLanguage.relaunch() }
+                    Text("Takes effect after a restart.")
+                    Button("Restart now") { AppLanguage.relaunch() }
                         .buttonStyle(.link)
                 }
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 #else
-                Text("Wird übernommen, sobald du FlyEQ neu startest.")
+                Text("Takes effect the next time you open FlyEQ.")
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
                 #endif

@@ -1,5 +1,5 @@
 {
-  "sourceLanguage": "de",
+  "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
     "NSBluetoothAlwaysUsageDescription": {
@@ -69,6 +69,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "FlyEQ"
+          }
+        }
+      }
+    },
+    "FlyEQ Preset": {
+      "comment": "File type name (.flyeq)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ-Preset"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ Preset"
+          }
+        }
+      }
+    },
+    "FlyEQ Library": {
+      "comment": "File type name (.flyeqlib)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ-Sammlung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ Library"
           }
         }
       }

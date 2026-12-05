@@ -8,7 +8,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>FlyEQ-Preset</string>
+			<string>FlyEQ Preset</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -20,7 +20,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>FlyEQ-Sammlung</string>
+			<string>FlyEQ Library</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -75,7 +75,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>FlyEQ-Preset</string>
+			<string>FlyEQ Preset</string>
 			<key>UTTypeIdentifier</key>
 			<string>io.github.flyeq.preset</string>
 			<key>UTTypeTagSpecification</key>
@@ -97,7 +97,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>FlyEQ-Sammlung</string>
+			<string>FlyEQ Library</string>
 			<key>UTTypeIdentifier</key>
 			<string>io.github.flyeq.library</string>
 			<key>UTTypeTagSpecification</key>

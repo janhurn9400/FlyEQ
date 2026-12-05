@@ -26,11 +26,11 @@ struct ModelPicker: View {
     var body: some View {
         if !candidates.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Picker("Welches Modell hast du?", selection: $choice) {
-                    Text("Auswählen …").tag("")
+                Picker("Which model do you have?", selection: $choice) {
+                    Text("Choose …").tag("")
                     ForEach(candidates) { Text($0.name).tag($0.id) }
                     Divider()
-                    Text("Weiß ich nicht").tag(CloneModels.unknown)
+                    Text("I don't know").tag(CloneModels.unknown)
                 }
                 .pickerStyle(.menu)
                 Text(footnote)
@@ -44,20 +44,20 @@ struct ModelPicker: View {
     private var footnote: String {
         if let m = CloneModels.model(id: choice), !m.features.isEmpty {
             let list = m.features.map(Self.label).formatted(.list(type: .and))
-            return String(localized: "Laut Community: \(list). Landet nur im Bericht.")
+            return String(localized: "According to the community: \(list). Only goes into the report.")
         }
-        return String(localized: "Modelle mit diesem Chip, wie die AirReps-Community sie auflistet. Deine Auswahl landet nur im Diagnose-Bericht und hilft beim Einordnen; sie schaltet nichts frei. Wenn du unsicher bist, nimm „Weiß ich nicht“.")
+        return String(localized: "Models with this chip, as the AirReps community lists them. Your choice only goes into the diagnostics report and helps to sort it; it unlocks nothing. If you are not sure, pick “I don't know”.")
     }
 
     static func label(_ f: CloneModel.Feature) -> String {
         switch f {
-        case .eq: String(localized: "EQ-Presets")
-        case .customEQ: String(localized: "eigener EQ auf den Earbuds")
+        case .eq: String(localized: "EQ presets")
+        case .customEQ: String(localized: "custom EQ on the earbuds")
         case .anc: String(localized: "Noise Control")
-        case .touch: String(localized: "Touch-Steuerung")
-        case .pressureSensitivity: String(localized: "Druck-Empfindlichkeit")
+        case .touch: String(localized: "touch controls")
+        case .pressureSensitivity: String(localized: "pressure sensitivity")
         case .headTracking: String(localized: "Head Tracking")
-        case .ancBalance: String(localized: "ANC-Abgleich links/rechts")
+        case .ancBalance: String(localized: "ANC balance left/right")
         }
     }
 }

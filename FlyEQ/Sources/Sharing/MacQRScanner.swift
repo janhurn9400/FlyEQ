@@ -113,14 +113,14 @@ struct MacQRScanView: View {
             ZStack {
                 switch scanner.status {
                 case .denied:
-                    message("video.slash", String(localized: "FlyEQ darf die Kamera nicht verwenden.")) {
-                        Button("Systemeinstellungen öffnen") {
+                    message("video.slash", String(localized: "FlyEQ is not allowed to use the camera.")) {
+                        Button("Open System Settings") {
                             openURL(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera")!)
                         }
                         .glassButton()
                     }
                 case .noCamera:
-                    message("video.slash", String(localized: "Keine Kamera gefunden.")) { EmptyView() }
+                    message("video.slash", String(localized: "No camera found.")) { EmptyView() }
                 case .starting, .running:
                     CameraPreview(session: scanner.session)
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -135,7 +135,7 @@ struct MacQRScanView: View {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.15)))
 
-            Label("Halte den QR-Code eines FlyEQ-Presets vor die Kamera, zum Beispiel auf deinem Handy.",
+            Label("Hold the QR code of a FlyEQ preset up to the camera, for example on your phone.",
                   systemImage: "qrcode.viewfinder")
                 .font(.app(.callout))
                 .foregroundStyle(.secondary)
@@ -146,13 +146,13 @@ struct MacQRScanView: View {
                 Button {
                     if let url = QRReader.pastedLink() { onFound(url) } else { entering = true; fieldFocused = true }
                 } label: {
-                    Label("Link einfügen", systemImage: "doc.on.clipboard").oneLine().frame(maxWidth: .infinity)
+                    Label("Paste link", systemImage: "doc.on.clipboard").oneLine().frame(maxWidth: .infinity)
                 }
                 // Off while the field is shown, so ⌘V pastes into it.
                 .keyboardShortcut(entering ? nil : KeyboardShortcut("v", modifiers: .command))
-                .help(String(localized: "Einen kopierten flyeq://-Link öffnen (⌘V)"))
+                .help(String(localized: "Open a copied flyeq:// link (⌘V)"))
                 Button(action: onFile) {
-                    Label("Datei oder Bild …", systemImage: "folder").oneLine().frame(maxWidth: .infinity)
+                    Label("File or picture …", systemImage: "folder").oneLine().frame(maxWidth: .infinity)
                 }
             }
             .glassButton()
@@ -167,11 +167,11 @@ struct MacQRScanView: View {
                             .focused($fieldFocused)
                             .onSubmit(openTyped)
                             .onChange(of: text) { invalid = false }
-                        Button("Öffnen", action: openTyped)
+                        Button("Open", action: openTyped)
                             .buttonStyle(.glassProminent)
                             .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
-                    Text(invalid ? QRReader.notALink : String(localized: "In der Zwischenablage ist kein FlyEQ-Link. Füge ihn hier ein."))
+                    Text(invalid ? QRReader.notALink : String(localized: "There is no FlyEQ link on the clipboard. Paste it here."))
                         .font(.app(.footnote))
                         .foregroundStyle(invalid ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                         .fixedSize(horizontal: false, vertical: true)

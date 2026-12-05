@@ -40,36 +40,36 @@ public enum OutgoingGuard {
 
     public static func check(_ frame: [UInt8]) -> Verdict {
         guard let p = try? RaceFrame.decode(frame) else {
-            return Verdict(allowed: false, reason: "kein gültiger RACE-Frame: \(hexString(frame))")
+            return Verdict(allowed: false, reason: "not a valid RACE frame: \(hexString(frame))")
         }
-        guard p.type == .command else { return Verdict(allowed: false, reason: "nur CMD (0x5A) erlaubt") }
+        guard p.type == .command else { return Verdict(allowed: false, reason: "only CMD (0x5A) allowed") }
         let d = p.payload
 
         if p.id == RaceID.peqRealtime {
             // approved + verified 2026-12-03 (audible, both buds, frequency/sign checked with test tones)
-            if let why = checkRealtimePEQ(d) { return Verdict(allowed: false, reason: "Custom EQ ungültig: \(why)") }
-            return Verdict(allowed: true, reason: "Custom EQ live (freigegeben)")
+            if let why = checkRealtimePEQ(d) { return Verdict(allowed: false, reason: "custom EQ invalid: \(why)") }
+            return Verdict(allowed: true, reason: "Custom EQ live (approved)")
         }
         if [RaceID.nvkeyWrite, RaceID.nvkeyPrepare, RaceID.relay, RaceID.peqGroupApply, RaceID.eqSelect,
             RaceID.eqCurrent].contains(p.id) {
             // custom EQ slots: approved + verified with the CLI 2026-12-05 (overwrite slot 1, create free slot 3)
-            if let why = PEQSlots.check(id: p.id, payload: d) { return Verdict(allowed: false, reason: "EQ-Platz: \(why)") }
-            return Verdict(allowed: true, reason: "EQ-Platz (freigegeben)")
+            if let why = PEQSlots.check(id: p.id, payload: d) { return Verdict(allowed: false, reason: "EQ slot: \(why)") }
+            return Verdict(allowed: true, reason: "EQ slot (approved)")
         }
-        if p.id == RaceID.targets, d.isEmpty { return Verdict(allowed: true, reason: "Ziele lesen") }
-        if p.id == RaceID.nvkeyRead, d.count == 4 { return Verdict(allowed: true, reason: "NVKEY lesen") }
+        if p.id == RaceID.targets, d.isEmpty { return Verdict(allowed: true, reason: "Read targets") }
+        if p.id == RaceID.nvkeyRead, d.count == 4 { return Verdict(allowed: true, reason: "Read NVKEY") }
         if p.id == RaceID.mmiConfigGet, d.count == 2, mmiReadModules.contains(UInt16(d[0]) | UInt16(d[1]) << 8) {
-            return Verdict(allowed: true, reason: "MMI-Konfiguration lesen")
+            return Verdict(allowed: true, reason: "Read MMI config")
         }
         if p.id == RaceID.vendor, let sub = d.first {
-            if sub == VendorSub.settings, d.count == 1 { return Verdict(allowed: true, reason: "Einstellungen lesen") }
-            if sub == VendorSub.info, d.count == 7 { return Verdict(allowed: true, reason: "Geräteinfo lesen") }
+            if sub == VendorSub.settings, d.count == 1 { return Verdict(allowed: true, reason: "Read settings") }
+            if sub == VendorSub.info, d.count == 7 { return Verdict(allowed: true, reason: "Read device info") }
             if sub == VendorSub.set, d.count == 5, d[2] == 0, d[3] == 0,
                let allowed = approvedSettings[d[1]], allowed.contains(d[4]) {
-                return Verdict(allowed: true, reason: "Setting 0x\(String(d[1], radix: 16)) setzen (freigegeben)")
+                return Verdict(allowed: true, reason: "Setting 0x\(String(d[1], radix: 16)) set (approved)")
             }
         }
-        return Verdict(allowed: false, reason: "nicht freigegeben: \(hexString(frame))")
+        return Verdict(allowed: false, reason: "not approved: \(hexString(frame))")
     }
 
     /// Structure check for `0x0E03` payloads, mirror of check_peq_realtime() in tools/race_cli.py.
@@ -77,12 +77,12 @@ public enum OutgoingGuard {
     static func checkRealtimePEQ(_ payload: [UInt8]) -> String? {
         guard let blocks = AirohaPEQ.parseRealtimePayload(payload) else { return "Aufbau" }
         let allowedRates = Set(AirohaPEQ.realtimeRates.compactMap { AirohaPEQ.rateIDs[$0] })
-        guard (1...allowedRates.count).contains(blocks.count) else { return "\(blocks.count) Blöcke" }
+        guard (1...allowedRates.count).contains(blocks.count) else { return "\(blocks.count) blocks" }
         let rates = blocks.map(\.rateID)
-        guard Set(rates).count == rates.count, Set(rates).isSubset(of: allowedRates) else { return "Raten \(rates)" }
+        guard Set(rates).count == rates.count, Set(rates).isSubset(of: allowedRates) else { return "rates \(rates)" }
         for b in blocks {
             let n = Int(b.shorts.first ?? 0)
-            guard (1...AirohaPEQ.maxBands).contains(n), b.shorts.count == 3 + 10 * n else { return "Bandzahl \(n)" }
+            guard (1...AirohaPEQ.maxBands).contains(n), b.shorts.count == 3 + 10 * n else { return "band count \(n)" }
         }
         return nil
     }

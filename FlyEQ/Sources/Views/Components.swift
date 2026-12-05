@@ -88,15 +88,15 @@ struct ErrorBanner: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 #if os(macOS)
-                Button("Meldung schließen", systemImage: "xmark") {
+                Button("Dismiss", systemImage: "xmark") {
                     withAnimation(.smooth) { model.errorMessage = nil }
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .help("Meldung schließen")
+                .help("Dismiss")
                 #else
-                Button("Meldung schließen", systemImage: "xmark") {
+                Button("Dismiss", systemImage: "xmark") {
                     withAnimation(.smooth) { model.errorMessage = nil }
                 }
                 .labelStyle(.iconOnly)
@@ -123,10 +123,10 @@ struct BatteryRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            BatteryGauge(label: String(localized: "Links"), symbol: "earbud.left", level: battery?.left)
-            BatteryGauge(label: String(localized: "Rechts"), symbol: "earbud.right", level: battery?.right)
+            BatteryGauge(label: String(localized: "Left"), symbol: "earbud.left", level: battery?.left)
+            BatteryGauge(label: String(localized: "Right"), symbol: "earbud.right", level: battery?.right)
             BatteryGauge(label: String(localized: "Case"), symbol: "earbuds.case", level: battery?.caseLevel,
-                         detail: battery.map { $0.lidOpen ? String(localized: "offen") : String(localized: "zu") })
+                         detail: battery.map { $0.lidOpen ? String(localized: "open") : String(localized: "closed") })
         }
         .frame(maxWidth: .infinity)
     }
@@ -170,7 +170,7 @@ struct BatteryGauge: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(level.map { $0.charging ? String(localized: "\($0.percent) Prozent, lädt") : String(localized: "\($0.percent) Prozent") } ?? String(localized: "unbekannt"))
+        .accessibilityValue(level.map { $0.charging ? String(localized: "\($0.percent) percent, charging") : String(localized: "\($0.percent) percent") } ?? String(localized: "unknown"))
     }
 }
 
@@ -292,29 +292,29 @@ struct EQPresetList: View {
     private var customList: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !model.budsEQs.isEmpty {
-                Label("Auf den Buds", systemImage: "earbuds")
+                Label("On the Earbuds", systemImage: "earbuds")
                     .font(.app(.caption, weight: .demiBold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
                     .padding(.bottom, 3)
-                    .help(String(localized: "Gespeichert auf den Buds (höchstens 4): klingen auch ohne App und nach einem Neustart so."))
+                    .help(String(localized: "Saved on the earbuds (up to 4): they sound like this without the app and after a restart."))
                 ForEach(model.budsEQs) { eq in customRow(eq) }
             }
-            Label("Nur in der App", systemImage: "laptopcomputer")
+            Label("Only in the App", systemImage: "laptopcomputer")
                 .font(.app(.caption, weight: .demiBold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
                 .padding(.top, model.budsEQs.isEmpty ? 0 : 10)
                 .padding(.bottom, 3)
-                .help(String(localized: "Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist."))
+                .help(String(localized: "To try out: not saved on the earbuds, they play only while FlyEQ is connected."))
             ForEach(model.appOnlyEQs) { eq in customRow(eq) }
-            EQMenuRow(title: String(localized: "Neuer EQ …"), symbol: "plus", selected: false, action: onNew)
+            EQMenuRow(title: String(localized: "New EQ …"), symbol: "plus", selected: false, action: onNew)
                 .disabled(model.customEQs.count >= 30)
             if let onImport {
-                EQMenuRow(title: String(localized: "Preset importieren …"), symbol: "square.and.arrow.down", selected: false,
+                EQMenuRow(title: String(localized: "Import Preset …"), symbol: "square.and.arrow.down", selected: false,
                           action: onImport)
                     .disabled(model.customEQs.count >= 30)
-                    .help(String(localized: "Eine .flyeq-Datei oder ein Bild mit FlyEQ-QR-Code öffnen. Du kannst beides auch auf das Symbol in der Menüleiste ziehen."))
+                    .help(String(localized: "Open a .flyeq file or a picture with a FlyEQ QR code. You can also drag either onto the menu bar symbol."))
             }
         }
         .sensoryFeedback(.selection, trigger: model.eqChoice)
@@ -331,14 +331,14 @@ struct EQPresetList: View {
                   onShare: share(eq.id),
                   onDelete: { withAnimation(.smooth) { model.deleteCustom(eq.id) } }) { model.applyCustom(eq.id) }
             .contextMenu {
-                Button("Bearbeiten …", systemImage: "slider.horizontal.3") { onEdit(eq.id) }
-                Button("Duplizieren", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
+                Button("Edit …", systemImage: "slider.horizontal.3") { onEdit(eq.id) }
+                Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
                 #if os(macOS)
-                Button("Teilen …", systemImage: "square.and.arrow.up") { MenuBarController.shared?.showShare(eq.id) }
+                Button("Share …", systemImage: "square.and.arrow.up") { MenuBarController.shared?.showShare(eq.id) }
                 #endif
                 WriteToBudsButton(eq: eq)
                 Divider()
-                Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
+                Button("Delete", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
             }
     }
 
@@ -403,21 +403,21 @@ private struct EQMenuRow: View {
             .accessibilityAddTraits(selected ? .isSelected : [])
 
             if hovered || Self.debugShowShare, !revealed, let onShare {
-                Button("Teilen", systemImage: "square.and.arrow.up") { onShare(shareFrame) }
+                Button("Share", systemImage: "square.and.arrow.up") { onShare(shareFrame) }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
-                    .help("Teilen")
+                    .help("Share")
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shareFrame = $0 }
                     .transition(.opacity)
             }
             if let budsStatus, !revealed { budsStatus }
             if let onEdit, !revealed {
-                Button("Bearbeiten", systemImage: "slider.horizontal.3", action: onEdit)
+                Button("Edit", systemImage: "slider.horizontal.3", action: onEdit)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
-                    .help("Bearbeiten")
+                    .help("Edit")
                     .padding(.trailing, 8)
             }
             if revealed, let onDelete {
@@ -425,7 +425,7 @@ private struct EQMenuRow: View {
                     revealed = false
                     onDelete()
                 } label: {
-                    Label("Löschen", systemImage: "trash")
+                    Label("Delete", systemImage: "trash")
                         .font(.app(.callout, weight: .demiBold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
@@ -532,7 +532,7 @@ struct LogView: View {
         .auraPage()
         .overlay {
             if model.session.log.isEmpty {
-                ContentUnavailableView("Noch keine Pakete", systemImage: "antenna.radiowaves.left.and.right")
+                ContentUnavailableView("No packets yet", systemImage: "antenna.radiowaves.left.and.right")
             }
         }
         .navigationTitle("Debug-Log")

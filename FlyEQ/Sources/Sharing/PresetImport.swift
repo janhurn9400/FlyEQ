@@ -52,7 +52,7 @@ struct PresetImportMenu: ViewModifier {
             try? await Task.sleep(for: .milliseconds(500))
             model.open(url)
         } else {
-            model.errorMessage = String(localized: "Im Bild wurde kein FlyEQ-QR-Code gefunden.")
+            model.errorMessage = String(localized: "No FlyEQ QR code was found in the image.")
         }
     }
 }
@@ -70,21 +70,21 @@ struct PresetImportItems: View {
     @Binding var route: PresetImportRoute?
 
     var body: some View {
-        Button("Link einfügen", systemImage: "doc.on.clipboard") {
+        Button("Paste link", systemImage: "doc.on.clipboard") {
             if let url = QRReader.pastedLink() { model.open(url) } else { route = .link }
         }
-        Button("Aus Dateien", systemImage: "folder") { route = .files }
+        Button("From Files", systemImage: "folder") { route = .files }
         if PresetImportRoute.cameraSupported {
-            Button("QR-Code scannen", systemImage: "qrcode.viewfinder") { route = .camera }
+            Button("Scan QR Code", systemImage: "qrcode.viewfinder") { route = .camera }
         }
-        Button("Aus Fotos", systemImage: "photo.on.rectangle") { route = .photos }
+        Button("From Photos", systemImage: "photo.on.rectangle") { route = .photos }
     }
 }
 
 /// Full-screen camera that looks for a FlyEQ QR code and hands over the first one it sees.
 struct QRScannerSheet: View {
     @Environment(\.dismiss) private var dismiss
-    var hint: LocalizedStringKey = "Halte die Kamera auf den QR-Code eines FlyEQ-Presets."
+    var hint: LocalizedStringKey = "Point the camera at the QR code of a FlyEQ preset."
     let found: (URL) -> Void
 
     var body: some View {
@@ -101,13 +101,13 @@ struct QRScannerSheet: View {
                         .glassEffect()
                         .padding(24)
                 } else {
-                    ContentUnavailableView("Kein Kamerazugriff", systemImage: "camera",
-                        description: Text("Erlaube FlyEQ in den Einstellungen den Zugriff auf die Kamera."))
+                    ContentUnavailableView("No Camera Access", systemImage: "camera",
+                        description: Text("Allow FlyEQ to access the camera in Settings."))
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen", systemImage: "xmark") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
             }
         }

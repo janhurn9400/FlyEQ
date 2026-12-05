@@ -40,7 +40,7 @@ enum QRReader {
         #endif
     }
 
-    static let notALink = String(localized: "Darin ist kein FlyEQ-Link. Ein Link beginnt mit flyeq://.")
+    static let notALink = String(localized: "That is not a FlyEQ link. A link starts with flyeq://.")
 
     static func link(in payload: String?) -> URL? {
         guard let payload, let url = URL(string: payload.trimmingCharacters(in: .whitespacesAndNewlines)),
@@ -57,21 +57,21 @@ private struct LinkEntryAlert: ViewModifier {
     @State private var text = ""
 
     func body(content: Content) -> some View {
-        content.alert("Link einfügen", isPresented: $isPresented) {
+        content.alert("Paste link", isPresented: $isPresented) {
             TextField("flyeq://preset?d=…", text: $text)
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 .keyboardType(.URL)
                 #endif
-            Button("Abbrechen", role: .cancel) { text = "" }
-            Button("Öffnen") {
+            Button("Cancel", role: .cancel) { text = "" }
+            Button("Open") {
                 let url = QRReader.link(inText: text)
                 text = ""
                 if let url { open(url) } else { invalid() }
             }
         } message: {
-            Text("In der Zwischenablage ist kein FlyEQ-Link. Füge ihn hier ein.")
+            Text("There is no FlyEQ link on the clipboard. Paste it here.")
         }
     }
 }

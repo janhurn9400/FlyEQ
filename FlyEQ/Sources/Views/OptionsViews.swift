@@ -98,14 +98,14 @@ struct PressSensitivitySlider: View {
 struct PressTimingPickers: View {
     @Environment(AppModel.self) private var model
     private let option = BudsOption.pressTiming
-    private static let speeds = ["Standard", "Langsamer", "Am langsamsten"]
-    private static let holds = ["Standard", "Kürzer", "Am kürzesten"]
+    private static let speeds = ["Standard", "Slower", "Slowest"]
+    private static let holds = ["Standard", "Shorter", "Shortest"]
 
     private var raw: UInt8? { model.session.settings?.value(option) }
 
     var body: some View {
-        row("Drückgeschwindigkeit", Self.speeds, get: { $0 & 0x0F }) { BudsOption.pressTiming(speed: $1, longPress: $0 >> 4) }
-        row("Dauer für langes Drücken", Self.holds, get: { $0 >> 4 }) { BudsOption.pressTiming(speed: $0 & 0x0F, longPress: $1) }
+        row("Press Speed", Self.speeds, get: { $0 & 0x0F }) { BudsOption.pressTiming(speed: $1, longPress: $0 >> 4) }
+        row("Press and Hold Duration", Self.holds, get: { $0 >> 4 }) { BudsOption.pressTiming(speed: $0 & 0x0F, longPress: $1) }
     }
 
     private func row(_ title: LocalizedStringKey, _ names: [String], get: @escaping (UInt8) -> UInt8,
@@ -140,7 +140,7 @@ private struct OptionLabel: View {
                     Image(systemName: "lock.fill")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .help("Noch nicht freigegeben: Der Befehl wird zuerst an den Earbuds getestet.")
+                        .help("Not enabled yet: the command is tested on real earbuds first.")
                 }
             }
             if showsDetail {
@@ -186,20 +186,20 @@ struct BudsSettingsView: View {
     private var accessText: String {
         guard model.isReady else { return "–" }
         switch model.session.writeAccess {
-        case .verified: return String(localized: "Getestet")
-        case .experimental: return String(localized: "Experimentell")
-        case .readOnly: return String(localized: "Nur lesen")
+        case .verified: return String(localized: "Tested")
+        case .experimental: return String(localized: "Experimental")
+        case .readOnly: return String(localized: "Read only")
         }
     }
 
     var body: some View {
         Form {
-            Section("Wiedergabe") {
+            Section("Playback") {
                 OptionToggle(option: .wearDetection)
                 OptionToggle(option: .gameMode)
             }
             .auraRows()
-            Section("Mikrofone und Geräuschunterdrückung") {
+            Section("Microphones and noise cancellation") {
                 OptionPicker(option: .ancFilter)
                 OptionToggle(option: .conversationAwareness)
                 OptionToggle(option: .windNoise)
@@ -212,12 +212,12 @@ struct BudsSettingsView: View {
                 PressTimingPickers()
                 OptionPicker(option: .endCall)
             } header: {
-                Text("Bedienung")
+                Text("Controls")
             } footer: {
-                Text("Gilt für das Drücken am Stiel. Was ein Druck auslöst, stellst du in den Bluetooth-Einstellungen des Geräts ein.")
+                Text("Applies to pressing the stem. What a press does is set in your device's Bluetooth settings.")
             }
             .auraRows()
-            Section("Räumliches Audio") {
+            Section("Spatial audio") {
                 OptionPicker(option: .headTracking)
             }
             .auraRows()
@@ -229,7 +229,7 @@ struct BudsSettingsView: View {
             LiveActivitySection()
                 .auraRows()
             #endif
-            Section("Allgemein") {
+            Section("General") {
                 LanguagePicker()
                 #if os(macOS)
                 LaunchAtLoginToggle()
@@ -237,11 +237,11 @@ struct BudsSettingsView: View {
             }
             .auraRows()
             Section {
-                LabeledContent("Gerät", value: model.deviceName)
+                LabeledContent("Device", value: model.deviceName)
                 LabeledContent("Chip", value: model.session.chip?.name ?? "–")
                 LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
-                LabeledContent("Zugriff", value: accessText)
-                LabeledContent("App-Version", value: Self.appVersion)
+                LabeledContent("Access", value: accessText)
+                LabeledContent("App version", value: Self.appVersion)
                 if model.isReady, model.session.writeAccess != .verified,
                    let key = CloneModels.key(chipName: model.session.chip?.name) {
                     ModelPicker(key: key, candidates: CloneModels.candidates(chipName: model.session.chip?.name))
@@ -257,7 +257,7 @@ struct BudsSettingsView: View {
                 Text("Info")
             } footer: {
                 if !model.unapprovedOptions.isEmpty {
-                    Label("Einstellungen mit Schloss werden angezeigt, lassen sich aber noch nicht ändern. Die Befehle werden zuerst an echten Earbuds getestet.", systemImage: "lock.fill")
+                    Label("Settings with a lock are shown but cannot be changed yet. The commands are tested on real earbuds first.", systemImage: "lock.fill")
                         .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                 }
@@ -266,7 +266,7 @@ struct BudsSettingsView: View {
         }
         .formStyle(.grouped)
         .auraPage()
-        .navigationTitle("Einstellungen")
+        .navigationTitle("Settings")
         #if os(macOS)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
@@ -282,21 +282,21 @@ private struct LiveActivitySection: View {
 
     var body: some View {
         Section {
-            Toggle("In der Dynamic Island", isOn: $enabled)
+            Toggle("In the Dynamic Island", isOn: $enabled)
                 .onChange(of: enabled) { _, on in LiveEQController.shared.setEnabled(on) }
                 .disabled(!LiveEQController.shared.available)
         } header: {
-            Text("Live-Aktivität")
+            Text("Live Activity")
         } footer: {
             if !LiveEQController.shared.available {
-                Text("Live-Aktivitäten sind für FlyEQ ausgeschaltet (Einstellungen › FlyEQ).")
+                Text("Live Activities are turned off for FlyEQ (Settings › FlyEQ).")
             } else if model.customEQs.isEmpty {
-                Text("Zeigt deinen EQ in der Dynamic Island und auf dem Sperrbildschirm. Leg zuerst einen eigenen EQ an, um dort zu wechseln.")
+                Text("Shows your EQ in the Dynamic Island and on the Lock Screen. Create a custom EQ first to switch there.")
             } else {
-                Text("Zeigt deinen EQ in der Dynamic Island und auf dem Sperrbildschirm. Tippen wechselt zwischen deinen eigenen EQs. iOS beendet sie nach 8 Stunden; beim nächsten Öffnen von FlyEQ startet sie neu.")
+                Text("Shows your EQ in the Dynamic Island and on the Lock Screen. Tap to switch between your custom EQs. iOS ends it after 8 hours; it starts again the next time you open FlyEQ.")
             }
             if LiveEQStore.group == nil {
-                Label("Die Widgets brauchen eine App Group, die diese Signierung nicht enthält; sie zeigen deshalb nur „FlyEQ öffnen“. Die Dynamic Island funktioniert trotzdem.", systemImage: "exclamationmark.triangle")
+                Label("Widgets need an App Group, which this signature does not include, so they only show “Open FlyEQ”. The Dynamic Island still works.", systemImage: "exclamationmark.triangle")
             }
         }
         .font(.app(.body))

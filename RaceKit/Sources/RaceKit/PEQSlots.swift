@@ -118,46 +118,46 @@ public enum PEQSlots {
     static func check(id: UInt16, payload d: [UInt8], relayed: Bool = false) -> String? {
         switch id {
         case RaceID.nvkeyPrepare:
-            guard d.count == 2, (1...1024).contains(u16(d, 0)) else { return "Länge ungültig" }
+            guard d.count == 2, (1...1024).contains(u16(d, 0)) else { return "invalid length" }
             return nil
         case RaceID.eqCurrent:
-            return d == [0, 0] ? nil : "ungültig"
+            return d == [0, 0] ? nil : "invalid"
         case RaceID.eqSelect:
-            return !relayed && d.count == 3 && d[0] == 0 && d[1] == 0 && (1...9).contains(d[2]) ? nil : "ungültig"
+            return !relayed && d.count == 3 && d[0] == 0 && d[1] == 0 && (1...9).contains(d[2]) ? nil : "invalid"
         case RaceID.peqGroupApply:
-            guard d.count == 3, d[0] == 0, (0..<count).contains(Int(u16(d, 1)) - Int(coefBase)) else { return "ungültig" }
+            guard d.count == 3, d[0] == 0, (0..<count).contains(Int(u16(d, 1)) - Int(coefBase)) else { return "invalid" }
             return nil
         case RaceID.relay:
             guard !relayed, d.count >= 8, let inner = try? RaceFrame.decode(Array(d[2...])),
-                  inner.type == .command, inner.bytes == Array(d[2...]) else { return "Relay ungültig" }
+                  inner.type == .command, inner.bytes == Array(d[2...]) else { return "invalid relay" }
             if inner.id == RaceID.nvkeyRead, inner.payload.count == 4 { return nil }
             guard [RaceID.nvkeyWrite, RaceID.nvkeyPrepare, RaceID.peqGroupApply].contains(inner.id) else {
-                return "Relay: Befehl nicht erlaubt"
+                return "relay: command not allowed"
             }
             return check(id: inner.id, payload: inner.payload, relayed: true)
         case RaceID.nvkeyWrite:
-            guard d.count >= 3 else { return "zu kurz" }
+            guard d.count >= 3 else { return "too short" }
             let key = u16(d, 0), data = Array(d[2...])
             if slotIndex(key, base: uiBase) != nil {
                 guard let bands = decodeUI(data), !bands.isEmpty, uiData(bands) == data,
-                      (try? AirohaPEQ.validate(bands)) != nil else { return "UI-Daten ungültig" }
+                      (try? AirohaPEQ.validate(bands)) != nil else { return "invalid UI data" }
                 return nil
             }
             if let slot = slotIndex(key, base: extraBase) {
-                return (1...AirohaPEQ.maxBands).contains { data == extraData(slot: slot, bandCount: $0) } ? nil : "Extra-Daten ungültig"
+                return (1...AirohaPEQ.maxBands).contains { data == extraData(slot: slot, bandCount: $0) } ? nil : "invalid extra data"
             }
             if slotIndex(key, base: coefBase) != nil {
                 return OutgoingGuard.checkRealtimePEQ([0] + data)
-                    .map { "Koeffizienten ungültig: \($0)" }
+                    .map { "invalid coefficients: \($0)" }
             }
             if key == groupList {
                 guard let groups = parseGroupList(data), (5...9).contains(groups.count),
-                      groups.allSatisfy({ $0.allSatisfy { groupKeys.contains($0.key) } }) else { return "Gruppenliste ungültig" }
+                      groups.allSatisfy({ $0.allSatisfy { groupKeys.contains($0.key) } }) else { return "invalid group list" }
                 return nil
             }
-            return "NVKEY 0x\(String(key, radix: 16)) nicht erlaubt"
+            return "NVKEY 0x\(String(key, radix: 16)) not allowed"
         default:
-            return "unbekannt"
+            return "unknown"
         }
     }
 

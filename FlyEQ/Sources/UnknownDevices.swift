@@ -111,11 +111,11 @@ final class UnknownDevicesProbe {
         do {
             try await work()
         } catch GATTSurvey.SurveyError.bluetoothOff {
-            errorMessage = String(localized: "Bluetooth ist aus.")
+            errorMessage = String(localized: "Bluetooth is off.")
         } catch GATTSurvey.SurveyError.unauthorized {
-            errorMessage = String(localized: "Erlaube FlyEQ den Bluetooth-Zugriff in den Systemeinstellungen unter Datenschutz & Sicherheit.")
+            errorMessage = String(localized: "Allow FlyEQ to use Bluetooth in System Settings under Privacy & Security.")
         } catch {
-            errorMessage = String(localized: "Bluetooth ist nicht verfügbar. Prüfe, ob Bluetooth an ist und FlyEQ darauf zugreifen darf.")
+            errorMessage = String(localized: "Bluetooth is not available. Check that Bluetooth is on and FlyEQ may use it.")
         }
         busy = nil
     }
@@ -127,9 +127,9 @@ struct UnknownEarbudsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Earbuds werden nicht gefunden?", systemImage: "questionmark.circle")
+            Label("Earbuds not found?", systemImage: "questionmark.circle")
                 .font(.app(.headline, weight: .demiBold))
-            Text("FlyEQ findet nur Earbuds mit Airoha-Steuerkanal. Andere Earbuds (z. B. mit Huilian-Chip) kannst du in einem Bericht erfassen. Das hilft zu klären, ob sie unterstützt werden können.")
+            Text("FlyEQ only finds earbuds with the Airoha control channel. Other earbuds (e.g. with a Huilian chip) can be recorded in a report, which helps to decide whether they can be supported.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -153,7 +153,7 @@ struct UnknownDevicesButton: View {
             #endif
             showing = true
         } label: {
-            Label("Unbekannte Earbuds: Bericht erstellen", systemImage: "doc.text.magnifyingglass").oneLine()
+            Label("Unknown earbuds: create report", systemImage: "doc.text.magnifyingglass").oneLine()
         }
         Group {
             if prominent { button.buttonStyle(.glassProminent) } else { button.glassButton() }
@@ -168,9 +168,9 @@ struct HuilianNotice: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Huilian-Earbuds erkannt (StarFun-App)").font(.app(.callout, weight: .demiBold))
+                Text("Huilian earbuds detected (StarFun app)").font(.app(.callout, weight: .demiBold))
                     .foregroundStyle(AppColor.warn)
-                Text("Dieser Chip wird noch nicht unterstützt. Du kannst helfen, ihn freizuschalten: Erstelle unten einen Bericht und schick ihn als GitHub-Issue.")
+                Text("This chip is not supported yet. You can help to make it work: create a report below and send it as a GitHub issue.")
                     .font(.app(.footnote))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -196,9 +196,9 @@ struct UnknownDevicesView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Unbekannte Earbuds").font(.app(.headline, weight: .bold))
+                Text("Unknown earbuds").font(.app(.headline, weight: .bold))
                 Spacer()
-                Button("Fertig") { if let onClose { onClose() } else { dismiss() } }
+                Button("Done") { if let onClose { onClose() } else { dismiss() } }
                     .glassButton()
             }
             .padding(.horizontal, 20)
@@ -235,10 +235,10 @@ struct UnknownDevicesView: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("FlyEQ hat keine Earbuds mit Airoha-Steuerkanal gefunden. Der Bericht hält fest, welche Bluetooth-Dienste deine Earbuds anbieten. Damit lässt sich später prüfen, ob FlyEQ sie unterstützen kann.")
+            Text("FlyEQ found no earbuds with the Airoha control channel. The report records which Bluetooth services your earbuds offer, so it can be checked later whether FlyEQ can support them.")
                 .font(.app(.callout))
                 .fixedSize(horizontal: false, vertical: true)
-            Label("Nur lesen: FlyEQ verbindet sich kurz, listet die Dienste auf und liest nur Hersteller- und Modellangaben. Es schreibt nichts und abonniert nichts. Die Audio-Verbindung bleibt bestehen.", systemImage: "lock.shield")
+            Label("Read only: FlyEQ connects briefly, lists the services and reads only manufacturer and model details. It writes nothing and subscribes to nothing. The audio connection stays as it is.", systemImage: "lock.shield")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -247,22 +247,22 @@ struct UnknownDevicesView: View {
 
     private var connectedSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("1. Verbundene Geräte").font(.app(.headline, weight: .demiBold))
-            Text("Earbuds aus dem Case nehmen und wie gewohnt mit diesem Gerät verbinden, dann prüfen.")
+            Text("1. Connected devices").font(.app(.headline, weight: .demiBold))
+            Text("Take the earbuds out of the case and connect them to this device as usual, then check.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 Task { await probe.checkConnected() }
             } label: {
-                Label(probe.busy == .connected ? String(localized: "Wird geprüft …") : String(localized: "Verbundene Geräte prüfen"),
+                Label(probe.busy == .connected ? String(localized: "Checking …") : String(localized: "Check connected devices"),
                       systemImage: "earbuds").oneLine()
             }
             .buttonStyle(.glassProminent)
             .disabled(probe.busy != nil)
             if probe.checkedConnected {
                 if probe.connected.isEmpty {
-                    Text("Keine verbundenen Geräte mit bekannten Diensten gefunden. Versuch es mit der Suche unten.")
+                    Text("No connected devices with known services found. Try the search below.")
                         .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -279,21 +279,21 @@ struct UnknownDevicesView: View {
 
     private var scanSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("2. In der Nähe suchen (optional)").font(.app(.headline, weight: .demiBold))
-            Text("Findet Geräte, die gerade werben, etwa bei offenem Case. Du wählst selbst, welche in den Bericht kommen; nur diese verbindet FlyEQ kurz. Andere Geräte werden nicht gespeichert.")
+            Text("2. Search nearby (optional)").font(.app(.headline, weight: .demiBold))
+            Text("Finds devices that are advertising right now, e.g. with the case open. You choose which ones go into the report; only those are connected briefly. Other devices are not saved.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 Task { await probe.scan() }
             } label: {
-                Label(probe.busy == .scanning ? String(localized: "Sucht 10 Sekunden …") : String(localized: "10 Sekunden suchen"),
+                Label(probe.busy == .scanning ? String(localized: "Searching for 10 seconds …") : String(localized: "Search for 10 seconds"),
                       systemImage: "dot.radiowaves.left.and.right").oneLine()
             }
             .glassButton()
             .disabled(probe.busy != nil)
             if probe.scanned, probe.hits.isEmpty {
-                Text("Keine Geräte mit Namen gefunden.").font(.app(.footnote)).foregroundStyle(.secondary)
+                Text("No named devices found.").font(.app(.footnote)).foregroundStyle(.secondary)
             }
             ForEach(probe.hits) { hit in
                 Toggle(isOn: Binding(
@@ -301,7 +301,7 @@ struct UnknownDevicesView: View {
                     set: { on in if on { probe.picked.insert(hit.id) } else { probe.picked.remove(hit.id) } }
                 )) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(hit.device.name ?? String(localized: "Ohne Namen (wirbt wie AirPods)")).font(.app(.callout, weight: .medium))
+                        Text(hit.device.name ?? String(localized: "No name (advertises like AirPods)")).font(.app(.callout, weight: .medium))
                         if let rssi = hit.device.rssi {
                             Text("Signal \(rssi) dBm").font(.app(.caption)).foregroundStyle(.secondary)
                         }
@@ -313,7 +313,7 @@ struct UnknownDevicesView: View {
                 Button {
                     Task { await probe.inspectPicked() }
                 } label: {
-                    Label(probe.busy == .inspecting ? String(localized: "Wird geprüft …") : String(localized: "Ausgewählte prüfen"),
+                    Label(probe.busy == .inspecting ? String(localized: "Checking …") : String(localized: "Check selected"),
                           systemImage: "magnifyingglass").oneLine()
                 }
                 .glassButton()
@@ -325,15 +325,15 @@ struct UnknownDevicesView: View {
 
     private var saveSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("3. Bericht speichern").font(.app(.headline, weight: .demiBold))
+            Text("3. Save the report").font(.app(.headline, weight: .demiBold))
             if probe.devices.contains(where: { $0.guess == "huilian" }) {
                 ModelPicker(key: "huilian", candidates: CloneModels.candidates(guess: "huilian"))
             }
-            TextField("Modell und Kaufquelle (optional)", text: $probe.earbuds)
+            TextField("Model and where bought (optional)", text: $probe.earbuds)
                 .textFieldStyle(.plain)
                 .padding(12)
                 .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
-            Text("Der Bericht enthält Gerätenamen, Dienste und deine Angabe, keine Adressen. FlyEQ sendet ihn nicht: Du speicherst ihn oder öffnest ein vorausgefülltes GitHub-Issue, das du dort selbst erstellst.")
+            Text("The report contains device names, services and your note, no addresses. FlyEQ does not send it: you save it or open a prefilled GitHub issue that you create there yourself.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -341,28 +341,28 @@ struct UnknownDevicesView: View {
                 Button {
                     issue = IssueLink.unknownEarbuds(probe.report())
                 } label: {
-                    Label("Als GitHub-Issue öffnen", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)
+                    Label("Open as GitHub issue", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(!probe.hasContent || probe.busy != nil)
                 Button(action: save) {
-                    Label("Bericht speichern …", systemImage: "square.and.arrow.down").oneLine().frame(maxWidth: .infinity)
+                    Label("Save report …", systemImage: "square.and.arrow.down").oneLine().frame(maxWidth: .infinity)
                 }
                 .glassButton()
                 .disabled(!probe.hasContent || probe.busy != nil)
             }
         }
-        .alert("Als GitHub-Issue öffnen?", isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } }),
+        .alert("Open as GitHub issue?", isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } }),
                presenting: issue) { link in
-            Button("Im Browser öffnen") { openURL(link.url) }
+            Button("Open in browser") { openURL(link.url) }
             if link.shortened {
-                Button("Bericht speichern …", action: save)
+                Button("Save report …", action: save)
             }
-            Button("Abbrechen", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: { link in
             Text(link.shortened
-                 ? String(localized: "Das Issue ist öffentlich: Prüf auf GitHub, was darin steht, bevor du es erstellst. FlyEQ sendet nichts. Der Bericht ist zu lang für den Link und wurde gekürzt; speichere ihn als Datei und häng ihn an das Issue an.")
-                 : String(localized: "Das Issue ist öffentlich: Prüf auf GitHub, was darin steht, bevor du es erstellst. FlyEQ sendet nichts, du drückst dort selbst auf „Create“."))
+                 ? String(localized: "The issue is public: check on GitHub what it contains before you create it. FlyEQ sends nothing. The report is too long for the link and was shortened; save it as a file and attach it to the issue.")
+                 : String(localized: "The issue is public: check on GitHub what it contains before you create it. FlyEQ sends nothing, you press “Create” there yourself."))
         }
     }
 
@@ -374,12 +374,12 @@ struct UnknownDevicesView: View {
     private func deviceRow(_ d: UnknownDevice) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(d.name ?? String(localized: "Ohne Namen")).font(.app(.callout, weight: .demiBold))
+                Text(d.name ?? String(localized: "No name")).font(.app(.callout, weight: .demiBold))
                 if d.race {
                     Text("Airoha RACE").font(.app(.caption, weight: .demiBold)).foregroundStyle(AppColor.good)
                 }
                 if d.guess == "huilian" {
-                    Text("Huilian · noch nicht unterstützt").font(.app(.caption, weight: .demiBold))
+                    Text("Huilian · not supported yet").font(.app(.caption, weight: .demiBold))
                         .foregroundStyle(AppColor.warn)
                 }
             }
@@ -395,7 +395,7 @@ struct UnknownDevicesView: View {
         if let error = d.error, d.services == nil { return error }
         let services = d.services?.count ?? 0
         let chars = d.services?.reduce(0) { $0 + $1.characteristics.count } ?? 0
-        var parts = [String(localized: "\(services) Dienste, \(chars) Characteristics")]
+        var parts = [String(localized: "\(services) services, \(chars) characteristics")]
         if let m = d.deviceInfo?["manufacturer"] { parts.append(m) }
         if let m = d.deviceInfo?["model"] { parts.append(m) }
         return parts.joined(separator: " · ")

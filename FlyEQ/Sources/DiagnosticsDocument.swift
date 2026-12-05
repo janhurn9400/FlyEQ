@@ -40,9 +40,9 @@ struct DiagnosticsExportRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Diagnose")
+                Text("Diagnostics")
                 Spacer()
-                Button(reading ? String(localized: "Wird gelesen …") : String(localized: "Exportieren …")) {
+                Button(reading ? String(localized: "Reading …") : String(localized: "Export …")) {
                     reading = true
                     Task {
                         document = await model.makeDiagnostics()
@@ -52,7 +52,7 @@ struct DiagnosticsExportRow: View {
                 }
                 .disabled(!model.isReady || reading)
             }
-            Text("Liest Chip, Firmware, Einstellungen und einige Speicherbereiche der Earbuds aus (nur lesen) und speichert sie mit dem Log als Datei. Enthält den Gerätenamen. Hilft, weitere Earbuds freizuschalten.")
+            Text("Reads chip, firmware, settings and some memory areas of the earbuds (read only) and saves them with the log as a file. Contains the device name. Helps to add support for more earbuds.")
                 .font(.app(.caption))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

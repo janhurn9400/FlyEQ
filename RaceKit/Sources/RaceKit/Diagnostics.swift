@@ -56,7 +56,7 @@ public struct Diagnostics: Codable, Sendable {
 
     /// File name like `FlyEQ-Diagnose-AB1571AM-2026-12-04.json` (`…-ohne-RACE-…` for unknown earbuds).
     public var fileName: String {
-        let fallback = unknownDevices != nil ? "ohne-RACE" : "unbekannt"
+        let fallback = unknownDevices != nil ? "ohne-RACE" : "unknown"
         let chipPart = chip.map { String($0.split(separator: "_").first ?? Substring($0)) } ?? fallback
         let day = created.formatted(.iso8601.year().month().day())
         return "FlyEQ-Diagnose-\(chipPart)-\(day).json"

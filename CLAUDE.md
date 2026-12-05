@@ -31,7 +31,7 @@ Die Earbuds sind AirPods-Pro-Replikas mit **Airoha AB1571AM** (AB157x-Plattform,
 
 ## Language: English first (fixed rule, 2026-12-05)
 
-FlyEQ is built English first. Commit messages, tags, release notes, docs (`docs/`, `shared/*.md`, README, CONTRIBUTING), code comments, values written into reports/exports and the apps' source strings are English. German exists only as a localization (Android `values-de/`, Apple `Localizable.xcstrings`). The chat with the maintainer may be German; the repo is not. Open debt: the Apple app still uses German as `sourceLanguage` (German keys in Swift), some report values are German (e.g. "keine Antwort"), and parts of `tools/` have German comments.
+FlyEQ is built English first. Commit messages, tags, release notes, docs (`docs/`, `shared/*.md`, README, CONTRIBUTING), code comments, values written into reports/exports and the apps' source strings are English. German exists only as a localization (Android `values-de/`, Apple `Localizable.xcstrings`). The chat with the maintainer may be German; the repo is not. The Apple app switched to English `sourceLanguage` on 2026-12-06. Open debt: Android still writes some German report values (e.g. "keine Antwort" in the Huilian read test, mirrored in `shared/fixtures/diagnose-unknown-devices.json`), diagnostics file names say `FlyEQ-Diagnose-…`/`ohne-RACE` on both platforms, and parts of `tools/` have German comments.
 
 ## Harte Regeln (Sicherheit, nicht brechen)
 

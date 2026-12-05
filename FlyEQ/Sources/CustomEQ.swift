@@ -77,7 +77,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
     }
 
     /// Templates earlier versions created on first launch. The list now starts empty; untouched copies of these
-    /// are removed when loading (see `CustomEQStore.load`).
+    /// are removed when loading (see `CustomEQStore.load`). The names are the German ones those versions stored.
     private static let formerStarters: [(name: String, gains: [Double])] = [
         ("Flach", []),
         ("Bass-Boost", [5, 5, 3, 1]),
@@ -143,16 +143,16 @@ enum EQMode: Int, CaseIterable, Identifiable, Hashable {
     var id: Int { rawValue }
     var title: String {
         switch self {
-        case .basic: String(localized: "Einfach")
+        case .basic: String(localized: "Simple")
         case .graphic: String(localized: "10-Band")
-        case .parametric: String(localized: "Parametrisch")
+        case .parametric: String(localized: "Parametric")
         }
     }
     var summary: String {
         switch self {
-        case .basic: String(localized: "Bass, Mitten und Höhen, ±6 dB")
-        case .graphic: String(localized: "10 Oktavbänder von 32 Hz bis 16 kHz, ±12 dB")
-        case .parametric: String(localized: "Freie Bänder: Frequenz, Gain und Güte (Q)")
+        case .basic: String(localized: "Bass, mids and treble, ±6 dB")
+        case .graphic: String(localized: "10 octave bands from 32 Hz to 16 kHz, ±12 dB")
+        case .parametric: String(localized: "Free bands: frequency, gain and Q")
         }
     }
 }
@@ -160,12 +160,12 @@ enum EQMode: Int, CaseIterable, Identifiable, Hashable {
 /// Basic mode: three tone controls spread over the ten graphic bands with soft overlaps.
 enum ToneEQ {
     static let range: ClosedRange<Double> = -6...6
-    static let names = [String(localized: "Bass"), String(localized: "Mitten"), String(localized: "Höhen")]
+    static let names = [String(localized: "Bass"), String(localized: "Mids"), String(localized: "Treble")]
     static let ranges = ["20–250 Hz", "250 Hz–4 kHz", "4–16 kHz"]
     static let details = [
-        String(localized: "Grundfundament: Bassinstrumente, Bassdrum, Tiefbass-Anteile"),
-        String(localized: "Grundton und Präsenz: Stimmen, Gitarren, Klavier"),
-        String(localized: "Brillanz und Luft: Becken, Obertöne, Zischlaute"),
+        String(localized: "Foundation: bass instruments, kick drum, sub-bass"),
+        String(localized: "Body and presence: voices, guitars, piano"),
+        String(localized: "Brilliance and air: cymbals, overtones, sibilance"),
     ]
     /// Share of each tone control per graphic band (32 Hz … 16 kHz).
     static let weights: [[Double]] = [
@@ -212,14 +212,14 @@ enum ToneEQ {
 
 /// Names for the ten graphic bands, shown while adjusting them.
 extension GraphicEQ {
-    static let regions = ["Tiefbass", "Tiefbass", "Bass", "Grundton", "Grundton", "Mitten", "Präsenz", "Präsenz", "Brillanz", "Brillanz"]
+    static let regions = ["Sub-bass", "Sub-bass", "Bass", "Low mids", "Low mids", "Mids", "Presence", "Presence", "Brilliance", "Brilliance"]
     static let regionDetails: [String: String] = [
-        "Tiefbass": String(localized: "Unterster Bassbereich, mehr Druck als Ton"),
-        "Bass": String(localized: "Bassinstrumente und Bassdrum"),
-        "Grundton": String(localized: "Körper von Stimmen und Instrumenten; zu viel klingt dumpf"),
-        "Mitten": String(localized: "Kern von Stimmen und Instrumenten"),
-        "Präsenz": String(localized: "Sprachverständlichkeit und Ortung; zu viel klingt scharf"),
-        "Brillanz": String(localized: "Obertöne, Becken und Luft"),
+        "Sub-bass": String(localized: "Lowest bass range, more punch than pitch"),
+        "Bass": String(localized: "Bass instruments and kick drum"),
+        "Low mids": String(localized: "Body of voices and instruments; too much sounds muddy"),
+        "Mids": String(localized: "Core of voices and instruments"),
+        "Presence": String(localized: "Speech clarity and localisation; too much sounds harsh"),
+        "Brilliance": String(localized: "Overtones, cymbals and air"),
     ]
 }
 

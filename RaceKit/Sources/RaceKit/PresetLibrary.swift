@@ -22,7 +22,7 @@ public struct PresetLibrary: Equatable, Sendable {
     }
 
     func validated() throws(PresetError) -> PresetLibrary {
-        guard (1...Self.maxCount).contains(presets.count) else { throw .invalid("1 bis \(Self.maxCount) EQs erlaubt") }
+        guard (1...Self.maxCount).contains(presets.count) else { throw .invalid("1 to \(Self.maxCount) EQs allowed") }
         var out: [SharedPreset] = []
         for p in presets { out.append(try p.validated()) }
         return PresetLibrary(presets: out)
@@ -35,7 +35,7 @@ public struct PresetLibrary: Equatable, Sendable {
         var out: [UInt8] = [Self.binaryVersion, UInt8(lib.presets.count)]
         for p in lib.presets {
             let b = try p.binary()
-            guard b.count <= 255 else { throw .invalid("Preset zu groß") }
+            guard b.count <= 255 else { throw .invalid("preset too large") }
             out.append(UInt8(b.count))
             out += b
         }
@@ -50,14 +50,14 @@ public struct PresetLibrary: Equatable, Sendable {
         let count = Int(b[1])
         var i = 2, presets: [SharedPreset] = []
         for _ in 0..<count {
-            guard i < b.count - 1 else { throw .invalid("Daten zu kurz") }
+            guard i < b.count - 1 else { throw .invalid("data too short") }
             let n = Int(b[i])
             i += 1
-            guard i + n <= b.count - 1 else { throw .invalid("Daten zu kurz") }
+            guard i + n <= b.count - 1 else { throw .invalid("data too short") }
             presets.append(try SharedPreset(binary: Array(b[i..<(i + n)])))
             i += n
         }
-        guard i == b.count - 1 else { throw .invalid("überzählige Daten") }
+        guard i == b.count - 1 else { throw .invalid("extra data") }
         self = try PresetLibrary(presets: presets).validated()
     }
 
@@ -100,7 +100,7 @@ public struct PresetLibrary: Equatable, Sendable {
     }
 
     public init(fileData data: Data) throws(PresetError) {
-        guard data.count <= Self.maxFileSize else { throw .invalid("Datei zu groß") }
+        guard data.count <= Self.maxFileSize else { throw .invalid("file too large") }
         let m: FileModel
         do { m = try JSONDecoder().decode(FileModel.self, from: data) } catch { throw .notAPreset }
         guard m.format == "flyeq-library" else { throw .notAPreset }

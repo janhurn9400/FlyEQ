@@ -34,10 +34,10 @@ struct MenuBarView: View {
                 module {
                     OptionToggle(option: .gameMode, showsDetail: false)
                 }
-                module(String(localized: "Werks-Equalizer")) {
+                module(String(localized: "Stock Equalizer")) {
                     EQPresetList()
                 }
-                module(String(localized: "Eigene Equalizer")) {
+                module(String(localized: "Custom Equalizer")) {
                     EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) },
                                  onImport: { MenuBarController.shared?.showImportMenu() }, custom: true)
                 }
@@ -63,16 +63,16 @@ struct MenuBarView: View {
     private var actions: some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 6) {
-                Button { model.refresh() } label: { Self.icon("arrow.clockwise", String(localized: "Aktualisieren")) }
+                Button { model.refresh() } label: { Self.icon("arrow.clockwise", String(localized: "Refresh")) }
                     .glassButton()
                     .buttonBorderShape(.circle)
-                    .help(model.isReady ? String(localized: "Akku und Einstellungen neu lesen") : String(localized: "Neu verbinden"))
+                    .help(model.isReady ? String(localized: "Read battery and settings again") : String(localized: "Reconnect"))
 
                 // Same glass button as refresh; the menu itself is a native NSMenu.
-                Button { MenuBarController.shared?.showMoreMenu() } label: { Self.icon("ellipsis", String(localized: "Mehr")) }
+                Button { MenuBarController.shared?.showMoreMenu() } label: { Self.icon("ellipsis", String(localized: "More")) }
                     .glassButton()
                     .buttonBorderShape(.circle)
-                    .help("Mehr")
+                    .help("More")
             }
         }
     }
@@ -226,7 +226,7 @@ struct PanelRoot: View {
     private func bubble(size: CGSize, full: CGSize, left: CGFloat, arrowInBubble: CGFloat) -> some View {
         ZStack(alignment: .top) {
             if let preset = state.importing {
-                page(title: String(localized: "Preset importieren")) {
+                page(title: String(localized: "Import Preset")) {
                     withAnimation(MenuPanelState.morph) { state.importing = nil }
                 } content: {
                     ImportView(preset: preset) {
@@ -237,7 +237,7 @@ struct PanelRoot: View {
                 .frame(width: MenuPanelState.importSize.width, height: MenuPanelState.importSize.height)
                 .transition(.opacity.animation(.easeOut(duration: 0.22 * MenuPanelState.slow).delay(0.08 * MenuPanelState.slow)))
             } else if state.scanning {
-                page(title: String(localized: "QR-Code scannen")) {
+                page(title: String(localized: "Scan QR Code")) {
                     withAnimation(MenuPanelState.morph) { state.scanning = false }
                 } content: {
                     MacQRScanView { url in
@@ -303,11 +303,11 @@ struct PanelRoot: View {
     private func page<Content: View>(title: String, back: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Button("Zurück", systemImage: "chevron.left", action: back)
+                Button("Back", systemImage: "chevron.left", action: back)
                     .labelStyle(.iconOnly)
                     .glassButton()
                     .buttonBorderShape(.circle)
-                    .help("Zurück")
+                    .help("Back")
                 Text(title)
                     .font(.app(.callout, weight: .demiBold))
                     .foregroundStyle(.secondary)
@@ -323,14 +323,14 @@ struct PanelRoot: View {
     private func editor(_ id: UUID) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Button("Zurück", systemImage: "chevron.left") {
+                Button("Back", systemImage: "chevron.left") {
                     withAnimation(MenuPanelState.morph) { state.editing = nil }
                 }
                 .labelStyle(.iconOnly)
                 .glassButton()
                 .buttonBorderShape(.circle)
-                .help("Zurück zur Übersicht")
-                Text("Eigener EQ")
+                .help("Back to overview")
+                Text("Custom EQ")
                     .font(.app(.callout, weight: .demiBold))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -642,18 +642,18 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// Native menu under the "more" button: settings, debug log, quit.
     func showMoreMenu() {
         let menu = NSMenu()
-        let settings = NSMenuItem(title: String(localized: "Einstellungen …"), action: #selector(openSettings), keyEquivalent: ",")
+        let settings = NSMenuItem(title: String(localized: "Settings …"), action: #selector(openSettings), keyEquivalent: ",")
         settings.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         let log = NSMenuItem(title: String(localized: "Debug-Log"), action: #selector(openLog), keyEquivalent: "")
         log.image = NSImage(systemSymbolName: "list.bullet.rectangle", accessibilityDescription: nil)
-        let setup = NSMenuItem(title: String(localized: "Einrichtung …"), action: #selector(openSetup), keyEquivalent: "")
+        let setup = NSMenuItem(title: String(localized: "Setup …"), action: #selector(openSetup), keyEquivalent: "")
         setup.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
-        let quit = NSMenuItem(title: String(localized: "FlyEQ beenden"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: String(localized: "Quit FlyEQ"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
-        let diagnose = NSMenuItem(title: String(localized: "Diagnose exportieren …"), action: #selector(exportDiagnostics), keyEquivalent: "")
+        let diagnose = NSMenuItem(title: String(localized: "Export diagnostics …"), action: #selector(exportDiagnostics), keyEquivalent: "")
         diagnose.image = NSImage(systemSymbolName: "stethoscope", accessibilityDescription: nil)
         diagnose.isEnabled = model.isReady
-        let unknown = NSMenuItem(title: String(localized: "Unbekannte Earbuds: Bericht erstellen …"), action: #selector(showUnknownDevices), keyEquivalent: "")
+        let unknown = NSMenuItem(title: String(localized: "Unknown earbuds: create report …"), action: #selector(showUnknownDevices), keyEquivalent: "")
         unknown.image = NSImage(systemSymbolName: "doc.text.magnifyingglass", accessibilityDescription: nil)
         menu.autoenablesItems = false
         for item in [settings, setup, log, diagnose, unknown] { item.target = self }
@@ -688,7 +688,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             }).environment(model))
             host.sizingOptions = [.preferredContentSize]
             let window = NSWindow(contentViewController: host)
-            window.title = String(localized: "Unbekannte Earbuds")
+            window.title = String(localized: "Unknown earbuds")
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -704,7 +704,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             let host = NSHostingController(rootView: BudsSettingsView().environment(model))
             host.sizingOptions = [.preferredContentSize]
             let window = NSWindow(contentViewController: host)
-            window.title = String(localized: "FlyEQ Einstellungen")
+            window.title = String(localized: "FlyEQ Settings")
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -780,9 +780,9 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// "Import preset …" in the menu: scan with the camera, or pick a file or picture.
     func showImportMenu() {
         let menu = NSMenu()
-        let scan = NSMenuItem(title: String(localized: "QR-Code mit der Kamera scannen"), action: #selector(startScan), keyEquivalent: "")
+        let scan = NSMenuItem(title: String(localized: "Scan QR Code with the Camera"), action: #selector(startScan), keyEquivalent: "")
         scan.image = NSImage(systemSymbolName: "qrcode.viewfinder", accessibilityDescription: nil)
-        let file = NSMenuItem(title: String(localized: "Aus Datei oder Bild …"), action: #selector(importFromMenu), keyEquivalent: "")
+        let file = NSMenuItem(title: String(localized: "From File or Image …"), action: #selector(importFromMenu), keyEquivalent: "")
         file.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
         for item in [scan, file] { item.target = self }
         menu.items = [scan, file]
@@ -809,8 +809,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         close()
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.flyeqLibrary, .json]
-        panel.message = String(localized: "Wähle die FlyEQ-Datei vom anderen Gerät (.flyeqlib).")
-        panel.prompt = String(localized: "Übernehmen")
+        panel.message = String(localized: "Choose the FlyEQ file from the other device (.flyeqlib).")
+        panel.prompt = String(localized: "Receive")
         NSApp.activate()
         panel.begin { [weak self] response in
             guard response == .OK else { return }
@@ -828,7 +828,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         alert.alertStyle = incoming.warn ? .warning : .informational
         let canAdd = incoming.count > incoming.existing
         if canAdd { alert.addButton(withTitle: incoming.confirmTitle) }
-        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         if canAdd, incoming.warn {
             // A collection that came the preset way: "Cancel" is the default (Return).
             alert.buttons[0].keyEquivalent = ""
@@ -851,8 +851,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         let open = NSOpenPanel()
         open.allowedContentTypes = [.flyeqPreset, .flyeqLibrary, .json, .image]
         open.allowsMultipleSelection = false
-        open.message = String(localized: "Wähle eine .flyeq-Datei oder ein Bild mit einem FlyEQ-QR-Code.")
-        open.prompt = String(localized: "Importieren")
+        open.message = String(localized: "Choose a .flyeq file or a picture with a FlyEQ QR code.")
+        open.prompt = String(localized: "Import")
         NSApp.activate()
         open.begin { [weak self] response in
             guard response == .OK else { return }
@@ -873,7 +873,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 if let link = links.first {
                     handleOpen([link])
                 } else {
-                    model.errorMessage = String(localized: "Im Bild wurde kein FlyEQ-QR-Code gefunden.")
+                    model.errorMessage = String(localized: "No FlyEQ QR code was found in the image.")
                     if !state.isOpen { open() }
                 }
             }
@@ -892,7 +892,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             }.environment(model))
             host.sizingOptions = [.preferredContentSize]
             let window = NSWindow(contentViewController: host)
-            window.title = String(localized: "FlyEQ einrichten")
+            window.title = String(localized: "Set Up FlyEQ")
             window.styleMask = [.titled, .closable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden

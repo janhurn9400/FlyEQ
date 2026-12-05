@@ -16,10 +16,10 @@ struct FlyEQLiveActivity: Widget {
                     HStack(spacing: 6) {
                         FlyMark(size: 20)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(state.activeName ?? String(localized: "Kein eigener EQ"))
+                            Text(state.activeName ?? String(localized: "No custom EQ"))
                                 .font(.system(.subheadline, design: .rounded, weight: .bold))
                                 .lineLimit(1)
-                            Text(state.connected ? (state.deviceName ?? "") : String(localized: "Nicht verbunden"))
+                            Text(state.connected ? (state.deviceName ?? "") : String(localized: "Not connected"))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
@@ -71,10 +71,10 @@ private struct LockScreenActivity: View {
             HStack(spacing: 8) {
                 FlyMark(size: 22)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(state.activeName ?? String(localized: "Kein eigener EQ"))
+                    Text(state.activeName ?? String(localized: "No custom EQ"))
                         .font(.system(.headline, design: .rounded, weight: .bold))
                         .lineLimit(1)
-                    Text(state.connected ? (state.deviceName ?? "") : String(localized: "Nicht verbunden"))
+                    Text(state.connected ? (state.deviceName ?? "") : String(localized: "Not connected"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

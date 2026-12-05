@@ -1,29 +1,9 @@
 {
-  "sourceLanguage": "de",
+  "sourceLanguage": "en",
   "strings": {
-    "Kein eigener EQ": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No custom EQ"
-          }
-        }
-      }
-    },
-    "Nicht verbunden": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not connected"
-          }
-        }
-      }
-    },
     "Case": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Case"
@@ -31,82 +11,102 @@
         }
       }
     },
-    "FlyEQ öffnen": {
+    "Choose EQ": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open FlyEQ"
+            "value": "EQ wählen"
           }
         }
       }
     },
-    "Leg in FlyEQ einen eigenen EQ an, um hier zu wechseln.": {
+    "Create a custom EQ in FlyEQ to switch here.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create a custom EQ in FlyEQ to switch here."
+            "value": "Leg in FlyEQ einen eigenen EQ an, um hier zu wechseln."
           }
         }
       }
     },
-    "EQ wählen": {
+    "Direction": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose EQ"
+            "value": "Richtung"
           }
         }
       }
     },
-    "Nächster EQ": {
+    "Next EQ": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next EQ"
+            "value": "Nächster EQ"
           }
         }
       }
     },
-    "Richtung": {
+    "No App Group": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Direction"
+            "value": "Keine App Group"
           }
         }
       }
     },
-    "Dein EQ mit seiner Kurve; wechsle zwischen deinen eigenen EQs.": {
+    "No custom EQ": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your EQ and its curve; switch between your custom EQs."
+            "value": "Kein eigener EQ"
           }
         }
       }
     },
-    "Keine App Group": {
+    "No data yet": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "No App Group"
+            "value": "Noch keine Daten"
           }
         }
       }
     },
-    "Noch keine Daten": {
+    "Not connected": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "No data yet"
+            "value": "Nicht verbunden"
+          }
+        }
+      }
+    },
+    "Open FlyEQ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ öffnen"
+          }
+        }
+      }
+    },
+    "Your EQ and its curve; switch between your custom EQs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein EQ mit seiner Kurve; wechsle zwischen deinen eigenen EQs."
           }
         }
       }

@@ -164,13 +164,13 @@ public final class BudsSession {
             if let f = try? await readNVKey(ChipInfo.firmwareKey) { info.firmware = ChipInfo.text(f) }
             chip = info
             chipUnknown = false
-            append(.info, "Chip \(info.name), Firmware \(info.firmware ?? "?")\(info.isVerified ? "" : " (nicht verifiziert)")", [])
+            append(.info, "Chip \(info.name), Firmware \(info.firmware ?? "?")\(info.isVerified ? "" : " (not verified)")", [])
         } catch BudsError.timeout {
             // No answer (yet): leave it open, the next refresh or write asks again.
-            append(.info, "Chip noch nicht gelesen (keine Antwort)", [])
+            append(.info, "Chip not read yet (no answer)", [])
         } catch {
             chipUnknown = true
-            append(.info, "Chip nicht lesbar, nur lesen", [])
+            append(.info, "Chip not readable, read only", [])
         }
     }
 
@@ -190,7 +190,7 @@ public final class BudsSession {
     func checkWritable() async throws {
         await ensureChip()
         if chip == nil, !chipUnknown { throw BudsError.timeout }  // buds did not answer; not a verdict on the chip
-        guard let chip else { throw BudsError.unverifiedChip("unbekannt") }
+        guard let chip else { throw BudsError.unverifiedChip("unknown") }
         if chip.isVerified { return }
         if settings == nil { _ = try? await readSettings() }
         guard settings?.looksLikeFlycc == true else { throw BudsError.unverifiedChip(chip.shortName) }
@@ -203,18 +203,18 @@ public final class BudsSession {
     public static let diagnosticNVKeys: [(key: UInt16, label: String)] = [
         (ChipInfo.nameKey, "Chip"),
         (ChipInfo.firmwareKey, "Firmware"),
-        (0xF202, "Gerätename (Standard)"),
-        (0xF203, "Gerätename (Nutzer)"),
-        (0xF2F0, "Ohrerkennung (SDK AB155x)"),
-        (0xF2F3, "Touch an/aus (SDK AB155x)"),
-        (0xF2E7, "Tastenbelegung (SDK AB155x)"),
-        (0xF2EA, "Sprachassistent (SDK AB155x/1562)"),
-        (0xE18C, "Konfiguration (SDK AB155x)"),
+        (0xF202, "Device name (default)"),
+        (0xF203, "Device name (user)"),
+        (0xF2F0, "In-ear detection (SDK AB155x)"),
+        (0xF2F3, "Touch on/off (SDK AB155x)"),
+        (0xF2E7, "Key mapping (SDK AB155x)"),
+        (0xF2EA, "Voice assistant (SDK AB155x/1562)"),
+        (0xE18C, "Configuration (SDK AB155x)"),
     ]
 
     /// Module ids for `0x2C83` GET_MMI_COMMON_CONFIG (SDK AB1568 branch; AB157x/158x reportedly use it too).
     public static let diagnosticMMIModules: [(module: UInt16, label: String)] = [
-        (0, "Touch an/aus"), (1, "Auto-Power-Off"), (2, "Ohrerkennung / Auto-Pause"), (12, "Share-Mode"),
+        (0, "Touch on/off"), (1, "Auto-Power-Off"), (2, "In-ear detection / auto pause"), (12, "Share-Mode"),
     ]
 
     /// Reads everything for a diagnostic report. Only read commands; unanswered reads are recorded as such.
@@ -232,20 +232,20 @@ public final class BudsSession {
             let name = String(format: "0x%04X %@", key, label)
             do {
                 let v = try await readNVKey(key, timeout: short)
-                report.nvkeys[name] = v.isEmpty ? "leer" : hexString(v)
+                report.nvkeys[name] = v.isEmpty ? "empty" : hexString(v)
             } catch {
-                report.nvkeys[name] = "keine Antwort"
+                report.nvkeys[name] = "no answer"
             }
         }
         for (module, label) in Self.diagnosticMMIModules {
-            let name = "Modul \(module) \(label)"
+            let name = "Module \(module) \(label)"
             do {
                 let msg = try await request(FlyccCommand.requestMMIConfig(module), timeout: short) {
                     if case .other(let p) = $0 { p.id == RaceID.mmiConfigGet } else { false }
                 }
                 if case .other(let p) = msg { report.mmiConfig[name] = hexString(p.payload) }
             } catch {
-                report.mmiConfig[name] = "keine Antwort"
+                report.mmiConfig[name] = "no answer"
             }
         }
         report.log = log.suffix(200).map { e in
@@ -333,7 +333,7 @@ public final class BudsSession {
         }
         guard case .setAck(_, let ok) = ack, ok else { throw BudsError.rejected }
         let after = try await readSettings()
-        guard check(after) else { throw BudsError.verificationFailed("\(label) nicht übernommen") }
+        guard check(after) else { throw BudsError.verificationFailed("\(label) not applied") }
     }
 
     func request(_ frame: [UInt8], timeout: Duration? = nil,
@@ -388,7 +388,7 @@ public final class BudsSession {
                     if unsolicited.count > 50 { unsolicited.removeFirst(unsolicited.count - 50) }
                 }
             case .junk(let b), .incomplete(let b):
-                append(.rx, "Kein vollständiger RACE-Frame", b)
+                append(.rx, "No complete RACE frame", b)
             }
         }
     }
@@ -413,7 +413,7 @@ public final class BudsSession {
     private func linkReady() {
         isReady = true
         stream.reset()
-        append(.info, "Verbunden", [])
+        append(.info, "Connected", [])
         Task {
             // Right after connecting the buds sometimes miss the first request; try the initial read a few times
             // before the app starts sending (it re-sends the active custom EQ on `onConnected`).
@@ -448,7 +448,7 @@ public final class BudsSession {
         chip = nil  // other buds may connect next
         chipUnknown = false
         keepAlive?.cancel()
-        append(.info, "Verbindung getrennt", [])
+        append(.info, "Disconnected", [])
         for w in waiters { w.cont.resume(throwing: BudsError.notConnected) }
         waiters.removeAll()
     }
@@ -476,28 +476,28 @@ public final class BudsSession {
         }
         if p.type == .command {
             switch p.payload.first {
-            case VendorSub.info: return "\(prefix) Geräteinfo abfragen"
-            case VendorSub.settings: return "\(prefix) Einstellungen lesen"
+            case VendorSub.info: return "\(prefix) Request device info"
+            case VendorSub.settings: return "\(prefix) Read settings"
             default: break
             }
             if p.id == RaceID.peqRealtime, let blocks = AirohaPEQ.parseRealtimePayload(p.payload) {
-                return "\(prefix) Custom EQ: \(blocks.first?.shorts.first ?? 0) Band/Bänder, \(blocks.count) Raten"
+                return "\(prefix) Custom EQ: \(blocks.first?.shorts.first ?? 0) band(s), \(blocks.count) rates"
             }
             return prefix
         }
         switch FlyccMessage(p) {
         case .battery(let b):
             func f(_ l: Level) -> String { "\(l.percent) %\(l.charging ? " ⚡" : "")" }
-            return "\(prefix) Akku L \(f(b.left)), R \(f(b.right)), Case \(f(b.caseLevel)), Deckel \(b.lidOpen ? "offen" : "zu")"
+            return "\(prefix) Battery L \(f(b.left)), R \(f(b.right)), Case \(f(b.caseLevel)), lid \(b.lidOpen ? "open" : "closed")"
         case .settings(let s):
-            return "\(prefix) Einstellungen: \(s.noiseControl?.displayName ?? "?"), EQ \(s.eqPreset?.displayName ?? "?")"
-        case .setAck(let id, let ok): return "\(prefix) Setzen 0x\(String(format: "%02X", id)): \(ok ? "OK" : "abgelehnt")"
-        case .noiseControlChanged(let n): return "\(prefix) Noise Control am Bud → \(n.displayName)"
-        case .gameModeChanged(let on): return "\(prefix) Gaming-Modus \(on ? "an" : "aus")"
+            return "\(prefix) Settings: \(s.noiseControl?.displayName ?? "?"), EQ \(s.eqPreset?.displayName ?? "?")"
+        case .setAck(let id, let ok): return "\(prefix) Set 0x\(String(format: "%02X", id)): \(ok ? "OK" : "rejected")"
+        case .noiseControlChanged(let n): return "\(prefix) Noise Control on the bud → \(n.displayName)"
+        case .gameModeChanged(let on): return "\(prefix) Gaming mode \(on ? "on" : "off")"
         case .statusEvent(let e): return "\(prefix) Status-Event 0x\(String(format: "%02X", e))"
-        case .info: return "\(prefix) Geräteinfo"
-        case .nvkeyValue(let v): return "\(prefix) NVKEY-Wert (\(v.count) Byte)"
-        case .peqAck(let ok): return "\(prefix) Custom EQ: \(ok ? "OK" : "abgelehnt")"
+        case .info: return "\(prefix) Device info"
+        case .nvkeyValue(let v): return "\(prefix) NVKEY value (\(v.count) bytes)"
+        case .peqAck(let ok): return "\(prefix) Custom EQ: \(ok ? "OK" : "rejected")"
         case .other: return prefix
         }
     }

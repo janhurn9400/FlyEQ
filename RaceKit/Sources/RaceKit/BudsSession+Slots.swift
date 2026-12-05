@@ -45,17 +45,17 @@ extension BudsSession {
               let index = PEQSlots.selectionIndex(newList, slot: slot) else { throw BudsError.rejected }
         if newList != list {
             if let partner, try await readNVKey(PEQSlots.groupList, via: partner) != list {
-                throw BudsError.verificationFailed("EQ-Liste der Buds unterschiedlich")
+                throw BudsError.verificationFailed("EQ list differs between the buds")
             }
             data.append((PEQSlots.groupList, newList))
         }
         for (key, value) in data { try await writeNVKey(key, value, partner: partner) }
         for (key, value) in data {
             guard try await readNVKey(key) == value else {
-                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X nicht übernommen", key))
+                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not applied", key))
             }
             if let partner, try await readNVKey(key, via: partner) != value {
-                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X am zweiten Bud nicht übernommen", key))
+                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not applied on the second bud", key))
             }
         }
         try await applySlot(slot, partner: partner)
@@ -89,7 +89,7 @@ extension BudsSession {
         _ = try await response(RaceFrame.encode(type: .command, id: RaceID.eqSelect, payload: [0, 0, UInt8(index)]))
         let now = try await readEQSelection()
         _ = try? await readSettings()
-        guard now == index else { throw BudsError.verificationFailed("EQ-Auswahl nicht übernommen") }
+        guard now == index else { throw BudsError.verificationFailed("EQ selection not applied") }
     }
 
     /// Partner bud address from `0x0D00` (nil when only one bud is connected).

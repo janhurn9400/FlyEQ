@@ -93,10 +93,10 @@ final class AppModel {
     var readOnlyNotice: String? {
         guard isReady else { return nil }
         if session.chipUnknown {
-            return String(localized: "Der Chip dieser Earbuds ließ sich nicht lesen. FlyEQ zeigt nur an und sendet keine Einstellungen.")
+            return String(localized: "The chip of these earbuds could not be read. FlyEQ only shows information and sends no settings.")
         }
         if let chip = session.chip, session.writeAccess == .readOnly {
-            return String(localized: "Diese Earbuds (\(chip.shortName)) antworten nicht wie Flycc-Earbuds. FlyEQ zeigt nur an und sendet keine Einstellungen. Ein Diagnose-Export hilft, sie freizuschalten.")
+            return String(localized: "These earbuds (\(chip.shortName)) do not respond like Flycc earbuds. FlyEQ only shows information and sends no settings. A diagnostics export helps to add support for them.")
         }
         return nil
     }
@@ -111,7 +111,7 @@ final class AppModel {
     /// Shown for other chips that speak the Flycc channel: writes are allowed and read back.
     var experimentalNotice: String? {
         guard isReady, session.writeAccess == .experimental, let chip = session.chip else { return nil }
-        return String(localized: "Experimentell: \(chip.shortName) ist nicht getestet. Jede Änderung wird zurückgelesen; nicht unterstützte Funktionen meldet FlyEQ als nicht übernommen.")
+        return String(localized: "Experimental: \(chip.shortName) has not been tested. Every change is read back; FlyEQ reports features that did not take effect.")
     }
 
     /// Preset name: the Flycc table for the tested AB157x buds, neutral numbers for other chips
@@ -141,14 +141,14 @@ final class AppModel {
 
     var statusText: String {
         switch linkState {
-        case .idle: String(localized: "Startet …")
-        case .bluetoothOff: String(localized: "Bluetooth ist aus")
-        case .unauthorized: String(localized: "Keine Bluetooth-Berechtigung")
-        case .unsupported: String(localized: "Bluetooth wird nicht unterstützt")
-        case .searching: String(localized: "Suche Earbuds …")
-        case .connecting: String(localized: "Verbinde …")
-        case .ready: session.chip.map { String(localized: "Verbunden · \($0.shortName)") } ?? String(localized: "Verbunden")
-        case .disconnected: String(localized: "Getrennt, verbinde neu …")
+        case .idle: String(localized: "Starting …")
+        case .bluetoothOff: String(localized: "Bluetooth is off")
+        case .unauthorized: String(localized: "No Bluetooth permission")
+        case .unsupported: String(localized: "Bluetooth is not supported")
+        case .searching: String(localized: "Looking for earbuds …")
+        case .connecting: String(localized: "Connecting …")
+        case .ready: session.chip.map { String(localized: "Connected · \($0.shortName)") } ?? String(localized: "Connected")
+        case .disconnected: String(localized: "Disconnected, reconnecting …")
         }
     }
 
@@ -156,9 +156,9 @@ final class AppModel {
     var hint: String? {
         switch linkState {
         case .unauthorized:
-            String(localized: "Erlaube FlyEQ den Bluetooth-Zugriff in den Systemeinstellungen unter Datenschutz & Sicherheit.")
+            String(localized: "Allow FlyEQ to use Bluetooth in System Settings under Privacy & Security.")
         case .searching, .disconnected:
-            String(localized: "Earbuds aus dem Case nehmen und mit diesem Gerät verbinden. Die Flycc-App darf nicht gleichzeitig offen sein.")
+            String(localized: "Take the earbuds out of the case and connect them to this device. The Flycc app must not be open at the same time.")
         default:
             nil
         }
@@ -262,10 +262,10 @@ final class AppModel {
     @discardableResult
     func newCustom() -> UUID {
         var n = customEQs.count + 1
-        while customEQs.contains(where: { $0.name == String(localized: "Mein EQ \(n)") }) { n += 1 }
+        while customEQs.contains(where: { $0.name == String(localized: "My EQ \(n)") }) { n += 1 }
         // Same starting point as what plays now: the active custom EQ's base, else the preset the buds report.
         let base = activeCustomID.flatMap { customEQ($0)?.base } ?? session.eqPreset ?? .slEQ
-        var eq = CustomEQ.new(named: String(localized: "Mein EQ \(n)"), base: base)
+        var eq = CustomEQ.new(named: String(localized: "My EQ \(n)"), base: base)
         customEQs.append(eq)
         return eq.id
     }
@@ -354,7 +354,7 @@ final class AppModel {
             }
         } catch {
             errorMessage = transfer && error == .notAPreset
-                ? String(localized: "Das ist keine FlyEQ-Übertragung. Einzelne Presets importierst du unter Equalizer › Preset importieren.")
+                ? String(localized: "This is not a FlyEQ transfer. Import single presets under Equalizer › Import Preset.")
                 : SharedPreset.message(for: error)
         }
     }
@@ -389,7 +389,7 @@ final class AppModel {
         }
         guard !added.isEmpty else { return }
         Task { await matchSlotsByCurve() }
-        offerUndo(String(localized: "\(added.count) EQs übernommen")) { [weak self] in
+        offerUndo(String(localized: "\(added.count) EQs added")) { [weak self] in
             guard let self else { return }
             if let active = self.activeCustomID, added.contains(active) { self.activeCustomID = nil }
             self.customEQs.removeAll { added.contains($0.id) }
@@ -411,7 +411,7 @@ final class AppModel {
 
     func duplicateCustom(_ id: UUID) {
         guard let eq = customEQ(id) else { return }
-        var copy = CustomEQ(name: String(localized: "\(eq.name) Kopie"), bands: eq.bands, mode: eq.mode, tone: eq.tone, base: eq.base)
+        var copy = CustomEQ(name: String(localized: "\(eq.name) Copy"), bands: eq.bands, mode: eq.mode, tone: eq.tone, base: eq.base)
         copy.theme = eq.theme
         customEQs.append(copy)
     }
@@ -429,7 +429,7 @@ final class AppModel {
         } else if activeCustomID == id {
             activeCustomID = nil  // not connected: the live curve was RAM only
         }
-        offerUndo(String(localized: "„\(eq.name)“ gelöscht")) { [weak self] in
+        offerUndo(String(localized: "“\(eq.name)” deleted")) { [weak self] in
             guard let self, !self.customEQs.contains(where: { $0.id == id }) else { return }
             self.customEQs.insert(eq, at: min(index, self.customEQs.count))
             if playing { self.applyCustom(id) }
@@ -577,8 +577,8 @@ final class AppModel {
     /// For the replace dialog: what a slot holds now.
     func slotDescription(_ slot: CustomSlot) -> String {
         let n = slot.index + 1
-        if let owner = slotOwner(slot) { return String(localized: "Gegen „\(owner.name)“ tauschen") }
-        return String(localized: "Platz \(n) (EQ einer anderen App) ersetzen")
+        if let owner = slotOwner(slot) { return String(localized: "Swap with “\(owner.name)”") }
+        return String(localized: "Replace Slot \(n) (EQ from Another App)")
     }
 
     /// Stores the curve the app also sends live (factory base + own bands, fitted) on the buds and activates it.
@@ -610,7 +610,7 @@ final class AppModel {
                 activeCustomID = nil
                 errorMessage = nil
                 if let replaced {
-                    offerUndo(String(localized: "„\(replaced.name)“ auf den Buds ersetzt")) { [weak self] in
+                    offerUndo(String(localized: "“\(replaced.name)” replaced on the earbuds")) { [weak self] in
                         self?.saveToSlot(replaced.id, index)
                     }
                 }
@@ -676,8 +676,8 @@ final class AppModel {
                 let base = next.base.flatMap { stockCurves[$0] }
                 if next.base != nil, base == nil {
                     errorMessage = session.chip?.isVerified == true
-                        ? String(localized: "Die Werks-Abstimmung ist noch nicht gelesen. Gesendet wird nur deine Kurve.")
-                        : String(localized: "Die Werks-Abstimmungen dieser Earbuds sind nicht bekannt. Gesendet wird nur deine Kurve (wie „Flach“).")
+                        ? String(localized: "The factory tuning has not been read yet. Only your curve is sent.")
+                        : String(localized: "The factory tunings of these earbuds are unknown. Only your curve is sent (like “Flat”).")
                 }
                 let warm = lastFit
                 let (bands, master) = await Task.detached(priority: .userInitiated) {
@@ -740,15 +740,15 @@ final class AppModel {
 
     static func message(for error: Error) -> String {
         switch error as? BudsError {
-        case .notConnected: String(localized: "Nicht verbunden.")
-        case .timeout: String(localized: "Die Earbuds antworten nicht. Ist die Flycc-App noch offen?")
-        case .rejected: String(localized: "Die Earbuds haben den Befehl abgelehnt.")
-        case .verificationFailed(let what): String(localized: "\(L(what)). Bitte erneut versuchen.")
-        case .blocked(let reason): String(localized: "Blockiert: \(reason)")
-        case .unverifiedChip(let chip): String(localized: "Nur lesen: Der Chip \(chip) ist noch nicht getestet, FlyEQ sendet deshalb nichts.")
+        case .notConnected: String(localized: "Not connected.")
+        case .timeout: String(localized: "The earbuds are not responding. Is the Flycc app still open?")
+        case .rejected: String(localized: "The earbuds rejected the command.")
+        case .verificationFailed(let what): String(localized: "\(L(what)). Please try again.")
+        case .blocked(let reason): String(localized: "Blocked: \(reason)")
+        case .unverifiedChip(let chip): String(localized: "Read only: the chip \(chip) has not been tested yet, so FlyEQ sends nothing.")
         case nil:
-            if case .invalid(let why)? = error as? PEQError { String(localized: "EQ ungültig: \(why)") }
-            else if case .libraryRefused? = error as? PEQError { String(localized: "Diese EQ-Kurve lässt sich nicht berechnen.") }
+            if case .invalid(let why)? = error as? PEQError { String(localized: "Invalid EQ: \(why)") }
+            else if case .libraryRefused? = error as? PEQError { String(localized: "This EQ curve cannot be calculated.") }
             else { error.localizedDescription }
         }
     }

@@ -2,7 +2,7 @@
 name: FlyEQ
 options:
   bundleIdPrefix: io.github.janhurn9400
-  # Strings in the code are German; English is the fallback for every other system language.
+  # Strings in the code are English; German is a localization (Localizable.xcstrings, InfoPlist.xcstrings).
   developmentLanguage: en
   deploymentTarget:
     iOS: "26.0"
@@ -45,23 +45,23 @@ targets:
             CFBundleTypeRole: Viewer
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: io.github.flyeq.preset
-            UTTypeDescription: FlyEQ-Preset
+            UTTypeDescription: FlyEQ Preset
             UTTypeConformsTo: [public.json, public.data]
             UTTypeTagSpecification:
               public.filename-extension: [flyeq]
               public.mime-type: [application/x-flyeq-preset]
           - UTTypeIdentifier: io.github.flyeq.library
-            UTTypeDescription: FlyEQ-Sammlung
+            UTTypeDescription: FlyEQ Library
             UTTypeConformsTo: [public.json, public.data]
             UTTypeTagSpecification:
               public.filename-extension: [flyeqlib]
               public.mime-type: [application/x-flyeq-library]
         CFBundleDocumentTypes:
-          - CFBundleTypeName: FlyEQ-Preset
+          - CFBundleTypeName: FlyEQ Preset
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes: [io.github.flyeq.preset]
-          - CFBundleTypeName: FlyEQ-Sammlung
+          - CFBundleTypeName: FlyEQ Library
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes: [io.github.flyeq.library]
@@ -79,9 +79,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "FlyEQ verbindet sich per Bluetooth mit deinen Earbuds, um Akku, Noise Control und EQ zu steuern."
-        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "FlyEQ sichert die Karte eines geteilten EQs als Bild in deiner Fotomediathek."
-        INFOPLIST_KEY_NSCameraUsageDescription: "FlyEQ nutzt die Kamera, um QR-Codes geteilter EQ-Presets zu scannen."
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "FlyEQ connects to your earbuds over Bluetooth to control battery, noise control and EQ."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "FlyEQ saves the card of a shared EQ as an image to your photo library."
+        INFOPLIST_KEY_NSCameraUsageDescription: "FlyEQ uses the camera to scan QR codes of shared EQ presets."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait

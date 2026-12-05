@@ -34,17 +34,17 @@ struct ImportView: View {
                 PosterCurve(bands: preset.displayBands, theme: theme)
                     .frame(height: 70)
                     .padding(.vertical, 4)
-                Text("Wird als eigener EQ gespeichert. Das Preset enthält nur EQ-Werte; FlyEQ prüft und begrenzt sie vor dem Senden.")
+                Text("Saved as a custom EQ. The preset contains only EQ values; FlyEQ checks and limits them before sending.")
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 if !preset.matchesChip {
-                    Label("Erstellt für \(preset.chip). Auf deinen Earbuds kann es anders klingen.", systemImage: "exclamationmark.triangle")
+                    Label("Made for \(preset.chip). It may sound different on your earbuds.", systemImage: "exclamationmark.triangle")
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(AppColor.warn)
                 } else if preset.base != nil {
-                    Text("Die Basis ist eine Werks-Abstimmung und kann auf anderen Earbuds anders klingen.")
+                    Text("The base is a factory tuning and may sound different on other earbuds.")
                         .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -56,14 +56,14 @@ struct ImportView: View {
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
                     Button(role: .cancel) { onDone() } label: {
-                        Text("Abbrechen").frame(maxWidth: .infinity)
+                        Text("Cancel").frame(maxWidth: .infinity)
                     }
                     .glassButton()
                     Button {
                         model.importPreset(preset)
                         onDone()
                     } label: {
-                        Text("Hinzufügen").frame(maxWidth: .infinity)
+                        Text("Add").frame(maxWidth: .infinity)
                     }
                     .glassButton()
                     Button {
@@ -71,7 +71,7 @@ struct ImportView: View {
                         model.applyCustom(id)  // live only: asked about the buds when its editor closes or later
                         onDone()
                     } label: {
-                        Label("Anhören", systemImage: "play.fill")
+                        Label("Listen", systemImage: "play.fill")
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)

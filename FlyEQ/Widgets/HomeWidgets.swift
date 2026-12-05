@@ -47,7 +47,7 @@ struct FlyEQWidget: Widget {
                 .containerBackground(for: .widget) { FlyBackground() }
         }
         .configurationDisplayName("FlyEQ")
-        .description("Dein EQ mit seiner Kurve; wechsle zwischen deinen eigenen EQs.")
+        .description("Your EQ and its curve; switch between your custom EQs.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -66,14 +66,14 @@ private struct FlyEQWidgetView: View {
             default: small(state)
             }
         } else if family == .accessoryInline {
-            Text("FlyEQ öffnen")
+            Text("Open FlyEQ")
         } else {
             VStack(spacing: 6) {
                 FlyMark(size: 26)
-                Text("FlyEQ öffnen")
+                Text("Open FlyEQ")
                     .font(.system(.caption, design: .rounded, weight: .semibold))
                 // Why there is nothing to show: helps when a signing service changed the App Groups.
-                Text(LiveEQStore.group == nil ? String(localized: "Keine App Group") : String(localized: "Noch keine Daten"))
+                Text(LiveEQStore.group == nil ? String(localized: "No App Group") : String(localized: "No data yet"))
                     .font(.system(.caption2, design: .rounded))
                     .foregroundStyle(.secondary)
             }
@@ -82,7 +82,7 @@ private struct FlyEQWidgetView: View {
     }
 
     private func name(_ state: LiveEQState) -> String {
-        state.activeName ?? String(localized: "Kein eigener EQ")
+        state.activeName ?? String(localized: "No custom EQ")
     }
 
     private func curve(_ state: LiveEQState, lineWidth: CGFloat = 2.5) -> some View {
@@ -127,7 +127,7 @@ private struct FlyEQWidgetView: View {
             }
             curve(state).frame(maxHeight: .infinity)
             if state.items.isEmpty {
-                Text("Leg in FlyEQ einen eigenen EQ an, um hier zu wechseln.")
+                Text("Create a custom EQ in FlyEQ to switch here.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {

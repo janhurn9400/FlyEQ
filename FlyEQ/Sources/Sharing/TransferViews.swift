@@ -35,27 +35,27 @@ struct TransferSection: View {
 
     var body: some View {
         Section {
-            Button("EQs senden …", systemImage: "arrow.up.forward.square") { sending = true }
+            Button("Send EQs …", systemImage: "arrow.up.forward.square") { sending = true }
                 .disabled(model.customEQs.isEmpty)
             #if os(iOS)
             Menu {
-                Button("QR-Code scannen", systemImage: "qrcode.viewfinder") { scanning = true }
-                Button("Link einfügen", systemImage: "doc.on.clipboard") {
+                Button("Scan QR Code", systemImage: "qrcode.viewfinder") { scanning = true }
+                Button("Paste link", systemImage: "doc.on.clipboard") {
                     if let url = QRReader.pastedLink() { model.open(url, transfer: true) } else { enteringLink = true }
                 }
-                Button("Aus Dateien", systemImage: "folder") { picking = true }
+                Button("From Files", systemImage: "folder") { picking = true }
             } label: {
-                Label("EQs empfangen …", systemImage: "arrow.down.forward.square")
+                Label("Receive EQs …", systemImage: "arrow.down.forward.square")
             }
             #else
-            Button("EQs empfangen …", systemImage: "arrow.down.forward.square") {
+            Button("Receive EQs …", systemImage: "arrow.down.forward.square") {
                 MenuBarController.shared?.receiveTransfer()
             }
             #endif
         } header: {
-            Text("Auf anderes Gerät übertragen")
+            Text("Transfer to Another Device")
         } footer: {
-            Text("Überträgt alle eigenen EQs, z. B. vom Mac aufs iPhone. EQs, die schon auf den Buds liegen, erkennt das andere Gerät; dort wird nichts neu geschrieben.")
+            Text("Transfers all your custom EQs, e.g. from the Mac to the iPhone. The other device recognises EQs already on the earbuds; nothing is written again.")
         }
         .sheet(isPresented: $sending) {
             TransferSendView()
@@ -71,7 +71,7 @@ struct TransferSection: View {
         .linkEntryAlert(isPresented: $enteringLink, open: { model.open($0, transfer: true) },
                         invalid: { model.errorMessage = QRReader.notALink })
         .fullScreenCover(isPresented: $scanning) {
-            QRScannerSheet(hint: "Halte die Kamera auf den Übertragungs-Code des anderen Geräts.") { url in
+            QRScannerSheet(hint: "Point the camera at the transfer code on the other device.") { url in
                 scanning = false
                 model.open(url, transfer: true)
             }
@@ -88,7 +88,7 @@ struct TransferSendView: View {
     var body: some View {
         let library = model.libraryForTransfer
         VStack(spacing: 16) {
-            Text("Auf anderes Gerät übertragen")
+            Text("Transfer to Another Device")
                 .font(.app(.title3, weight: .bold))
             if let library {
                 Text("\(library.presets.count) EQs")
@@ -105,7 +105,7 @@ struct TransferSendView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Label("Zu viele EQs für einen QR-Code. Teile die Datei, z. B. per AirDrop oder über iCloud Drive.",
+                    Label("Too many EQs for a QR code. Share the file, e.g. with AirDrop or via iCloud Drive.",
                           systemImage: "doc")
                         .font(.app(.footnote))
                         .foregroundStyle(.secondary)
@@ -113,7 +113,7 @@ struct TransferSendView: View {
                 }
                 fileButton(library)
             }
-            Button("Fertig") { dismiss() }
+            Button("Done") { dismiss() }
                 .glassButton()
                 .keyboardShortcut(.defaultAction)
         }
@@ -125,20 +125,20 @@ struct TransferSendView: View {
 
     private var scanHint: String {
         #if os(iOS)
-        String(localized: "Am Mac: FlyEQ-Einstellungen › EQs empfangen › QR-Code scannen, und den Code vor die Kamera halten.")
+        String(localized: "On the Mac: FlyEQ Settings › Receive EQs, then hold the code up to the camera.")
         #else
-        String(localized: "Am iPhone: FlyEQ › Einstellungen › EQs empfangen › QR-Code scannen.")
+        String(localized: "On the iPhone: FlyEQ › Settings › Receive EQs › Scan QR Code.")
         #endif
     }
 
     @ViewBuilder private func fileButton(_ library: PresetLibrary) -> some View {
         #if os(iOS)
-        ShareLink(item: LibraryFile(library: library), preview: SharePreview("FlyEQ-EQs")) {
-            Label("Als Datei teilen", systemImage: "square.and.arrow.up")
+        ShareLink(item: LibraryFile(library: library), preview: SharePreview("FlyEQ EQs")) {
+            Label("Share as File", systemImage: "square.and.arrow.up")
         }
         .glassButton()
         #else
-        Button("Als Datei sichern …", systemImage: "square.and.arrow.down") {
+        Button("Save as File …", systemImage: "square.and.arrow.down") {
             let panel = NSSavePanel()
             panel.nameFieldStringValue = "FlyEQ-EQs.\(PresetLibrary.fileExtension)"
             panel.allowedContentTypes = [.flyeqLibrary]
@@ -155,22 +155,22 @@ struct TransferSendView: View {
 
 extension IncomingLibrary {
     var title: String {
-        warn ? String(localized: "Das ist eine ganze EQ-Sammlung") : String(localized: "\(count) EQs übernehmen?")
+        warn ? String(localized: "This Is a Whole EQ Collection") : String(localized: "Add \(count) EQs?")
     }
 
     var message: String {
         let names = library.presets.prefix(6).map(\.name).joined(separator: ", ") + (count > 6 ? " …" : "")
         var text = warn
-            ? String(localized: "Kein einzelnes Preset, sondern \(count) EQs von einem anderen Gerät: \(names). Nur übernehmen, wenn es deine eigenen sind.")
+            ? String(localized: "Not a single preset but \(count) EQs from another device: \(names). Only add them if they are your own.")
             : String(localized: "\(names).")
-        if existing > 0 { text += "\n" + String(localized: "\(existing) davon sind schon in der App und werden übersprungen.") }
-        text += "\n" + String(localized: "Auf die Buds wird nichts geschrieben.")
+        if existing > 0 { text += "\n" + String(localized: "\(existing) of them are already in the app and will be skipped.") }
+        text += "\n" + String(localized: "Nothing is written to the earbuds.")
         return text
     }
 
     var confirmTitle: String {
         let new = count - existing
-        return new == 1 ? String(localized: "1 EQ übernehmen") : String(localized: "\(new) EQs übernehmen")
+        return new == 1 ? String(localized: "Add 1 EQ") : String(localized: "Add \(new) EQs")
     }
 }
 
@@ -185,7 +185,7 @@ struct LibraryConfirmation: ViewModifier {
             isPresented: Binding(get: { model.incomingLibrary != nil }, set: { if !$0 { model.incomingLibrary = nil } }),
             presenting: model.incomingLibrary
         ) { incoming in
-            Button("Abbrechen", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
             if incoming.count > incoming.existing {
                 Button(incoming.confirmTitle) { model.importLibrary(incoming.library) }
             }
@@ -222,10 +222,10 @@ struct UndoToast: View {
                 Text(offer.title)
                     .font(.app(.callout, weight: .medium))
                     .lineLimit(1)
-                Button("Rückgängig", systemImage: "arrow.uturn.backward") { withAnimation(.smooth) { model.performUndo() } }
+                Button("Undo", systemImage: "arrow.uturn.backward") { withAnimation(.smooth) { model.performUndo() } }
                     .font(.app(.callout, weight: .demiBold))
                     .buttonStyle(.borderless)
-                Button("Schließen", systemImage: "xmark") { withAnimation(.smooth) { model.dismissUndo() } }
+                Button("Close", systemImage: "xmark") { withAnimation(.smooth) { model.dismissUndo() } }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)

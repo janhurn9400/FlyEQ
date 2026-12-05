@@ -76,52 +76,52 @@ final class FunctionTest {
 
     func title(_ kind: Kind) -> String {
         switch kind {
-        case .battery: String(localized: "Akkustand")
-        case .touchNoise: String(localized: "Modus am Earbud wechseln")
-        case .caseLid: String(localized: "Case öffnen und schließen")
+        case .battery: String(localized: "Battery level")
+        case .touchNoise: String(localized: "Switch the mode on the earbud")
+        case .caseLid: String(localized: "Open and close the case")
         case .noise(let n): String(localized: "Noise Control: \(L(n.displayName))")
-        case .preset(let p): String(localized: "EQ-Preset: \(model.presetName(p))")
-        case .customEQ: String(localized: "Eigener EQ")
-        case .options: String(localized: "Weitere Einstellungen")
+        case .preset(let p): String(localized: "EQ preset: \(model.presetName(p))")
+        case .customEQ: String(localized: "Custom EQ")
+        case .options: String(localized: "More Settings")
         }
     }
 
     func instruction(_ kind: Kind) -> String {
         switch kind {
         case .battery:
-            String(localized: "Vergleiche die Werte mit dem, was du erwartest (z. B. frisch geladen = fast voll).")
+            String(localized: "Compare the values with what you expect (e.g. freshly charged = nearly full).")
         case .touchNoise:
-            String(localized: "Tippe auf „Beobachten“ und wechsle dann am Earbud selbst den Noise-Modus (z. B. lang drücken). FlyEQ wartet \(Self.watchSeconds) Sekunden, ob die Earbuds das melden.")
+            String(localized: "Tap “Watch”, then switch the noise mode on the earbud itself (e.g. long press). FlyEQ waits \(Self.watchSeconds) seconds for the earbuds to report it.")
         case .caseLid:
-            String(localized: "Lege einen Earbud ins Case, tippe auf „Beobachten“, öffne und schließe den Deckel. FlyEQ wartet \(Self.watchSeconds) Sekunden auf eine Meldung.")
+            String(localized: "Put one earbud in the case, tap “Watch”, open and close the lid. FlyEQ waits \(Self.watchSeconds) seconds for a report.")
         case .noise:
-            String(localized: "Setz die Earbuds auf und spiel am besten etwas ab. FlyEQ schaltet um und liest zurück, ob es übernommen wurde.")
+            String(localized: "Put the earbuds in and ideally play something. FlyEQ switches and reads back whether it was applied.")
         case .preset:
-            String(localized: "Spiel Musik ab. FlyEQ wechselt das Preset und liest zurück.")
+            String(localized: "Play music. FlyEQ switches the preset and reads it back.")
         case .customEQ:
-            String(localized: "Spiel Musik ab. FlyEQ sendet einen deutlichen Bass-Boost (+9 dB um 80 Hz). Am Ende wird dein EQ wiederhergestellt.")
+            String(localized: "Play music. FlyEQ sends a clear bass boost (+9 dB around 80 Hz). Your EQ is restored at the end.")
         case .options:
-            String(localized: "FlyEQ schaltet jede freigegebene Einstellung kurz um, liest zurück und stellt sie sofort zurück. Hier musst du nichts hören.")
+            String(localized: "FlyEQ briefly switches each approved setting, reads it back and sets it back right away. Nothing to listen for here.")
         }
     }
 
     func actionTitle(_ kind: Kind) -> String {
         switch kind {
-        case .battery: String(localized: "Lesen")
-        case .touchNoise, .caseLid: String(localized: "Beobachten")
-        case .options: String(localized: "Prüfen")
-        default: String(localized: "Senden")
+        case .battery: String(localized: "Read")
+        case .touchNoise, .caseLid: String(localized: "Watch")
+        case .options: String(localized: "Check")
+        default: String(localized: "Send")
         }
     }
 
     /// The question the user answers by tap, nil where the result is automatic.
     func question(_ kind: Kind) -> String? {
         switch kind {
-        case .battery: String(localized: "Stimmen die Werte ungefähr?")
+        case .battery: String(localized: "Are the values about right?")
         case .touchNoise, .caseLid, .options: nil
-        case .noise(let n): String(localized: "Hörst du den Wechsel zu „\(L(n.displayName))“?")
-        case .preset: String(localized: "Klingt es anders als vorher?")
-        case .customEQ: String(localized: "Hörst du deutlich mehr Bass?")
+        case .noise(let n): String(localized: "Can you hear the switch to “\(L(n.displayName))”?")
+        case .preset: String(localized: "Does it sound different than before?")
+        case .customEQ: String(localized: "Can you hear clearly more bass?")
         }
     }
 
@@ -242,7 +242,7 @@ final class FunctionTest {
         for option in BudsOption.allCases where OutgoingGuard.isApproved(option) {
             guard let old = session.settings?.value(option),
                   let other = option.choices.first(where: { $0.value != old })?.value else {
-                lines.append("\(option.title): " + String(localized: "nicht lesbar"))
+                lines.append("\(option.title): " + String(localized: "not readable"))
                 continue
             }
             wrote = true
@@ -271,16 +271,16 @@ final class FunctionTest {
 
     static func describe(_ m: FlyccMessage) -> String {
         switch m {
-        case .battery(let b): "Akku L \(b.left.percent) R \(b.right.percent) Case \(b.caseLevel.percent)"
-        case .settings: "Einstellungen"
-        case .setAck(let s, let ok): String(format: "Setzen 0x%02X %@", s, ok ? "OK" : "abgelehnt")
+        case .battery(let b): "Battery L \(b.left.percent) R \(b.right.percent) Case \(b.caseLevel.percent)"
+        case .settings: "Settings"
+        case .setAck(let s, let ok): String(format: "Set 0x%02X %@", s, ok ? "OK" : "rejected")
         case .noiseControlChanged(let n): "Noise Control → \(n.displayName)"
-        case .gameModeChanged(let on): "Gaming-Modus \(on ? "an" : "aus")"
+        case .gameModeChanged(let on): "Gaming mode \(on ? "on" : "off")"
         case .statusEvent(let e): String(format: "Status-Event 0x%02X", e)
-        case .info: "Geräteinfo"
-        case .nvkeyValue: "NVKEY-Wert"
-        case .peqAck(let ok): "Custom EQ \(ok ? "OK" : "abgelehnt")"
-        case .other(let p): String(format: "Paket 0x%04X: %@", p.id, p.payload.prefix(16).map { String(format: "%02X", $0) }.joined(separator: " "))
+        case .info: "Device info"
+        case .nvkeyValue: "NVKEY value"
+        case .peqAck(let ok): "Custom EQ \(ok ? "OK" : "rejected")"
+        case .other(let p): String(format: "Packet 0x%04X: %@", p.id, p.payload.prefix(16).map { String(format: "%02X", $0) }.joined(separator: " "))
         }
     }
 }

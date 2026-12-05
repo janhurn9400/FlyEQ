@@ -119,7 +119,7 @@ final class DeadLink: RaceTransport {
         let buds = MockBuds()
         buds.ignoreSets = true
         let (s, _) = makeSession(buds)
-        await #expect(throws: BudsError.verificationFailed("Transparenz nicht übernommen")) {
+        await #expect(throws: BudsError.verificationFailed("Transparency not applied")) {
             try await s.setNoiseControl(.transparency)
         }
     }
@@ -208,7 +208,7 @@ final class DeadLink: RaceTransport {
 
     @Test func unreadableChipBlocksWrites() async {
         let (s, _) = makeSession(chip: "\u{01}\u{02}")
-        await #expect(throws: BudsError.unverifiedChip("unbekannt")) { try await s.setNoiseControl(.transparency) }
+        await #expect(throws: BudsError.unverifiedChip("unknown")) { try await s.setNoiseControl(.transparency) }
         #expect(s.chipUnknown)
     }
 }
@@ -264,7 +264,7 @@ final class DeadLink: RaceTransport {
         #expect(report.access == "verified")
         #expect(report.settings?.hasPrefix("0a 01") == true || report.settings?.hasPrefix("0A 01") == true)
         #expect(report.nvkeys.count == BudsSession.diagnosticNVKeys.count)
-        #expect(report.mmiConfig.values.allSatisfy { $0 == "keine Antwort" })  // mock does not answer 0x2C83
+        #expect(report.mmiConfig.values.allSatisfy { $0 == "no answer" })  // mock does not answer 0x2C83
         // Only reads went out: no 0F set, no 0x0E03, nothing else.
         for frame in buds.written {
             #expect(OutgoingGuard.check(frame).allowed)

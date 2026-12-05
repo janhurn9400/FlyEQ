@@ -29,7 +29,7 @@ struct ShareView: View {
                 // Plain cards are light or dark whatever the device uses, so the preview matches the image.
                 .environment(\.colorScheme, theme.plain ?? scheme)
         } else {
-            ContentUnavailableView("EQ nicht gefunden", systemImage: "slider.horizontal.3")
+            ContentUnavailableView("EQ not found", systemImage: "slider.horizontal.3")
         }
     }
 
@@ -70,7 +70,7 @@ struct ShareView: View {
                 .foregroundStyle(.primary)
             HStack(spacing: 6) {
                 Text("Base: \(preset.posterBaseTitle) ·")
-                TextField("Autor (optional)", text: Binding(
+                TextField("Author (optional)", text: Binding(
                     get: { author },
                     set: { author = String($0.prefix(SharedPreset.maxNameLength)) }))
                     .textFieldStyle(.plain)
@@ -91,7 +91,7 @@ struct ShareView: View {
                     .frame(width: 210, height: 210)
                     .contentTransition(.opacity)
             } else {
-                Text("Gib dem EQ einen Namen, um ihn zu teilen.")
+                Text("Give the EQ a name to share it.")
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
                     .frame(height: 210)
@@ -168,7 +168,7 @@ struct ShareView: View {
             HStack(spacing: 10) {
                 #if os(macOS)
                 ShareLink(item: image, preview: SharePreview(preset.name, image: Image(systemName: "qrcode"))) {
-                    Label("Bild teilen", systemImage: "square.and.arrow.up")
+                    Label("Share image", systemImage: "square.and.arrow.up")
                         .oneLine()
                         .frame(maxWidth: .infinity)
                 }
@@ -190,10 +190,10 @@ struct ShareView: View {
 
                 #if os(macOS)
                 Menu {
-                    Button("Bild sichern …", systemImage: "photo") { saveImage(image) }
-                    Button("Datei sichern (.flyeq) …", systemImage: "doc") { saveFile(preset) }
+                    Button("Save image …", systemImage: "photo") { saveImage(image) }
+                    Button("Save file (.flyeq) …", systemImage: "doc") { saveFile(preset) }
                 } label: {
-                    Label("Exportieren", systemImage: "square.and.arrow.down")
+                    Label("Export", systemImage: "square.and.arrow.down")
                         .oneLine()
                         .frame(maxWidth: .infinity)
                 }
@@ -201,7 +201,7 @@ struct ShareView: View {
                 .glassButton()
                 #else
                 ShareLink(item: PresetFile(preset: preset), preview: SharePreview("\(preset.fileBaseName).flyeq")) {
-                    Label("Datei", systemImage: "doc")
+                    Label("File", systemImage: "doc")
                         .lineLimit(1)
                         .frame(maxWidth: .infinity)
                         .foregroundStyle(.primary)
@@ -223,9 +223,9 @@ struct ShareView: View {
                         #endif
                 }
                 .glassButton()
-                .accessibilityLabel("Link kopieren")
+                .accessibilityLabel("Copy link")
                 #if os(macOS)
-                .help("Link kopieren")
+                .help("Copy link")
                 #endif
             }
             .controlSize(.large)
@@ -246,7 +246,7 @@ struct ShareView: View {
     #if os(iOS)
     // Short, one line: the same height and width as the file button beside it.
     private var imageLabel: some View {
-        Label("Bild", systemImage: "square.and.arrow.up")
+        Label("Image", systemImage: "square.and.arrow.up")
             .lineLimit(1)
             .frame(maxWidth: .infinity)
     }

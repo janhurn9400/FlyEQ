@@ -9,7 +9,7 @@ struct FunctionTestButton: View {
 
     var body: some View {
         let button = Button { showing = true } label: {
-            Label("Funktionstest starten", systemImage: "checklist").oneLine()
+            Label("Start function test", systemImage: "checklist").oneLine()
         }
         Group {
             if prominent { button.buttonStyle(.glassProminent) } else { button.glassButton() }
@@ -59,9 +59,9 @@ struct FunctionTestView: View {
 
     private var header: some View {
         HStack {
-            Text("Funktionstest").font(.app(.headline, weight: .bold))
+            Text("Function test").font(.app(.headline, weight: .bold))
             Spacer()
-            Button(test.isFinished ? String(localized: "Fertig") : String(localized: "Abbrechen")) {
+            Button(test.isFinished ? String(localized: "Done") : String(localized: "Cancel")) {
                 Task {
                     restoring = true
                     await test.restore()
@@ -83,17 +83,17 @@ struct FunctionTestView: View {
             Image(systemName: "checklist")
                 .font(.system(size: 40, weight: .semibold))
                 .foregroundStyle(AppColor.accent)
-            Text("Hilf mit, diese Earbuds freizuschalten")
+            Text("Help unlock these earbuds")
                 .font(.app(.title2, weight: .bold))
-            bullet("hand.tap", String(localized: "Du startest jeden Schritt selbst und beantwortest kurz, was du hörst. Tippen genügt, schreiben musst du nichts."))
+            bullet("hand.tap", String(localized: "You start each step yourself and briefly answer what you hear. Tapping is enough, no typing needed."))
             if test.writes {
-                bullet("arrow.uturn.backward", String(localized: "FlyEQ nutzt nur Befehle, die es auch sonst sendet, liest jede Änderung zurück und stellt am Ende alles wieder her."))
+                bullet("arrow.uturn.backward", String(localized: "FlyEQ only uses commands it sends anyway, reads every change back and restores everything at the end."))
             } else {
-                bullet("eye", String(localized: "Diese Earbuds sind im Nur-lesen-Modus: FlyEQ sendet ihnen nichts und beobachtet nur, was sie melden."))
+                bullet("eye", String(localized: "These earbuds are in read-only mode: FlyEQ sends them nothing and only watches what they report."))
             }
-            bullet("lock", String(localized: "Nichts wird automatisch hochgeladen. Am Ende speicherst du einen Bericht und hängst ihn, wenn du willst, an ein GitHub-Issue."))
-            bullet("clock", String(localized: "Dauer: etwa \(max(1, test.steps.count / 3)) Minuten, \(test.steps.count) Schritte."))
-            Button("Los geht's", systemImage: "play.fill") { started = true }
+            bullet("lock", String(localized: "Nothing is uploaded automatically. At the end you save a report and, if you like, attach it to a GitHub issue."))
+            bullet("clock", String(localized: "Takes about \(max(1, test.steps.count / 3)) minutes, \(test.steps.count) steps."))
+            Button("Let's go", systemImage: "play.fill") { started = true }
                 .buttonStyle(.glassProminent)
                 .padding(.top, 6)
         }
@@ -111,7 +111,7 @@ struct FunctionTestView: View {
 
     private func stepView(_ step: FunctionTest.Step) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Schritt \(test.index + 1) von \(test.steps.count)")
+            Text("Step \(test.index + 1) of \(test.steps.count)")
                 .font(.app(.caption, weight: .demiBold))
                 .foregroundStyle(.secondary)
             ProgressView(value: Double(test.index), total: Double(test.steps.count))
@@ -127,7 +127,7 @@ struct FunctionTestView: View {
             } label: {
                 HStack(spacing: 8) {
                     if step.outcome == .running { ProgressView().controlSize(.small) }
-                    Text(step.outcome == .pending ? test.actionTitle(step.kind) : String(localized: "Nochmal"))
+                    Text(step.outcome == .pending ? test.actionTitle(step.kind) : String(localized: "Again"))
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -141,9 +141,9 @@ struct FunctionTestView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(q).font(.app(.callout, weight: .demiBold))
                     HStack(spacing: 8) {
-                        answerButton(.yes, String(localized: "Ja"), step)
-                        answerButton(.no, String(localized: "Nein"), step)
-                        answerButton(.unsure, String(localized: "Weiß nicht"), step)
+                        answerButton(.yes, String(localized: "Yes"), step)
+                        answerButton(.no, String(localized: "No"), step)
+                        answerButton(.unsure, String(localized: "Not sure"), step)
                     }
                 }
                 .padding(.top, 4)
@@ -188,15 +188,15 @@ struct FunctionTestView: View {
 
     static func look(_ o: FunctionTest.Outcome) -> (String, Color, String) {
         switch o {
-        case .ok: ("checkmark.circle.fill", AppColor.good, String(localized: "Übernommen (zurückgelesen)"))
-        case .info: ("info.circle.fill", AppColor.accent, String(localized: "Gelesen"))
-        case .observed: ("dot.radiowaves.left.and.right", AppColor.good, String(localized: "Von den Earbuds gemeldet"))
-        case .notObserved: ("questionmark.circle", AppColor.warn, String(localized: "Keine Meldung empfangen"))
-        case .notApplied: ("xmark.circle.fill", AppColor.low, String(localized: "Nicht übernommen"))
-        case .rejected: ("xmark.octagon.fill", AppColor.low, String(localized: "Abgelehnt"))
-        case .noAnswer: ("clock.badge.questionmark", AppColor.warn, String(localized: "Keine Antwort"))
-        case .blocked: ("hand.raised.fill", .secondary, String(localized: "Nicht gesendet"))
-        case .skipped: ("forward.fill", .secondary, String(localized: "Übersprungen"))
+        case .ok: ("checkmark.circle.fill", AppColor.good, String(localized: "Applied (read back)"))
+        case .info: ("info.circle.fill", AppColor.accent, String(localized: "Data read"))
+        case .observed: ("dot.radiowaves.left.and.right", AppColor.good, String(localized: "Reported by the earbuds"))
+        case .notObserved: ("questionmark.circle", AppColor.warn, String(localized: "Nothing received"))
+        case .notApplied: ("xmark.circle.fill", AppColor.low, String(localized: "Not applied"))
+        case .rejected: ("xmark.octagon.fill", AppColor.low, String(localized: "Rejected"))
+        case .noAnswer: ("clock.badge.questionmark", AppColor.warn, String(localized: "No answer"))
+        case .blocked: ("hand.raised.fill", .secondary, String(localized: "Not sent"))
+        case .skipped: ("forward.fill", .secondary, String(localized: "Skipped"))
         case .pending, .running: ("circle", .secondary, "")
         }
     }
@@ -205,7 +205,7 @@ struct FunctionTestView: View {
         HStack {
             if let step = test.current {
                 let done = step.outcome != .pending && step.outcome != .running
-                Button(done ? String(localized: "Weiter") : String(localized: "Überspringen")) {
+                Button(done ? String(localized: "Continue") : String(localized: "Skip")) {
                     test.next()
                     if test.isFinished {
                         Task {
@@ -227,12 +227,12 @@ struct FunctionTestView: View {
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Danke!").font(.app(.title2, weight: .bold))
+            Text("Thank you!").font(.app(.title2, weight: .bold))
             if restoring {
-                Label("Stelle den vorherigen Zustand wieder her …", systemImage: "arrow.uturn.backward")
+                Label("Restoring the previous state …", systemImage: "arrow.uturn.backward")
                     .font(.app(.callout)).foregroundStyle(.secondary)
             } else if test.writes {
-                Label(test.restored ? String(localized: "Vorheriger Zustand wiederhergestellt.") : String(localized: "Nicht alles ließ sich zurückstellen. Prüfe Noise Control und EQ."),
+                Label(test.restored ? String(localized: "Previous state restored.") : String(localized: "Not everything could be set back. Check noise control and EQ."),
                       systemImage: test.restored ? "checkmark.circle" : "exclamationmark.triangle")
                     .font(.app(.callout))
                     .foregroundStyle(test.restored ? AppColor.good : AppColor.warn)
@@ -245,7 +245,7 @@ struct FunctionTestView: View {
                         Text(test.title(step.kind)).font(.app(.callout))
                         Spacer()
                         if let a = step.answer {
-                            Text(a == .yes ? String(localized: "Ja") : a == .no ? String(localized: "Nein") : String(localized: "Weiß nicht"))
+                            Text(a == .yes ? String(localized: "Yes") : a == .no ? String(localized: "No") : String(localized: "Not sure"))
                                 .font(.app(.caption, weight: .demiBold))
                                 .foregroundStyle(.secondary)
                         }
@@ -262,17 +262,17 @@ struct FunctionTestView: View {
                         .padding(12)
                         .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
                 }
-                TextField("Modell und Kaufquelle", text: $test.earbuds)
+                TextField("Model and where you bought it", text: $test.earbuds)
                     .padding(12)
                     .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
-                TextField("Anmerkungen", text: $test.comment, axis: .vertical)
+                TextField("Notes", text: $test.comment, axis: .vertical)
                     .lineLimit(2...5)
                     .padding(12)
                     .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
             }
             .textFieldStyle(.plain)
 
-            Text("Der Bericht enthält Chip, Firmware, die Antworten der Earbuds, das Log und deine Antworten. Er wird nur gespeichert, nicht gesendet.")
+            Text("The report contains the chip, firmware, the earbuds' answers, the log and your answers. It is only saved, not sent.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -285,13 +285,13 @@ struct FunctionTestView: View {
                         exporting = document != nil
                     }
                 } label: {
-                    Label(saving ? String(localized: "Wird gelesen …") : String(localized: "Bericht speichern …"), systemImage: "square.and.arrow.down")
+                    Label(saving ? String(localized: "Reading …") : String(localized: "Save report …"), systemImage: "square.and.arrow.down")
                         .oneLine().frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(saving || restoring || !model.isReady)
                 Button { openURL(AppLinks.newIssue) } label: {
-                    Label("Issue öffnen", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)
+                    Label("Open issue", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)
                 }
                 .glassButton()
             }

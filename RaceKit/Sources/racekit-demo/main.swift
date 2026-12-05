@@ -36,26 +36,26 @@ func timestamp() -> String {
 func summary(_ s: BudsSession) {
     if let b = s.battery {
         func f(_ l: Level) -> String { "\(l.percent) %\(l.charging ? " (lädt)" : "")" }
-        print("Akku:          L \(f(b.left)) · R \(f(b.right)) · Case \(f(b.caseLevel)) · Deckel \(b.lidOpen ? "offen" : "zu")")
+        print("Battery:       L \(f(b.left)) · R \(f(b.right)) · Case \(f(b.caseLevel)) · lid \(b.lidOpen ? "open" : "closed")")
     }
     print("Noise Control: \(s.noiseControl?.displayName ?? "?")")
-    print("ANC-Filter:    \(s.settings?.ancFilter?.displayName ?? "?")")
-    print("EQ-Preset:     \(s.eqPreset?.displayName ?? s.eqSelection.map { "Custom-Platz \($0 - 5)" } ?? "?")")
+    print("ANC filter:    \(s.settings?.ancFilter?.displayName ?? "?")")
+    print("EQ-Preset:     \(s.eqPreset?.displayName ?? s.eqSelection.map { "custom slot \($0 - 5)" } ?? "?")")
 }
 
 @MainActor @discardableResult
 func printSlots(_ s: BudsSession) async throws -> [CustomSlot] {
     let slots = try await s.readSlots()
-    print("EQ-Auswahl: \(s.eqSelection.map(String.init) ?? "?")")
+    print("EQ selection: \(s.eqSelection.map(String.init) ?? "?")")
     for slot in slots {
         let text: String
         switch slot.content {
-        case .empty: text = "frei"
-        case .flat: text = "flach (frei)"
-        case .unknown: text = "belegt, unbekanntes Format"
+        case .empty: text = "free"
+        case .flat: text = "flat (free)"
+        case .unknown: text = "in use, unknown format"
         case .bands(let b): text = b.filter { $0.gain != 0 }.map { "\(Int($0.frequency)) Hz \($0.gain) dB Q \($0.q)" }.joined(separator: ", ")
         }
-        print("Platz \(slot.index + 1) [Auswahl \(slot.selection.map(String.init) ?? "-")]: \(text)")
+        print("Slot \(slot.index + 1) [selection \(slot.selection.map(String.init) ?? "-")]: \(text)")
     }
     return slots
 }
@@ -80,7 +80,7 @@ func run() async -> Int32 {
         try? await Task.sleep(for: .milliseconds(100))
     }
     guard link.isReady else {
-        print("Keine Verbindung nach 20 s. Flycc beendet? Bluetooth-Berechtigung für Terminal?")
+        print("No connection after 20 s. Is Flycc closed? Bluetooth permission for Terminal?")
         return 1
     }
 
@@ -91,40 +91,40 @@ func run() async -> Int32 {
             break
         case "listen":
             let seconds = args.count > 1 ? Double(args[1]) ?? 60 : 60
-            print("Höre \(Int(seconds)) s zu …")
+            print("Listening for \(Int(seconds)) s …")
             try await Task.sleep(for: .seconds(seconds))
         case "noise":
             guard args.count > 1, let n = noiseNames[args[1]] else { usage() }
             try await session.setNoiseControl(n)
-            print("✓ Noise Control = \(n.displayName) (zurückgelesen)")
+            print("✓ Noise Control = \(n.displayName) (read back)")
         case "eq":
             guard args.count > 1, let p = eqNames[args[1]] else { usage() }
             try await session.setEQPreset(p)
-            print("✓ EQ-Preset = \(p.displayName) (zurückgelesen)")
+            print("✓ EQ-Preset = \(p.displayName) (read back)")
         case "slots":
             try await printSlots(session)
         case "slot-test":
             guard args.count > 1, let n = Int(args[1]), (1...PEQSlots.count).contains(n) else { usage() }
             let slots = try await printSlots(session)
             guard slots[n - 1].content.isFree else {
-                print("Platz \(n) ist belegt, Test nur auf einem freien Platz.")
+                print("Slot \(n) is in use, test only on a free slot.")
                 return 1
             }
             let before = slots.first { $0.selection != nil && $0.selection == session.eqSelection }
             let test = PEQSlots.flatBands.map { PEQBand(frequency: $0.frequency, gain: $0.frequency == 1000 ? 6 : 0, q: 2) }
             try await session.saveSlot(n - 1, bands: test, masterGain: -4)
-            print("✓ Platz \(n) gespeichert und aktiv (beide Buds zurückgelesen), 8 s hören …")
+            print("✓ Slot \(n) saved and active (both buds read back), listen for 8 s …")
             try await printSlots(session)
             try await Task.sleep(for: .seconds(8))
             try await session.resetSlot(n - 1)
             if let before { try await session.selectSlot(before.index) }
-            print("✓ Platz \(n) wieder flach\(before.map { ", Platz \($0.index + 1) wieder aktiv" } ?? "")")
+            print("✓ Slot \(n) flat again\(before.map { ", slot \($0.index + 1) active again" } ?? "")")
             try await printSlots(session)
         case "slot-select":
             guard args.count > 1, let n = Int(args[1]), (1...PEQSlots.count).contains(n) else { usage() }
             try await printSlots(session)
             try await session.selectSlot(n - 1)
-            print("✓ Platz \(n) aktiv (zurückgelesen)")
+            print("✓ Slot \(n) active (read back)")
         default:
             usage()
         }
@@ -133,7 +133,7 @@ func run() async -> Int32 {
         link.stop()
         return 0
     } catch {
-        print("Fehler: \(error)")
+        print("Error: \(error)")
         link.stop()
         return 1
     }
@@ -141,5 +141,5 @@ func run() async -> Int32 {
 
 exit(await run())
 #else
-print("racekit-demo läuft nur unter macOS.")
+print("racekit-demo only runs on macOS.")
 #endif

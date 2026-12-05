@@ -44,10 +44,10 @@ public enum NoiseControl: UInt8, CaseIterable, Sendable, Identifiable {
     public var id: UInt8 { rawValue }
     public var displayName: String {
         switch self {
-        case .off: "Aus"
+        case .off: "Off"
         case .anc: "ANC"
-        case .transparency: "Transparenz"
-        case .adaptive: "Adaptiv"
+        case .transparency: "Transparency"
+        case .adaptive: "Adaptive"
         }
     }
 }
@@ -98,32 +98,32 @@ public enum BudsOption: UInt8, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .wearDetection: "Trageerkennung"
-        case .ancFilter: "ANC-Filter"
-        case .gameMode: "Low-Latency-Modus"
-        case .windNoise: "Windgeräuschunterdrückung"
+        case .wearDetection: "Wear detection"
+        case .ancFilter: "ANC filter"
+        case .gameMode: "Low-latency mode"
+        case .windNoise: "Wind noise reduction"
         case .headTracking: "Head Tracking"
         case .conversationAwareness: "Conversation Awareness"
-        case .pressSensitivityLeft: "Drucksensor links"
-        case .pressSensitivityRight: "Drucksensor rechts"
-        case .pressTiming: "Drücken"
-        case .windSensitivity: "Empfindlichkeit bei Wind"
-        case .endCall: "Anruf beenden"
+        case .pressSensitivityLeft: "Left Stem Sensitivity"
+        case .pressSensitivityRight: "Right Stem Sensitivity"
+        case .pressTiming: "Press Timing"
+        case .windSensitivity: "Wind Sensitivity"
+        case .endCall: "End Call"
         }
     }
 
     public var detail: String {
         switch self {
-        case .wearDetection: "Pausiert die Wiedergabe, wenn ein Earbud aus dem Ohr genommen wird."
-        case .ancFilter: "Abstimmung der aktiven Geräuschunterdrückung."
-        case .gameMode: "Verringert die Audio-Latenz, z. B. für Spiele und Videos. Kann die Verbindungsstabilität verringern."
-        case .windNoise: "Reduziert Windgeräusche an den Außenmikrofonen."
-        case .headTracking: "Räumliches Audio: Klangbild folgt dem Kopf oder bleibt fixiert."
-        case .conversationAwareness: "Senkt die Lautstärke und aktiviert Transparenz, sobald du sprichst."
-        case .pressSensitivityLeft, .pressSensitivityRight: "Wie fest du am Stiel drücken musst. Standard 75 %."
-        case .pressTiming: "Wie schnell Doppel- und Dreifachdrücken sein müssen und wie lange langes Drücken dauert."
-        case .windSensitivity: "Ab wann die Windgeräuschunterdrückung eingreift."
-        case .endCall: "Mit welchem Drücken du einen Anruf beendest."
+        case .wearDetection: "Pauses playback when an earbud is taken out."
+        case .ancFilter: "Tuning of active noise cancellation."
+        case .gameMode: "Lowers audio latency, for example for games and videos. May reduce connection stability."
+        case .windNoise: "Reduces wind noise on the outer microphones."
+        case .headTracking: "Spatial audio: the sound follows your head or stays fixed."
+        case .conversationAwareness: "Lowers the volume and turns on transparency as soon as you speak."
+        case .pressSensitivityLeft, .pressSensitivityRight: "How firmly you need to press the stem. Default 75 %."
+        case .pressTiming: "How quickly double and triple presses must be, and how long press and hold takes."
+        case .windSensitivity: "When wind noise reduction kicks in."
+        case .endCall: "Which press ends a call."
         }
     }
 
@@ -137,22 +137,22 @@ public enum BudsOption: UInt8, CaseIterable, Sendable, Identifiable {
     /// Values with their names. The first value of an on/off option is "off".
     public var choices: [(value: UInt8, name: String)] {
         switch self {
-        case .wearDetection, .gameMode, .windNoise: [(0, "Aus"), (1, "An")]
+        case .wearDetection, .gameMode, .windNoise: [(0, "Off"), (1, "On")]
         case .ancFilter: ANCFilter.allCases.map { ($0.rawValue, $0.displayName) }
-        case .headTracking: [(1, "Aus"), (2, "Dynamisch"), (3, "Fixiert")]
+        case .headTracking: [(1, "Off"), (2, "Head tracked"), (3, "Fixed")]
         // 01 = on (capture: set to 01, read back 01). 02 stood there before it was switched on: off, unconfirmed.
-        case .conversationAwareness: [(2, "Aus"), (1, "An")]
+        case .conversationAwareness: [(2, "Off"), (1, "On")]
         case .pressSensitivityLeft, .pressSensitivityRight:
             Self.pressSensitivityRange.map { ($0, "\($0) %") }
         case .pressTiming:
             (0...2).flatMap { long in (0...2).map { speed in (Self.pressTiming(speed: UInt8(speed), longPress: UInt8(long)), "\(speed)/\(long)") } }
-        case .windSensitivity: [(0, "Niedrig"), (1, "Mittel"), (2, "Hoch")]
-        case .endCall: [(0, "Einmal drücken"), (1, "Zweimal drücken")]
+        case .windSensitivity: [(0, "Low"), (1, "Medium"), (2, "High")]
+        case .endCall: [(0, "Press Once"), (1, "Press Twice")]
         }
     }
 
     /// On/off options are shown as switches.
-    public var isToggle: Bool { choices.count == 2 && choices[1].name == "An" }
+    public var isToggle: Bool { choices.count == 2 && choices[1].name == "On" }
     public var onValue: UInt8? { isToggle ? choices[1].value : nil }
     public var offValue: UInt8? { isToggle ? choices[0].value : nil }
 }

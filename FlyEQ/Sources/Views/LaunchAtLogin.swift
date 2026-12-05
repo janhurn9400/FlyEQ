@@ -11,23 +11,23 @@ struct LaunchAtLoginToggle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Beim Anmelden starten")
+                Text("Open at login")
                 Spacer()
-                Toggle("Beim Anmelden starten", isOn: Binding(get: { status == .enabled || status == .requiresApproval },
+                Toggle("Open at login", isOn: Binding(get: { status == .enabled || status == .requiresApproval },
                                                               set: set))
                     .labelsHidden()
                     .toggleStyle(.switch)
             }
             if status == .requiresApproval {
                 HStack(spacing: 6) {
-                    Text("Bitte in den Systemeinstellungen unter Anmeldeobjekte erlauben.")
-                    Button("Öffnen") { SMAppService.openSystemSettingsLoginItems() }
+                    Text("Please allow it in System Settings under Login Items.")
+                    Button("Open") { SMAppService.openSystemSettingsLoginItems() }
                         .buttonStyle(.link)
                 }
                 .font(.app(.footnote))
                 .foregroundStyle(AppColor.warn)
             } else if failed {
-                Text("Konnte nicht geändert werden. Liegt FlyEQ im Programme-Ordner?")
+                Text("Could not be changed. Is FlyEQ in the Applications folder?")
                     .font(.app(.footnote))
                     .foregroundStyle(AppColor.warn)
             }

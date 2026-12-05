@@ -84,13 +84,13 @@ struct ToneBlob: View {
         }
         .aspectRatio(1.25, contentMode: .fit)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Klang"))
+        .accessibilityLabel(Text("Tone"))
         .accessibilityValue(Text((0..<3).map { "\(ToneEQ.names[$0]) \(Int(gain($0))) dB" }.joined(separator: ", ")))
-        .accessibilityHint(Text("Eine Achse entlang ziehen, doppelt tippen zum Zurücksetzen."))
+        .accessibilityHint(Text("Drag along an axis, double-tap to reset."))
         .accessibilityActions {
             ForEach(0..<3, id: \.self) { i in
-                Button("Mehr \(ToneEQ.names[i])") { set(i, gain(i) + 1) }
-                Button("Weniger \(ToneEQ.names[i])") { set(i, gain(i) - 1) }
+                Button("More \(ToneEQ.names[i])") { set(i, gain(i) + 1) }
+                Button("Less \(ToneEQ.names[i])") { set(i, gain(i) - 1) }
             }
         }
     }

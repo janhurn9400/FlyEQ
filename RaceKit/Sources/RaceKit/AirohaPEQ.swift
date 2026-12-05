@@ -53,13 +53,13 @@ public enum AirohaPEQ {
     // MARK: - Payload
 
     public static func validate(_ bands: [PEQBand], masterGain: Double = 0) throws(PEQError) {
-        guard (1...maxBands).contains(bands.count) else { throw .invalid("1 bis \(maxBands) Bänder erlaubt, nicht \(bands.count)") }
+        guard (1...maxBands).contains(bands.count) else { throw .invalid("1 to \(maxBands) bands allowed, not \(bands.count)") }
         for b in bands {
-            guard frequencyRange.contains(b.frequency) else { throw .invalid("Frequenz \(b.frequency) Hz außerhalb des Bereichs") }
-            guard gainRange.contains(b.gain) else { throw .invalid("Gain \(b.gain) dB außerhalb des Bereichs") }
-            guard qRange.contains(b.q) else { throw .invalid("Q \(b.q) außerhalb des Bereichs") }
+            guard frequencyRange.contains(b.frequency) else { throw .invalid("frequency \(b.frequency) Hz out of range") }
+            guard gainRange.contains(b.gain) else { throw .invalid("gain \(b.gain) dB out of range") }
+            guard qRange.contains(b.q) else { throw .invalid("Q \(b.q) out of range") }
         }
-        guard masterRange.contains(masterGain) else { throw .invalid("Master-Gain \(masterGain) dB außerhalb des Bereichs") }
+        guard masterRange.contains(masterGain) else { throw .invalid("master gain \(masterGain) dB out of range") }
     }
 
     /// Payload of `0x0E03` as PeqStageRealTimeUpdate builds it:

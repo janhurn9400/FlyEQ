@@ -62,7 +62,7 @@ extension PresetTheme {
     /// A theme from the user's colours. The blobs use the even slots, so these cycle through the colours.
     static func custom(_ c: AuraColors) -> PresetTheme {
         let colors = c.entries.map(\.color)
-        return PresetTheme(name: String(localized: "Eigene"), colors: (0..<9).map { colors[($0 / 2 + $0 % 2) % colors.count] },
+        return PresetTheme(name: String(localized: "Custom"), colors: (0..<9).map { colors[($0 / 2 + $0 % 2) % colors.count] },
                            ink: .black)
     }
 }
@@ -78,8 +78,8 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     var title: LocalizedStringKey {
         switch self {
         case .system: "System"
-        case .dark: "Dunkel"
-        case .light: "Hell"
+        case .dark: "Dark"
+        case .light: "Light"
         }
     }
 
@@ -129,18 +129,18 @@ struct AppearanceSection: View {
 
     var body: some View {
         Section {
-            Picker("Darstellung", selection: $style.animation(.smooth)) {
+            Picker("Appearance", selection: $style.animation(.smooth)) {
                 ForEach(AppStyle.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            Picker("Modus", selection: $mode) {
+            Picker("Mode", selection: $mode) {
                 ForEach(AppearanceMode.allCases) { Text($0.title).tag($0) }
             }
             #if os(macOS)
             .onChange(of: mode, initial: false) { _, m in m.apply() }
             #endif
             if style == .aura {
-                LabeledContent("Farbe") {
+                LabeledContent("Colour") {
                     HStack(spacing: 6) {
                         AuraThemePicker(selection: $theme)
                         CustomAuraButton(selection: $theme, stored: $custom)
@@ -149,10 +149,10 @@ struct AppearanceSection: View {
                 VStack(alignment: .leading, spacing: 4) {
                     #if os(iOS)
                     // The Mac form shows the slider's own label; iOS hides it.
-                    Text("Durchsicht")
+                    Text("See-through")
                     #endif
                     Slider(value: $glow, in: 0...1) {
-                        Text("Durchsicht")
+                        Text("See-through")
                     } minimumValueLabel: {
                         Image(systemName: "circle.fill").font(.caption2).foregroundStyle(.secondary)
                     } maximumValueLabel: {
@@ -172,11 +172,11 @@ struct AppearanceSection: View {
                 }
             }
         } header: {
-            Text("Darstellung")
+            Text("Appearance")
         } footer: {
             Text(style == .aura
-                 ? String(localized: "Dunkles Glas mit bewegten Farbflächen. Bei „Bewegung reduzieren“ steht die Aura still.")
-                 : String(localized: "Natives Aussehen, hell oder dunkel wie das System."))
+                 ? String(localized: "Dark glass with moving colours. With “Reduce Motion” the aura stands still.")
+                 : String(localized: "Native look, light or dark like the system."))
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
         }
@@ -240,10 +240,10 @@ struct CustomAuraButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Eigene Farben")
+        .accessibilityLabel("Custom colours")
         .accessibilityAddTraits(selected ? .isSelected : [])
         #if os(macOS)
-        .help("Eigene Farben")
+        .help("Custom colours")
         #endif
         .popover(isPresented: $editing, arrowEdge: .bottom) {
             AuraColorEditor(stored: $stored)
@@ -260,7 +260,7 @@ struct AuraColorEditor: View {
     var body: some View {
         let colors = AuraColors(stored)
         VStack(alignment: .leading, spacing: 14) {
-            Text("Eigene Aura")
+            Text("Custom aura")
                 .font(.app(.headline, weight: .bold))
 
             AuraBlobs(theme: .custom(colors))
@@ -280,16 +280,16 @@ struct AuraColorEditor: View {
                             .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Farbe \(i + 1)")
+                    .accessibilityLabel("Colour \(i + 1)")
                     .accessibilityAddTraits(i == active ? .isSelected : [])
                 }
                 Spacer()
                 if colors.entries.count < AuraColors.range.upperBound {
-                    Button("Farbe hinzufügen", systemImage: "plus") { add(colors) }
+                    Button("Add colour", systemImage: "plus") { add(colors) }
                         .labelStyle(.iconOnly)
                         .glassButton()
                 } else {
-                    Button("Farbe entfernen", systemImage: "minus") { remove(colors) }
+                    Button("Remove colour", systemImage: "minus") { remove(colors) }
                         .labelStyle(.iconOnly)
                         .glassButton()
                 }
@@ -298,15 +298,15 @@ struct AuraColorEditor: View {
 
             let i = min(active, colors.entries.count - 1)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Farbton").font(.app(.footnote, weight: .medium)).foregroundStyle(.secondary)
+                Text("Hue").font(.app(.footnote, weight: .medium)).foregroundStyle(.secondary)
                 Slider(value: binding(i, \.hue), in: 0...1)
                     .tint(colors.entries[i].color)
-                Text("Sättigung").font(.app(.footnote, weight: .medium)).foregroundStyle(.secondary)
+                Text("Saturation").font(.app(.footnote, weight: .medium)).foregroundStyle(.secondary)
                 Slider(value: binding(i, \.saturation), in: 0.25...1)
                     .tint(colors.entries[i].color)
             }
 
-            Button("Zurücksetzen") {
+            Button("Reset") {
                 stored = AuraColors.default
                 active = 0
             }

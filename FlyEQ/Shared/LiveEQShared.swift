@@ -141,7 +141,7 @@ enum LiveEQBridge {
 }
 
 struct SelectEQIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "EQ wählen"
+    static let title: LocalizedStringResource = "Choose EQ"
     static let isDiscoverable = false
 
     @Parameter(title: "EQ") var eqID: String
@@ -156,10 +156,10 @@ struct SelectEQIntent: LiveActivityIntent {
 }
 
 struct StepEQIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "Nächster EQ"
+    static let title: LocalizedStringResource = "Next EQ"
     static let isDiscoverable = false
 
-    @Parameter(title: "Richtung") var offset: Int
+    @Parameter(title: "Direction") var offset: Int
 
     init() {}
     init(offset: Int) { self.offset = offset }

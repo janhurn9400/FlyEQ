@@ -11,9 +11,9 @@ struct HomeView: View {
 
     var body: some View {
         TabView {
-            Tab("Übersicht", systemImage: "earbuds") { overview }
+            Tab("Overview", systemImage: "earbuds") { overview }
             Tab("Equalizer", systemImage: "slider.vertical.3") { equalizer }
-            Tab("Einstellungen", systemImage: "gearshape") {
+            Tab("Settings", systemImage: "gearshape") {
                 NavigationStack {
                     BudsSettingsView()
                         .toolbar {
@@ -70,7 +70,7 @@ struct HomeView: View {
                     if model.offersUnknownReport {
                         Section { UnknownEarbudsCard().padding(.vertical, 6) }.auraRows()
                     }
-                    Section("Akku") {
+                    Section("Battery") {
                         BatteryRow(battery: model.session.battery)
                             .padding(.vertical, 6)
                     }
@@ -107,7 +107,7 @@ struct HomeView: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                 }
-                Section("Werks-Equalizer") {
+                Section("Stock Equalizer") {
                     ForEach(EQPreset.allCases) { preset in
                         Button { model.setEQ(preset) } label: {
                             EQRowLabel(title: model.presetName(preset), symbol: preset.symbol,
@@ -122,9 +122,9 @@ struct HomeView: View {
                     Section {
                         ForEach(model.budsEQs) { eq in customRow(eq) }
                     } header: {
-                        Label("Eigene Equalizer · Auf den Buds", systemImage: "earbuds")
+                        Label("Custom Equalizer · On the Earbuds", systemImage: "earbuds")
                     } footer: {
-                        Text("Gespeichert auf den Buds (höchstens 4): klingen auch ohne App und nach einem Neustart so.")
+                        Text("Saved on the earbuds (up to 4): they sound like this without the app and after a restart.")
                     }
                     .auraRows()
                 }
@@ -134,7 +134,7 @@ struct HomeView: View {
                     Button {
                         editing = model.newCustom()
                     } label: {
-                        Label("Neuer EQ", systemImage: "plus.circle.fill")
+                        Label("New EQ", systemImage: "plus.circle.fill")
                             .font(.app(.body, weight: .demiBold))
                             .foregroundStyle(.tint)
                     }
@@ -142,15 +142,15 @@ struct HomeView: View {
                     Menu {
                         PresetImportItems(route: $importRoute)
                     } label: {
-                        Label("Preset importieren", systemImage: "square.and.arrow.down")
+                        Label("Import Preset", systemImage: "square.and.arrow.down")
                             .font(.app(.body, weight: .demiBold))
                             .foregroundStyle(.tint)
                     }
                     .disabled(model.customEQs.count >= 30)
                 } header: {
-                    Label(model.budsEQs.isEmpty ? LocalizedStringKey("Eigene Equalizer · Nur in der App") : LocalizedStringKey("Nur in der App"), systemImage: "iphone")
+                    Label(model.budsEQs.isEmpty ? LocalizedStringKey("Custom Equalizer · Only in the App") : LocalizedStringKey("Only in the App"), systemImage: "iphone")
                 } footer: {
-                    Text("Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist. Das Symbol rechts holt einen EQ auf die Buds oder tauscht ihn mit einem von dort. Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen.")
+                    Text("To try out: not saved on the earbuds, they play only while FlyEQ is connected. The icon on the right moves an EQ to the earbuds or swaps it with one there. Swipe left to delete, right to edit or share.")
                 }
                 .auraRows()
 
@@ -175,31 +175,31 @@ struct HomeView: View {
             }
             .disabled(!model.canWrite)
             BudsStatusButton(eq: eq)
-            Button("Bearbeiten", systemImage: "slider.horizontal.3") { editing = eq.id }
+            Button("Edit", systemImage: "slider.horizontal.3") { editing = eq.id }
                 .labelStyle(.iconOnly)
                 .glassButton()
                 .buttonBorderShape(.circle)
                 .controlSize(.small)
         }
         .swipeActions(edge: .trailing) {
-            Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
+            Button("Delete", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
                 .tint(.red)
-            Button("Duplizieren", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
+            Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
                 .tint(.indigo)
         }
         .swipeActions(edge: .leading) {
-            Button("Bearbeiten", systemImage: "slider.horizontal.3") { editing = eq.id }
+            Button("Edit", systemImage: "slider.horizontal.3") { editing = eq.id }
                 .tint(AppColor.accent)
-            Button("Teilen", systemImage: "square.and.arrow.up") { sharing = eq.id }
+            Button("Share", systemImage: "square.and.arrow.up") { sharing = eq.id }
                 .tint(.purple)
         }
         .contextMenu {
-            Button("Bearbeiten", systemImage: "slider.horizontal.3") { editing = eq.id }
-            Button("Duplizieren", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
-            Button("Teilen …", systemImage: "square.and.arrow.up") { sharing = eq.id }
+            Button("Edit", systemImage: "slider.horizontal.3") { editing = eq.id }
+            Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
+            Button("Share …", systemImage: "square.and.arrow.up") { sharing = eq.id }
             WriteToBudsButton(eq: eq)
             Divider()
-            Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
+            Button("Delete", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
         }
     }
 }

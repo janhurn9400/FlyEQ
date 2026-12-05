@@ -21,15 +21,15 @@ struct BudsStatusButton: View {
     private var explanation: String {
         switch state {
         case .saved(let n):
-            String(localized: "Auf den Buds gespeichert (Platz \(n + 1)). Der EQ klingt auch ohne App und nach einem Neustart der Buds so.")
+            String(localized: "Saved on the earbuds (slot \(n + 1)). The EQ sounds like this even without the app and after the earbuds restart.")
         case .outdated:
-            String(localized: "Auf den Buds liegt eine ältere Version. Tippen, um sie zu aktualisieren.")
+            String(localized: "The earbuds hold an older version. Tap to update it.")
         case .saving:
-            String(localized: "Wird auf die Buds geschrieben …")
+            String(localized: "Writing to the earbuds …")
         default:
             model.slotsFull
-                ? String(localized: "Nur in der App: läuft nur, solange FlyEQ verbunden ist. Tippen, um ihn mit einem EQ auf den Buds zu tauschen.")
-                : String(localized: "Nur in der App: läuft nur, solange FlyEQ verbunden ist. Tippen, um ihn auf die Buds zu schreiben.")
+                ? String(localized: "Only in the app: plays only while FlyEQ is connected. Tap to swap it with an EQ on the earbuds.")
+                : String(localized: "Only in the app: plays only while FlyEQ is connected. Tap to write it to the earbuds.")
         }
     }
 
@@ -81,11 +81,11 @@ struct WriteToBudsButton: View {
     var body: some View {
         switch model.budsState(eq) {
         case .appOnly:
-            Button(model.slotsFull ? "Mit EQ auf den Buds tauschen …" : "Auf die Buds schreiben",
+            Button(model.slotsFull ? "Swap with EQ on Earbuds …" : "Write to Earbuds",
                    systemImage: model.slotsFull ? "arrow.up.arrow.down" : "arrow.down.to.line") { model.writeToBuds(eq.id) }
                 .disabled(!model.canUseSlots)
         case .outdated:
-            Button("Auf den Buds aktualisieren", systemImage: "arrow.triangle.2.circlepath") { model.writeToBuds(eq.id) }
+            Button("Update on Earbuds", systemImage: "arrow.triangle.2.circlepath") { model.writeToBuds(eq.id) }
                 .disabled(!model.canUseSlots)
         default:
             EmptyView()
@@ -99,7 +99,7 @@ private struct BudsDialogs: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog(
-            "Mit welchem EQ auf den Buds tauschen?",
+            "Swap with Which EQ on the Earbuds?",
             isPresented: Binding(get: { model.slotChoice != nil }, set: { if !$0 { model.slotChoice = nil } }),
             titleVisibility: .visible,
             presenting: model.slotChoice
@@ -107,9 +107,9 @@ private struct BudsDialogs: ViewModifier {
             ForEach(model.slots) { slot in
                 Button(model.slotDescription(slot), role: .destructive) { model.saveToSlot(choice.eqID, slot.index) }
             }
-            Button("Nur in der App lassen", role: .cancel) {}
+            Button("Keep Only in the App", role: .cancel) {}
         } message: { _ in
-            Text("Auf den Buds ist Platz für 4 EQs. Der getauschte EQ bleibt in der App unter „Nur in der App“. Ein EQ einer anderen App ist danach weg.")
+            Text("The earbuds have room for 4 EQs. The swapped EQ stays in the app under “Only in the App”. An EQ from another app will be gone.")
         }
     }
 }

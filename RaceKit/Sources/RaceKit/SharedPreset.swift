@@ -45,21 +45,21 @@ public struct SharedPreset: Equatable, Sendable {
     public func validated() throws(PresetError) -> SharedPreset {
         var p = self
         p.name = Self.clean(name)
-        guard !p.name.isEmpty else { throw .invalid("Name fehlt") }
+        guard !p.name.isEmpty else { throw .invalid("name missing") }
         p.author = author.map(Self.clean).flatMap { $0.isEmpty ? nil : $0 }
-        if let b = base, b > 4 { throw .invalid("Basis \(b) unbekannt") }
+        if let b = base, b > 4 { throw .invalid("unknown base \(b)") }
         p.theme = min(max(theme, 0), Self.themeCount - 1)
         switch curve {
         case .basic(let tone):
-            guard tone.count == 3 else { throw .invalid("Einfach braucht 3 Werte, nicht \(tone.count)") }
+            guard tone.count == 3 else { throw .invalid("basic needs 3 values, not \(tone.count)") }
             p.curve = .basic(tone.map { min(max($0, -6), 6) })
         case .graphic(let gains):
-            guard gains.count == 10 else { throw .invalid("10-Band braucht 10 Werte, nicht \(gains.count)") }
+            guard gains.count == 10 else { throw .invalid("10-band needs 10 values, not \(gains.count)") }
             p.curve = .graphic(gains.map { min(max($0, -12), 12) })
         case .parametric(let bands):
-            guard (1...AirohaPEQ.maxBands).contains(bands.count) else { throw .invalid("\(bands.count) Bänder (1–10 erlaubt)") }
+            guard (1...AirohaPEQ.maxBands).contains(bands.count) else { throw .invalid("\(bands.count) bands (1–10 allowed)") }
             guard bands.allSatisfy({ $0.frequency.isFinite && $0.gain.isFinite && $0.q.isFinite }) else {
-                throw .invalid("ungültige Zahl in den Bändern")
+                throw .invalid("invalid number in the bands")
             }
             p.curve = .parametric(bands.map { b in
                 let c = b.clamped
@@ -137,7 +137,7 @@ extension SharedPreset {
         guard b[0] == Self.binaryVersion else { throw .unsupportedVersion(Int(b[0])) }
         var i = 1
         func take(_ n: Int) throws(PresetError) -> ArraySlice<UInt8> {
-            guard n >= 0, i + n <= b.count - 1 else { throw .invalid("Daten zu kurz") }
+            guard n >= 0, i + n <= b.count - 1 else { throw .invalid("data too short") }
             defer { i += n }
             return b[i..<(i + n)]
         }
@@ -148,7 +148,7 @@ extension SharedPreset {
         let authorLength = Int(try take(1).first!)
         let author = String(decoding: try take(authorLength), as: UTF8.self)
         let baseBits = (head >> 2) & 0x07
-        let chip = (head >> 5) == 0 ? Self.chipFamily : "unbekannt (\(head >> 5))"
+        let chip = (head >> 5) == 0 ? Self.chipFamily : "unknown (\(head >> 5))"
         let curve: Curve
         switch head & 0x03 {
         case 0: curve = .basic(try take(3).map { Int(Int8(bitPattern: $0)) })
@@ -163,10 +163,10 @@ extension SharedPreset {
                                      q: Double(UInt16(x[3]) | UInt16(x[4]) << 8) / 100))
             }
             curve = .parametric(bands)
-        default: throw .invalid("Stufe unbekannt")
+        default: throw .invalid("unknown mode")
         }
-        guard i == b.count - 1 else { throw .invalid("überzählige Daten") }
-        guard baseBits <= 4 || baseBits == 7 else { throw .invalid("Basis \(baseBits) unbekannt") }
+        guard i == b.count - 1 else { throw .invalid("extra data") }
+        guard baseBits <= 4 || baseBits == 7 else { throw .invalid("unknown base \(baseBits)") }
         self = try SharedPreset(name: name, author: author.isEmpty ? nil : author, base: baseBits == 7 ? nil : baseBits,
                                 curve: curve, theme: theme, chip: chip).validated()
     }
@@ -223,7 +223,7 @@ extension SharedPreset {
     }
 
     public init(fileData data: Data) throws(PresetError) {
-        guard data.count <= Self.maxFileSize else { throw .invalid("Datei zu groß") }
+        guard data.count <= Self.maxFileSize else { throw .invalid("file too large") }
         let m: FileModel
         do { m = try JSONDecoder().decode(FileModel.self, from: data) } catch { throw .notAPreset }
         try self.init(fileModel: m)
@@ -232,13 +232,13 @@ extension SharedPreset {
     init(fileModel m: FileModel) throws(PresetError) {
         guard m.format == "flyeq-preset" else { throw .notAPreset }
         guard m.version == 1 else { throw .unsupportedVersion(m.version) }
-        if let b = m.base, !(0...4).contains(b) { throw .invalid("Basis \(b) unbekannt") }
+        if let b = m.base, !(0...4).contains(b) { throw .invalid("unknown base \(b)") }
         let curve: Curve
         switch m.mode {
         case "basic": curve = .basic(m.tone ?? [])
         case "graphic": curve = .graphic(m.gains ?? [])
         case "parametric": curve = .parametric((m.bands ?? []).map { PEQBand(frequency: $0.frequency, gain: $0.gain, q: $0.q) })
-        default: throw .invalid("Stufe „\(m.mode)“ unbekannt")
+        default: throw .invalid("unknown mode “\(m.mode)”")
         }
         self = try SharedPreset(name: m.name, author: m.author, base: m.base.map { UInt8($0) }, curve: curve,
                                 theme: m.theme ?? 0, chip: m.chip ?? Self.chipFamily).validated()

@@ -121,19 +121,19 @@ public final class GATTSurvey: NSObject {
 
         if p.state != .connected {
             guard await wait(seconds: 10, { central.connect(p) }), p.state == .connected else {
-                device.error = lastError ?? "Verbindung nicht möglich (Zeitüberschreitung)"
+                device.error = lastError ?? "Could not connect (timeout)"
                 return device
             }
         }
         guard await wait(seconds: 10, { p.discoverServices(nil) }) else {
-            device.error = lastError ?? "Dienste nicht gefunden (Zeitüberschreitung)"
+            device.error = lastError ?? "Services not found (timeout)"
             return device
         }
         let services = p.services ?? []
         if !services.isEmpty {
             pending = services.count
             if !(await wait(seconds: 10, { for s in services { p.discoverCharacteristics(nil, for: s) } })) {
-                device.error = "Characteristics unvollständig (Zeitüberschreitung)"
+                device.error = "Characteristics incomplete (timeout)"
             }
         }
         // Device Information strings: the only values read, and only the fields listed above.
@@ -219,7 +219,7 @@ extension GATTSurvey: @preconcurrency CBCentralManagerDelegate {
 
     public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         guard peripheral === current else { return }
-        lastError = error?.localizedDescription ?? "Verbindung abgelehnt"
+        lastError = error?.localizedDescription ?? "Connection refused"
         finish(false)
     }
 
