@@ -1,6 +1,12 @@
 package io.github.janhurn9400.flyeq.ui
 
 import android.content.Intent
+import android.os.Build
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.runtime.rememberCoroutineScope
+import io.github.janhurn9400.flyeq.BuildConfig
+import io.github.janhurn9400.flyeq.ui.share.shareFile
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.clickable
@@ -145,16 +151,29 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             item { Footer(stringResource(R.string.transfer_footer)) }
             item {
                 Section(stringResource(R.string.section_general)) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.language)) },
-                        supportingContent = { Text(stringResource(R.string.language_detail)) },
-                        leadingContent = { Icon(Icons.Rounded.Translate, null) },
-                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
-                        colors = transparentItem(),
-                        modifier = Modifier.clickable {
-                            context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-                        },
-                    )
+                    Column {
+                        // Per-app language is a system page from Android 13 on; Android 12 follows the system language.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ListItem(
+                            headlineContent = { Text(stringResource(R.string.language)) },
+                            supportingContent = { Text(stringResource(R.string.language_detail)) },
+                            leadingContent = { Icon(Icons.Rounded.Translate, null) },
+                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
+                            colors = transparentItem(),
+                            modifier = Modifier.clickable {
+                                context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                            },
+                        )
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.about_github)) },
+                            supportingContent = { Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME)) },
+                            leadingContent = { Icon(Icons.Rounded.Code, null) },
+                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
+                            colors = transparentItem(),
+                            modifier = Modifier.clickable {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
+                            },
+                        )
+                    }
                 }
             }
             item {
@@ -176,6 +195,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                                 WriteAccess.READ_ONLY -> R.string.access_read_only
                             }))
                             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                            DiagnosticsRow(model, enabled = buds.isReady)
                             ListItem(
                                 headlineContent = { Text(stringResource(R.string.debug_log)) },
                                 leadingContent = { Icon(Icons.Rounded.Terminal, null) },
@@ -189,6 +209,42 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             }
         }
     }
+}
+
+const val REPO_URL = "https://github.com/janhurn9400/FlyEQ"
+
+/** Diagnostics export: reads chip, firmware and raw answers (read only) and shares them as a JSON file for a GitHub issue. */
+class DiagnosticsExport(val reading: Boolean, val start: () -> Unit)
+
+@Composable
+fun rememberDiagnosticsExport(model: AppModel): DiagnosticsExport {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var reading by remember { mutableStateOf(false) }
+    return DiagnosticsExport(reading) {
+        if (!reading) {
+            reading = true
+            scope.launch {
+                try {
+                    model.makeDiagnostics()?.let { shareFile(context, it.jsonData(), it.fileName, "application/json") }
+                } finally {
+                    reading = false
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DiagnosticsRow(model: AppModel, enabled: Boolean) {
+    val export = rememberDiagnosticsExport(model)
+    ListItem(
+        headlineContent = { Text(stringResource(if (export.reading) R.string.diagnostics_reading else R.string.diagnostics_export)) },
+        supportingContent = { Text(stringResource(R.string.diagnostics_detail)) },
+        leadingContent = { Icon(Icons.Rounded.BugReport, null) },
+        colors = transparentItem(),
+        modifier = Modifier.clickable(enabled = enabled && !export.reading, onClick = export.start),
+    )
 }
 
 @Composable

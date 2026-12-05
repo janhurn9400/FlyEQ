@@ -6,6 +6,7 @@
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/janhurn9400/FlyEQ?label=download&color=6A5CFF" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/iOS-26-3A7BFF" alt="iOS 26">
   <img src="https://img.shields.io/badge/macOS-26-9B5CFF" alt="macOS 26">
+  <img src="https://img.shields.io/badge/Android-12+-3DDC84" alt="Android 12+">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/janhurn9400/FlyEQ?color=2EC5FF" alt="GPL-3.0"></a>
 </p>
 
@@ -171,6 +172,10 @@ https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/altstore/source.json
 
 The widgets need an App Group. The IPA carries one; if your signing service replaces it, FlyEQ uses the group the service hands out instead. Should the widget still say "No App Group", the Dynamic Island keeps working.
 
+### Android · Android 12 or newer
+
+Download **`FlyEQ-<version>.apk`** from the [latest release](../../releases/latest), open it and allow your browser or file manager to install apps. FlyEQ only asks for **Nearby devices**: it talks to earbuds that are already paired and connected, never scans and never asks for your location. The Android app has the same equalizer, slots, sharing and transfer as the iPhone app; widgets and the guided function test are iPhone and Mac only for now.
+
 <a name="earbuds"></a>
 <p align="center">
   <img src="docs/images/card-earbuds.png" alt="Your earbuds: supported chips and safety" width="100%">
@@ -204,10 +209,11 @@ cd FlyEQ && xcodegen && open FlyEQ.xcodeproj
 
 - **`RaceKit/`**: Swift package with the protocol: framing, commands, allowlist, CoreBluetooth link. Tests: `cd RaceKit && swift test`
 - **`FlyEQ/`**: The SwiftUI app for iOS and macOS. Debug builds have a demo mode without Bluetooth (launch argument `-demo`)
+- **`android/`**: The Android app (Kotlin, Jetpack Compose); `race/` is the protocol module, a mirror of RaceKit with the same test vectors. See [android/README.md](android/README.md)
 - **`tools/`**: Python command line tool (`race_cli.py`, uses `bleak`) for testing commands on real earbuds, and a parser for Bluetooth captures
 - **`docs/protocol.md`**: Everything known about the protocol
 - **`shared/`**: Test vectors shared by the Python and Swift tests, and the preset format
-- **`scripts/`**: `release.sh` builds the DMG and the IPA; `render-assets.swift` renders the icon, the DMG background and the banner, `render-readme-cards.swift` the title cards of this page
+- **`scripts/`**: `release.sh` builds the DMG, the IPA and the APK; `render-assets.swift` renders the icon, the DMG background and the banner, `render-readme-cards.swift` the title cards of this page
 
 Translations live in `FlyEQ/Localizable.xcstrings`; new languages are welcome.
 

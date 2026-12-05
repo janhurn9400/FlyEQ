@@ -38,13 +38,36 @@ adb shell am start -n io.github.janhurn9400.flyeq.debug/io.github.janhurn9400.fl
 Der Debug-Build hat die Paket-ID `io.github.janhurn9400.flyeq.debug` und kann neben einem Release installiert sein.
 Das Debug-Log (Terminal-Symbol oben rechts) zeigt jeden gesendeten und empfangenen Frame.
 
+## Release
+
+`scripts/release.sh` (Repo-Wurzel) baut DMG, IPA und **APK** in einem Lauf. Die Version kommt für alle Plattformen aus
+`FlyEQ/project.yml` (`MARKETING_VERSION` → `versionName`, `CURRENT_PROJECT_VERSION` → `versionCode`).
+
+Signiert wird mit einem eigenen Release-Schlüssel, der **nicht** im Repo liegt. `android/keystore.properties`
+(gitignored) nennt ihn:
+
+```properties
+storeFile=/Users/<du>/.android/flyeq-release.jks
+storePassword=…
+keyAlias=flyeq
+keyPassword=…
+```
+
+Jede Version muss mit **demselben** Schlüssel signiert sein, sonst lässt Android das Update nicht über die alte App
+installieren. Den Keystore und die Passwörter also sicher aufheben (Passwort-Manager, Backup). Ohne die Datei baut
+`./gradlew :app:assembleRelease` eine unsignierte APK, und `release.sh` bricht ab.
+
 ## Stand
 
 1. ✅ Transport (RFCOMM), Protokollmodul mit Tests, Akku + Noise Control (+ ANC-Filter, Conversation Awareness,
    Low Latency in der Übersicht). **An den Buds geprüft 2026-12-05** (Android 16, AB1571AM): RFCOMM verbindet,
    Chip, Akku, Noise Control und ANC-Filter gelesen, Umschalten mit Zurücklesen ohne Fehler.
-2. Settings und Werks-Presets
-3. Eigene EQs (Einfach, 10 Bänder, Parametrisch)
-4. Speicherplätze auf den Buds
-5. Teilen, Import, Übertragung
-6. Feinschliff, Release
+2. ✅ Settings und Werks-Presets
+3. ✅ Eigene EQs (Einfach, 10 Bänder, Parametrisch)
+4. ✅ Speicherplätze auf den Buds
+5. ✅ Teilen, Import, Übertragung
+6. ✅ Feinschliff: Diagnose-Export (nur lesen, gleiches JSON wie iOS/Mac), GitHub-Link mit Version, Sprachwahl erst ab
+   Android 13 (Android 12 stürzte dort ab), FlyEQ nicht mehr als eigenes Teilen-Ziel, Lint ohne Fehler.
+   Release-Signatur und APK in `scripts/release.sh`.
+
+Noch nicht auf Android: geführter Funktionstest und Widgets.

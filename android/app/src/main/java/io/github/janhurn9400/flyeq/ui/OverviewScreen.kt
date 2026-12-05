@@ -128,7 +128,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                item { StatusCard(connection, buds, onRequestPermission) }
+                item { StatusCard(model, connection, buds, onRequestPermission) }
                 item { Section(stringResource(R.string.section_battery)) { BatteryRow(buds.battery) } }
                 item { NoiseSection(model, buds) }
                 item {
@@ -157,7 +157,7 @@ fun statusText(c: Connection, buds: BudsState): String = when (c) {
 /** Earbuds in a Material shape; it turns slowly and a loading indicator morphs beside it while not connected. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StatusCard(c: Connection, buds: BudsState, onRequestPermission: () -> Unit) {
+private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onRequestPermission: () -> Unit) {
     val ready = c is Connection.Ready
     val name = when (c) {
         is Connection.Ready -> c.name
@@ -190,13 +190,13 @@ private fun StatusCard(c: Connection, buds: BudsState, onRequestPermission: () -
                     LoadingIndicator(Modifier.size(40.dp))
                 }
             }
-            Hint(c, buds, onRequestPermission)
+            Hint(model, c, buds, onRequestPermission)
         }
     }
 }
 
 @Composable
-private fun Hint(c: Connection, buds: BudsState, onRequestPermission: () -> Unit) {
+private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermission: () -> Unit) {
     val chip = buds.chip
     val (icon, text) = when {
         c is Connection.Ready && buds.chipUnknown -> Icons.Rounded.Lock to stringResource(R.string.notice_read_only_unknown)
@@ -215,6 +215,13 @@ private fun Hint(c: Connection, buds: BudsState, onRequestPermission: () -> Unit
     }
     if (c == Connection.NoPermission) {
         FilledTonalButton(onClick = onRequestPermission) { Text(stringResource(R.string.allow)) }
+    }
+    // Other earbuds: a read-only report helps to unlock them (GitHub issue).
+    if (c is Connection.Ready && buds.writeAccess != WriteAccess.VERIFIED) {
+        val export = rememberDiagnosticsExport(model)
+        FilledTonalButton(onClick = export.start, enabled = !export.reading) {
+            Text(stringResource(if (export.reading) R.string.diagnostics_reading else R.string.diagnostics_export))
+        }
     }
 }
 

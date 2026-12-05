@@ -273,6 +273,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     private fun displayName(d: BluetoothDevice): String = runCatching { d.alias ?: d.name }.getOrNull() ?: d.address
 
     /** Waits for a Bluetooth event (or [timeoutMillis]; null = only an event). */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private suspend fun waitForPoke(timeoutMillis: Long?) {
         if (timeoutMillis == null) poke.receive()
         else select {

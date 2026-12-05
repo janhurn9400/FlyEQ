@@ -154,4 +154,26 @@ class SessionTest {
         assertFalse(buds.written.any { RaceFrame.decodeOrNull(it)?.id == RaceID.RELAY })
         assertEquals(6, s.state.value.eqSelection)
     }
+
+    @Test fun diagnosticsOnlyReadAndRecordAnswers() = runTest {
+        val (s, buds) = make()
+        s.refresh()
+        buds.written.clear()
+        val d = s.collectDiagnostics(platform = "Test")
+        assertEquals("AB1571AM", d.chip!!.substringBefore('_'))
+        assertEquals("verified", d.access)
+        assertTrue(d.settings != null)
+        assertEquals(Diagnostics.nvKeys.size, d.nvkeys.size)
+        assertEquals(Diagnostics.mmiModules.size, d.mmiConfig.size)
+        // Nothing but reads went out, and every frame passed the guard.
+        assertTrue(buds.written.isNotEmpty())
+        for (f in buds.written) {
+            val id = RaceFrame.decodeOrNull(f)!!.id
+            assertTrue("%04X".format(id), id in setOf(RaceID.VENDOR, RaceID.NVKEY_READ, RaceID.MMI_CONFIG_GET))
+            assertTrue(OutgoingGuard.check(f).allowed)
+        }
+        val json = String(d.jsonData())
+        assertTrue(json.contains("\"format\": \"flyeq-diagnose-1\""))
+        assertTrue(d.fileName.startsWith("FlyEQ-Diagnose-AB1571AM-"))
+    }
 }

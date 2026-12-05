@@ -1,6 +1,22 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// One version for every platform: FlyEQ/project.yml (MARKETING_VERSION, CURRENT_PROJECT_VERSION as build number).
+val projectYml = rootProject.file("../FlyEQ/project.yml").readText()
+fun projectSetting(key: String) = Regex("$key: \"(.+?)\"").find(projectYml)!!.groupValues[1]
+
+// Release signing: android/keystore.properties (not in the repo) names the keystore, which lives outside the repo.
+//   storeFile=/Users/…/.android/flyeq-release.jks
+//   storePassword=…
+//   keyAlias=flyeq
+//   keyPassword=…
+// Without the file the release APK is built unsigned. The same key must sign every release, or updates won't install.
+val signing = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
+    Properties().apply { f.inputStream().use(::load) }
 }
 
 android {
@@ -13,8 +29,17 @@ android {
         applicationId = "io.github.janhurn9400.flyeq"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = projectSetting("CURRENT_PROJECT_VERSION").toInt()
+        versionName = projectSetting("MARKETING_VERSION")
+    }
+
+    signingConfigs {
+        if (signing != null) create("release") {
+            storeFile = file(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("storePassword")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
@@ -22,6 +47,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            if (signing != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
             }

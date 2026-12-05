@@ -422,6 +422,50 @@ class BudsSession(
         return innerOf(msg)?.payload ?: throw BudsError.Rejected
     }
 
+    // ---- Diagnostics (read only)
+
+    /** Reads everything for a diagnostic report. Only read commands; unanswered reads are recorded as such. */
+    suspend fun collectDiagnostics(platform: String? = null): Diagnostics {
+        runCatching { ensureChip() }
+        val info = runCatching {
+            (request(FlyccCommand.requestInfo()) { it is FlyccMessage.Info } as FlyccMessage.Info).data.hex()
+        }.getOrNull()
+        val settings = runCatching { readSettings().raw.hex() }.getOrNull()
+        val short = minOf(requestTimeoutMillis, 1_500)
+        val nvkeys = linkedMapOf<String, String>()
+        for ((key, label) in Diagnostics.nvKeys) {
+            nvkeys["0x%04X %s".format(key, label)] = try {
+                readNVKey(key, short).let { if (it.isEmpty()) "leer" else it.hex() }
+            } catch (e: BudsError.NotConnected) {
+                throw e
+            } catch (_: Exception) {
+                "keine Antwort"
+            }
+        }
+        val mmi = linkedMapOf<String, String>()
+        for ((module, label) in Diagnostics.mmiModules) {
+            mmi["Modul $module $label"] = try {
+                val msg = request(FlyccCommand.requestMMIConfig(module), short) {
+                    it is FlyccMessage.Other && it.packet.id == RaceID.MMI_CONFIG_GET
+                }
+                (msg as FlyccMessage.Other).packet.payload.hex()
+            } catch (e: BudsError.NotConnected) {
+                throw e
+            } catch (_: Exception) {
+                "keine Antwort"
+            }
+        }
+        val s = _state.value
+        val log = _log.value.takeLast(200).map { e ->
+            "${java.time.Instant.ofEpochMilli(e.time)} ${e.direction.name} ${e.text}" + if (e.bytes.isEmpty()) "" else " | " + e.bytes.hex()
+        }
+        return Diagnostics(
+            created = java.time.Instant.now(), chip = s.chip?.name, firmware = s.chip?.firmware,
+            access = s.writeAccess.rawName, info = info, settings = settings, nvkeys = nvkeys, mmiConfig = mmi,
+            log = log, platform = platform,
+        )
+    }
+
     // ---- Internals
 
     /** One NVKEY read (`0x0A00`), queued behind any other NVKEY read. */

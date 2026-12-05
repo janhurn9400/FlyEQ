@@ -141,12 +141,13 @@ fun ShareScreen(model: AppModel, id: String, onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     PosterHeader(shown, primary)
+                    val nameLabel = stringResource(R.string.share_name)
                     BasicTextField(
                         value = eq.name,
                         onValueChange = { model.renameCustom(id, it.take(SharedPreset.MAX_NAME_LENGTH)) },
                         textStyle = TextStyle(color = primary, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                         cursorBrush = SolidColor(primary),
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.share_name) },
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.share_base, shown.posterBaseTitle) + " · ", color = secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -266,5 +267,9 @@ fun shareFile(context: Context, data: ByteArray, name: String, mime: String) {
         clipData = ClipData.newRawUri(name, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(send, null))
+    val chooser = Intent.createChooser(send, null).apply {
+        // FlyEQ accepts presets and pictures itself; sharing back into the app is never what is meant here.
+        putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(context, io.github.janhurn9400.flyeq.MainActivity::class.java)))
+    }
+    context.startActivity(chooser)
 }

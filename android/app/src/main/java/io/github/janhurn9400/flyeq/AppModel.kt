@@ -135,6 +135,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         _error.value = null
     }
 
+    /** Read-only report for a GitHub issue (chip, firmware, raw answers, log); null when not connected. */
+    suspend fun makeDiagnostics(): io.github.janhurn9400.flyeq.race.Diagnostics? {
+        if (!buds.value.isReady) return null
+        val platform = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), " +
+            "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, FlyEQ ${BuildConfig.VERSION_NAME}"
+        return runCatching { session.collectDiagnostics(platform) }.onFailure { report(it) }.getOrNull()
+    }
+
     fun refresh() {
         viewModelScope.launch { runCatching { session.refresh() }.onFailure { report(it) } }
     }
