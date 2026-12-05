@@ -27,7 +27,7 @@ struct HomeView: View {
             }
         }
         .modifier(SharingSheets(sharing: $sharing))
-        .slotConfirmation()
+        .budsDialogs()
         // From Files, the camera or Photos: parsed and checked, then shown in the import preview.
         .modifier(PresetImportMenu(route: $importRoute))
     }
@@ -124,29 +124,10 @@ struct HomeView: View {
                 } header: {
                     Text("Eigene EQs")
                 } footer: {
-                    Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Gedrückt halten, um einen EQ fest auf den Buds zu speichern. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
+                    Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Das Symbol rechts zeigt, ob ein EQ auf den Buds gespeichert ist. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
                 }
                 .auraRows()
 
-                if !model.foreignSlots.isEmpty {
-                    Section {
-                        ForEach(model.foreignSlots) { slot in
-                            Button { model.selectSlot(slot.index) } label: {
-                                EQRowLabel(title: String(localized: "Platz \(slot.index + 1)"), symbol: "earbuds",
-                                           selected: model.eqChoice == .slot(slot.index),
-                                           pending: model.pendingSlot == slot.index)
-                            }
-                            .disabled(!model.canUseSlots)
-                            .contextMenu { ForeignSlotActions(slot: slot) }
-                            .swipeActions(edge: .trailing) { ForeignSlotActions(slot: slot) }
-                        }
-                    } header: {
-                        Text("Auf den Buds")
-                    } footer: {
-                        Text("Von einer anderen App gespeichert. Gedrückt halten, um sie in FlyEQ zu übernehmen oder den Platz freizugeben.")
-                    }
-                    .auraRows()
-                }
             }
             .listStyle(.insetGrouped)
             .auraPage()
@@ -167,7 +148,7 @@ struct HomeView: View {
                                || (model.pendingSlot != nil && model.pendingSlot == model.savedSlot(eq)?.index))
             }
             .disabled(!model.canWrite)
-            if let slot = model.savedSlot(eq) { SlotBadge(slot: slot) }
+            BudsStatusButton(eq: eq)
             Button("Bearbeiten", systemImage: "slider.horizontal.3") { editing = eq.id }
                 .labelStyle(.iconOnly)
                 .glassButton()
@@ -190,7 +171,7 @@ struct HomeView: View {
             Button("Bearbeiten", systemImage: "slider.horizontal.3") { editing = eq.id }
             Button("Duplizieren", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
             Button("Teilen …", systemImage: "square.and.arrow.up") { sharing = eq.id }
-            SlotSaveMenu(eqID: eq.id)
+            WriteToBudsButton(eq: eq)
             Divider()
             Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
         }

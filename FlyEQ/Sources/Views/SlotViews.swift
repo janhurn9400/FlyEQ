@@ -1,103 +1,136 @@
 import RaceKit
 import SwiftUI
 
-/// Submenu for an EQ's context menu: save it to one of the four custom slots on the buds.
-struct SlotSaveMenu: View {
+/// The buds icon next to an own EQ: on the buds, outdated there, or only in the app. Tapping writes or updates it;
+/// the explanation shows as tooltip (Mac) or, for a saved EQ, on tap (iPhone).
+struct BudsStatusButton: View {
     @Environment(AppModel.self) private var model
-    let eqID: UUID
+    let eq: CustomEQ
+    @State private var explaining = false
+
+    private var state: AppModel.BudsState { model.budsState(eq) }
+
+    private var symbol: String {
+        switch state {
+        case .saved: "earbuds"
+        case .outdated: "arrow.triangle.2.circlepath"
+        default: "arrow.down.to.line"
+        }
+    }
+
+    private var explanation: String {
+        switch state {
+        case .saved(let n):
+            String(localized: "Auf den Buds gespeichert (Platz \(n + 1)). Der EQ klingt auch ohne App und nach einem Neustart der Buds so.")
+        case .outdated:
+            String(localized: "Auf den Buds liegt eine ältere Version. Tippen, um sie zu aktualisieren.")
+        case .saving:
+            String(localized: "Wird auf die Buds geschrieben …")
+        default:
+            String(localized: "Nur in der App. Tippen, um den EQ auf die Buds zu schreiben; dann klingt er auch ohne App so.")
+        }
+    }
 
     var body: some View {
-        if !model.slots.isEmpty {
-            Menu("Auf den Buds speichern", systemImage: "arrow.down.to.line") {
-                ForEach(model.slots) { slot in
-                    Button(model.slotTitle(slot)) { model.requestSave(eqID, to: slot.index) }
+        switch state {
+        case .unknown:
+            EmptyView()
+        case .saving:
+            ProgressView().controlSize(.small).help(explanation)
+        case .saved:
+            #if os(iOS)
+            Button { explaining = true } label: { icon }
+                .buttonStyle(.plain)
+                .popover(isPresented: $explaining) {
+                    Text(explanation)
+                        .font(.app(.footnote))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: 260)
+                        .padding()
+                        .presentationCompactAdaptation(.popover)
                 }
-                if let eq = model.customEQ(eqID), let slot = model.savedSlot(eq) {
-                    Divider()
-                    Button("Platz \(slot.index + 1) zurücksetzen", systemImage: "arrow.counterclockwise") {
-                        model.resetSlot(slot.index)
-                    }
-                }
-            }
-            .disabled(!model.canUseSlots)
+                .accessibilityLabel(Text(explanation))
+            #else
+            icon.help(explanation)
+            #endif
+        case .appOnly, .outdated:
+            Button { model.writeToBuds(eq.id) } label: { icon }
+                .buttonStyle(.plain)
+                .disabled(!model.canUseSlots)
+                .help(explanation)
+                .accessibilityLabel(Text(explanation))
+        }
+    }
+
+    private var icon: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(state == .appOnly ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+            .frame(width: 22, height: 22)
+            .contentShape(.rect)
+    }
+}
+
+/// Context-menu entry matching the icon.
+struct WriteToBudsButton: View {
+    @Environment(AppModel.self) private var model
+    let eq: CustomEQ
+
+    var body: some View {
+        switch model.budsState(eq) {
+        case .appOnly:
+            Button("Auf die Buds schreiben", systemImage: "arrow.down.to.line") { model.writeToBuds(eq.id) }
+                .disabled(!model.canUseSlots)
+        case .outdated:
+            Button("Auf den Buds aktualisieren", systemImage: "arrow.triangle.2.circlepath") { model.writeToBuds(eq.id) }
+                .disabled(!model.canUseSlots)
+        default:
+            EmptyView()
         }
     }
 }
 
-/// Actions for a slot that holds a curve from another app.
-struct ForeignSlotActions: View {
-    @Environment(AppModel.self) private var model
-    let slot: CustomSlot
-
-    var body: some View {
-        if case .bands = slot.content {
-            Button("In FlyEQ übernehmen", systemImage: "square.and.arrow.down") { model.adoptSlot(slot.index) }
-                .disabled(model.customEQs.count >= 30)
-        }
-        Button("Platz zurücksetzen", systemImage: "arrow.counterclockwise", role: .destructive) {
-            model.resetSlot(slot.index)
-        }
-        .disabled(!model.canUseSlots)
-    }
-}
-
-/// Asks before a save replaces a curve that is not this EQ's own.
-struct SlotConfirmation: ViewModifier {
+/// "Write the new EQ to the buds?" and, when all four slots are taken, which one to replace.
+private struct BudsDialogs: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.confirmationDialog(
-            "Platz überschreiben?",
-            isPresented: Binding(get: { model.slotToConfirm != nil }, set: { if !$0 { model.slotToConfirm = nil } }),
-            presenting: model.slotToConfirm
-        ) { save in
-            Button("Überschreiben", role: .destructive) { model.saveToSlot(save.eqID, save.slot) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { save in
-            Text("Auf Platz \(save.slot + 1) liegt \(save.replaces). Er wird ersetzt.")
-        }
+        content
+            .confirmationDialog(
+                Text("„\(model.budsPrompt.flatMap { model.customEQ($0)?.name } ?? "")“ auf die Buds schreiben?"),
+                isPresented: Binding(get: { model.budsPrompt != nil }, set: { if !$0 { model.budsPrompt = nil } }),
+                titleVisibility: .visible,
+                presenting: model.budsPrompt
+            ) { id in
+                Button("Auf die Buds schreiben") {
+                    // Let this dialog close first: writing may need the next one (all slots taken).
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        model.writeToBuds(id)
+                    }
+                }
+                Button("Nur in der App", role: .cancel) {}
+            } message: { _ in
+                Text("Dann klingt er auch ohne App und nach einem Neustart der Buds so. Du kannst das später jederzeit über das Symbol neben dem EQ nachholen.")
+            }
+            .background {
+                Color.clear.confirmationDialog(
+                    "Alle Plätze auf den Buds sind belegt",
+                    isPresented: Binding(get: { model.slotChoice != nil }, set: { if !$0 { model.slotChoice = nil } }),
+                    titleVisibility: .visible,
+                    presenting: model.slotChoice
+                ) { choice in
+                    ForEach(model.slots) { slot in
+                        Button(model.slotDescription(slot), role: .destructive) { model.saveToSlot(choice.eqID, slot.index) }
+                    }
+                    Button("Nur in der App lassen", role: .cancel) {}
+                } message: { _ in
+                    Text("Die Buds haben 4 Plätze für eigene EQs. Welcher soll ersetzt werden? Deine EQs bleiben in der App erhalten, ein EQ einer anderen App ist danach weg.")
+                }
+            }
     }
 }
 
 extension View {
-    func slotConfirmation() -> some View { modifier(SlotConfirmation()) }
-}
-
-/// Small tag on an EQ that sits on a slot of the buds; explains itself as tooltip (Mac) or on tap (iPhone).
-struct SlotBadge: View {
-    let slot: CustomSlot
-    @State private var explaining = false
-
-    private var explanation: String {
-        String(localized: "Auf Platz \(slot.index + 1) der Buds gespeichert. FlyEQ hat die Werte dort wiedererkannt und zeigt sie unter diesem Namen. Die Kurve bleibt auch ohne App auf den Buds.")
-    }
-
-    private var tag: some View {
-        Label(String(localized: "Platz \(slot.index + 1)"), systemImage: "earbuds")
-            .labelStyle(.titleAndIcon)
-            .font(.app(.caption2, weight: .medium))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(.quaternary, in: .capsule)
-            .fixedSize()
-            .accessibilityHint(explanation)
-    }
-
-    var body: some View {
-        #if os(iOS)
-        Button { explaining = true } label: { tag }
-            .buttonStyle(.plain)
-            .popover(isPresented: $explaining) {
-                Text(explanation)
-                    .font(.app(.footnote))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(width: 260)
-                    .padding()
-                    .presentationCompactAdaptation(.popover)
-            }
-        #else
-        tag.help(explanation)
-        #endif
-    }
+    func budsDialogs() -> some View { modifier(BudsDialogs()) }
 }

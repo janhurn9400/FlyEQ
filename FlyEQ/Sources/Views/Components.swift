@@ -289,7 +289,7 @@ struct EQPresetList: View {
                 // Only applying needs the buds; editing, sharing and deleting work without them.
                 EQMenuRow(title: eq.name, symbol: "waveform.path.ecg",
                           selected: model.eqChoice == .custom(eq.id),
-                          slot: model.savedSlot(eq),
+                          budsStatus: AnyView(BudsStatusButton(eq: eq)),
                           applyEnabled: model.canWrite,
                           onEdit: { onEdit(eq.id) },
                           onShare: share(eq.id),
@@ -300,25 +300,10 @@ struct EQPresetList: View {
                         #if os(macOS)
                         Button("Teilen …", systemImage: "square.and.arrow.up") { MenuBarController.shared?.showShare(eq.id) }
                         #endif
-                        SlotSaveMenu(eqID: eq.id)
+                        WriteToBudsButton(eq: eq)
                         Divider()
                         Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
                     }
-            }
-            if !model.foreignSlots.isEmpty {
-                Text("Auf den Buds")
-                    .font(.app(.caption, weight: .demiBold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 10)
-                    .padding(.bottom, 3)
-                ForEach(model.foreignSlots) { slot in
-                    EQMenuRow(title: String(localized: "Platz \(slot.index + 1)"), symbol: "earbuds",
-                              selected: model.eqChoice == .slot(slot.index),
-                              applyEnabled: model.canUseSlots) { model.selectSlot(slot.index) }
-                        .contextMenu { ForeignSlotActions(slot: slot) }
-                        .help(String(localized: "Von einer anderen App gespeichert. Rechtsklick zum Übernehmen oder Freigeben."))
-                }
             }
             EQMenuRow(title: String(localized: "Neuer EQ …"), symbol: "plus", selected: false, action: onNew)
                 .disabled(model.customEQs.count >= 30)
@@ -330,7 +315,7 @@ struct EQPresetList: View {
             }
         }
         .sensoryFeedback(.selection, trigger: model.eqChoice)
-        .slotConfirmation()
+        .budsDialogs()
     }
 
     private func share(_ id: UUID) -> ((CGRect?) -> Void)? {
@@ -348,8 +333,8 @@ private struct EQMenuRow: View {
     let title: String
     let symbol: String
     let selected: Bool
-    /// The slot on the buds this EQ is saved to.
-    var slot: CustomSlot?
+    /// Own EQs: whether it is stored on the buds (icon button).
+    var budsStatus: AnyView?
     var applyEnabled = true
     var onEdit: (() -> Void)?
     /// Opens the share popup at the given button frame (panel coordinates).
@@ -383,7 +368,6 @@ private struct EQMenuRow: View {
                     Text(title)
                         .font(.app(.body, weight: selected ? .demiBold : .regular))
                         .lineLimit(1)
-                    if let slot { SlotBadge(slot: slot) }
                     Spacer(minLength: 0)
                 }
                 .padding(.vertical, 5)
@@ -403,6 +387,7 @@ private struct EQMenuRow: View {
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shareFrame = $0 }
                     .transition(.opacity)
             }
+            if let budsStatus, !revealed { budsStatus }
             if let onEdit, !revealed {
                 Button("Bearbeiten", systemImage: "slider.horizontal.3", action: onEdit)
                     .labelStyle(.iconOnly)

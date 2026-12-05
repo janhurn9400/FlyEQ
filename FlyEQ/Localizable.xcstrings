@@ -263,6 +263,16 @@
         }
       }
     },
+    "Alle Plätze auf den Buds sind belegt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Slots on the Earbuds Are Taken"
+          }
+        }
+      }
+    },
     "Alles auf 0 dB": {
       "localizations": {
         "en": {
@@ -374,42 +384,42 @@
         }
       }
     },
-    "Auf den Buds": {
+    "Auf den Buds aktualisieren": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On the Earbuds"
+            "value": "Update on Earbuds"
           }
         }
       }
     },
-    "Auf den Buds speichern": {
+    "Auf den Buds gespeichert (Platz %lld). Der EQ klingt auch ohne App und nach einem Neustart der Buds so.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save to Earbuds"
+            "value": "Saved on the earbuds (slot %lld). The EQ sounds like this even without the app and after the earbuds restart."
           }
         }
       }
     },
-    "Auf Platz %lld der Buds gespeichert. FlyEQ hat die Werte dort wiedererkannt und zeigt sie unter diesem Namen. Die Kurve bleibt auch ohne App auf den Buds.": {
+    "Auf den Buds liegt eine ältere Version. Tippen, um sie zu aktualisieren.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved to slot %lld on the earbuds. FlyEQ recognised the values there and shows them under this name. The curve stays on the earbuds even without the app."
+            "value": "The earbuds hold an older version. Tap to update it."
           }
         }
       }
     },
-    "Auf Platz %lld liegt %@. Er wird ersetzt.": {
+    "Auf die Buds schreiben": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slot %lld holds %@. It will be replaced."
+            "value": "Write to Earbuds"
           }
         }
       }
@@ -625,12 +635,32 @@
         }
       }
     },
+    "Dann klingt er auch ohne App und nach einem Neustart der Buds so. Du kannst das später jederzeit über das Symbol neben dem EQ nachholen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then it sounds like this without the app and after the earbuds restart. You can do this later at any time with the icon next to the EQ."
+          }
+        }
+      }
+    },
     "Dauer für langes Drücken": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Press and Hold Duration"
+          }
+        }
+      }
+    },
+    "Die Buds haben 4 Plätze für eigene EQs. Welcher soll ersetzt werden? Deine EQs bleiben in der App erhalten, ein EQ einer anderen App ist danach weg.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The earbuds have 4 slots for custom EQs. Which one should be replaced? Your EQs stay in the app; an EQ from another app will be gone."
           }
         }
       }
@@ -675,16 +705,6 @@
         }
       }
     },
-    "ein EQ aus einer anderen App": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "an EQ from another app"
-          }
-        }
-      }
-    },
     "Einmal drücken": {
       "localizations": {
         "en": {
@@ -715,32 +735,12 @@
         }
       }
     },
-    "Hinzufügen und auf den Buds speichern": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add and Save to Earbuds"
-          }
-        }
-      }
-    },
     "Hoch": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "High"
-          }
-        }
-      }
-    },
-    "In FlyEQ übernehmen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy to FlyEQ"
           }
         }
       }
@@ -785,12 +785,12 @@
         }
       }
     },
-    "Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Gedrückt halten, um einen EQ fest auf den Buds zu speichern. Geteilte Presets öffnen sich per QR-Code mit der Kamera.": {
+    "Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Das Symbol rechts zeigt, ob ein EQ auf den Buds gespeichert ist. Geteilte Presets öffnen sich per QR-Code mit der Kamera.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swipe left to delete, right to edit or share. Touch and hold to save an EQ permanently on the earbuds. Shared presets open from a QR code with the Camera."
+            "value": "Swipe left to delete, right to edit or share. The icon on the right shows whether an EQ is saved on the earbuds. Shared presets open from a QR code with the Camera."
           }
         }
       }
@@ -805,72 +805,52 @@
         }
       }
     },
-    "Platz %lld": {
+    "Nur in der App": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slot %lld"
+            "value": "Only in the App"
           }
         }
       }
     },
-    "Platz %lld zurücksetzen": {
+    "Nur in der App lassen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reset Slot %lld"
+            "value": "Keep Only in the App"
           }
         }
       }
     },
-    "Platz %lld: %@": {
+    "Nur in der App. Tippen, um den EQ auf die Buds zu schreiben; dann klingt er auch ohne App so.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slot %lld: %@"
+            "value": "Only in the app. Tap to write the EQ to the earbuds so it sounds like this without the app too."
           }
         }
       }
     },
-    "Platz %lld: anderer EQ": {
+    "Platz %lld: EQ einer anderen App ersetzen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slot %lld: other EQ"
+            "value": "Slot %lld: Replace EQ from Another App"
           }
         }
       }
     },
-    "Platz %lld: frei": {
+    "Platz %lld: „%@“ ersetzen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slot %lld: free"
-          }
-        }
-      }
-    },
-    "Platz zurücksetzen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reset Slot"
-          }
-        }
-      }
-    },
-    "Platz überschreiben?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Overwrite Slot?"
+            "value": "Slot %lld: Replace “%@”"
           }
         }
       }
@@ -965,26 +945,6 @@
         }
       }
     },
-    "Von einer anderen App gespeichert. Gedrückt halten, um sie in FlyEQ zu übernehmen oder den Platz freizugeben.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved by another app. Touch and hold to copy it to FlyEQ or to free the slot."
-          }
-        }
-      }
-    },
-    "Von einer anderen App gespeichert. Rechtsklick zum Übernehmen oder Freigeben.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved by another app. Right-click to copy it or free the slot."
-          }
-        }
-      }
-    },
     "Wie fest du am Stiel drücken musst. Standard 75 %.": {
       "localizations": {
         "en": {
@@ -1001,6 +961,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "How quickly double and triple presses must be, and how long press and hold takes."
+          }
+        }
+      }
+    },
+    "Wird auf die Buds geschrieben …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing to the earbuds …"
           }
         }
       }
@@ -3195,16 +3165,6 @@
         }
       }
     },
-    "Überschreiben": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Overwrite"
-          }
-        }
-      }
-    },
     "überzählige Daten": {
       "localizations": {
         "en": {
@@ -3982,6 +3942,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Presets"
+          }
+        }
+      }
+    },
+    "„%@“ auf die Buds schreiben?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write “%@” to the earbuds?"
           }
         }
       }

@@ -60,15 +60,20 @@ struct ImportView: View {
                     }
                     .glassButton()
                     Button {
-                        model.importPreset(preset)
+                        let id = model.importPreset(preset)
                         onDone()
+                        // Once the import sheet is gone: write the new EQ to the buds?
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(600))
+                            model.askAboutBuds(id)
+                        }
                     } label: {
                         Text("Hinzufügen").frame(maxWidth: .infinity)
                     }
                     .glassButton()
                     Button {
                         let id = model.importPreset(preset)
-                        model.applyCustom(id)
+                        model.applyCustom(id)  // live only: asked about the buds when its editor closes or later
                         onDone()
                     } label: {
                         Label("Anhören", systemImage: "play.fill")
@@ -85,23 +90,6 @@ struct ImportView: View {
                 .lineLimit(1)
                 // Plain text colour on the glass, like the share buttons: the accent blue is hard to read on the aura.
                 .foregroundStyle(.primary)
-            }
-            if model.canUseSlots {
-                Menu {
-                    ForEach(model.slots) { slot in
-                        Button(model.slotTitle(slot)) {
-                            let id = model.importPreset(preset)
-                            model.requestSave(id, to: slot.index)
-                            onDone()
-                        }
-                    }
-                } label: {
-                    Label("Hinzufügen und auf den Buds speichern", systemImage: "arrow.down.to.line")
-                        .font(.app(.callout, weight: .demiBold))
-                }
-                .menuStyle(.button)
-                .buttonStyle(.borderless)
-                .fixedSize()
             }
         }
     }
