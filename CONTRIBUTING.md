@@ -16,6 +16,17 @@ Connect the earbuds, then:
 
 On iPhone and Mac the first-launch setup offers the same button. The report **only reads**: chip name, firmware, the settings answer, some read-only memory areas and the last lines of the log. It contains the device name of your earbuds. FlyEQ does not ask the earbuds for their Bluetooth address; the file is plain JSON, so you can look it over before posting it.
 
+### FlyEQ does not find your earbuds at all
+
+Earbuds without the Airoha control channel (for example AirPods clones with a Huilian or other non-Airoha chip) never show up in FlyEQ. Pair and connect them as usual, open FlyEQ and wait a few seconds: it then offers **Unknown earbuds: create report** (Overview / menu bar, the setup, and Settings → Info while nothing is connected; on the Mac also `⋯` → **Unknown earbuds: create report …**).
+
+The report **only reads** and sends no RACE commands:
+
+- **Android:** your paired audio devices (and any device connected right now) with name, device class, type and the service UUIDs the phone has cached from earlier SDP lookups. FlyEQ sends nothing to the devices.
+- **iPhone and Mac:** devices connected to the system that offer a common Bluetooth LE service. FlyEQ connects to each briefly, lists its GATT services and characteristics with their properties and reads only the standard Device Information strings (manufacturer, model, firmware, PnP ID). It never writes and never subscribes. Optionally you can scan for 10 seconds and pick which nearby devices to add; only those are connected, the rest are not saved.
+
+It contains device names but no Bluetooth addresses. The file is the same `flyeq-diagnose-1` JSON as the diagnostic report, with `"access": "noRace"` and a field `unknownDevices` (example: [`shared/fixtures/diagnose-unknown-devices.json`](shared/fixtures/diagnose-unknown-devices.json)). Attach it to an issue as below.
+
 ### 2. Open an issue
 
 [Open an issue](../../issues/new) and attach the `.json` file. Please add:

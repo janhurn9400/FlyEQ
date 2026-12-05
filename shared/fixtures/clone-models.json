@@ -1,0 +1,262 @@
+{
+  "source": "airpodsreplicas.com (/useful-apps, /introduction/features), Stand 2026-12-05. Angaben der Community, nicht von FlyEQ geprüft.",
+  "features": {
+    "eq": "EQ-Presets",
+    "customEQ": "Eigener EQ auf den Buds speichern",
+    "anc": "Noise Control (ANC/Transparenz)",
+    "touch": "Touch-/Druck-Belegung",
+    "pressureSensitivity": "Druck-Empfindlichkeit 1–5",
+    "headTracking": "Head Tracking",
+    "ancBalance": "ANC-Abgleich links/rechts"
+  },
+  "models": [
+    {
+      "id": "tb-pro3-v7",
+      "name": "Pro 3 V7 TB",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1571AM"
+      ],
+      "app": "FlyCC",
+      "features": [
+        "eq",
+        "customEQ",
+        "anc",
+        "touch",
+        "pressureSensitivity",
+        "headTracking",
+        "ancBalance"
+      ]
+    },
+    {
+      "id": "tb-pro2-v5.3",
+      "name": "Pro 2 V5.3 TB",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1571AM"
+      ],
+      "app": "FlyCC",
+      "features": [
+        "eq",
+        "customEQ",
+        "anc",
+        "touch",
+        "pressureSensitivity",
+        "headTracking",
+        "ancBalance"
+      ]
+    },
+    {
+      "id": "tb-4-v3",
+      "name": "4 V3 TB",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1571AM"
+      ],
+      "app": "FlyCC",
+      "features": [
+        "eq",
+        "customEQ",
+        "anc",
+        "touch",
+        "pressureSensitivity",
+        "headTracking",
+        "ancBalance"
+      ]
+    },
+    {
+      "id": "tb-pro2-v5.2",
+      "name": "Pro 2 V5.2 TB",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1562AE"
+      ],
+      "app": "FlyCC",
+      "features": [
+        "eq",
+        "customEQ",
+        "anc",
+        "touch",
+        "pressureSensitivity",
+        "headTracking",
+        "ancBalance"
+      ]
+    },
+    {
+      "id": "tb-max-v3",
+      "name": "Max V3 TB",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1562AE"
+      ],
+      "app": "FlyCC",
+      "features": [
+        "eq",
+        "customEQ",
+        "anc",
+        "touch",
+        "pressureSensitivity",
+        "headTracking",
+        "ancBalance"
+      ]
+    },
+    {
+      "id": "tb-pro1-v4.9",
+      "name": "Pro 1 V4.9",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1562AE"
+      ],
+      "app": "FlyCC",
+      "features": [
+        "eq",
+        "customEQ",
+        "anc",
+        "touch",
+        "pressureSensitivity",
+        "headTracking",
+        "ancBalance"
+      ]
+    },
+    {
+      "id": "tb-pro3-v6",
+      "name": "Pro 3 V6 TB",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1563E",
+        "AB1562E"
+      ],
+      "app": "FlyCC",
+      "features": [
+        "eq",
+        "touch"
+      ]
+    },
+    {
+      "id": "tb-4-v2",
+      "name": "4 V2 TB",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1563E",
+        "AB1562E"
+      ],
+      "app": "FlyCC",
+      "features": [
+        "eq",
+        "touch"
+      ]
+    },
+    {
+      "id": "tb-2-v3e",
+      "name": "2 V3E",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1563E",
+        "AB1562E"
+      ],
+      "app": "FlyCC",
+      "features": [
+        "eq",
+        "touch"
+      ]
+    },
+    {
+      "id": "tb-max-v3p",
+      "name": "Max V3P",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1561M",
+        "AB1562F"
+      ],
+      "app": "FlyCC",
+      "features": []
+    },
+    {
+      "id": "tb-max-v2-metal",
+      "name": "Max V2 Metal",
+      "builder": "TigerBuilder",
+      "chips": [
+        "AB1561M",
+        "AB1562F"
+      ],
+      "app": "FlyCC",
+      "features": []
+    },
+    {
+      "id": "hr-pro2-v5.3",
+      "name": "Pro 2 V5.3 HR",
+      "builder": "HR",
+      "chips": [
+        "AB1562AE",
+        "AB1562E"
+      ],
+      "app": "BullSuper",
+      "features": []
+    },
+    {
+      "id": "hr-pro2-v5.2",
+      "name": "Pro 2 V5.2 HR",
+      "builder": "HR",
+      "chips": [
+        "AB1562AE",
+        "AB1562E"
+      ],
+      "app": "BullSuper",
+      "features": []
+    },
+    {
+      "id": "huilian-pro3-v7",
+      "name": "Pro 3 V7 Huilian (377H3)",
+      "builder": "Huilian",
+      "chips": [],
+      "app": "StarFun",
+      "features": [],
+      "guess": "huilian"
+    },
+    {
+      "id": "huilian-pro3-v6",
+      "name": "Pro 3 V6 Huilian (247)",
+      "builder": "Huilian",
+      "chips": [],
+      "app": "StarFun",
+      "features": [],
+      "guess": "huilian"
+    },
+    {
+      "id": "huilian-pro2-v5.4",
+      "name": "Pro 2 V5.4 Huilian (377)",
+      "builder": "Huilian",
+      "chips": [],
+      "app": "StarFun",
+      "features": [],
+      "guess": "huilian"
+    },
+    {
+      "id": "huilian-pro2-v5.3",
+      "name": "Pro 2 V5.3 Huilian (277 Pro Max)",
+      "builder": "Huilian",
+      "chips": [],
+      "app": "StarFun",
+      "features": [],
+      "guess": "huilian"
+    },
+    {
+      "id": "huilian-4-v2",
+      "name": "4 V2 Huilian (247)",
+      "builder": "Huilian",
+      "chips": [],
+      "app": "StarFun",
+      "features": [],
+      "guess": "huilian"
+    },
+    {
+      "id": "huilian-3-v1.2",
+      "name": "3 V1.2 Huilian (A10)",
+      "builder": "Huilian",
+      "chips": [],
+      "app": "StarFun",
+      "features": [],
+      "guess": "huilian"
+    }
+  ]
+}

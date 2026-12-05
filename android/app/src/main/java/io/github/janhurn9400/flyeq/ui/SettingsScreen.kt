@@ -198,7 +198,8 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                                 WriteAccess.READ_ONLY -> R.string.access_read_only
                             }))
                             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                            DiagnosticsRow(model, enabled = buds.isReady)
+                            if (buds.isReady || model.isDemo) DiagnosticsRow(model, enabled = buds.isReady)
+                            else UnknownDevicesRow(model)
                             ListItem(
                                 headlineContent = { Text(stringResource(R.string.debug_log)) },
                                 leadingContent = { Icon(Icons.Rounded.Terminal, null) },

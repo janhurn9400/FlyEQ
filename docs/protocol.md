@@ -27,6 +27,8 @@ Jeder Schreib-Befehl wird einzeln vom User freigegeben und in beiden Allowlists 
 Test-Ablauf (`race_cli.py set-noise` / `set-eq`): Einstellungen lesen und nach `captures/settings-backup-*.hex` sichern → setzen → zurücklesen (Index 9) → mit dem Stand davor vergleichen → nach 10 s zurückstellen und wieder prüfen. `set-eq` meldet alle geänderten Bytes (auch Index 10), um die Position des Presets im Settings-Array zu finden. Das Rückstell-Preset kommt per `--back`.
 Abweichung von CLAUDE.md Regel 3: Erster Test im CLI statt in der Web-App, weil Chrome am Mac nicht verbinden kann (siehe unten).
 
+Freigegebene Lese-Befehle außerhalb von RACE (eigene Guards, nur auf Klick des Nutzers): Huilian `C0 03/05/09/59` (siehe „Huilian-Earbuds“), HR `AT+CB` (siehe „HR-Builds“).
+
 ## Verbindung vom Mac aus (verifiziert 2026-12-03)
 
 - **CoreBluetooth (bleak) funktioniert**, auch während die Buds als Kopfhörer mit dem Mac verbunden sind.
@@ -427,9 +429,105 @@ Welche Tabelle Flycc wählt, entscheidet der mit 360 Jiagu verschlüsselte Code;
 
 Plan: Flash-Schreibwege erst freischalten, wenn ein Diagnose-Export von solchen Earbuds zeigt, dass Länge und Aufbau des Keys zum SDK passen. Dann nur: Key sichern, genau das Byte ändern, das das SDK ändert, bei abweichendem Aufbau abbrechen, zurücklesen.
 
+## Chip-Landschaft der Klone (AirReps-Community, Stand 2026-12-05)
+
+Quelle: airpodsreplicas.com (`/useful-apps`, StarFun- und FlyCC-Anleitung, `/introduction/features`). Die Community ordnet Modell-Versionen den Chips und Apps zu. Angaben der Community, nicht von uns geprüft.
+
+| Hersteller / Chip | Modell-Versionen (Community-Namen) | App Android / iOS | Bedeutung für FlyEQ |
+|---|---|---|---|
+| TigerBuilder (TB), Airoha **1571AM** | Pro 3 V7 TB, Pro 2 V5.3 TB, 4 V3 TB | FlyCC / FlyCC | **verifiziert** (unsere Buds) |
+| TigerBuilder, Airoha **1562AE** | Pro 2 V5.2 TB, Max V3 TB, Pro 1 V4.9 | FlyCC / FlyCC | experimentell (Flycc-Layout erwartet) |
+| TigerBuilder, Airoha **1563E / 1562E** | Pro 3 V6 TB, 4 V2 TB, 2 V3E | FlyCC / FlyCC | experimentell; laut Community nur „Standard-EQ, Touch, Firmware“ |
+| TigerBuilder, Airoha **1561M / 1562F** | Max V3P, Max V2 Metal, ältere | FlyCC (Max-EQ früher Airoha156x) | experimentell oder nur lesen |
+| **HR**-Builds, Airoha 1562AE/E | ältere Pro 2 V5.3 HR / V5.2 HR | BullSuper / G&Link | Airoha-Chip, Einstellungen aber über AT-Text-Befehle auf SPP `0x1101`, nur der EQ über Airoha-SDK (siehe „HR-Builds“) → vermutlich Nur-lesen |
+| **Huilian** 247 / 277 / 377 / 377H3 | Pro 3 V7 Huilian (377H3), Pro 3 V6 Huilian (247), Pro 2 V5.4 (377), Pro 2 V5.3 Huilian (277 Pro Max), 4 V2 Huilian (247), 3 V1.2 (A10) | StarFun / StarFun | erkannt (Hinweis + Bericht + Lesetest Android), nicht unterstützt |
+| BES | eingestellte Modelle (V4.8, V1.3, Max V2 BES) | – / HBluetooth | unbekannt, nur Bericht |
+| Realtek 8763ESE („KKX“) | Max V2.5 | KKX / – | unbekannt, nur Bericht |
+| Jieli | Billig-Klone | keine App | keine Steuerung bekannt, nur Bericht |
+
+Weitere Punkte daraus:
+- **FlyCC-Funktionen laut Community:** 10-Band-EQ (fest, „Save to Earbuds“ schreibt in den DSP und bleibt nach Gerätewechsel), Drucksensor-Empfindlichkeit 1–5, Belegung von Einfach-/Doppel-/Dreifach-Druck, **ANC-Abgleich links/rechts** (Feedforward-Mikrofone), Head Tracking, OTA. Für 1571AM und 1562AE „voll“, für 1563E/1562E nur „Standard-EQ, Touch, Firmware“. Sensor-Empfindlichkeit und ANC-Abgleich kennen wir noch nicht (Mitschnitt nötig, Regel 3/6).
+- **„Save to Earbuds“ haben wir schon:** FlyEQ sendet live über `0x0E03` und speichert eigene EQs wie FlyCC dauerhaft auf Platz 1–4 (NVKEY-Writes, freigegeben und verifiziert 2026-12-05, siehe „Freigegebene Schreib-Befehle“).
+- **Huilian speichert eigene EQs ebenfalls in den Buds** („sync directly across to iOS“), passt zu `C0 A4` (eigenen EQ speichern) in der StarFun-APK.
+- **iCloud Connect** (Kopplung über alle Apple-Geräte) gibt es laut Community nur bei Huilian-Builds; für Mac-Nutzer sind das die empfohlenen Modelle. Huilian-Support wäre also für die Mac-App besonders interessant.
+- **Brick-Gefahr:** „Firmware für einen Airoha-Chip macht ein Huilian-Board sofort unbrauchbar.“ Bestätigt Regel 1: kein OTA, und Befehle nie chipübergreifend wiederverwenden.
+- **Modell-Auswahl in FlyEQ (2026-12-05):** Die Tabelle oben liegt als `shared/fixtures/clone-models.json` vor, gespiegelt in `CloneModels.swift` / `CloneModels.kt` (beide Testsuiten prüfen gegen die Datei). Bei nicht verifizierten Buds zeigt FlyEQ die Modelle zum gelesenen Chipnamen (bei Huilian zur Erkennung) plus „Weiß ich nicht“. Die Wahl landet als `model` (`id`, `name`, `builder`, `expected` = laut Community vorhandene Funktionen) im Diagnose-Bericht. Sie schaltet **nie** einen Befehl frei; das entscheidet weiter der gelesene Chip.
+- Chip erkennen macht die Community, indem sie FlyCC und StarFun nacheinander probiert. FlyEQ kann das ohne Senden (RACE-Dienst bzw. Huilian-Erkennung) und spart diesen Schritt.
+
+## HR-Builds (BullSuper-App), Airoha mit AT-Befehlen (APK-Analyse 2026-12-05)
+
+BullSuper v1.4.58 (`com.hzm.contro.gearphone`), statisch mit jadx gelesen, nichts ausgeführt, an keiner Hardware geprüft. Der App-Code ist nicht verschlüsselt (anders als Flycc).
+
+**Transport:** zwei Wege nebeneinander.
+- **Einstellungen über Text-Befehle (AT)** auf klassischem **SPP `0x1101`** (Bibliothek `akexorcist/bluetoothspp`, `createRfcommSocketToServiceRecord`), Zeilenende `\r\n`. Kein RACE, kein `0x2100`-Kanal wie bei Flycc.
+- **Eigener EQ und OTA über das Airoha-SDK** (`com.airoha.sdk`, Zweige 155x/1562/1568) auf den bekannten Airoha-Kanälen: SPP `00000000-0000-0000-0099-AABBCCDDEEFF` bzw. RACE-GATT `5052494D-…`. EQ: `getAirohaEQControl().setEQSetting(101, payload, true, …)` (101 = eigener EQ, dauerhaft), `resetEQSetting(7)`, `getAllEQSettings`.
+
+**Folge für FlyEQ:** HR-Buds haben den Airoha-Kanal, FlyEQ findet sie also. Die Flycc-Settings (`0x2100/0A`) gibt es dort sehr wahrscheinlich nicht → Stufe „Nur lesen“. Ein Diagnose-Export von HR-Buds würde das bestätigen. Der Huilian-Lesetest wird ihnen nicht angeboten (`Huilian.canProbe` verlangt fehlende Airoha-UUID).
+
+**AT-Befehle (Lesen = ohne `=`, Antwort `XX=wert`):**
+
+| Befehl | Bedeutung (aus der App) |
+|---|---|
+| `AT+CB` | Gesamtstatus beim Verbinden: `CB=<Version>,<…>` plus weitere Zeilen `CA=` Name, `CC=` Akku, `CE=` ANC, `CD=` Ohrerkennung, `CF`/`CG` Lautstärke-/Regler-Werte, `CH=` EQ-Preset (0–6), `CI=` Tastenbelegung (L,R,Modus), `CJ=` Tasten, `CK`, `CL=` Gaming-Modus, `CO`, `CM=` Popup-Symbol, `CN=` EQ-Variante, `VER=`, `PRO=`, `MANU=` |
+| `AT+CE=<n>` | ANC setzen: 0 Aus, 1 ANC, 2 Transparenz, 3 Adaptiv (Reihenfolge in der App: 1, 2, 3, 0) |
+| `AT+CH=<n>` | EQ-Preset setzen |
+| `AT+CD=`, `AT+CL=`, `AT+CK=`, `AT+CO=`, `AT+VAD=` | Ohrerkennung, Gaming-Modus, weitere Schalter, Gesprächserkennung |
+| `AT+CJ=<l>,<r>`, `AT+CI=…` | Tastenbelegung links/rechts |
+| `AT+HEAD=`, `AT+YES=`, `AT+NO=` | Kopfgesten |
+| `AT+CF=`, `AT+CG=` | Regler (Werte 0–n) |
+
+`CB=`-Version: `02`/`04` = ohne ANC-Auswahl, `03`/`05`/`06` = mit; Kennungen `02E`, `03E`, `04E`, `05E`, `06E`, `03M`, `14E` (mit/ohne Gesprächserkennung).
+
+**Nie senden (kommt in keine Allowlist):** `AT+SN=`, `AT+SNL=`, `AT+SNR=` (Seriennummern schreiben), `AT+CA=` (Name), `AT+ICON=` (Popup-Symbol), `AT+EQE=`, alles über `BtOtaManager`/`libfota*`.
+
+**Erkennung ohne Senden:** nicht eindeutig. HR-Buds melden sich nicht von selbst; auch BullSuper erkennt sie erst an der Antwort auf `AT+CB`. Hinweise ohne Senden: Chipname (NVKEY `0x1002`, liest FlyEQ ohnehin) beginnt mit `AB1562`/`AB1563`, und der SDP-Cache enthält `0x1101`. Das passt aber auch auf TigerBuilder-Buds mit demselben Chip.
+
+**HR-Prüfung (`AT+CB`), freigegeben vom User 2026-12-05 (reiner Lese-Befehl, Android):** Nur wenn Chipname und SDP-Cache wie oben passen und die Buds nicht verifiziert sind, zeigt die Übersicht „Auf HR-Build prüfen“. Erst nach Klick und Bestätigung öffnet FlyEQ einen zweiten SPP-Kanal (`0x1101`) zu den verbundenen Buds, sendet genau `AT+CB\r\n` (Guard `HR.Guard`: nur diese Bytes), liest höchstens 3 s und schließt. Die Antwort (`KEY=value`, ohne `SN…`) landet als `hrProbe` im Diagnose-Export; enthält sie `CB=`, erscheint der gelbe Hinweis „HR-Build erkannt, noch nicht unterstützt“. An echten HR-Buds **noch nicht getestet**. iOS/Mac: nicht umgesetzt (Classic-SPP gibt es dort für Apps nicht).
+
 ## Pegel des Custom EQ (2026-12-04)
 
 Gemeldet: Custom EQ auf Basis „Electric Sound“ ohne Änderung klang lauter als das Preset. Gemessen (Werkskurve vs. gesendete Koeffizienten, absolut inkl. Master-Gain): +2,2 bis +7,1 dB je Preset. Ursache: Der Fit ignoriert den Gesamtpegel, die Airoha-Bibliothek wählt bei Master-Gain 0 selbst etwa +2 dB, die Werks-Presets liegen bei −4 … 0 dB. Fix: `PEQFit.levelMatchedMaster` misst den Pegel der Koeffizienten bei 0 dB (100 Hz–10 kHz) und setzt den Master-Gain (≤ 0, linear in der Bibliothek) so, dass die Kurve auf dem Pegel von Werkskurve + Nutzerkurve spielt. Test: unveränderter Custom EQ weicht bei allen fünf Presets < 0,5 dB ab. Ohne Basis („Flach“) wird auf 0 dB ausgerichtet.
 
 
 **Fit-Genauigkeit (2026-12-04):** Die Werks-Stufen lassen sich als Peaking-Bänder zurückrechnen (Frequenz exakt aus dem Nenner, Gain/Q geschätzt, Airohas Filterformel weicht leicht von RBJ ab). `PEQFit.tuned` startet den Fit zusätzlich dort und nimmt das genauere Ergebnis. Unveränderter Custom EQ gegen Werkskurve, RMS: SL 0,19, Pure Voice 0,07, Electric 0,07, HiFi 0,03, Ultra Bass 0,00 dB (vorher bis 0,49 dB RMS und 1,2 dB Spitze).
+
+## Huilian-Earbuds (StarFun), kein RACE (Recherche 2026-12-05)
+
+Andere AirPods-Klone nutzen Chips von **Huilian** (Modellcodes 247, 277, 377, 377H3) und die App **StarFun**. Flycc erkennt sie nicht. Alles hier stammt aus **OpenHuilian** (github.com/spacedouut/OpenHuilian, AGPL-3.0, Stand 2026-11-23), dort am **H3Pro Max3 (377H3)** geprüft, von uns **nie an echter Hardware getestet**. Nur Fakten übernommen, kein Code.
+
+**Transport:** klassisches Bluetooth, **SPP/RFCOMM Kanal 3** (SDP-Name `SL_SPP`). Kanal 1 ist HFP (AT-Befehle). Nur eine SPP-Verbindung gleichzeitig. Android: RFCOMM wie bei Airoha. Mac: SPP über IOBluetooth bzw. `/dev/cu.*-SPP` möglich, nicht umgesetzt. **iOS:** SPP geht dort ohne MFi nicht, StarFun gibt es aber auch für iOS. Die Firmware hat einen eigenen BLE-Host (`task bleh`, eigene `ble_addr`), also nutzt StarFun-iOS sehr wahrscheinlich einen **GATT-Dienst**, den OpenHuilian nicht dokumentiert (vermutlich mit denselben `C0`-Frames, unbestätigt). Der iOS/Mac-Bericht für unbekannte Earbuds listet genau diese GATT-Dienste; der erste Bericht von Huilian-Buds zeigt, welche Characteristic es ist.
+
+**Framing:** Anfrage `C0 <cmd> <payload>`, Antwort `C0 <cmd> <len u8> <payload>`, Werte little-endian. Einstellungen spiegelt die Firmware selbst auf den anderen Bud. Anmeldung `C0 01`/`C0 02` (Challenge, LFSR-verschleiert); für Lese-Befehle laut OpenHuilian (`hl info`) nicht nötig.
+
+**Lesen (für den harmlosen Lesetest freigegeben, nur diese):**
+
+| Befehl | Inhalt |
+|---|---|
+| `C0 03` | Marketing-Modell (ASCII, z. B. `377H3`, `H3Pro`) |
+| `C0 05` | Firmware, 11 Dezimalziffern (ASCII) |
+| `C0 09` | Akku, 3 Byte: links, rechts, Case |
+| `C0 59` | ANC-Modus (Index in `{0,1,2,5}` = Aus, ANC, Transparenz, Adaptiv) |
+
+Weitere Lese-Befehle laut OpenHuilian, nicht freigegeben: `04` Modell-Literal, `0A` Ohr-Status, `10` antwortender Bud, `12` Link-Status, `52` EQ-Modus, `55` Ohrerkennung, `5A`–`5D` Gesten, `5E` Gaming-Modus. Bewusst nie: `06`/`53` BT-Adresse, `07` Geräte-ID, `51`/`70`/`71` Seriennummern, `54` Name (persönlich).
+
+**Schreiben (nicht freigegeben, erst nach CLI-Test an echten Buds und Freigabe, Regel 3/6):** `69` ANC setzen, `65` Ohrerkennung, `6E` Gaming-Modus, `6A`–`6D` Gesten, `62` EQ-Modus, `64` Name.
+
+**Gefährlich, kommt nie in eine Allowlist:** `C0 83` Flash lesen (ohne Adressprüfung), `C0 61`/`80`/`81` Seriennummern schreiben, `C0 63` BT-Adresse schreiben, `55 AA …` Updater/OTA, Text-Befehle `+test=…` (u. a. `+test=recover` = Werksreset, `+test=pair_…`), `+NTC=` ANC-Gains auf Kanal 1.
+
+**AirPods-Nachahmung:** Die Firmware enthält einen Apple-Accessory-Protocol-Server (SDP-Dienst `74ec2172-0bad-4d01-8f77-997b2be0722a`, L2CAP PSM `0x1001`) und ein Proximity-Pairing-Advertisement. Am iPhone laufen Akku-Popup und evtl. Noise Control deshalb über iOS selbst.
+
+**Erkennung in FlyEQ (ohne Senden):** Android-SDP-Cache enthält SPP (`0x1101`) und den AAP-Dienst, aber nicht die Airoha-SPP-UUID → „vermutlich Huilian“ (`UnknownDevice.guess = "huilian"`). Ob der Cache den AAP-Dienst bei Huilian-Buds wirklich zeigt, ist ungeprüft. Den **Lesetest** bietet der Bericht für jedes Audiogerät mit SPP und ohne Airoha-UUID an: auf Tipp des Nutzers, SPP über die UUID `0x1101`, genau die vier Lese-Befehle oben über `HuilianGuard` (lässt nur `C0 03/05/09/59` ohne Payload durch), je 3 s Zeitlimit (wie StarFun), einer nach dem anderen, Antworten roh (hex) in `unknownDevices.devices[].probe`. Nichts wird geschrieben.
+
+### StarFun-APK (v2.0.7.16, dekompiliert 2026-12-05, nur gelesen)
+
+Statische Analyse mit jadx, nichts ausgeführt. Bestätigt OpenHuilian und ergänzt:
+
+- **SDK:** `com.sjbt` (Log-Tag `SJ_SDK`, Shenju). Android verbindet nur per **SPP**: `createInsecureRfcommSocketToServiceRecord(0x1101)`, also über die UUID, nicht fest Kanal 3. Je Befehl 3 s Zeitlimit, immer nur ein Befehl offen.
+- **GATT (vermutlich der iOS-Weg, unbestätigt):** Im SDK stehen GATT-UUIDs, die die Android-App selbst nicht benutzt: Dienst `0000fff0-…` mit Schreib-Characteristic `0000fff1-…` (App → Buds), Lese/Notify `0000fff2-…`, Fehler `0000fff3-…`, außerdem ein Dienst `fff00000-e8a5-bfe5-ae89-e7bb85e8819a` (Buds → App). `FFF0` ist ein generischer Dienst, den viele Geräte haben; allein daran ist ein Huilian-Gerät also nicht zu erkennen. Der iOS/Mac-Bericht listet diese Dienste bereits mit.
+- **Handshake:** Die App sendet zuerst `C0 01 3D` + 61 zufällige ASCII-Zeichen, die Buds antworten mit `SL` (`53 4C`) ab Byte 3, danach `C0 02 3D …` als Verschlüsselungs-Prüfung. Damit prüft die App, ob die Buds echt sind (antworten sie nicht mit `SL`, meldet sie „nicht unterstützt“). Erst danach liest sie `C0 11`, `03`, `04`, `05`, `06`, `07`, `08`, `09`. Ob die Firmware Lese-Befehle auch ohne Handshake beantwortet, sagt die APK nicht; OpenHuilian sagt ja. FlyEQ sendet den Handshake **nicht** (kommt im Lesetest nichts zurück, steht dort „keine Antwort“, auch das ist ein Ergebnis).
+- **Antwort:** Die App nimmt die Nutzdaten ab Byte 3 und lässt das **letzte Byte** weg (vermutlich Prüfsumme oder Abschluss). Ob `len` dieses Byte mitzählt, ist offen. Der Bericht speichert deshalb die Antwort roh.
+- **Akku `C0 09`:** links, rechts, Case; `0xFF` = kein Wert (Bud im Case/aus).
+- **Weitere Lese-Befehle aus der App (nicht freigegeben):** `C0 0C` ANC-Unterstützung (`00` keine, `01` ANC, `A1` ANC + Adaptiv), `C0 11` Arbeitsstatus, `C0 17` EQ-Unterstützung, `C0 90` Liste der Werks-EQs, `C0 92`/`93`/`94` eigener EQ (Parameter, Länge, Daten).
+- **Schreiben (nicht freigegeben):** `C0 A0 01 <n>` Werks-EQ wählen, `C0 A3 <len> <daten>` eigenen EQ senden, `C0 A4 …` eigenen EQ speichern (vermutlich Flash), EQ-Band = `00 <band> 00 00 <gain float32 LE>`. Huilian-Buds hätten also auch einen frei einstellbaren EQ.
+- **Andere Produktlinie im selben SDK:** „BIU“-Frames mit Kopf `0A`, 16 Byte Header (Reihenfolge, Befehl `0x800x`, Teilung, Länge, Offset, CRC8-Maxim) für `metabuds_tws`, `MS7369`, `MS7771`. Nicht Huilian, für FlyEQ uninteressant.
+- **Produkttypen (`C0 08`):** TWS-Standardgeräte der 2./3. Generation, „pro“, Eigenformen und `yp3`; Chipnamen u. a. `TWS200`, `TWS200G`, `TWS206`.

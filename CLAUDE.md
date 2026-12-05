@@ -18,7 +18,7 @@ Die Earbuds sind AirPods-Pro-Replikas mit **Airoha AB1571AM** (AB157x-Plattform,
 | Noise Control: Aus / ANC / Transparenz / Adaptiv | P0 | Mitschnitt + sonabud, Schreib-Befehl freigegeben |
 | EQ-Presets auswählen (wie Flycc) | P0 | Mitschnitt (`0x2100/0F 0A`) |
 | **macOS-App** (Menüleiste: Akku, Noise Control, EQ) | P0 | gleiche Codebasis wie iOS |
-| **Custom EQ** (mehrbandig, frei einstellbar, eigene Presets speichern) | P1, Alleinstellungsmerkmal | verifiziert (`0x0E03` Echtzeit-PEQ, Airoha-SDK + PairFree-Port) |
+| **Custom EQ** (mehrbandig, frei einstellbar, eigene Presets speichern) | P1, Alleinstellungsmerkmal | verifiziert (`0x0E03` Echtzeit-PEQ, Airoha-SDK + PairFree-Port; dauerhaft auf Platz 1–4 seit 2026-12-05) |
 | **EQ-Presets teilen** per QR-Code und Datei (für die Reddit-Community) | P1, Alleinstellungsmerkmal | eigenes Format, siehe Phase 5 |
 | Ohrerkennung, Conversation Awareness, ANC-Filter | P1 | Mitschnitt + sonabud |
 | Gaming-/Low-Latency-Modus, Windgeräusch, Head Tracking | P2 | sonabud |
@@ -78,7 +78,7 @@ Python + `bleak` (CoreBluetooth), läuft im normalen Terminal (braucht dort die 
 - ✅ `peq-read` (nur lesen): PEQ-NVKEYs abfragen und sichern, Vorbereitung Custom EQ
 - ✅ `tools/airoha_peq.py`: Port der Airoha-PEQ-Bibliothek (aus PairFree), bitgenau gegen 30 Testvektoren (`shared/fixtures/airoha-peq-vectors.json`), plus `0x0E03`-Payload
 - `peq-realtime` (Custom EQ live, `0x0E03`) ist gebaut, freigegeben und **an den Buds verifiziert** (2026-12-03: hörbar, beide Seiten, Frequenz und Vorzeichen per Testtönen geprüft). Der Befehl **ersetzt** die Preset-Kurve
-- Als Nächstes: Custom EQ in RaceKit und die App (Phase 4). Recherchestand in `docs/protocol.md` → „Custom EQ – Recherchestand“
+- ✅ `peq-save --slot n` (Custom EQ dauerhaft auf Platz 1–4 wie Flycc „Save“, NVKEY-Writes `0xEF00+n`, `0xEF10+n`, `0xE42C+n`, Gruppenliste `0xE402`, Auswahl `0x0900`), freigegeben und an den Buds verifiziert 2026-12-05. `0xE430` bleibt gesperrt
 
 **Kritischer Test:** Klingt ein per GATT geschriebener Custom EQ hörbar anders, ist das Kernfeature machbar. Diesen Test vor größerer UI-Arbeit machen.
 
@@ -102,7 +102,7 @@ Python + `bleak` (CoreBluetooth), läuft im normalen Terminal (braucht dort die 
 - Unit-Tests gegen echte Bytes aus `shared/fixtures/`. Python-CLI und Swift nutzen dieselben **Testvektoren** (JSON: Befehl + Parameter → erwartete Bytes, echte Antworten → erwartete Werte)
 
 ### Phase 4 – Custom EQ
-- **Stand 2026-12-03:** In der App eingebaut. Einfacher Modus (Standard): 10 feste Bänder 32 Hz–16 kHz, Q 1,4, ±12 dB in 1-dB-Schritten, senkrechte Regler. Eigene EQs bauen auf einer Werks-Abstimmung auf (Basis wählbar, Standard SL EQ): die App liest die Werkskurven (NVKEY `0xE410 + Preset`, nur lesen) und passt Werkskurve + Nutzerkurve per Fit in 10 Bänder für `0x0E03` ein (`PEQFit` in RaceKit). Schalter „Erweitert“: freie Bänder (Frequenz, Gain ±12, Q) mit ziehbaren Punkten. Eigene EQs liegen in UserDefaults (`customEQs.v2`) und werden beim Verbinden neu gesendet (nur RAM). Flycc Android hat nur eine Airoha-Entwickleransicht (10 Zeilen Freq/Gain/Q), kein Vorbild für die einfache Ansicht
+- **Stand 2026-12-03:** In der App eingebaut. Einfacher Modus (Standard): 10 feste Bänder 32 Hz–16 kHz, Q 1,4, ±12 dB in 1-dB-Schritten, senkrechte Regler. Eigene EQs bauen auf einer Werks-Abstimmung auf (Basis wählbar, Standard SL EQ): die App liest die Werkskurven (NVKEY `0xE410 + Preset`, nur lesen) und passt Werkskurve + Nutzerkurve per Fit in 10 Bänder für `0x0E03` ein (`PEQFit` in RaceKit). Schalter „Erweitert“: freie Bänder (Frequenz, Gain ±12, Q) mit ziehbaren Punkten. Eigene EQs liegen in UserDefaults (`customEQs.v2`); live gesendet wird über `0x0E03` (RAM). **Seit 2026-12-05 auch dauerhaft auf den Buds:** „Auf die Buds schreiben“ speichert einen EQ auf Platz 1–4 (eigener Platz, sonst ein freier, sonst wählt der Nutzer, welcher ersetzt wird) und aktiviert ihn (`PEQSlots`, `BudsSession.readSlots/saveSlot/resetSlot/selectSlot`, Details `docs/protocol.md` → „Save“ in Flycc). Gespeichert wird die eingepasste Kurve samt Master-Gain zum Pegelausgleich. Auf den Buds liegt kein Name, nur die Kurve. Flycc Android hat nur eine Airoha-Entwickleransicht (10 Zeilen Freq/Gain/Q), kein Vorbild für die einfache Ansicht
 - Grafischer EQ mit ziehbaren Punkten (Stil: Apple-like, Material-artige Kurve)
 - Eigene Presets lokal speichern, Import von AutoEQ-Parametrik optional
 - Vor dem Schreiben: Werte auf das vom Chip unterstützte Maximum begrenzen (Bänderzahl, Gain-Range)
@@ -163,8 +163,9 @@ web/              # verworfen: Web-Bluetooth-Prototyp, nur noch Referenz
 ## Offene Fragen
 - Custom EQ: Weicht das PEQ-Format im Airoha-SDK auf AB157x von älteren Plattformen ab? Im dekompilierten SDK nach plattformabhängigen Verzweigungen suchen (157x / 1571).
 - Wie viele EQ-Bänder unterstützt der Chip, parametrisch oder fest?
-- Bleibt der Custom EQ nach Neustart der Buds gespeichert oder muss die App ihn neu schreiben?
 - Andere Chips: AB157x getestet; andere Chips mit Flycc-Settings-Layout experimentell (Schreiben mit Zurücklesen), sonst Nur-lesen-Modus. Diagnose-Export (nur lesen) sammelt Daten zum Freischalten. Geführter Funktionstest (`FlyEQ/Sources/FunctionTest/`, Angebot im Setup und in den Einstellungen): jeder Schritt vom Nutzer gestartet, nur bereits freigegebene Befehle, Zustand sichern → setzen → zurücklesen → am Ende zurückstellen; bei Nur-lesen-Chips nur Beobachten. Ergebnis + Antworten (Ja/Nein/Weiß nicht) landen im Diagnose-Export, nichts wird automatisch gesendet. Flash-Schreibwege des SDK (AB155x/1562) erst nach passendem Export. Welche Preset-Namenstabelle Flycc wann nutzt, ist offen (siehe `docs/protocol.md` → Chip-Stufen).
 - Bedeutung des Zusatzbytes in der Antwort auf `0F 0A` (EQ setzen)?
 - Wozu dient die dritte Characteristic `…-3041-…`?
-- Touch-Belegung: Befehle noch unbekannt.
+- Touch-Belegung, Druck-Empfindlichkeit (Flycc: 1–5) und ANC-Abgleich links/rechts: Befehle noch unbekannt, Mitschnitt nötig.
+- Huilian-Earbuds (StarFun-App, eigenes `C0`-Protokoll, kein RACE): werden erkannt und als „noch nicht unterstützt“ markiert, Android bietet einen Lesetest (nur `C0 03/05/09/59`). Steuerung erst nach Tests an echten Huilian-Buds. Der iOS/Mac-Weg läuft vermutlich über GATT (`FFF0`/`fff00000-…`), siehe `docs/protocol.md` → „Huilian-Earbuds“ und „Chip-Landschaft der Klone“.
+- HR-Builds (Airoha 1562/1563, BullSuper-App, AT-Text-Befehle): Android bietet bei passendem Chipnamen + SPP die Prüfung `AT+CB` an (freigegeben 2026-12-05, nur lesen), an echten HR-Buds ungetestet. Steuerung erst nach Berichten. Modell-Auswahl laut AirReps-Tabelle (`shared/fixtures/clone-models.json`, `CloneModels`) steht in Diagnose-Export und Funktionstest (iOS, Mac, Android) und landet als `model` im Bericht; schaltet nie Schreib-Befehle frei. Offen: Funktionstest-Schritte nach den erwarteten Funktionen ausrichten. Siehe `docs/protocol.md` → „HR-Builds“.

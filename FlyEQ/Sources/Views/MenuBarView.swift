@@ -21,6 +21,8 @@ struct MenuBarView: View {
 
             if model.isUnsupported {
                 module { UnsupportedCard() }
+            } else if model.offersUnknownReport {
+                module { UnknownEarbudsCard(inMenuBar: true) }
             } else {
                 module {
                     BatteryRow(battery: model.session.battery)
@@ -42,6 +44,7 @@ struct MenuBarView: View {
             }
         }
         .animation(.smooth, value: model.isUnsupported)
+        .animation(.smooth, value: model.offersUnknownReport)
         .padding(14)
         .frame(width: 340)
         .overlay(alignment: .bottom) {
@@ -360,6 +363,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var outsideClicks: Any?
     private var logWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private var unknownDevicesWindow: NSWindow?
     private var setupWindow: NSWindow?
     private var closeTask: Task<Void, Never>?
     private var shareCloseTask: Task<Void, Never>?
@@ -438,6 +442,23 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 let doc = await self?.model.makeDiagnostics()
                 try? doc?.data.write(to: url)
                 print("diagnostics: \(doc?.fileName ?? "nil") in \(Date().timeIntervalSince(start)) s")
+            }
+        }
+        if let i = args.firstIndex(of: "-writeUnknownDevices"), i + 1 < args.count {
+            // Writes the report for earbuds without RACE (connected devices only, read only), as the export would.
+            let url = URL(fileURLWithPath: args[i + 1])
+            Task { @MainActor in
+                let probe = UnknownDevicesProbe()
+                await probe.checkConnected()
+                try? probe.document()?.data.write(to: url)
+                try? "devices: \(probe.connected.count), error: \(probe.errorMessage ?? "-")\n"
+                    .write(to: url.appendingPathExtension("txt"), atomically: true, encoding: .utf8)
+            }
+        }
+        if args.contains("-showUnknownDevices") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                self?.showUnknownDevices()
             }
         }
         if args.contains("-showShare") {
@@ -632,9 +653,11 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         let diagnose = NSMenuItem(title: String(localized: "Diagnose exportieren …"), action: #selector(exportDiagnostics), keyEquivalent: "")
         diagnose.image = NSImage(systemSymbolName: "stethoscope", accessibilityDescription: nil)
         diagnose.isEnabled = model.isReady
+        let unknown = NSMenuItem(title: String(localized: "Unbekannte Earbuds: Bericht erstellen …"), action: #selector(showUnknownDevices), keyEquivalent: "")
+        unknown.image = NSImage(systemSymbolName: "doc.text.magnifyingglass", accessibilityDescription: nil)
         menu.autoenablesItems = false
-        for item in [settings, setup, log, diagnose] { item.target = self }
-        menu.items = [settings, setup, .separator(), diagnose, log, .separator(), quit]
+        for item in [settings, setup, log, diagnose, unknown] { item.target = self }
+        menu.items = [settings, setup, .separator(), model.isReady ? diagnose : unknown, log, .separator(), quit]
         guard let view = panel.contentView, let event = NSApp.currentEvent else { return }
         menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
     }
@@ -654,6 +677,25 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             panel.allowedContentTypes = [.json]
             if panel.runModal() == .OK, let url = panel.url { try? document.data.write(to: url) }
         }
+    }
+
+    /// The report for earbuds without RACE, in its own window (it scans and saves a file, longer than the menu stays open).
+    @objc func showUnknownDevices() {
+        close()
+        if unknownDevicesWindow == nil {
+            let host = NSHostingController(rootView: UnknownDevicesView(onClose: { [weak self] in
+                self?.unknownDevicesWindow?.close()
+            }).environment(model))
+            host.sizingOptions = [.preferredContentSize]
+            let window = NSWindow(contentViewController: host)
+            window.title = String(localized: "Unbekannte Earbuds")
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            unknownDevicesWindow = window
+        }
+        NSApp.activate()
+        unknownDevicesWindow?.makeKeyAndOrderFront(nil)
     }
 
     func showSettings() {

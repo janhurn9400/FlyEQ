@@ -257,6 +257,11 @@ struct FunctionTestView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Optional").font(.app(.caption, weight: .demiBold)).foregroundStyle(.secondary)
+                if let key = CloneModels.key(chipName: test.model.session.chip?.name) {
+                    ModelPicker(key: key, candidates: CloneModels.candidates(chipName: test.model.session.chip?.name))
+                        .padding(12)
+                        .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
+                }
                 TextField("Modell und Kaufquelle", text: $test.earbuds)
                     .padding(12)
                     .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))

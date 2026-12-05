@@ -141,6 +141,16 @@
         }
       }
     },
+    "%lld Dienste, %lld Characteristics": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld services, %lld characteristics"
+          }
+        }
+      }
+    },
     "%lld EQs": {
       "localizations": {
         "en": {
@@ -221,6 +231,16 @@
         }
       }
     },
+    "1. Verbundene Geräte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Connected devices"
+          }
+        }
+      }
+    },
     "10 Oktavbänder von 32 Hz bis 16 kHz, ±12 dB": {
       "localizations": {
         "en": {
@@ -231,12 +251,42 @@
         }
       }
     },
+    "10 Sekunden suchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for 10 seconds"
+          }
+        }
+      }
+    },
     "10-Band": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "10-Band"
+          }
+        }
+      }
+    },
+    "2. In der Nähe suchen (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Search nearby (optional)"
+          }
+        }
+      }
+    },
+    "3. Bericht speichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Save the report"
           }
         }
       }
@@ -383,6 +433,26 @@
         }
       }
     },
+    "Als GitHub-Issue öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open as GitHub issue"
+          }
+        }
+      }
+    },
+    "Als GitHub-Issue öffnen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open as GitHub issue?"
+          }
+        }
+      }
+    },
     "Am iPhone: FlyEQ › Einstellungen › EQs empfangen › QR-Code scannen.": {
       "localizations": {
         "en": {
@@ -433,6 +503,16 @@
         }
       },
       "extractionState": "manual"
+    },
+    "ANC-Abgleich links/rechts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANC balance left/right"
+          }
+        }
+      }
     },
     "Anhören": {
       "localizations": {
@@ -605,12 +685,32 @@
       },
       "extractionState": "manual"
     },
+    "Ausgewählte prüfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check selected"
+          }
+        }
+      }
+    },
     "Ausgewähltes Band entfernen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Remove selected band"
+          }
+        }
+      }
+    },
+    "Auswählen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose …"
           }
         }
       }
@@ -795,6 +895,46 @@
         }
       }
     },
+    "Bluetooth ist aus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off."
+          }
+        }
+      }
+    },
+    "Bluetooth ist nicht verfügbar. Prüfe, ob Bluetooth an ist und FlyEQ darauf zugreifen darf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is not available. Check that Bluetooth is on and FlyEQ may use it."
+          }
+        }
+      }
+    },
+    "Das Issue ist öffentlich: Prüf auf GitHub, was darin steht, bevor du es erstellst. FlyEQ sendet nichts, du drückst dort selbst auf „Create“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The issue is public: check on GitHub what it contains before you create it. FlyEQ sends nothing, you press “Create” there yourself."
+          }
+        }
+      }
+    },
+    "Das Issue ist öffentlich: Prüf auf GitHub, was darin steht, bevor du es erstellst. FlyEQ sendet nichts. Der Bericht ist zu lang für den Link und wurde gekürzt; speichere ihn als Datei und häng ihn an das Issue an.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The issue is public: check on GitHub what it contains before you create it. FlyEQ sends nothing. The report is too long for the link and was shortened; save it as a file and attach it to the issue."
+          }
+        }
+      }
+    },
     "Das ist eine ganze EQ-Sammlung": {
       "localizations": {
         "en": {
@@ -821,6 +961,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Press and Hold Duration"
+          }
+        }
+      }
+    },
+    "Der Bericht enthält Gerätenamen, Dienste und deine Angabe, keine Adressen. Er wird nur gespeichert, nicht gesendet. Häng ihn an ein GitHub-Issue.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report contains device names, services and your note, no addresses. It is only saved, not sent. Attach it to a GitHub issue."
+          }
+        }
+      }
+    },
+    "Der Bericht enthält Gerätenamen, Dienste und deine Angabe, keine Adressen. FlyEQ sendet ihn nicht: Du speicherst ihn oder öffnest ein vorausgefülltes GitHub-Issue, das du dort selbst erstellst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report contains device names, services and your note, no addresses. FlyEQ does not send it: you save it or open a prefilled GitHub issue that you create there yourself."
+          }
+        }
+      }
+    },
+    "Dieser Chip wird noch nicht unterstützt. Du kannst helfen, ihn freizuschalten: Erstelle unten einen Bericht und schick ihn als GitHub-Issue.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This chip is not supported yet. You can help to make it work: create a report below and send it as a GitHub issue."
+          }
+        }
+      }
+    },
+    "Druck-Empfindlichkeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pressure sensitivity"
           }
         }
       }
@@ -865,6 +1045,26 @@
         }
       }
     },
+    "Earbuds aus dem Case nehmen und wie gewohnt mit diesem Gerät verbinden, dann prüfen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the earbuds out of the case and connect them to this device as usual, then check."
+          }
+        }
+      }
+    },
+    "Earbuds werden nicht gefunden?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earbuds not found?"
+          }
+        }
+      }
+    },
     "Eigene Equalizer": {
       "localizations": {
         "en": {
@@ -895,6 +1095,16 @@
         }
       }
     },
+    "eigener EQ auf den Earbuds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "custom EQ on the earbuds"
+          }
+        }
+      }
+    },
     "Einmal drücken": {
       "localizations": {
         "en": {
@@ -915,6 +1125,16 @@
         }
       }
     },
+    "EQ-Presets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ presets"
+          }
+        }
+      }
+    },
     "EQs empfangen …": {
       "localizations": {
         "en": {
@@ -931,6 +1151,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Send EQs …"
+          }
+        }
+      }
+    },
+    "Findet Geräte, die gerade werben, etwa bei offenem Case. Du wählst selbst, welche in den Bericht kommen; nur diese verbindet FlyEQ kurz. Andere Geräte werden nicht gespeichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finds devices that are advertising right now, e.g. with the case open. You choose which ones go into the report; only those are connected briefly. Other devices are not saved."
+          }
+        }
+      }
+    },
+    "FlyEQ findet nur Earbuds mit Airoha-Steuerkanal. Andere Earbuds (z. B. mit Huilian-Chip) kannst du in einem Bericht erfassen. Das hilft zu klären, ob sie unterstützt werden können.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ only finds earbuds with the Airoha control channel. Other earbuds (e.g. with a Huilian chip) can be recorded in a report, which helps to decide whether they can be supported."
+          }
+        }
+      }
+    },
+    "FlyEQ hat keine Earbuds mit Airoha-Steuerkanal gefunden. Der Bericht hält fest, welche Bluetooth-Dienste deine Earbuds anbieten. Damit lässt sich später prüfen, ob FlyEQ sie unterstützen kann.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ found no earbuds with the Airoha control channel. The report records which Bluetooth services your earbuds offer, so it can be checked later whether FlyEQ can support them."
           }
         }
       }
@@ -985,6 +1235,16 @@
         }
       }
     },
+    "Head Tracking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "head tracking"
+          }
+        }
+      }
+    },
     "Hoch": {
       "localizations": {
         "en": {
@@ -995,12 +1255,62 @@
         }
       }
     },
+    "Huilian · noch nicht unterstützt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huilian · not supported yet"
+          }
+        }
+      }
+    },
+    "Huilian-Earbuds erkannt (StarFun-App)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huilian earbuds detected (StarFun app)"
+          }
+        }
+      }
+    },
+    "Im Browser öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in browser"
+          }
+        }
+      }
+    },
     "Kein einzelnes Preset, sondern %lld EQs von einem anderen Gerät: %@. Nur übernehmen, wenn es deine eigenen sind.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not a single preset but %lld EQs from another device: %@. Only add them if they are your own."
+          }
+        }
+      }
+    },
+    "Keine Geräte mit Namen gefunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No named devices found."
+          }
+        }
+      }
+    },
+    "Keine verbundenen Geräte mit bekannten Diensten gefunden. Versuch es mit der Suche unten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connected devices with known services found. Try the search below."
           }
         }
       }
@@ -1021,6 +1331,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slower"
+          }
+        }
+      }
+    },
+    "Laut Community: %@. Landet nur im Bericht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "According to the community: %@. Only goes into the report."
           }
         }
       }
@@ -1061,6 +1381,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medium"
+          }
+        }
+      }
+    },
+    "Modell und Kaufquelle (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model and where bought (optional)"
+          }
+        }
+      }
+    },
+    "Modelle mit diesem Chip, wie die AirReps-Community sie auflistet. Deine Auswahl landet nur im Diagnose-Bericht und hilft beim Einordnen; sie schaltet nichts frei. Wenn du unsicher bist, nimm „Weiß ich nicht“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Models with this chip, as the AirReps community lists them. Your choice only goes into the diagnostics report and helps to sort it; it unlocks nothing. If you are not sure, pick “I don't know”."
           }
         }
       }
@@ -1121,6 +1461,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only in the app: plays only while FlyEQ is connected. Tap to swap it with an EQ on the earbuds."
+          }
+        }
+      }
+    },
+    "Nur lesen: FlyEQ verbindet sich kurz, listet die Dienste auf und liest nur Hersteller- und Modellangaben. Es schreibt nichts und abonniert nichts. Die Audio-Verbindung bleibt bestehen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read only: FlyEQ connects briefly, lists the services and reads only manufacturer and model details. It writes nothing and subscribes to nothing. The audio connection stays as it is."
+          }
+        }
+      }
+    },
+    "Ohne Namen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No name"
+          }
+        }
+      }
+    },
+    "Ohne Namen (wirbt wie AirPods)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No name (advertises like AirPods)"
           }
         }
       }
@@ -1255,6 +1625,96 @@
         }
       }
     },
+    "Signal %lld dBm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signal %lld dBm"
+          }
+        }
+      }
+    },
+    "Sucht 10 Sekunden …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching for 10 seconds …"
+          }
+        }
+      }
+    },
+    "Touch-Steuerung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "touch controls"
+          }
+        }
+      }
+    },
+    "Unbekannte Earbuds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown earbuds"
+          }
+        }
+      }
+    },
+    "Unbekannte Earbuds: Bericht erstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown earbuds: create report"
+          }
+        }
+      }
+    },
+    "Unbekannte Earbuds: Bericht erstellen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown earbuds: create report …"
+          }
+        }
+      }
+    },
+    "Verbundene Geräte prüfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check connected devices"
+          }
+        }
+      }
+    },
+    "Weiß ich nicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I don't know"
+          }
+        }
+      }
+    },
+    "Welches Modell hast du?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which model do you have?"
+          }
+        }
+      }
+    },
     "Werks-Equalizer": {
       "localizations": {
         "en": {
@@ -1291,6 +1751,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Writing to the earbuds …"
+          }
+        }
+      }
+    },
+    "Wird geprüft …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking …"
           }
         }
       }

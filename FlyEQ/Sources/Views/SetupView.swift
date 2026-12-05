@@ -339,10 +339,17 @@ struct EarbudsCheck: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                if model.offersUnknownReport {
+                    UnknownEarbudsCard()
+                        .padding(16)
+                        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 18, style: .continuous))
+                        .transition(.opacity)
+                }
             }
         }
         .frame(maxWidth: 440)
         .animation(.smooth, value: model.isReady)
+        .animation(.smooth, value: model.offersUnknownReport)
         .animation(.smooth, value: model.session.chip)
     }
 

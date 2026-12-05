@@ -242,7 +242,14 @@ struct BudsSettingsView: View {
                 LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
                 LabeledContent("Zugriff", value: accessText)
                 LabeledContent("App-Version", value: Self.appVersion)
+                if model.isReady, model.session.writeAccess != .verified,
+                   let key = CloneModels.key(chipName: model.session.chip?.name) {
+                    ModelPicker(key: key, candidates: CloneModels.candidates(chipName: model.session.chip?.name))
+                }
                 DiagnosticsExportRow()
+                if !model.isReady {
+                    UnknownDevicesButton(prominent: false)
+                }
                 if model.isReady, model.session.writeAccess != .verified {
                     FunctionTestButton(prominent: false)
                 }

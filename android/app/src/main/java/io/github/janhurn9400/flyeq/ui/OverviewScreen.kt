@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
+import io.github.janhurn9400.flyeq.race.CloneModels
+import io.github.janhurn9400.flyeq.cloneModelKey
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -217,8 +219,15 @@ private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermi
     if (c == Connection.NoPermission) {
         FilledTonalButton(onClick = onRequestPermission) { Text(stringResource(R.string.allow)) }
     }
+    // Earbuds without RACE are never found: offer a read-only report on what the phone knows about them.
+    val offersUnknown by model.offersUnknownReport.collectAsStateWithLifecycle()
+    if (offersUnknown && c !is Connection.Ready) UnknownDevicesOffer(model)
     // Other earbuds: a read-only report helps to unlock them (GitHub issue).
+    // Unverified buds whose chip name and SDP cache fit an HR build (BullSuper app, AT commands): offer the check.
+    if (c is Connection.Ready && buds.writeAccess != WriteAccess.VERIFIED && model.mightBeHR(buds.chip?.name)) HRCheck(model)
     if (c is Connection.Ready && buds.writeAccess != WriteAccess.VERIFIED) {
+        val chip = buds.chip?.name
+        cloneModelKey(chip)?.let { ModelPicker(model, it, CloneModels.candidates(chip)) }
         val export = rememberDiagnosticsExport(model)
         FilledTonalButton(onClick = export.start, enabled = !export.reading) {
             Text(stringResource(if (export.reading) R.string.diagnostics_reading else R.string.diagnostics_export))

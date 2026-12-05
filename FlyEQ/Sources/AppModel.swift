@@ -48,8 +48,32 @@ final class AppModel {
         transport = link
         session = BudsSession(transport: link)
         session.onConnected = { [weak self] in self?.connected() }
-        link.onStateChange = { [weak self] in self?.linkState = $0 }
+        link.onStateChange = { [weak self] in self?.linkChanged($0) }
     }
+
+    /// Still no RACE buds some seconds after the search began: the UI offers the report for unknown earbuds.
+    private(set) var searchingLong = false
+    @ObservationIgnored private var searchTimer: Task<Void, Never>?
+
+    private func linkChanged(_ state: CoreBluetoothLink.State) {
+        linkState = state
+        switch state {
+        case .searching, .disconnected:
+            guard searchTimer == nil else { return }
+            searchTimer = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(8))
+                guard !Task.isCancelled else { return }
+                self?.searchingLong = true
+            }
+        default:
+            searchTimer?.cancel()
+            searchTimer = nil
+            searchingLong = false
+        }
+    }
+
+    /// No RACE earbuds found for a while: offer "Unknown earbuds: create report".
+    var offersUnknownReport: Bool { searchingLong && !isReady }
 
     func start() {
         if let link {
@@ -101,6 +125,9 @@ final class AppModel {
         guard isReady else { return nil }
         var report = await session.collectDiagnostics()
         report.functionTest = functionTest
+        if !CloneModels.candidates(chipName: session.chip?.name).isEmpty {
+            report.model = ModelPicker.report(key: CloneModels.key(chipName: session.chip?.name))
+        }
         guard let data = try? report.jsonData() else { return nil }
         return DiagnosticsDocument(data: data, fileName: report.fileName)
     }

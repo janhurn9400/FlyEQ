@@ -36,6 +36,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Debug builds only: simulated buds, no Bluetooth (adb … --ez demo true). Must be set before the model exists.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demo", false)) DemoMode.enabled = true
+        // Debug: `--ez demoHR true` = demo buds that look like an HR build and answer the HR check.
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHR", false)) { DemoMode.enabled = true; DemoMode.hr = true }
+        // Debug: `--ez demoHuilian true` adds simulated Huilian earbuds to the report for unknown earbuds.
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHuilian", false)) DemoMode.huilian = true
         super.onCreate(savedInstanceState)
         // Debug: `--ez showSetup true` shows the first-launch setup again.
         val showSetup = !Setup.isDone(this) || (BuildConfig.DEBUG && intent.getBooleanExtra("showSetup", false))

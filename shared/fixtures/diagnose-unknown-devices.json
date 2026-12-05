@@ -1,0 +1,75 @@
+{
+  "_comment": "Diagnostics report (flyeq-diagnose-1) for earbuds without RACE: access noRace, only unknownDevices. RaceKit (UnknownDevicesTests) and android/race (UnknownDevicesTest) build the same report and must produce exactly this JSON (keys sorted, _comment ignored). Device 1 as Android fills it (SDP cache, Huilian guess and read test), device 2 as iOS/macOS fill it (GATT).",
+  "access": "noRace",
+  "created": "2026-12-05T10:00:00Z",
+  "format": "flyeq-diagnose-1",
+  "log": [],
+  "mmiConfig": {},
+  "nvkeys": {},
+  "platform": "Test",
+  "unknownDevices": {
+    "devices": [
+      {
+        "connected": true,
+        "deviceClass": "0x240404",
+        "guess": "huilian",
+        "name": "Pro 2 Clone",
+        "probe": {
+          "C0 03 Modell": "C0 03 05 33 37 37 48 33",
+          "C0 05 Firmware": "keine Antwort"
+        },
+        "race": false,
+        "source": "bonded",
+        "type": "dual",
+        "uuids": [
+          "0000110b-0000-1000-8000-00805f9b34fb",
+          "0000111e-0000-1000-8000-00805f9b34fb",
+          "00001101-0000-1000-8000-00805f9b34fb",
+          "74ec2172-0bad-4d01-8f77-997b2be0722a"
+        ]
+      },
+      {
+        "connected": true,
+        "deviceInfo": {
+          "manufacturer": "Huilian",
+          "pnpId": "01 5D 00 01 00 01 00"
+        },
+        "name": "Pro 2 Clone",
+        "race": false,
+        "services": [
+          {
+            "characteristics": [
+              {
+                "properties": [
+                  "read"
+                ],
+                "uuid": "00002a29-0000-1000-8000-00805f9b34fb"
+              }
+            ],
+            "primary": true,
+            "uuid": "0000180a-0000-1000-8000-00805f9b34fb"
+          },
+          {
+            "characteristics": [
+              {
+                "properties": [
+                  "writeWithoutResponse",
+                  "notify"
+                ],
+                "uuid": "0000ae01-0000-1000-8000-00805f9b34fb"
+              }
+            ],
+            "primary": true,
+            "uuid": "0000ae00-0000-1000-8000-00805f9b34fb"
+          }
+        ],
+        "source": "connected"
+      }
+    ],
+    "earbuds": "Pro 2, AliExpress",
+    "methods": [
+      "bonded",
+      "connected"
+    ]
+  }
+}

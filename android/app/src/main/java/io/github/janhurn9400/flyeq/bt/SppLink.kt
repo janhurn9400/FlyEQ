@@ -17,9 +17,12 @@ import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 import io.github.janhurn9400.flyeq.BuildConfig
+import io.github.janhurn9400.flyeq.race.HR
+import io.github.janhurn9400.flyeq.race.Huilian
 import io.github.janhurn9400.flyeq.race.OutgoingGuard
 import io.github.janhurn9400.flyeq.race.RaceTransport
 import io.github.janhurn9400.flyeq.race.TransportException
+import io.github.janhurn9400.flyeq.race.UnknownDevice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -69,6 +72,11 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     private val adapter: BluetoothAdapter? = context.getSystemService(BluetoothManager::class.java)?.adapter
     private var listener: RaceTransport.Listener? = null
     @Volatile private var socket: BluetoothSocket? = null
+    /** Address of the buds on the RACE channel right now (memory only; for the HR check). */
+    @Volatile var connectedAddress: String? = null
+    /** SDP cache of the connected buds (null when the system has none). */
+    @Volatile var connectedUuids: List<String>? = null
+        private set
     private var loop: Job? = null
     private var writer: Job? = null
     private val writes = Channel<ByteArray>(Channel.UNLIMITED)
@@ -192,10 +200,13 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
             val (device, s) = connected
             val name = displayName(device)
             socket = s
+            connectedAddress = device.address
+            connectedUuids = device.uuids?.map { it.uuid.toString() }
             _state.value = State.Ready(name)
             listener?.onReady()
             withContext(Dispatchers.IO) { readLoop(s) }
             closeSocket()
+            connectedAddress = null
             _state.value = State.Disconnected(name)
             listener?.onDisconnect()
             waitForPoke(1_500)
@@ -256,6 +267,135 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
         val connectedAiroha = up.filter { c -> airoha.any { it.address == c.address } }
         val connectedUnknown = up.filter { it.uuids == null }
         return (connectedAiroha + connectedUnknown).distinctBy { it.address }
+    }
+
+    /**
+     * Paired devices for the report on earbuds without RACE (read only): name, class, type and the SDP UUIDs the
+     * system has cached. Nothing is sent to the devices; no SDP query, no socket. Only audio devices and devices
+     * connected right now (see [UnknownDevice.isAudioCandidate]).
+     */
+    fun unknownDevices(): List<UnknownDevice> = unknownDeviceEntries().map { it.second }
+
+    /** Same as [unknownDevices], with each device's address (kept in memory for the read test, never exported). */
+    fun unknownDeviceEntries(): List<Pair<String, UnknownDevice>> {
+        val adapter = adapter ?: return emptyList()
+        if (!hasPermission() || !adapter.isEnabled) return emptyList()
+        val connected = buildSet {
+            a2dp?.connectedDevices?.forEach { add(it.address) }
+            headset?.connectedDevices?.forEach { add(it.address) }
+        }
+        return adapter.bondedDevices.orEmpty().mapNotNull { d ->
+            runCatching {
+                val isConnected = d.address in connected
+                val deviceClass = d.bluetoothClass?.deviceClass
+                if (!UnknownDevice.isAudioCandidate(deviceClass, isConnected)) return@runCatching null
+                d.address to UnknownDevice.fromAndroid(
+                    name = d.alias ?: d.name,
+                    connected = isConnected,
+                    deviceClass = deviceClass,
+                    type = d.type,
+                    uuids = d.uuids?.map { it.uuid.toString() },
+                )
+            }.getOrNull()
+        }.sortedWith(compareByDescending<Pair<String, UnknownDevice>> { it.second.connected == true }
+            .thenBy { it.second.name.orEmpty() })
+    }
+
+    /**
+     * HR check (docs/protocol.md → "HR-Builds"), only on the user's tap and only for the buds FlyEQ is connected to:
+     * opens classic SPP (0x1101) next to the RACE channel, sends exactly `AT+CB` through [HR.Guard], collects the
+     * answer for up to [HR.TIMEOUT_MS] and closes again. Returns the answer text ("" = none). Throws when the channel
+     * cannot be opened.
+     */
+    suspend fun probeHR(): String = withContext(Dispatchers.IO) {
+        val adapter = adapter ?: throw IOException("Bluetooth nicht verfügbar")
+        val address = connectedAddress ?: throw IOException("Keine Earbuds verbunden")
+        if (!hasPermission() || !adapter.isEnabled) throw IOException("Bluetooth aus oder keine Berechtigung")
+        val s = adapter.getRemoteDevice(address).createRfcommSocketToServiceRecord(UUID.fromString(HR.SPP_UUID))
+        try {
+            s.connect()
+            val frame = HR.READ_STATUS
+            check(HR.Guard.check(frame)) { "HR guard blocked the frame" }
+            if (BuildConfig.DEBUG) Log.d(TAG, "hr → AT+CB")
+            s.outputStream.write(frame)
+            s.outputStream.flush()
+            val input = s.inputStream
+            val buffer = ByteArray(512)
+            val text = StringBuilder()
+            var deadline = System.currentTimeMillis() + HR.TIMEOUT_MS
+            while (System.currentTimeMillis() < deadline && text.length < 4096) {
+                if (input.available() > 0) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    text.append(String(buffer, 0, n, Charsets.US_ASCII))
+                    // BullSuper's status comes as several lines: keep reading briefly after each chunk.
+                    deadline = minOf(deadline, System.currentTimeMillis() + 600)
+                } else {
+                    kotlinx.coroutines.delay(30)
+                }
+            }
+            if (BuildConfig.DEBUG) Log.d(TAG, "hr ← ${HR.parse(text.toString()).keys}")
+            text.toString()
+        } finally {
+            runCatching { s.close() }
+        }
+    }
+
+    /** One answer of the Huilian read test: the raw bytes received (null = none) and the parsed payload. */
+    data class ProbeAnswer(val cmd: Int, val label: String, val raw: ByteArray?, val payload: ByteArray?)
+
+    /**
+     * Harmless read test for Huilian earbuds (docs/protocol.md → "Huilian-Earbuds"), only on the user's tap and only
+     * for a device connected for audio right now (opening a socket to another one would page it). Opens SPP (0x1101),
+     * sends exactly the four reads of [Huilian.probeReads], each through [Huilian.Guard], waits up to
+     * [Huilian.TIMEOUT_MS] per read and closes again. Nothing is written. Throws when the channel cannot be opened.
+     */
+    suspend fun probeHuilian(address: String): List<ProbeAnswer> = withContext(Dispatchers.IO) {
+        val adapter = adapter ?: throw IOException("Bluetooth nicht verfügbar")
+        if (!hasPermission() || !adapter.isEnabled) throw IOException("Bluetooth aus oder keine Berechtigung")
+        val connected = buildSet {
+            a2dp?.connectedDevices?.forEach { add(it.address) }
+            headset?.connectedDevices?.forEach { add(it.address) }
+        }
+        if (address !in connected) throw IOException("Gerät nicht verbunden")
+        val device = adapter.getRemoteDevice(address)
+        val s = device.createRfcommSocketToServiceRecord(UUID.fromString(Huilian.SPP_UUID))
+        try {
+            s.connect()
+            val input = s.inputStream
+            val output = s.outputStream
+            val buffer = ByteArray(512)
+            Huilian.probeReads.map { (cmd, label) ->
+                val frame = Huilian.readFrame(cmd)
+                check(Huilian.Guard.check(frame)) { "Huilian guard blocked ${frame.hex()}" }
+                if (BuildConfig.DEBUG) Log.d(TAG, "huilian → " + frame.hex())
+                output.write(frame)
+                output.flush()
+                val reader = Huilian.ReplyReader()
+                val raw = java.io.ByteArrayOutputStream()
+                var payload: ByteArray? = null
+                var deadline = System.currentTimeMillis() + Huilian.TIMEOUT_MS
+                while (System.currentTimeMillis() < deadline) {
+                    if (input.available() > 0) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        raw.write(buffer, 0, n)
+                        if (payload == null) {
+                            payload = reader.feed(buffer.copyOf(n), cmd)
+                            // A trailing byte may follow the payload (StarFun drops one): collect it briefly.
+                            if (payload != null) deadline = System.currentTimeMillis() + 200
+                        }
+                    } else {
+                        kotlinx.coroutines.delay(30)
+                    }
+                }
+                val bytes = raw.toByteArray().takeIf { it.isNotEmpty() }
+                if (BuildConfig.DEBUG) Log.d(TAG, "huilian ← " + (bytes?.hex() ?: "–"))
+                ProbeAnswer(cmd, label, bytes, payload)
+            }
+        } finally {
+            runCatching { s.close() }
+        }
     }
 
     private fun ensureProxies(adapter: BluetoothAdapter) {

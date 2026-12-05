@@ -20,6 +20,16 @@ public struct Diagnostics: Codable, Sendable {
     public var log: [String] = []
     /// Results of the guided function test, when the user ran it.
     public var functionTest: FunctionTestReport?
+    /// Where the report was made, e.g. "macOS 26.1, FlyEQ 0.5.0" (Android fills it as well).
+    public var platform: String?
+    /// Earbuds that do not speak RACE: what the system knows about them (read only). Set instead of the RACE fields
+    /// when FlyEQ found no buds with the Airoha control channel.
+    public var unknownDevices: UnknownDevicesReport?
+    /// HR check (Android only: `AT+CB` on SPP 0x1101, user's tap): answer keys → values without serials.
+    /// Mirror of the Kotlin field; the Apple apps never fill it (no classic SPP there).
+    public var hrProbe: [String: String]?
+    /// The model the user picked from the community table (`CloneModels`), or id `unknown`; nil when not asked.
+    public var model: ModelReport?
 
     public init(created: Date, chip: String?, firmware: String?, access: String) {
         self.created = created
@@ -35,9 +45,19 @@ public struct Diagnostics: Codable, Sendable {
         return try encoder.encode(self)
     }
 
-    /// File name like `FlyEQ-Diagnose-AB1571AM-2026-12-04.json`.
+    /// Report for earbuds without RACE: no chip, `access` = `noRace`, only `unknownDevices`.
+    public init(unknownDevices: UnknownDevicesReport, created: Date, platform: String?) {
+        self.init(created: created, chip: nil, firmware: nil, access: Self.noRaceAccess)
+        self.platform = platform
+        self.unknownDevices = unknownDevices
+    }
+
+    public static let noRaceAccess = "noRace"
+
+    /// File name like `FlyEQ-Diagnose-AB1571AM-2026-12-04.json` (`…-ohne-RACE-…` for unknown earbuds).
     public var fileName: String {
-        let chipPart = chip.map { String($0.split(separator: "_").first ?? Substring($0)) } ?? "unbekannt"
+        let fallback = unknownDevices != nil ? "ohne-RACE" : "unbekannt"
+        let chipPart = chip.map { String($0.split(separator: "_").first ?? Substring($0)) } ?? fallback
         let day = created.formatted(.iso8601.year().month().day())
         return "FlyEQ-Diagnose-\(chipPart)-\(day).json"
     }

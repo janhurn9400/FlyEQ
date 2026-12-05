@@ -59,6 +59,9 @@ struct HomeView: View {
                 if model.isUnsupported {
                     Section { UnsupportedCard().padding(.vertical, 6) }.auraRows()
                 } else {
+                    if model.offersUnknownReport {
+                        Section { UnknownEarbudsCard().padding(.vertical, 6) }.auraRows()
+                    }
                     Section("Akku") {
                         BatteryRow(battery: model.session.battery)
                             .padding(.vertical, 6)

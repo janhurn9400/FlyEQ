@@ -1,0 +1,68 @@
+package io.github.janhurn9400.flyeq.race
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * A prefilled "new issue" link on GitHub for the report on earbuds without RACE. The app only opens it in the
+ * browser: the user reads it there and presses "Create" themself. No token, no API, nothing sent by the app.
+ * Mirror of RaceKit's `IssueLink` (same steps, same limit).
+ */
+data class IssueLink(val url: String, val title: String, val body: String, val shortened: Boolean) {
+    companion object {
+        const val NEW_ISSUE = "https://github.com/janhurn9400/FlyEQ/issues/new"
+        /** GitHub (and some browsers) refuse much longer links; stay well below. */
+        const val MAX_LENGTH = 7_500
+
+        private val pretty = Json { prettyPrint = true }
+
+        /**
+         * Tries, in order: the full report, the same without indentation, the services without their characteristics,
+         * then fewer devices, until the link fits.
+         */
+        fun unknownEarbuds(report: Diagnostics, maxLength: Int = MAX_LENGTH): IssueLink {
+            val unknown = report.unknownDevices
+            val model = listOf(unknown?.earbuds, unknown?.devices?.firstOrNull()?.name)
+                .mapNotNull { it?.trim() }.firstOrNull { it.isNotEmpty() }
+            val title = "Unknown earbuds: ${model ?: "no Airoha RACE"}"
+            val intro = "**Earbuds:** ${unknown?.earbuds ?: "–"}\n**Platform:** ${report.platform ?: "–"}\n\n" +
+                "Report from FlyEQ (\"Unknown earbuds: create report\"), collected read only.\n"
+            val note = "> [!NOTE]\n> The report was shortened to fit into the link. Please attach the saved file `${report.fileName}`.\n"
+
+            val candidates = mutableListOf(json(report, true) to false, json(report, false) to false)
+            val reducedDevices = unknown?.devices.orEmpty().map { d ->
+                d.copy(services = d.services?.map { it.copy(characteristics = emptyList()) })
+            }
+            for (n in reducedDevices.size downTo 0) {
+                val r = report.copy(unknownDevices = unknown?.copy(devices = reducedDevices.take(n)))
+                candidates += json(r, false) to true
+            }
+
+            var last: IssueLink? = null
+            for ((json, shortened) in candidates) {
+                val body = (if (shortened) intro + note else intro) + "\n```json\n" + json + "\n```\n"
+                val link = IssueLink(makeUrl(title, body), title, body, shortened)
+                if (link.url.length <= maxLength) return link
+                last = link
+            }
+            return last!!
+        }
+
+        fun makeUrl(title: String, body: String) = "$NEW_ISSUE?title=${encode(title)}&body=${encode(body)}"
+
+        /** Percent-encodes everything but the unreserved characters (RFC 3986), as UTF-8. */
+        fun encode(s: String): String = buildString {
+            for (b in s.toByteArray(Charsets.UTF_8)) {
+                val c = b.toInt() and 0xFF
+                if (c in 'A'.code..'Z'.code || c in 'a'.code..'z'.code || c in '0'.code..'9'.code || c.toChar() in "-._~") {
+                    append(c.toChar())
+                } else {
+                    append('%').append("%02X".format(c))
+                }
+            }
+        }
+
+        private fun json(report: Diagnostics, prettyPrint: Boolean): String =
+            (if (prettyPrint) pretty else Json).encodeToString(JsonObject.serializer(), report.json())
+    }
+}

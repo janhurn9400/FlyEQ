@@ -33,6 +33,12 @@ data class Diagnostics(
     val log: List<String> = emptyList(),
     /** Where the report was made, e.g. "Android 16, Pixel 9". */
     val platform: String? = null,
+    /** Earbuds that do not speak RACE (read only); set instead of the RACE fields when no RACE buds were found. */
+    val unknownDevices: UnknownDevicesReport? = null,
+    /** HR check (`AT+CB` on SPP 0x1101, user's tap): answer keys → values without serials, or "AT+CB" → reason. */
+    val hrProbe: Map<String, String>? = null,
+    /** The model the user picked from [CloneModels] (id or [CloneModels.UNKNOWN]); null when not asked. */
+    val model: String? = null,
 ) {
     fun json(): JsonObject = buildJsonObject {
         // Sorted keys like RaceKit's encoder.
@@ -41,12 +47,15 @@ data class Diagnostics(
         put("created", DateTimeFormatter.ISO_INSTANT.format(created.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)))
         firmware?.let { put("firmware", it) }
         put("format", FORMAT)
+        hrProbe?.let { p -> putJsonObject("hrProbe") { p.toSortedMap().forEach { (k, v) -> put(k, v) } } }
         info?.let { put("info", it) }
         putJsonArray("log") { log.forEach { add(JsonPrimitive(it)) } }
         putJsonObject("mmiConfig") { mmiConfig.toSortedMap().forEach { (k, v) -> put(k, v) } }
+        model?.let { put("model", CloneModels.report(it)) }
         putJsonObject("nvkeys") { nvkeys.toSortedMap().forEach { (k, v) -> put(k, v) } }
         platform?.let { put("platform", it) }
         settings?.let { put("settings", it) }
+        unknownDevices?.let { put("unknownDevices", it.json()) }
     }
 
     fun jsonData(): ByteArray = pretty.encodeToString(JsonObject.serializer(), json()).toByteArray()
@@ -54,13 +63,20 @@ data class Diagnostics(
     /** File name like `FlyEQ-Diagnose-AB1571AM-2026-12-04.json`. */
     val fileName: String
         get() {
-            val chipPart = chip?.substringBefore('_') ?: "unbekannt"
+            val chipPart = chip?.substringBefore('_') ?: if (unknownDevices != null) "ohne-RACE" else "unbekannt"
             val day = DateTimeFormatter.ISO_LOCAL_DATE.format(created.atZone(ZoneId.systemDefault()))
             return "FlyEQ-Diagnose-$chipPart-$day.json"
         }
 
     companion object {
         const val FORMAT = "flyeq-diagnose-1"
+        /** `access` of a report for earbuds without RACE. */
+        const val NO_RACE_ACCESS = "noRace"
+
+        /** Report for earbuds without RACE: no chip, only [unknownDevices]. */
+        fun forUnknownDevices(report: UnknownDevicesReport, created: Instant, platform: String?) =
+            Diagnostics(created = created, chip = null, firmware = null, access = NO_RACE_ACCESS, platform = platform,
+                unknownDevices = report)
         private val pretty = Json { prettyPrint = true }
 
         /**

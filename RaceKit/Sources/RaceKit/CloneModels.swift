@@ -1,0 +1,124 @@
+import Foundation
+
+/// Clone models as the AirReps community lists them (airpodsreplicas.com, docs/protocol.md → "Chip-Landschaft der
+/// Klone"): which model versions use which chip and which features the community reports for them. Shown so the user
+/// can name their model in the diagnostics report; the expected features say what the function test should find.
+/// Community data, not checked by FlyEQ: it never unlocks a command (that is decided by the chip read from the buds).
+/// Same table as `CloneModels.kt`, both checked against shared/fixtures/clone-models.json.
+public struct CloneModel: Identifiable, Sendable, Equatable {
+    public enum Feature: String, CaseIterable, Sendable {
+        case eq, customEQ, anc, touch, pressureSensitivity, headTracking, ancBalance
+    }
+
+    public let id: String
+    public let name: String
+    /// TigerBuilder, HR, Huilian.
+    public let builder: String
+    /// Chip name prefixes as the buds report them (NVKEY 0x1002), e.g. "AB1562AE". Empty for non-Airoha chips.
+    public let chips: [String]
+    /// The app the community uses for them.
+    public let app: String
+    /// What the community reports; empty when unknown.
+    public let features: [Feature]
+    /// `UnknownDevice.guess` that leads to this model (earbuds without RACE).
+    public let guess: String?
+
+    public init(id: String, name: String, builder: String, chips: [String], app: String, features: [Feature],
+                guess: String? = nil) {
+        self.id = id
+        self.name = name
+        self.builder = builder
+        self.chips = chips
+        self.app = app
+        self.features = features
+        self.guess = guess
+    }
+}
+
+public enum CloneModels {
+    /// Report value when the user does not know their model.
+    public static let unknown = "unknown"
+
+    public static let all: [CloneModel] = [
+        .init(id: "tb-pro3-v7", name: "Pro 3 V7 TB", builder: "TigerBuilder", chips: ["AB1571AM"], app: "FlyCC",
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+        .init(id: "tb-pro2-v5.3", name: "Pro 2 V5.3 TB", builder: "TigerBuilder", chips: ["AB1571AM"], app: "FlyCC",
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+        .init(id: "tb-4-v3", name: "4 V3 TB", builder: "TigerBuilder", chips: ["AB1571AM"], app: "FlyCC",
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+        .init(id: "tb-pro2-v5.2", name: "Pro 2 V5.2 TB", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+        .init(id: "tb-max-v3", name: "Max V3 TB", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+        .init(id: "tb-pro1-v4.9", name: "Pro 1 V4.9", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+        .init(id: "tb-pro3-v6", name: "Pro 3 V6 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
+              features: [.eq, .touch]),
+        .init(id: "tb-4-v2", name: "4 V2 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
+              features: [.eq, .touch]),
+        .init(id: "tb-2-v3e", name: "2 V3E", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
+              features: [.eq, .touch]),
+        .init(id: "tb-max-v3p", name: "Max V3P", builder: "TigerBuilder", chips: ["AB1561M", "AB1562F"], app: "FlyCC",
+              features: []),
+        .init(id: "tb-max-v2-metal", name: "Max V2 Metal", builder: "TigerBuilder", chips: ["AB1561M", "AB1562F"], app: "FlyCC",
+              features: []),
+        .init(id: "hr-pro2-v5.3", name: "Pro 2 V5.3 HR", builder: "HR", chips: ["AB1562AE", "AB1562E"], app: "BullSuper",
+              features: []),
+        .init(id: "hr-pro2-v5.2", name: "Pro 2 V5.2 HR", builder: "HR", chips: ["AB1562AE", "AB1562E"], app: "BullSuper",
+              features: []),
+        .init(id: "huilian-pro3-v7", name: "Pro 3 V7 Huilian (377H3)", builder: "Huilian", chips: [], app: "StarFun",
+              features: [], guess: "huilian"),
+        .init(id: "huilian-pro3-v6", name: "Pro 3 V6 Huilian (247)", builder: "Huilian", chips: [], app: "StarFun",
+              features: [], guess: "huilian"),
+        .init(id: "huilian-pro2-v5.4", name: "Pro 2 V5.4 Huilian (377)", builder: "Huilian", chips: [], app: "StarFun",
+              features: [], guess: "huilian"),
+        .init(id: "huilian-pro2-v5.3", name: "Pro 2 V5.3 Huilian (277 Pro Max)", builder: "Huilian", chips: [], app: "StarFun",
+              features: [], guess: "huilian"),
+        .init(id: "huilian-4-v2", name: "4 V2 Huilian (247)", builder: "Huilian", chips: [], app: "StarFun",
+              features: [], guess: "huilian"),
+        .init(id: "huilian-3-v1.2", name: "3 V1.2 Huilian (A10)", builder: "Huilian", chips: [], app: "StarFun",
+              features: [], guess: "huilian"),
+    ]
+
+    /// Models that use the chip the buds reported (e.g. "AB1562AE_Earbuds"), in table order.
+    public static func candidates(chipName: String?) -> [CloneModel] {
+        guard let short = chipName?.split(separator: "_").first.map({ $0.uppercased() }), !short.isEmpty else { return [] }
+        return all.filter { m in m.chips.contains { short.hasPrefix($0) } }
+    }
+
+    /// Models for earbuds without RACE, from the detection guess (e.g. "huilian").
+    public static func candidates(guess: String?) -> [CloneModel] {
+        guard let guess else { return [] }
+        return all.filter { $0.guess == guess }
+    }
+
+    public static func model(id: String?) -> CloneModel? { all.first { $0.id == id } }
+
+    /// Key under which the app keeps the user's choice: the chip family ("AB1562AE" from "AB1562AE_Earbuds").
+    public static func key(chipName: String?) -> String? {
+        guard let short = chipName?.split(separator: "_").first.map({ $0.uppercased() }), !short.isEmpty else { return nil }
+        return short
+    }
+
+    /// What goes into the diagnostics report for the user's choice (an id from the table or `unknown`).
+    public static func report(id: String) -> ModelReport {
+        guard let m = model(id: id) else { return ModelReport(id: unknown) }
+        return ModelReport(id: m.id, name: m.name, builder: m.builder,
+                           expected: m.features.isEmpty ? nil : m.features.map(\.rawValue))
+    }
+}
+
+/// The model the user picked in the app (community table), with the features the community expects for it.
+public struct ModelReport: Codable, Sendable, Equatable {
+    public var id: String
+    public var name: String?
+    public var builder: String?
+    public var expected: [String]?
+
+    public init(id: String, name: String? = nil, builder: String? = nil, expected: [String]? = nil) {
+        self.id = id
+        self.name = name
+        self.builder = builder
+        self.expected = expected
+    }
+}

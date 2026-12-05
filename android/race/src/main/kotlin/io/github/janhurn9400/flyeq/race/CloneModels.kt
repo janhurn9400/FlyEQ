@@ -1,0 +1,104 @@
+package io.github.janhurn9400.flyeq.race
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+
+/**
+ * Clone models as the AirReps community lists them (airpodsreplicas.com, docs/protocol.md → "Chip-Landschaft der
+ * Klone"). Shown so the user can name their model in the diagnostics report; never unlocks a command. Mirror of
+ * `CloneModels.swift`, both checked against shared/fixtures/clone-models.json.
+ */
+data class CloneModel(
+    val id: String,
+    val name: String,
+    /** TigerBuilder, HR, Huilian. */
+    val builder: String,
+    /** Chip name prefixes as the buds report them (NVKEY 0x1002). Empty for non-Airoha chips. */
+    val chips: List<String>,
+    val app: String,
+    /** What the community reports; empty when unknown. */
+    val features: List<String>,
+    /** [UnknownDevice.guess] that leads to this model. */
+    val guess: String? = null,
+)
+
+object CloneModels {
+    /** Report value when the user does not know their model. */
+    const val UNKNOWN = "unknown"
+
+    /** Feature keys (same strings as the Swift enum and the fixture). */
+    object F {
+        const val eq = "eq"
+        const val customEQ = "customEQ"
+        const val anc = "anc"
+        const val touch = "touch"
+        const val pressureSensitivity = "pressureSensitivity"
+        const val headTracking = "headTracking"
+        const val ancBalance = "ancBalance"
+    }
+
+    val all: List<CloneModel> = listOf(
+        CloneModel("tb-pro3-v7", "Pro 3 V7 TB", "TigerBuilder", listOf("AB1571AM"), "FlyCC",
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+        CloneModel("tb-pro2-v5.3", "Pro 2 V5.3 TB", "TigerBuilder", listOf("AB1571AM"), "FlyCC",
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+        CloneModel("tb-4-v3", "4 V3 TB", "TigerBuilder", listOf("AB1571AM"), "FlyCC",
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+        CloneModel("tb-pro2-v5.2", "Pro 2 V5.2 TB", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+        CloneModel("tb-max-v3", "Max V3 TB", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+        CloneModel("tb-pro1-v4.9", "Pro 1 V4.9", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+        CloneModel("tb-pro3-v6", "Pro 3 V6 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
+            listOf(F.eq, F.touch)),
+        CloneModel("tb-4-v2", "4 V2 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
+            listOf(F.eq, F.touch)),
+        CloneModel("tb-2-v3e", "2 V3E", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
+            listOf(F.eq, F.touch)),
+        CloneModel("tb-max-v3p", "Max V3P", "TigerBuilder", listOf("AB1561M", "AB1562F"), "FlyCC",
+            listOf()),
+        CloneModel("tb-max-v2-metal", "Max V2 Metal", "TigerBuilder", listOf("AB1561M", "AB1562F"), "FlyCC",
+            listOf()),
+        CloneModel("hr-pro2-v5.3", "Pro 2 V5.3 HR", "HR", listOf("AB1562AE", "AB1562E"), "BullSuper",
+            listOf()),
+        CloneModel("hr-pro2-v5.2", "Pro 2 V5.2 HR", "HR", listOf("AB1562AE", "AB1562E"), "BullSuper",
+            listOf()),
+        CloneModel("huilian-pro3-v7", "Pro 3 V7 Huilian (377H3)", "Huilian", listOf(), "StarFun",
+            listOf(), guess = "huilian"),
+        CloneModel("huilian-pro3-v6", "Pro 3 V6 Huilian (247)", "Huilian", listOf(), "StarFun",
+            listOf(), guess = "huilian"),
+        CloneModel("huilian-pro2-v5.4", "Pro 2 V5.4 Huilian (377)", "Huilian", listOf(), "StarFun",
+            listOf(), guess = "huilian"),
+        CloneModel("huilian-pro2-v5.3", "Pro 2 V5.3 Huilian (277 Pro Max)", "Huilian", listOf(), "StarFun",
+            listOf(), guess = "huilian"),
+        CloneModel("huilian-4-v2", "4 V2 Huilian (247)", "Huilian", listOf(), "StarFun",
+            listOf(), guess = "huilian"),
+        CloneModel("huilian-3-v1.2", "3 V1.2 Huilian (A10)", "Huilian", listOf(), "StarFun",
+            listOf(), guess = "huilian"),
+    )
+
+    /** Models that use the chip the buds reported (e.g. "AB1562AE_Earbuds"), in table order. */
+    fun candidates(chipName: String?): List<CloneModel> {
+        val short = chipName?.substringBefore('_')?.uppercase()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return all.filter { m -> m.chips.any { short.startsWith(it) } }
+    }
+
+    /** Models for earbuds without RACE, from the detection guess (e.g. "huilian"). */
+    fun candidatesForGuess(guess: String?): List<CloneModel> = if (guess == null) emptyList() else all.filter { it.guess == guess }
+
+    fun model(id: String?): CloneModel? = all.firstOrNull { it.id == id }
+
+    /** The report entry for the user's choice (an id from the table or [UNKNOWN]), same keys as RaceKit's `ModelReport`. */
+    fun report(id: String): JsonObject = buildJsonObject {
+        val m = model(id)
+        if (m == null) { put("id", UNKNOWN); return@buildJsonObject }
+        put("builder", m.builder)
+        if (m.features.isNotEmpty()) putJsonArray("expected") { m.features.forEach { add(JsonPrimitive(it)) } }
+        put("id", m.id)
+        put("name", m.name)
+    }
+}

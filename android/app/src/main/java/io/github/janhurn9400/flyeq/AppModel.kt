@@ -1,6 +1,9 @@
 package io.github.janhurn9400.flyeq
 
 import android.app.Application
+import io.github.janhurn9400.flyeq.bt.DemoHuilian
+import io.github.janhurn9400.flyeq.race.HR
+import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.bt.SppLink
 import io.github.janhurn9400.flyeq.race.BudsError
 import io.github.janhurn9400.flyeq.race.BudsOption
@@ -37,6 +40,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,7 +72,11 @@ class AppModel(private val app: Application) {
     private fun <T : Application> getApplication(): T = app as T
     val isDemo: Boolean = DemoMode.enabled
     private val link: SppLink? = if (isDemo) null else SppLink(app, viewModelScope)
-    private val demo: DemoBuds? = if (isDemo) DemoBuds(viewModelScope, nvkeys = DemoStock.nvkeys).apply { seedForeignSlot() } else null
+    private val demo: DemoBuds? = if (isDemo) DemoBuds(viewModelScope, nvkeys = DemoStock.nvkeys).apply {
+        seedForeignSlot()
+        // HR demo: another Airoha chip whose settings answer is not Flycc's layout, so the app shows "read only".
+        if (DemoMode.hr) { chipName = "AB1562AE_HR"; settings = byteArrayOf(0x0A, 0x00) }
+    } else null
     val session = BudsSession(link ?: demo!!, viewModelScope)
 
     val buds: StateFlow<BudsState> = session.state
@@ -206,7 +214,95 @@ class AppModel(private val app: Application) {
         val platform = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), " +
             "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, FlyEQ ${BuildConfig.VERSION_NAME}"
         return runCatching { session.collectDiagnostics(platform) }.onFailure { report(it) }.getOrNull()
+            ?.let { d -> hrResultValue?.let { d.copy(hrProbe = it.report) } ?: d }
+            ?.let { d -> d.copy(model = cloneModelKey(d.chip)?.let { _cloneModels.value[it] }) }
     }
+
+    /** Result of the HR check: whether the buds answered like BullSuper's HR builds, and what goes into the report. */
+    data class HRResult(val isHR: Boolean, val answer: Map<String, String>, val report: Map<String, String>)
+
+    private val _hrResult = MutableStateFlow<HRResult?>(null)
+    val hrResult: StateFlow<HRResult?> = _hrResult
+    private val hrResultValue get() = _hrResult.value
+
+    /**
+     * HR check on the connected buds (user's tap, see [SppLink.probeHR]): sends only `AT+CB`. The answer (without
+     * serials) is kept for the diagnostics export. Throws with the reason when the channel cannot be opened.
+     */
+    /** Chip name and SDP cache fit an HR build (nothing sent): the check is offered. */
+    fun mightBeHR(chipName: String?): Boolean = HR.mightBeHR(chipName, link?.connectedUuids)
+
+    suspend fun probeHR(): HRResult {
+        val text = try {
+            if (DemoMode.hr) { delay(800); DEMO_HR_ANSWER }
+            else (link ?: throw java.io.IOException("Bluetooth nicht verfügbar")).probeHR()
+        } catch (e: Exception) {
+            _hrResult.value = HRResult(false, emptyMap(), mapOf("AT+CB" to "Kanal nicht offen: ${e.message ?: e.javaClass.simpleName}"))
+            throw e
+        }
+        val answer = io.github.janhurn9400.flyeq.race.HR.parse(text)
+        val result = HRResult(io.github.janhurn9400.flyeq.race.HR.isHR(answer), answer,
+            answer.ifEmpty { mapOf("AT+CB" to if (text.isBlank()) "keine Antwort" else "keine KEY=Wert-Zeilen") })
+        _hrResult.value = result
+        return result
+    }
+
+    /**
+     * Report for earbuds without RACE (read only): the paired audio devices with their cached SDP UUIDs and class.
+     * Null in demo mode or without Bluetooth access.
+     */
+    fun makeUnknownDevicesReport(earbuds: String): io.github.janhurn9400.flyeq.race.Diagnostics? {
+        if (link == null && !DemoMode.huilian) return null
+        val platform = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), " +
+            "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, FlyEQ ${BuildConfig.VERSION_NAME}"
+        val entries = unknownDeviceEntries()
+        val report = io.github.janhurn9400.flyeq.race.UnknownDevicesReport(
+            methods = if (entries.any { probeResults.containsKey(it.first) }) listOf("bonded", "huilian-read") else listOf("bonded"),
+            devices = entries.map { (address, d) -> probeResults[address]?.let { d.copy(probe = it) } ?: d },
+            earbuds = earbuds.trim().ifEmpty { null },
+        )
+        return io.github.janhurn9400.flyeq.race.Diagnostics.forUnknownDevices(report, java.time.Instant.now(), platform)
+            .copy(model = if (entries.any { it.second.guess == "huilian" }) _cloneModels.value["huilian"] else null)
+    }
+
+    /** Paired audio devices for the report dialog, with their address (memory only, never in the report). */
+    fun unknownDeviceEntries(): List<Pair<String, io.github.janhurn9400.flyeq.race.UnknownDevice>> =
+        (if (DemoMode.huilian) listOf(DemoHuilian.ADDRESS to DemoHuilian.device) else emptyList()) +
+            link?.unknownDeviceEntries().orEmpty()
+
+    /** Results of the Huilian read test by device address; memory only, merged into the report as `probe`. */
+    private val probeResults = mutableMapOf<String, Map<String, String>>()
+
+    /**
+     * Runs the harmless Huilian read test on one connected device (user's tap, see [SppLink.probeHuilian]) and keeps
+     * the answers for the report. Returns them readable for the dialog, or throws with the reason.
+     */
+    suspend fun probeHuilian(address: String): List<SppLink.ProbeAnswer> {
+        val answers = try {
+            if (DemoMode.huilian && address == DemoHuilian.ADDRESS) DemoHuilian.probe()
+            else (link ?: throw java.io.IOException("Bluetooth nicht verfügbar")).probeHuilian(address)
+        } catch (e: Exception) {
+            probeResults[address] = mapOf("SPP" to "Verbindung nicht möglich: ${e.message ?: e.javaClass.simpleName}")
+            throw e
+        }
+        probeResults[address] = answers.associate { a ->
+            "C0 %02X %s".format(a.cmd, a.label) to (a.raw?.joinToString(" ") { "%02X".format(it) } ?: "keine Antwort")
+        }
+        return answers
+    }
+
+    /** Still no RACE buds some seconds after the search began: the UI offers the report for unknown earbuds. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val offersUnknownReport: StateFlow<Boolean> = connection
+        .map { DemoMode.huilian || it == Connection.Searching || it is Connection.Reconnecting }
+        .distinctUntilChanged()
+        .transformLatest { searching ->
+            if (searching) {
+                delay(8_000)
+                emit(true)
+            } else emit(false)
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun refresh() {
         viewModelScope.launch { runCatching { session.refresh() }.onFailure { report(it) } }
@@ -332,6 +428,19 @@ class AppModel(private val app: Application) {
     fun dismissIncoming() { _incomingPreset.value = null; _incomingLibrary.value = null }
 
     private val ui = app.getSharedPreferences("ui", 0)
+
+    /**
+     * The model the user picked from the community table ([CloneModels]) or [CloneModels.UNKNOWN], per key: the chip
+     * family (e.g. "AB1562AE") or the detection guess ("huilian"). Only goes into the diagnostics report.
+     */
+    private val _cloneModels = MutableStateFlow(
+        ui.all.mapNotNull { (k, v) -> if (k.startsWith("cloneModel.") && v is String) k.removePrefix("cloneModel.") to v else null }.toMap()
+    )
+    val cloneModels: StateFlow<Map<String, String>> = _cloneModels.asStateFlow()
+    fun chooseCloneModel(key: String, id: String) {
+        _cloneModels.value = _cloneModels.value + (key to id)
+        ui.edit().putString("cloneModel.$key", id).apply()
+    }
     private val _shareAuthor = MutableStateFlow(ui.getString("shareAuthor", "") ?: "")
     val shareAuthor: StateFlow<String> = _shareAuthor.asStateFlow()
     fun setShareAuthor(a: String) {
@@ -884,6 +993,16 @@ class AppModel(private val app: Application) {
 }
 
 /** Debug builds: `adb shell am start -n io.github.janhurn9400.flyeq.debug/io.github.janhurn9400.flyeq.MainActivity --ez demo true`. */
+/** Debug (`--ez demoHR true`): what simulated HR buds answer to `AT+CB` (serial line on purpose, it must be dropped). */
+private const val DEMO_HR_ANSWER = "CB=03E,1\r\nCA=Pro 2 HR (Demo)\r\nCC=80,75,40\r\nCE=1\r\nSN=DEMO123\r\nVER=1.4.2\r\nOK\r\n"
+
 object DemoMode {
     var enabled = false
+    /** Debug: demo buds that look like an HR build (Airoha 1562, no Flycc settings) and answer the HR check. */
+    var hr = false
+    /** Debug: simulated Huilian earbuds in the report for unknown earbuds (no Bluetooth involved). */
+    var huilian = false
 }
+
+/** Key for the model choice: the chip family ("AB1562AE" from "AB1562AE_Earbuds"), or null without a chip name. */
+fun cloneModelKey(chipName: String?): String? = chipName?.substringBefore('_')?.uppercase()?.takeIf { it.isNotEmpty() }

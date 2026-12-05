@@ -209,9 +209,10 @@ Updates install over the old version. Every APK is signed with the same key; its
 
 ### Supported chips
 
-- ✅ **AB1571 / AB157x**: tested, all features
-- 🧪 **Other Airoha chips** that answer on the same control channel: experimental. Every change is read back, FlyEQ reports anything the earbuds did not take
+- ✅ **AB1571 / AB157x**: tested, all features. In community version names these are the TigerBuilder builds such as *Pro 3 V7 TB*, *Pro 2 V5.3 TB* or *4 V3 TB*, the ones the official app is made for
+- 🧪 **Other Airoha chips** that answer on the same control channel (e.g. 1562AE, 1562E, 1563E in *V5.2 TB*, *V6 TB* or *Max V3 TB*): experimental. Every change is read back, FlyEQ reports anything the earbuds did not take
 - 👀 **Everything else**: read only. FlyEQ shows what it can read and sends no settings
+- ❓ **Earbuds without the Airoha control channel** (for example AirPods clones with a Huilian or other non-Airoha chip): FlyEQ cannot find them, so it cannot control them. After a few seconds of searching it offers **Unknown earbuds: create report**, a read-only list of the Bluetooth services your earbuds offer. It helps to decide whether support is possible later. **Huilian earbuds** (the StarFun builds, e.g. *V7 Huilian*, *V5.4*) are recognised and marked as not supported yet; on Android an optional read test asks them for model, firmware, battery and noise mode, nothing else
 
 On first launch FlyEQ reads the chip and tells you which group your earbuds are in. **Not supported yet?** On the iPhone and Mac a short guided **function test** checks what works: you start each step yourself and just tap what you hear, FlyEQ only uses commands it sends anyway and restores everything at the end. Or export a read-only diagnostic report with one click, on every platform. Nothing is uploaded. Attach the report to an issue and help add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
