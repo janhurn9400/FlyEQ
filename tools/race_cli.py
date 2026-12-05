@@ -900,13 +900,20 @@ async def cmd_peq_read(args) -> int:
     try:
         async with Session(args, log) as s:
             wanted = {int(k, 16) for k in args.keys} if args.keys else None
+            w = None
             for key, name in PEQ_NVKEYS.items():
                 if wanted is not None and key not in wanted:
                     continue
                 try:
-                    rsp = await s.request(request_nvkey(key),
-                                          lambda p: p.cmd_id == ID_NVKEY_READ and p.rtype == RSP, timeout=3)
-                    d = bytes(rsp.payload)
+                    if args.partner:
+                        if w is None:
+                            w = SlotWriter(s, log)
+                            await w.find_partner()
+                        d = await w._relay(request_nvkey(key), ID_NVKEY_READ)
+                    else:
+                        rsp = await s.request(request_nvkey(key),
+                                              lambda p: p.cmd_id == ID_NVKEY_READ and p.rtype == RSP, timeout=3)
+                        d = bytes(rsp.payload)
                     results[f"0x{key:04X}"] = {"name": name, "payload": d.hex()}
                     print(f"0x{key:04X} {name:36} {len(d):4} Byte  {d[:24].hex(' ')}{' …' if len(d) > 24 else ''}")
                 except asyncio.TimeoutError:
@@ -917,7 +924,7 @@ async def cmd_peq_read(args) -> int:
         return 1
     finally:
         log.close()
-    out = ROOT / "captures" / f"peq-nvkeys-{datetime.now():%Y%m%d-%H%M%S}.json"
+    out = ROOT / "captures" / f"peq-nvkeys-{datetime.now():%Y%m%d-%H%M%S}{'-partner' if args.partner else ''}.json"
     out.write_text(json.dumps(results, indent=2))
     print(f"\nGesichert: {out}\nLog: {log.path}")
     return 0
@@ -1020,11 +1027,20 @@ async def cmd_peq_save(args) -> int:
             await w.find_partner()
             groups = await w.nvkey(peq_slots.GROUP_LIST)
             index = peq_slots.group_index(groups, slot)
-            if index is None:
-                log("ERR", f"Platz {args.slot} steht nicht in der Gruppenliste. Dieser Test überschreibt nur belegte Plätze.")
+            fresh = index is None
+            if fresh and not args.new:
+                log("ERR", f"Platz {args.slot} ist frei (nicht in der Gruppenliste). Zum Anlegen --new angeben.")
                 return 1
             before_index = await w.current()
             backup = {k: await w.nvkey(k) for k in new}
+            if fresh:
+                # Free slot: nothing to back up; afterwards the slot gets a flat curve (FlyEQ shows that as free).
+                if backup[ui_key] or backup[coef_key]:  # the extra key has factory defaults on free slots
+                    log("ERR", "Platz steht nicht in der Gruppenliste, hat aber Daten. Breche ab.")
+                    return 1
+                flat = [airoha_peq.Band(b.hz, 0.0, 2.0) for b in bands]
+                backup = {ui_key: peq_slots.ui_data(flat), extra_key: peq_slots.extra_data(slot, len(flat)),
+                          coef_key: peq_slots.coef_data(flat)}
             out = ROOT / "captures" / f"slot{args.slot}-backup-{datetime.now():%Y%m%d-%H%M%S}.json"
             out.write_text(json.dumps({"slot": args.slot, "eqIndex": before_index, "groupList": groups.hex(),
                                        **{f"0x{k:04X}": v.hex() for k, v in backup.items()}}, indent=2))
@@ -1034,9 +1050,22 @@ async def cmd_peq_save(args) -> int:
                 return 1
 
             async def write_all(data: dict[int, bytes], what: str) -> bool:
+                nonlocal index
                 ok = True
                 for k, v in data.items():
                     ok &= await w.write(k, v)
+                if index is None:
+                    extended = peq_slots.group_list_with(groups, slot)
+                    ok &= await w.write(peq_slots.GROUP_LIST, extended)
+                    after = await w.nvkey(peq_slots.GROUP_LIST)
+                    partner = await w.nvkey(peq_slots.GROUP_LIST, relayed=True) if w.partner else after
+                    index = peq_slots.group_index(after, slot)
+                    same = after == extended and partner == extended
+                    ok &= same and index is not None
+                    log("INFO" if same else "ERR", f"Gruppenliste erweitert: {len(peq_slots.parse_group_list(after))} "
+                                                   f"Gruppen, Platz {args.slot} = Auswahl {index}")
+                    if index is None:
+                        return False
                 ok &= await w.apply(slot, index)
                 for k, v in data.items():
                     agent = await w.nvkey(k)
@@ -1053,6 +1082,8 @@ async def cmd_peq_save(args) -> int:
             ok2 = await write_all(backup, "Wiederhergestellt")
             if before_index:
                 ok2 &= await w.select(before_index)
+            if fresh:
+                log("INFO", f"Platz {args.slot} bleibt mit flacher Kurve in der Gruppenliste (FlyEQ zeigt ihn als frei).")
             log("INFO" if ok and ok2 else "ERR", "Test erfolgreich." if ok and ok2 else "Test mit Fehlern, siehe oben.")
             return 0 if ok and ok2 else 1
     except asyncio.TimeoutError:
@@ -1128,15 +1159,17 @@ def main(argv: list[str] | None = None) -> int:
     _add_conn_args(r)
     r.add_argument("--keys", nargs="+", metavar="HEX",
                    help="nur diese Schlüssel aus der Liste lesen, z. B. E42A E42B")
+    r.add_argument("--partner", action="store_true", help="vom Partner-Bud lesen (über 0x0D01)")
 
-    ps = sub.add_parser("peq-save", help="SCHREIB-TEST: Testkurve auf einen belegten Custom-Platz (1–4) speichern, "
-                                         "zurücklesen, Sicherung zurückschreiben")
+    ps = sub.add_parser("peq-save", help="SCHREIB-TEST: Testkurve auf Custom-Platz 1–4 speichern, zurücklesen, "
+                                         "Sicherung (bzw. flache Kurve) zurückschreiben")
     _add_conn_args(ps)
     ps.add_argument("--slot", type=int, required=True, choices=range(1, peq_slots.SLOTS + 1))
     ps.add_argument("--hz", type=float, default=1000)
     ps.add_argument("--gain", type=float, default=8)
     ps.add_argument("--q", type=float, default=1.4)
     ps.add_argument("--hold", type=float, default=20, help="Sekunden zum Hören (Standard 20)")
+    ps.add_argument("--new", action="store_true", help="freien Platz anlegen (Gruppenliste erweitern, wie Flycc)")
     ps.add_argument("--yes", action="store_true", help="ohne Rückfrage")
 
     args = ap.parse_args(argv)
