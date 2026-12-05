@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 extension CustomEQ {
     /// The theme the share card uses: the chosen one, else a stable pick from the id.
     var effectiveTheme: Int {
-        theme ?? Int(id.uuid.0 % UInt8(SharedPreset.themeCount))
+        theme ?? Int(id.uuid.0 % UInt8(SharedPreset.auraThemeCount))
     }
 
     /// Only parameters of the active editing mode go into the preset, so it opens in the same mode.
@@ -82,6 +82,8 @@ struct PresetTheme {
     let colors: [Color]
     /// Dark colour for QR modules (high contrast on white).
     let ink: Color
+    /// Plain light or dark card without the aura (themes 8 and 9); nil for the colour themes.
+    var plain: ColorScheme? = nil
 
     static let all: [PresetTheme] = [
         PresetTheme(name: String(localized: "Aurora"), colors: [c(0x3A7BFF), c(0x6A5CFF), c(0x9B5CFF), c(0x2EC5FF), c(0x5E8BFF), c(0xC55CFF), c(0x29E0C0), c(0x4D7CFF), c(0xFF6FD8)], ink: c(0x1B2A6B)),
@@ -94,7 +96,17 @@ struct PresetTheme {
         PresetTheme(name: String(localized: "Wald"), colors: [c(0x11998E), c(0x38EF7D), c(0x0F9B8E), c(0x56AB2F), c(0x2FCF8F), c(0x1A8F7A), c(0xA8E063), c(0x3BB78F), c(0x0BAB64)], ink: c(0x0D3B2E)),
     ]
 
-    static func at(_ i: Int) -> PresetTheme { all[min(max(i, 0), all.count - 1)] }
+    /// Plain cards: the device's light or dark background, the curve in the Aurora colours.
+    static let plainLight = PresetTheme(name: String(localized: "Hell"), colors: all[0].colors, ink: all[0].ink, plain: .light)
+    static let plainDark = PresetTheme(name: String(localized: "Dunkel"), colors: all[0].colors, ink: all[0].ink, plain: .dark)
+
+    static func at(_ i: Int) -> PresetTheme {
+        switch i {
+        case SharedPreset.plainLightTheme: plainLight
+        case SharedPreset.plainDarkTheme: plainDark
+        default: all[min(max(i, 0), all.count - 1)]
+        }
+    }
 
     private static func c(_ hex: UInt32) -> Color {
         Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)

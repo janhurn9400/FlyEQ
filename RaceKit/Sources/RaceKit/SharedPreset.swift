@@ -17,7 +17,12 @@ public struct SharedPreset: Equatable, Sendable {
 
     public static let chipFamily = "AB157x"
     public static let maxNameLength = 40
-    public static let themeCount = 8
+    /// Card themes 0–9: 0–7 colour auras, 8 plain light, 9 plain dark (no aura). Older apps clamp 8/9 to 7.
+    public static let themeCount = 10
+    /// The colour auras (default pick for a new EQ comes from these).
+    public static let auraThemeCount = 8
+    public static let plainLightTheme = 8
+    public static let plainDarkTheme = 9
 
     public var name: String
     public var author: String?

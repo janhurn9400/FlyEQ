@@ -176,6 +176,13 @@ struct NoiseOptions: View {
 struct BudsSettingsView: View {
     @Environment(AppModel.self) private var model
 
+    /// "0.5.0 (13)": version and build from the bundle.
+    static let appVersion: String = {
+        let info = Bundle.main.infoDictionary
+        let v = info?["CFBundleShortVersionString"] as? String ?? "–"
+        return (info?["CFBundleVersion"] as? String).map { "\(v) (\($0))" } ?? v
+    }()
+
     private var accessText: String {
         guard model.isReady else { return "–" }
         switch model.session.writeAccess {
@@ -234,6 +241,7 @@ struct BudsSettingsView: View {
                 LabeledContent("Chip", value: model.session.chip?.name ?? "–")
                 LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
                 LabeledContent("Zugriff", value: accessText)
+                LabeledContent("App-Version", value: Self.appVersion)
                 DiagnosticsExportRow()
                 if model.isReady, model.session.writeAccess != .verified {
                     FunctionTestButton(prominent: false)

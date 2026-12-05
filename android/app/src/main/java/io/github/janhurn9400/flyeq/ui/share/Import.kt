@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -137,10 +136,10 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
     val buds by model.buds.collectAsStateWithLifecycle()
 
     preset?.let { p ->
-        val dark = isSystemInDarkTheme()
+        val theme = PresetTheme.at(p.theme)
+        val dark = theme.plainDark ?: io.github.janhurn9400.flyeq.ui.isAppDark()
         val primary = if (dark) Color.White else Color(0xFF111118)
         val secondary = primary.copy(alpha = 0.62f)
-        val theme = PresetTheme.at(p.theme)
         val t = blobTime()
         ModalBottomSheet(onDismissRequest = model::dismissIncoming, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = baseColor(dark), dragHandle = null) {

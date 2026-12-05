@@ -26,6 +26,8 @@ struct ShareView: View {
             let theme = PresetTheme.at(eq.effectiveTheme)
             content(eq: eq, preset: valid ?? preset, link: link, theme: theme)
                 .animation(.smooth, value: eq.effectiveTheme)
+                // Plain cards are light or dark whatever the device uses, so the preview matches the image.
+                .environment(\.colorScheme, theme.plain ?? scheme)
         } else {
             ContentUnavailableView("EQ nicht gefunden", systemImage: "slider.horizontal.3")
         }
@@ -102,6 +104,10 @@ struct ShareView: View {
 
     private func themePicker(_ eq: CustomEQ) -> some View {
         HStack(spacing: 6) {
+            ForEach([SharedPreset.plainLightTheme, SharedPreset.plainDarkTheme], id: \.self) { i in
+                plainButton(eq, i)
+            }
+            Divider().frame(height: 18).padding(.horizontal, 2)
             ForEach(PresetTheme.all.indices, id: \.self) { i in
                 let t = PresetTheme.at(i)
                 let selected = i == eq.effectiveTheme
@@ -110,7 +116,7 @@ struct ShareView: View {
                 } label: {
                     Circle()
                         .fill(AngularGradient(colors: [t.colors[0], t.colors[2], t.colors[4], t.colors[8], t.colors[0]], center: .center))
-                        .frame(width: 22, height: 22)
+                        .frame(width: 20, height: 20)
                         .padding(3)
                         .overlay(Circle().strokeBorder(.primary.opacity(0.8), lineWidth: selected ? 2 : 0))
                         .contentShape(.circle)
@@ -124,6 +130,35 @@ struct ShareView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: eq.effectiveTheme)
+    }
+
+    /// A plain card without aura: the light or dark background with a sun or moon.
+    private func plainButton(_ eq: CustomEQ, _ i: Int) -> some View {
+        let t = PresetTheme.at(i)
+        let selected = i == eq.effectiveTheme
+        let plain = t.plain ?? .light
+        return Button {
+            model.setTheme(id, i)
+        } label: {
+            Circle()
+                .fill(AuraBlobs.base(plain))
+                .overlay(Circle().strokeBorder(.gray.opacity(0.5), lineWidth: 0.5))
+                .overlay {
+                    Image(systemName: plain == .dark ? "moon.fill" : "sun.max.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(plain == .dark ? .white : .black.opacity(0.7))
+                }
+                .frame(width: 20, height: 20)
+                .padding(3)
+                .overlay(Circle().strokeBorder(.primary.opacity(0.8), lineWidth: selected ? 2 : 0))
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t.name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        #if os(macOS)
+        .help(t.name)
+        #endif
     }
 
     private func shareButtons(preset: SharedPreset, link: String?) -> some View {

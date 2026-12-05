@@ -39,6 +39,7 @@ klingt dieselbe Kurve deshalb anders; mit „Flach“ ist ein Preset unabhängig
 }
 ```
 - `base`: Zahl 0–4 oder `null` (flach).
+- `theme`: Karten-Hintergrund 0–9. 0–7 Farb-Auren, 8 schlicht hell, 9 schlicht dunkel (ohne Aura). Ältere Versionen begrenzen 8 und 9 auf 7.
 - `mode: "graphic"` → `"gains": [10 Zahlen]`; `mode: "parametric"` → `"bands": [{"frequency": 120, "gain": 4.5, "q": 0.8}, …]`.
 - Beim Import: unbekanntes `format`, höhere `version`, falsche Anzahl oder nicht endliche Zahlen → abgelehnt.
   Werte außerhalb der Grenzen werden begrenzt. Anderer `chip` → Warnung, Import trotzdem möglich.

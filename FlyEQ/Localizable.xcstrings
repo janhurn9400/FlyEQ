@@ -4355,6 +4355,16 @@
           }
         }
       }
+    },
+    "App-Version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App version"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

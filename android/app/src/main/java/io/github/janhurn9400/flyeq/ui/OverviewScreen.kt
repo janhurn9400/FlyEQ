@@ -112,6 +112,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
 
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
+            colors = barColors(),
             title = { Text(stringResource(R.string.app_name)) },
             actions = {
                 if (model.isDemo) {
@@ -169,7 +170,7 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
     val angle by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "angle")
     val settle by animateFloatAsState(if (ready) 0f else 1f, label = "settle")
 
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(contentAlignment = Alignment.Center) {
@@ -233,7 +234,7 @@ fun Section(title: String?, content: @Composable () -> Unit) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp))
         }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth()) {
+        Card(colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
             content()
         }
     }

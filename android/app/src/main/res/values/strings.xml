@@ -281,7 +281,6 @@
         <item quantity="other">%d EQs</item>
     </plurals>
     <string name="about_github">FlyEQ on GitHub</string>
-    <string name="about_version">Version %1$s · source code, help and issues</string>
     <string name="diagnostics_export">Export diagnostics …</string>
     <string name="diagnostics_reading">Reading …</string>
     <string name="diagnostics_detail">Read only: chip, firmware and raw answers as a file for a GitHub issue</string>
@@ -295,4 +294,26 @@
     <string name="widget_not_connected">Not connected</string>
     <string name="widget_previous">Previous EQ</string>
     <string name="widget_next">Next EQ</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="aura_custom">Custom</string>
+    <string name="appearance">Appearance</string>
+    <string name="style_standard">Standard</string>
+    <string name="style_aura">Aura</string>
+    <string name="mode_system">System</string>
+    <string name="mode_dark">Dark</string>
+    <string name="mode_light">Light</string>
+    <string name="aura_colour">Colour</string>
+    <string name="aura_custom_colours">Custom colours</string>
+    <string name="aura_glow">See-through</string>
+    <string name="aura_footer">Moving colours behind the pages. When animations are turned off, the aura stands still.</string>
+    <string name="standard_footer">Native look in your wallpaper colours, light or dark like the system.</string>
+    <string name="aura_custom_title">Custom aura</string>
+    <string name="aura_colour_n">Colour %1$d</string>
+    <string name="aura_add_colour">Add colour</string>
+    <string name="aura_remove_colour">Remove colour</string>
+    <string name="aura_hue">Hue</string>
+    <string name="aura_saturation">Saturation</string>
+    <string name="reset">Reset</string>
+    <string name="info_app_version">App version</string>
 </resources>

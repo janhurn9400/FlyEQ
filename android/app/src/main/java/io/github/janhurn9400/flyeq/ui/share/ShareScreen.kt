@@ -8,7 +8,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -92,13 +93,33 @@ fun blobTime(): Double = produceState(0.0) {
  * Share one EQ (iOS: ShareView): the card in the middle (name and author editable in place, curve, QR code),
  * colour choice below, then image, file and link. The colour blobs move behind it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShareScreen(model: AppModel, id: String, onBack: () -> Unit) {
     val list by model.customEQs.collectAsStateWithLifecycle()
+    val plain = PresetTheme.at(list.firstOrNull { it.id == id }?.effectiveTheme ?: 0).plainDark
+    val look = io.github.janhurn9400.flyeq.ui.LocalAppLook.current
+    // A plain light or dark card turns the whole screen (bars, buttons, status bar) to that mode, like the image.
+    val dark = plain ?: look.dark
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(dark) {
+        val window = (view.context as? android.app.Activity)?.window
+        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        val before = bars?.isAppearanceLightStatusBars
+        bars?.isAppearanceLightStatusBars = !dark
+        onDispose { before?.let { bars.isAppearanceLightStatusBars = it } }
+    }
+    io.github.janhurn9400.flyeq.ui.FlyEQTheme(look.copy(dark = dark, aura = null)) { ShareContent(model, id, onBack) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
+    val list by model.customEQs.collectAsStateWithLifecycle()
     val author by model.shareAuthor.collectAsStateWithLifecycle()
     val eq = list.firstOrNull { it.id == id }
-    val dark = isSystemInDarkTheme()
+    val theme = PresetTheme.at(eq?.effectiveTheme ?: 0)
+    // Plain cards are light or dark whatever the app uses, so the screen matches the image.
+    val dark = theme.plainDark ?: io.github.janhurn9400.flyeq.ui.isAppDark()
     val t = blobTime()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -107,7 +128,6 @@ fun ShareScreen(model: AppModel, id: String, onBack: () -> Unit) {
     var rendering by remember { mutableStateOf(false) }
     val primary = if (dark) Color.White else Color(0xFF111118)
     val secondary = primary.copy(alpha = 0.62f)
-    val theme = PresetTheme.at(eq?.effectiveTheme ?: 0)
 
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) { drawBlobs(theme, t, dark) }
@@ -180,12 +200,34 @@ fun ShareScreen(model: AppModel, id: String, onBack: () -> Unit) {
                 }
 
                 // Colour themes.
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Plain light and dark cards, without aura.
+                    listOf(SharedPreset.PLAIN_LIGHT_THEME, SharedPreset.PLAIN_DARK_THEME).forEach { i ->
+                        val th = PresetTheme.at(i)
+                        val selected = i == eq.effectiveTheme
+                        val label = stringResource(th.name)
+                        val plainDark = th.plainDark == true
+                        Box(
+                            Modifier.size(32.dp).clip(CircleShape)
+                                .border(if (selected) 2.dp else 0.dp, if (selected) primary else Color.Transparent, CircleShape)
+                                .clickable { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); model.setTheme(id, i) }
+                                .semantics { this.selected = selected; contentDescription = label }
+                                .padding(5.dp)
+                                .clip(CircleShape)
+                                .background(baseColor(plainDark))
+                                .border(0.5.dp, Color.Gray.copy(alpha = 0.5f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(if (plainDark) Icons.Rounded.DarkMode else Icons.Rounded.LightMode, null, Modifier.size(13.dp),
+                                tint = if (plainDark) Color.White else Color.Black.copy(alpha = 0.7f))
+                        }
+                    }
+                    Box(Modifier.padding(horizontal = 4.dp).size(1.dp, 18.dp).background(secondary.copy(alpha = 0.4f)))
                     PresetTheme.all.forEachIndexed { i, th ->
                         val selected = i == eq.effectiveTheme
                         val label = stringResource(th.name)
                         Box(
-                            Modifier.size(34.dp).clip(CircleShape)
+                            Modifier.size(32.dp).clip(CircleShape)
                                 .border(if (selected) 2.dp else 0.dp, if (selected) primary else Color.Transparent, CircleShape)
                                 .clickable { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); model.setTheme(id, i) }
                                 .semantics { this.selected = selected; contentDescription = label }

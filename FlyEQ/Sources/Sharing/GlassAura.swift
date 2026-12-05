@@ -8,10 +8,15 @@ struct GlassAuraBackground: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        ZStack {
-            AuraBlobs(theme: theme, showsBase: false, intensity: intensity)
-            Color.clear.glassEffect(.clear.tint(scheme == .dark ? .black.opacity(0.62) : .white.opacity(0.5)), in: .rect)
+        if let plain = theme.plain {
+            // Plain card theme: the sheet shows the card's light or dark background, like the exported image.
+            AuraBlobs.base(plain).ignoresSafeArea()
+        } else {
+            ZStack {
+                AuraBlobs(theme: theme, showsBase: false, intensity: intensity)
+                Color.clear.glassEffect(.clear.tint(scheme == .dark ? .black.opacity(0.62) : .white.opacity(0.5)), in: .rect)
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
     }
 }

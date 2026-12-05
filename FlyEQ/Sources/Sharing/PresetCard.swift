@@ -14,7 +14,10 @@ struct AuraBlobs: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if let phase {
+        if let plain = theme.plain {
+            // Plain card: only the light or dark base, no aura.
+            if showsBase { Self.base(plain) } else { Color.clear }
+        } else if let phase {
             blobs(phase)
         } else {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
@@ -104,11 +107,11 @@ struct PresetPoster: View {
         .frame(width: Self.size.width, height: Self.size.height)
     }
 
-    /// The poster as PNG at 3× (1200 × 1920 px), in the given colour scheme.
+    /// The poster as PNG at 3× (1200 × 1920 px), in the given colour scheme (plain themes bring their own).
     @MainActor
     static func png(preset: SharedPreset, link: String?, phase: Double, scheme: ColorScheme) -> Data? {
         let renderer = ImageRenderer(content: PresetPoster(preset: preset, link: link, phase: phase)
-            .environment(\.colorScheme, scheme))
+            .environment(\.colorScheme, PresetTheme.at(preset.theme).plain ?? scheme))
         renderer.scale = 3
         return renderer.cgImage?.pngData
     }

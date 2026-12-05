@@ -279,7 +279,6 @@
         <item quantity="other">%d EQs</item>
     </plurals>
     <string name="about_github">FlyEQ auf GitHub</string>
-    <string name="about_version">Version %1$s · Quellcode, Hilfe und Fehler melden</string>
     <string name="diagnostics_export">Diagnose exportieren …</string>
     <string name="diagnostics_reading">Wird gelesen …</string>
     <string name="diagnostics_detail">Nur lesen: Chip, Firmware und Rohantworten als Datei für ein GitHub-Issue</string>
@@ -293,4 +292,26 @@
     <string name="widget_not_connected">Nicht verbunden</string>
     <string name="widget_previous">Vorheriger EQ</string>
     <string name="widget_next">Nächster EQ</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="aura_custom">Eigene</string>
+    <string name="appearance">Darstellung</string>
+    <string name="style_standard">Standard</string>
+    <string name="style_aura">Aura</string>
+    <string name="mode_system">System</string>
+    <string name="mode_dark">Dunkel</string>
+    <string name="mode_light">Hell</string>
+    <string name="aura_colour">Farbe</string>
+    <string name="aura_custom_colours">Eigene Farben</string>
+    <string name="aura_glow">Durchsicht</string>
+    <string name="aura_footer">Bewegte Farbflächen hinter den Seiten. Wenn Animationen ausgeschaltet sind, steht die Aura still.</string>
+    <string name="standard_footer">Natives Aussehen in den Farben deines Hintergrunds, hell oder dunkel wie das System.</string>
+    <string name="aura_custom_title">Eigene Aura</string>
+    <string name="aura_colour_n">Farbe %1$d</string>
+    <string name="aura_add_colour">Farbe hinzufügen</string>
+    <string name="aura_remove_colour">Farbe entfernen</string>
+    <string name="aura_hue">Farbton</string>
+    <string name="aura_saturation">Sättigung</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="info_app_version">App-Version</string>
 </resources>

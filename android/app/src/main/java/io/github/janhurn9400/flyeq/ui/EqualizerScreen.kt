@@ -143,6 +143,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
 
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
+            colors = barColors(),
             title = { Text(stringResource(R.string.tab_equalizer)) },
             actions = { ImportButton(model, onScan); LogAction(onShowLog) },
             scrollBehavior = scroll,
@@ -348,6 +349,7 @@ private fun CustomRow(
             }
         },
         backgroundContent = {
+            if (dismiss.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             val share = dismiss.dismissDirection == SwipeToDismissBoxValue.StartToEnd
             Box(
                 Modifier.fillMaxSize()
@@ -360,7 +362,8 @@ private fun CustomRow(
             }
         },
     ) {
-        Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
+        // In the Aura look the row is see-through (the card behind is the pane), so the swipe colours only show while swiping.
+        Box(Modifier.background(if (LocalAppLook.current.aura != null) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer)) {
             PresetRow(
                 title = eq.name, icon = Icons.Rounded.GraphicEq, curve = db, selected = selected, pending = pending,
                 enabled = enabled, onClick = onClick, onLongClick = { menu = true },

@@ -119,6 +119,7 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
     Scaffold(
         topBar = {
             TopAppBar(
+            colors = barColors(),
                 title = {
                     Row(Modifier.clickable(enabled = eq != null) { renaming = true }, verticalAlignment = Alignment.CenterVertically) {
                         Text(eq?.name ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -208,7 +209,7 @@ fun BackButton(onBack: () -> Unit) {
 
 @Composable
 private fun EditorCard(content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth()) {
+    Card(colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
         content()
     }
 }

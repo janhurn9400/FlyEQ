@@ -41,8 +41,11 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Colour themes of the share card: nine colours for the blobs and curve, a dark ink for QR modules. Same as iOS. */
-class PresetTheme(val name: Int, val colors: List<Color>, val ink: Color) {
+/**
+ * Colour themes of the share card: nine colours for the blobs and curve, a dark ink for QR modules. Same as iOS.
+ * [plainDark] marks the plain cards without aura (themes 8 light, 9 dark); null for the colour themes.
+ */
+class PresetTheme(val name: Int, val colors: List<Color>, val ink: Color, val plainDark: Boolean? = null) {
     companion object {
         private fun c(vararg hex: Long) = hex.map { Color(0xFF000000 or it) }
         val all = listOf(
@@ -56,7 +59,21 @@ class PresetTheme(val name: Int, val colors: List<Color>, val ink: Color) {
             PresetTheme(io.github.janhurn9400.flyeq.R.string.theme_forest, c(0x11998E, 0x38EF7D, 0x0F9B8E, 0x56AB2F, 0x2FCF8F, 0x1A8F7A, 0xA8E063, 0x3BB78F, 0x0BAB64), Color(0xFF0D3B2E)),
         )
 
-        fun at(i: Int) = all[i.coerceIn(0, all.lastIndex)]
+        /** Plain cards: the light or dark background, the curve in the Aurora colours. */
+        val plainLight = PresetTheme(io.github.janhurn9400.flyeq.R.string.theme_light, all[0].colors, all[0].ink, plainDark = false)
+        val plainDark = PresetTheme(io.github.janhurn9400.flyeq.R.string.theme_dark, all[0].colors, all[0].ink, plainDark = true)
+
+        fun at(i: Int) = when (i) {
+            SharedPreset.PLAIN_LIGHT_THEME -> plainLight
+            SharedPreset.PLAIN_DARK_THEME -> plainDark
+            else -> all[i.coerceIn(0, all.lastIndex)]
+        }
+
+        /** A theme from the user's aura colours. The blobs use the even slots, so these cycle through the colours. */
+        fun custom(c: io.github.janhurn9400.flyeq.ui.AuraColors): PresetTheme {
+            val colors = c.entries.map { it.color }
+            return PresetTheme(io.github.janhurn9400.flyeq.R.string.aura_custom, List(9) { colors[(it / 2 + it % 2) % colors.size] }, Color.Black)
+        }
     }
 }
 
@@ -64,20 +81,29 @@ fun baseColor(dark: Boolean) = if (dark) Color(0xFF12121C) else Color(0xFFF2F2F7
 
 /** Five soft colour blobs, each on its own slow Lissajous path (iOS: AuraBlobs). `t` moves them. */
 fun DrawScope.drawBlobs(theme: PresetTheme, t: Double, dark: Boolean, base: Boolean = true) {
+    // Plain card: only its own light or dark base, no aura.
+    theme.plainDark?.let { if (base) drawRect(baseColor(it)); return }
     if (base) drawRect(baseColor(dark))
     val paths = listOf(
         doubleArrayOf(0.21, 0.17, 0.0, 1.3, 0.85), doubleArrayOf(0.16, 0.23, 2.1, 0.4, 0.7), doubleArrayOf(0.26, 0.19, 4.0, 2.6, 0.75),
         doubleArrayOf(0.18, 0.29, 5.3, 3.7, 0.6), doubleArrayOf(0.23, 0.14, 1.2, 5.1, 0.65),
     )
-    val d = max(size.width, size.height)
+    // At least 1.6 × the width (the poster's shape): on a short card such as the import sheet the blobs would
+    // otherwise shrink into separate spots instead of one soft wash like on the full share screen.
+    val d = max(size.width * 1.6f, size.height)
     paths.forEachIndexed { i, p ->
         val color = theme.colors[(i * 2) % theme.colors.size]
         val center = Offset((size.width * (0.5 + 0.38 * sin(t * p[0] + p[2]))).toFloat(), (size.height * (0.5 + 0.38 * cos(t * p[1] + p[3]))).toFloat())
-        // A radial fade stands in for the blur: soft edges without a blur pass (works for the exported image too).
+        // A bell-shaped radial fade stands in for the blur: soft edges without a bright core and without a blur
+        // pass (works for the exported image too).
         val r = (d * p[4] * 0.62).toFloat()
-        drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.62f), color.copy(alpha = 0.3f), color.copy(alpha = 0f)), center, r), r, center)
+        val stops = blobFalloff.map { (at, a) -> at to color.copy(alpha = 0.62f * a) }.toTypedArray()
+        drawCircle(Brush.radialGradient(*stops, center = center, radius = r), r, center)
     }
 }
+
+/** Gaussian-like falloff (position → relative alpha) for the blobs. */
+private val blobFalloff = listOf(0f to 1f, 0.15f to 0.93f, 0.3f to 0.75f, 0.45f to 0.52f, 0.6f to 0.3f, 0.75f to 0.13f, 0.9f to 0.03f, 1f to 0f)
 
 private val curveFreqs = DoubleArray(121) { 20.0 * 1000.0.pow(it / 120.0) }
 

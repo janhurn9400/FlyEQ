@@ -91,6 +91,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
 
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
+            colors = barColors(),
             title = { Text(stringResource(R.string.tab_settings)) },
             actions = { LogAction(onShowLog) },
             scrollBehavior = scroll,
@@ -147,6 +148,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                         listOf(1 to R.string.head_off, 2 to R.string.head_dynamic, 3 to R.string.head_fixed))
                 }
             }
+            item { AppearanceSection() }
             item { TransferSection(model, onScanTransfer) }
             item { Footer(stringResource(R.string.transfer_footer)) }
             item {
@@ -165,7 +167,6 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                         )
                         ListItem(
                             headlineContent = { Text(stringResource(R.string.about_github)) },
-                            supportingContent = { Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME)) },
                             leadingContent = { Icon(Icons.Rounded.Code, null) },
                             trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
                             colors = transparentItem(),
@@ -189,6 +190,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                             InfoRow(R.string.info_device, device)
                             InfoRow(R.string.info_chip, buds.chip?.name)
                             InfoRow(R.string.info_firmware, buds.chip?.firmware)
+                            InfoRow(R.string.info_app_version, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                             InfoRow(R.string.info_access, if (!buds.isReady) null else stringResource(when (buds.writeAccess) {
                                 WriteAccess.VERIFIED -> R.string.access_verified
                                 WriteAccess.EXPERIMENTAL -> R.string.access_experimental

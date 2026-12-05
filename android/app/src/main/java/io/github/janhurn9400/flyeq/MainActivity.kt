@@ -35,7 +35,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            FlyEQTheme {
+            val look = io.github.janhurn9400.flyeq.ui.rememberAppLook()
+            // Status and navigation bar icons follow the app's light or dark mode, not only the system's.
+            androidx.compose.runtime.LaunchedEffect(look.dark) {
+                val style = if (look.dark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            FlyEQTheme(look) {
                 HomeScreen(model, onRequestPermission = ::requestPermission)
             }
         }

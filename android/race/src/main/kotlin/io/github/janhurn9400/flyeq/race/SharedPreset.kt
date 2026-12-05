@@ -130,7 +130,12 @@ data class SharedPreset(
     companion object {
         const val CHIP_FAMILY = "AB157x"
         const val MAX_NAME_LENGTH = 40
-        const val THEME_COUNT = 8
+        /** Card themes 0–9: 0–7 colour auras, 8 plain light, 9 plain dark (no aura). Older apps clamp 8/9 to 7. */
+        const val THEME_COUNT = 10
+        /** The colour auras (default pick for a new EQ comes from these). */
+        const val AURA_THEME_COUNT = 8
+        const val PLAIN_LIGHT_THEME = 8
+        const val PLAIN_DARK_THEME = 9
         const val SCHEME = "flyeq"
         const val FILE_EXTENSION = "flyeq"
         /** Largest `.flyeq` file accepted (a real one is a few hundred bytes). */
@@ -366,7 +371,7 @@ data class PresetLibrary(val presets: List<SharedPreset>) {
 
 /** The theme the share card uses: the chosen one, else a stable pick from the id (first UUID byte, like iOS). */
 val CustomEQ.effectiveTheme: Int
-    get() = theme ?: (id.take(2).toIntOrNull(16) ?: 0) % SharedPreset.THEME_COUNT
+    get() = theme ?: (id.take(2).toIntOrNull(16) ?: 0) % SharedPreset.AURA_THEME_COUNT
 
 /** Only parameters of the active editing mode go into the preset, so it opens in the same mode. */
 fun CustomEQ.shared(author: String?): SharedPreset = SharedPreset(

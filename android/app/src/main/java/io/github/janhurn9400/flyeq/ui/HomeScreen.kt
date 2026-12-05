@@ -89,6 +89,9 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
     val saved = rememberSaveableStateHolder()
 
     Box(Modifier.fillMaxSize()) {
+        // Aura look: the colour blobs behind every page; the pages, bars and cards are see-through.
+        val look = LocalAppLook.current
+        look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
         AnimatedContent(
             targetState = overlay,
             transitionSpec = {
@@ -109,7 +112,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                 }
                 else -> Scaffold(
                     bottomBar = {
-                        ShortNavigationBar {
+                        ShortNavigationBar(containerColor = paneColor()) {
                             Tab.entries.forEachIndexed { i, t ->
                                 ShortNavigationBarItem(
                                     selected = tab == i,
@@ -154,6 +157,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
 @Composable
 fun BackTopBar(title: String, onBack: () -> Unit) {
     TopAppBar(
+            colors = barColors(),
         title = { Text(title) },
         navigationIcon = {
             IconButton(onClick = onBack) {
