@@ -12,43 +12,16 @@ struct HomeView: View {
     @State private var sharing: UUID?
     @State private var importRoute: PresetImportRoute?
     @State private var tab = HomeTab.overview
-    @State private var columnsMinX: CGFloat = 0
-    @State private var screenMidX: CGFloat = 0
-
-    /// Width of the overview column so the split lies on the screen's middle (the hinge of a foldable).
-    private var hingeSplit: CGFloat { screenMidX - columnsMinX }
+    /// Width of the overview column in the wide layout, so the split lies on the screen's middle (the hinge of a
+    /// foldable).
+    @State private var hingeSplit: CGFloat = 0
 
     enum HomeTab: Hashable { case overview, equalizer, settings }
 
     private var wide: Bool { sizeClass == .regular }
 
     var body: some View {
-        TabView(selection: Binding(get: { wide && tab == .equalizer ? .overview : tab }, set: { tab = $0 })) {
-            if wide {
-                Tab("Overview", systemImage: "earbuds", value: HomeTab.overview) { sideBySide }
-            } else {
-                Tab("Overview", systemImage: "earbuds", value: HomeTab.overview) { overview }
-                Tab("Equalizer", systemImage: "slider.vertical.3", value: HomeTab.equalizer) { equalizer }
-            }
-            Tab("Settings", systemImage: "gearshape", value: HomeTab.settings) {
-                NavigationStack {
-                    BudsSettingsView()
-                        .readableWidth()
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                NavigationLink { LogView() } label: {
-                                    Label("Debug-Log", systemImage: "list.bullet.rectangle")
-                                }
-                            }
-                        }
-                }
-            }
-        }
-        // Middle of the whole screen, safe areas included (the foldable's status strip sits on the trailing edge).
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            let frame = proxy.frame(in: .global), insets = proxy.safeAreaInsets
-            return (frame.minX - insets.leading + frame.maxX + insets.trailing) / 2
-        } action: { screenMidX = $0 }
+        tabs
         .modifier(SharingSheets(sharing: $sharing))
         .budsDialogs()
         .modifier(LibraryConfirmation())
@@ -82,65 +55,115 @@ struct HomeView: View {
         }
     }
 
-    /// Wide screens: overview and equalizer (with its editor) split at the screen's middle, so on a foldable the
-    /// split runs along the hinge; one aura behind both.
-    private var sideBySide: some View {
+    /// Phones: one tab each for overview, equalizer and settings. Wide screens: the overview stays on the left and
+    /// the tabs switch only the right column (equalizer or settings), so the quick settings stay at hand.
+    private var tabs: some View {
+        TabView(selection: Binding(get: { wide && tab == .overview ? .equalizer : tab }, set: { tab = $0 })) {
+            if !wide {
+                Tab("Overview", systemImage: "earbuds", value: HomeTab.overview) { overview }
+            }
+            Tab("Equalizer", systemImage: "slider.vertical.3", value: HomeTab.equalizer) {
+                if wide { sideBySide { equalizer } } else { equalizer }
+            }
+            Tab("Settings", systemImage: "gearshape", value: HomeTab.settings) {
+                if wide { sideBySide { settings } } else { settings }
+            }
+        }
+    }
+
+    /// Wide screens: the overview next to `right`, split at the screen's middle so on a foldable it runs along the
+    /// hinge; one aura behind both columns.
+    private func sideBySide(@ViewBuilder _ right: () -> some View) -> some View {
         HStack(spacing: 0) {
-            overview
-                // Each column is phone-sized: compact list margins, the same on both sides of the hinge.
+            // Each column is phone-sized: compact list margins, the same on both sides of the hinge.
+            overviewList(title: true)
                 .environment(\.horizontalSizeClass, .compact)
                 .frame(width: hingeSplit > 0 ? hingeSplit : nil)
                 .frame(maxWidth: hingeSplit > 0 ? nil : .infinity)
-            equalizer
+            right()
                 .environment(\.horizontalSizeClass, .compact)
                 .frame(maxWidth: .infinity)
         }
-        // The tab bar takes the trailing edge, so the middle of the columns is left of the hinge: the overview
-        // column ends at the middle of the whole screen (measured on the TabView) instead.
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { columnsMinX = $0 }
+        // The middle of the whole screen, safe areas included (the foldable's status strip and the tab bar sit on
+        // the trailing edge).
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            let frame = proxy.frame(in: .global), insets = proxy.safeAreaInsets
+            return (frame.minX - insets.leading + frame.maxX + insets.trailing) / 2 - frame.minX
+        } action: { hingeSplit = $0 }
         .auraBackdrop()
+    }
+
+    private var settings: some View {
+        NavigationStack {
+            BudsSettingsView()
+                .readableWidth()
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink { LogView() } label: {
+                            Label("Debug-Log", systemImage: "list.bullet.rectangle")
+                        }
+                    }
+                }
+        }
     }
 
     /// Quick settings: battery, noise control and the most used switches.
     private var overview: some View {
         NavigationStack {
-            List {
-                statusSections
-                if model.isUnsupported {
-                    Section { UnsupportedCard().padding(.vertical, 6) }.auraRows()
-                } else {
-                    if model.offersUnknownReport {
-                        Section { UnknownEarbudsCard().padding(.vertical, 6) }.auraRows()
-                    }
-                    Section("Battery") {
-                        BatteryRow(battery: model.session.battery)
-                            .padding(.vertical, 6)
-                    }
-                    .auraRows()
-                    Section("Noise Control") {
-                        NoiseControlPicker()
-                            .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
-                        if model.session.noiseControl == .anc {
-                            OptionPicker(option: .ancFilter, showsDetail: false)
-                        }
-                        OptionToggle(option: .conversationAwareness, showsDetail: false)
-                    }
-                    .auraRows()
-                    Section {
-                        OptionToggle(option: .gameMode, showsDetail: false)
-                    }
-                    .auraRows()
-                }
-            }
-            .listStyle(.insetGrouped)
-            .auraPage()
-            .animation(.smooth, value: model.errorMessage)
-            .refreshable { await model.refreshNow() }
-            .navigationTitle("FlyEQ")
-            // Wide layout: the overview column doesn't reach the trailing edge, yet the list would still inset itself
-            // by the foldable's status strip and the tab bar there.
-            .ignoresSafeArea(.container, edges: wide ? .trailing : [])
+            overviewList(title: false)
+                .navigationTitle("FlyEQ")
         }
+    }
+
+    /// The overview's list. In the wide layout it stands without a navigation stack and brings its own title: a
+    /// navigation stack hands its page the window's whole trailing inset (the foldable's status strip and the tab
+    /// bar) even when the column ends at the hinge, which pushed the rows and the pull-to-refresh spinner off-centre.
+    private func overviewList(title: Bool) -> some View {
+        List {
+            if title {
+                // The large title of a navigation bar, which this column doesn't have (see `sideBySide`).
+                Section {
+                    Text(verbatim: "FlyEQ").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 0))
+            }
+            statusSections
+            if model.isUnsupported {
+                Section { UnsupportedCard().padding(.vertical, 6) }.auraRows()
+            } else {
+                if model.offersUnknownReport {
+                    Section { UnknownEarbudsCard().padding(.vertical, 6) }.auraRows()
+                }
+                Section("Battery") {
+                    BatteryRow(battery: model.session.battery)
+                        .padding(.vertical, 6)
+                }
+                .auraRows()
+                Section("Noise Control") {
+                    NoiseControlPicker()
+                        .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
+                    if model.session.noiseControl == .anc {
+                        OptionPicker(option: .ancFilter, showsDetail: false)
+                    }
+                    OptionToggle(option: .conversationAwareness, showsDetail: false)
+                }
+                .auraRows()
+                Section {
+                    OptionToggle(option: .gameMode, showsDetail: false)
+                }
+                .auraRows()
+            }
+        }
+        .listStyle(.insetGrouped)
+        // Without a navigation stack the list loses its trailing margin; the same margins as the column next to it.
+        .contentMargins(.horizontal, title ? 20 : nil, for: .scrollContent)
+        // The title on the same line as the navigation title of the column next to it, the first card level with
+        // that column's first card.
+        .contentMargins(.top, title ? 26 : nil, for: .scrollContent)
+        .auraPage()
+        .animation(.smooth, value: model.errorMessage)
+        .refreshable { await model.refreshNow() }
     }
 
     /// Factory presets and the user's own EQs.
