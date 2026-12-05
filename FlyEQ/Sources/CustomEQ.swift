@@ -16,6 +16,8 @@ struct CustomEQ: Codable, Identifiable, Hashable {
     var base: EQPreset? = .slEQ
     /// Colour theme of the share card (`PresetTheme`); nil = derived from the id.
     var theme: Int?
+    /// The curve last saved to a slot on the buds (as the buds store it), used to recognise that slot.
+    var slotBands: [PEQBand]?
 
     var advanced: Bool { mode == .parametric }
 
@@ -29,7 +31,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         self.base = base
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme }
+    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -41,6 +43,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         try c.encode(tone, forKey: .tone)
         try c.encode(base.map { Int($0.rawValue) } ?? -1, forKey: .baseIndex)
         try c.encodeIfPresent(theme, forKey: .theme)
+        try c.encodeIfPresent(slotBands, forKey: .slotBands)
     }
 
     init(from decoder: Decoder) throws {
@@ -58,6 +61,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         let baseIndex = try c.decodeIfPresent(Int.self, forKey: .baseIndex) ?? 0
         base = baseIndex < 0 ? nil : EQPreset(rawValue: UInt8(clamping: baseIndex)) ?? .slEQ
         theme = try c.decodeIfPresent(Int.self, forKey: .theme)
+        slotBands = try c.decodeIfPresent([PEQBand].self, forKey: .slotBands)
     }
 
     /// A flat new curve on top of `base` (the preset that is playing, so the sound does not change when applied).

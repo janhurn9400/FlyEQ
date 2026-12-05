@@ -171,6 +171,16 @@
         }
       }
     },
+    "Ab wann die Windgeräuschunterdrückung eingreift.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When wind noise reduction kicks in."
+          }
+        }
+      }
+    },
     "Abbrechen": {
       "localizations": {
         "en": {
@@ -283,6 +293,26 @@
         }
       }
     },
+    "Am kürzesten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortest"
+          }
+        }
+      }
+    },
+    "Am langsamsten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slowest"
+          }
+        }
+      }
+    },
     "An": {
       "localizations": {
         "en": {
@@ -324,12 +354,52 @@
         }
       }
     },
+    "Anruf beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Call"
+          }
+        }
+      }
+    },
     "Auf 0 dB": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Reset to 0 dB"
+          }
+        }
+      }
+    },
+    "Auf den Buds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the Earbuds"
+          }
+        }
+      }
+    },
+    "Auf den Buds speichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to Earbuds"
+          }
+        }
+      }
+    },
+    "Auf Platz %lld liegt %@. Er wird ersetzt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot %lld holds %@. It will be replaced."
           }
         }
       }
@@ -515,6 +585,16 @@
         }
       }
     },
+    "Bedienung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controls"
+          }
+        }
+      }
+    },
     "Beim Anmelden starten": {
       "localizations": {
         "en": {
@@ -531,6 +611,256 @@
           "stringUnit": {
             "state": "translated",
             "value": "From Files"
+          }
+        }
+      }
+    },
+    "Dauer für langes Drücken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press and Hold Duration"
+          }
+        }
+      }
+    },
+    "Drucksensor links": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left Stem Sensitivity"
+          }
+        }
+      }
+    },
+    "Drucksensor rechts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right Stem Sensitivity"
+          }
+        }
+      }
+    },
+    "Drücken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Timing"
+          }
+        }
+      }
+    },
+    "Drückgeschwindigkeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Speed"
+          }
+        }
+      }
+    },
+    "ein EQ aus einer anderen App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "an EQ from another app"
+          }
+        }
+      }
+    },
+    "Einmal drücken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Once"
+          }
+        }
+      }
+    },
+    "Empfindlichkeit bei Wind": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wind Sensitivity"
+          }
+        }
+      }
+    },
+    "Gilt für das Drücken am Stiel. Was ein Druck auslöst, stellst du in den Bluetooth-Einstellungen des Geräts ein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies to pressing the stem. What a press does is set in your device's Bluetooth settings."
+          }
+        }
+      }
+    },
+    "Hinzufügen und auf den Buds speichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add and Save to Earbuds"
+          }
+        }
+      }
+    },
+    "Hoch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High"
+          }
+        }
+      }
+    },
+    "In FlyEQ übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy to FlyEQ"
+          }
+        }
+      }
+    },
+    "Kürzer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorter"
+          }
+        }
+      }
+    },
+    "Langsamer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slower"
+          }
+        }
+      }
+    },
+    "Mit welchem Drücken du einen Anruf beendest.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which press ends a call."
+          }
+        }
+      }
+    },
+    "Mittel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        }
+      }
+    },
+    "Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Gedrückt halten, um einen EQ fest auf den Buds zu speichern. Geteilte Presets öffnen sich per QR-Code mit der Kamera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe left to delete, right to edit or share. Touch and hold to save an EQ permanently on the earbuds. Shared presets open from a QR code with the Camera."
+          }
+        }
+      }
+    },
+    "Niedrig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        }
+      }
+    },
+    "Platz %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot %lld"
+          }
+        }
+      }
+    },
+    "Platz %lld zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Slot %lld"
+          }
+        }
+      }
+    },
+    "Platz %lld: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot %lld: %@"
+          }
+        }
+      }
+    },
+    "Platz %lld: anderer EQ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot %lld: other EQ"
+          }
+        }
+      }
+    },
+    "Platz %lld: frei": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot %lld: free"
+          }
+        }
+      }
+    },
+    "Platz zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Slot"
+          }
+        }
+      }
+    },
+    "Platz überschreiben?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overwrite Slot?"
           }
         }
       }
@@ -621,6 +951,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Live Activities are turned off for FlyEQ (Settings › FlyEQ)."
+          }
+        }
+      }
+    },
+    "Von einer anderen App gespeichert. Gedrückt halten, um sie in FlyEQ zu übernehmen oder den Platz freizugeben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved by another app. Touch and hold to copy it to FlyEQ or to free the slot."
+          }
+        }
+      }
+    },
+    "Von einer anderen App gespeichert. Rechtsklick zum Übernehmen oder Freigeben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved by another app. Right-click to copy it or free the slot."
+          }
+        }
+      }
+    },
+    "Wie fest du am Stiel drücken musst. Standard 75 %.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How firmly you need to press the stem. Default 75 %."
+          }
+        }
+      }
+    },
+    "Wie schnell Doppel- und Dreifachdrücken sein müssen und wie lange langes Drücken dauert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How quickly double and triple presses must be, and how long press and hold takes."
           }
         }
       }
@@ -2775,6 +3145,16 @@
         }
       }
     },
+    "Zweimal drücken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Twice"
+          }
+        }
+      }
+    },
     "·": {
       "localizations": {
         "en": {
@@ -2801,6 +3181,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open"
+          }
+        }
+      }
+    },
+    "Überschreiben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overwrite"
           }
         }
       }

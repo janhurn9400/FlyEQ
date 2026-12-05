@@ -27,6 +27,7 @@ struct HomeView: View {
             }
         }
         .modifier(SharingSheets(sharing: $sharing))
+        .slotConfirmation()
         // From Files, the camera or Photos: parsed and checked, then shown in the import preview.
         .modifier(PresetImportMenu(route: $importRoute))
     }
@@ -123,9 +124,29 @@ struct HomeView: View {
                 } header: {
                     Text("Eigene EQs")
                 } footer: {
-                    Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
+                    Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Gedrückt halten, um einen EQ fest auf den Buds zu speichern. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
                 }
                 .auraRows()
+
+                if !model.foreignSlots.isEmpty {
+                    Section {
+                        ForEach(model.foreignSlots) { slot in
+                            Button { model.selectSlot(slot.index) } label: {
+                                EQRowLabel(title: String(localized: "Platz \(slot.index + 1)"), symbol: "earbuds",
+                                           selected: model.eqChoice == .slot(slot.index),
+                                           pending: model.pendingSlot == slot.index)
+                            }
+                            .disabled(!model.canUseSlots)
+                            .contextMenu { ForeignSlotActions(slot: slot) }
+                            .swipeActions(edge: .trailing) { ForeignSlotActions(slot: slot) }
+                        }
+                    } header: {
+                        Text("Auf den Buds")
+                    } footer: {
+                        Text("Von einer anderen App gespeichert. Gedrückt halten, um sie in FlyEQ zu übernehmen oder den Platz freizugeben.")
+                    }
+                    .auraRows()
+                }
             }
             .listStyle(.insetGrouped)
             .auraPage()
@@ -142,7 +163,9 @@ struct HomeView: View {
             Button { model.applyCustom(eq.id) } label: {
                 EQRowLabel(title: eq.name, symbol: "waveform.path.ecg",
                            selected: model.eqChoice == .custom(eq.id),
-                           pending: model.isSendingCustom && model.activeCustomID == eq.id)
+                           pending: (model.isSendingCustom && model.activeCustomID == eq.id)
+                               || (model.pendingSlot != nil && model.pendingSlot == model.savedSlot(eq)?.index),
+                           badge: model.savedSlot(eq).map { String(localized: "Platz \($0.index + 1)") })
             }
             .disabled(!model.canWrite)
             Button("Bearbeiten", systemImage: "slider.horizontal.3") { editing = eq.id }
@@ -167,6 +190,7 @@ struct HomeView: View {
             Button("Bearbeiten", systemImage: "slider.horizontal.3") { editing = eq.id }
             Button("Duplizieren", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
             Button("Teilen …", systemImage: "square.and.arrow.up") { sharing = eq.id }
+            SlotSaveMenu(eqID: eq.id)
             Divider()
             Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
         }
@@ -204,6 +228,8 @@ private struct EQRowLabel: View {
     let symbol: String
     let selected: Bool
     let pending: Bool
+    /// The slot on the buds this EQ is saved to.
+    var badge: String?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -214,7 +240,16 @@ private struct EQRowLabel: View {
                 .font(.app(.body, weight: selected ? .demiBold : .medium))
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
+            if let badge {
+                Text(badge)
+                    .font(.app(.caption, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(.quaternary, in: .capsule)
+            }
             Spacer()
+            if pending, !selected { ProgressView().controlSize(.small) }
             if selected {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))

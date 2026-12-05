@@ -86,6 +86,23 @@ struct ImportView: View {
                 // Plain text colour on the glass, like the share buttons: the accent blue is hard to read on the aura.
                 .foregroundStyle(.primary)
             }
+            if model.canUseSlots {
+                Menu {
+                    ForEach(model.slots) { slot in
+                        Button(model.slotTitle(slot)) {
+                            let id = model.importPreset(preset)
+                            model.requestSave(id, to: slot.index)
+                            onDone()
+                        }
+                    }
+                } label: {
+                    Label("Hinzufügen und auf den Buds speichern", systemImage: "arrow.down.to.line")
+                        .font(.app(.callout, weight: .demiBold))
+                }
+                .menuStyle(.button)
+                .buttonStyle(.borderless)
+                .fixedSize()
+            }
         }
     }
 }

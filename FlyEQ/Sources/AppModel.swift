@@ -172,7 +172,7 @@ final class AppModel {
     }
 
     func setEQ(_ value: EQPreset) {
-        guard pendingEQ == nil, value != session.eqPreset || activeCustomID != nil else { return }
+        guard pendingEQ == nil, value != session.eqPreset || activeCustomID != nil || activeSlot != nil else { return }
         pendingEQ = value
         Task {
             defer { pendingEQ = nil }
@@ -195,12 +195,15 @@ final class AppModel {
     enum EQChoice: Hashable {
         case preset(EQPreset)
         case custom(UUID)
+        /// A custom slot on the buds that no EQ in the app matches (saved by another app).
+        case slot(Int)
     }
 
     /// What the EQ list shows as selected.
     var eqChoice: EQChoice? {
         if let p = pendingEQ { return .preset(p) }
         if let id = activeCustomID { return .custom(id) }
+        if let slot = activeSlot { return slotOwner(slot).map { .custom($0.id) } ?? .slot(slot.index) }
         return session.eqPreset.map(EQChoice.preset)
     }
 
@@ -303,7 +306,143 @@ final class AppModel {
         Task {
             await readStockCurves()
             if let id = activeCustomID, let eq = customEQ(id) { send(eq) }
+            await readSlots()
         }
+    }
+
+    // MARK: Slots on the buds
+
+    /// A save that would overwrite another curve and waits for confirmation.
+    struct SlotSave: Identifiable {
+        let id = UUID()
+        let eqID: UUID
+        let slot: Int
+        let replaces: String
+    }
+
+    var slotToConfirm: SlotSave?
+    private(set) var pendingSlot: Int?
+
+    /// The four custom slots, empty until read (only on a verified chip: the layout is known for AB157x only).
+    var slots: [CustomSlot] { session.customSlots ?? [] }
+
+    /// The slot the buds play from (selected and not overridden by a live curve).
+    var activeSlot: CustomSlot? {
+        guard session.customEQ == nil, let sel = session.eqSelection else { return nil }
+        return slots.first { $0.selection == sel }
+    }
+
+    /// The app's EQ whose saved curve is on this slot.
+    func slotOwner(_ slot: CustomSlot) -> CustomEQ? {
+        guard case .bands(let bands) = slot.content else { return nil }
+        return customEQs.first { $0.slotBands == bands }
+    }
+
+    /// The slot holding this EQ, if any.
+    func savedSlot(_ eq: CustomEQ) -> CustomSlot? {
+        slots.first { slotOwner($0)?.id == eq.id }
+    }
+
+    /// Slots that hold a curve no EQ in the app matches.
+    var foreignSlots: [CustomSlot] {
+        slots.filter { !$0.content.isFree && slotOwner($0) == nil }
+    }
+
+    func slotTitle(_ slot: CustomSlot) -> String {
+        let n = slot.index + 1
+        if slot.content.isFree { return String(localized: "Platz \(n): frei") }
+        if let owner = slotOwner(slot) { return String(localized: "Platz \(n): \(owner.name)") }
+        return String(localized: "Platz \(n): anderer EQ")
+    }
+
+    var canUseSlots: Bool { canWrite && session.chip?.isVerified == true && !slots.isEmpty && pendingSlot == nil }
+
+    func readSlots() async {
+        guard session.chip?.isVerified == true else { return }
+        for _ in 0..<2 where session.customSlots == nil { _ = try? await session.readSlots() }
+    }
+
+    /// Saves right away to a free slot or the EQ's own slot, otherwise asks first.
+    func requestSave(_ id: UUID, to index: Int) {
+        guard let slot = slots.first(where: { $0.index == index }) else { return }
+        if slot.content.isFree || slotOwner(slot)?.id == id {
+            saveToSlot(id, index)
+        } else {
+            slotToConfirm = SlotSave(eqID: id, slot: index,
+                                     replaces: slotOwner(slot).map { "„\($0.name)“" } ?? String(localized: "ein EQ aus einer anderen App"))
+        }
+    }
+
+    /// Stores the curve the app also sends live (factory base + own bands, fitted) on the buds and activates it.
+    func saveToSlot(_ id: UUID, _ index: Int) {
+        guard let eq = customEQ(id), pendingSlot == nil else { return }
+        pendingSlot = index
+        Task {
+            defer { pendingSlot = nil }
+            do {
+                queuedCurve = nil
+                await sendLoop?.value
+                let base = eq.base.flatMap { stockCurves[$0] }
+                let (fitted, master) = await Task.detached(priority: .userInitiated) {
+                    Self.curveToSend(eq, base: base, warmStart: nil)
+                }.value
+                // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
+                guard let stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) else { throw BudsError.rejected }
+                try await session.saveSlot(index, bands: stored, masterGain: master)
+                for i in customEQs.indices where customEQs[i].slotBands == stored && customEQs[i].id != id {
+                    customEQs[i].slotBands = nil
+                }
+                if let i = customEQs.firstIndex(where: { $0.id == id }) { customEQs[i].slotBands = stored }
+                activeCustomID = nil
+                errorMessage = nil
+            } catch {
+                errorMessage = Self.message(for: error)
+            }
+        }
+    }
+
+    /// Writes a flat curve: the slot counts as free again (the buds cannot delete a slot).
+    func resetSlot(_ index: Int) {
+        guard pendingSlot == nil else { return }
+        pendingSlot = index
+        Task {
+            defer { pendingSlot = nil }
+            do {
+                await sendLoop?.value
+                try await session.resetSlot(index)
+                errorMessage = nil
+            } catch {
+                errorMessage = Self.message(for: error)
+            }
+        }
+    }
+
+    /// Plays a slot (stored on the buds, stays after a restart).
+    func selectSlot(_ index: Int) {
+        guard pendingSlot == nil else { return }
+        pendingSlot = index
+        Task {
+            defer { pendingSlot = nil }
+            do {
+                queuedCurve = nil
+                await sendLoop?.value
+                try await session.selectSlot(index)
+                activeCustomID = nil
+                errorMessage = nil
+            } catch {
+                errorMessage = Self.message(for: error)
+            }
+        }
+    }
+
+    /// Copies a foreign slot into the app as a free-band EQ without factory base (it already is the whole curve).
+    @discardableResult
+    func adoptSlot(_ index: Int) -> UUID? {
+        guard let slot = slots.first(where: { $0.index == index }), case .bands(let bands) = slot.content else { return nil }
+        var eq = CustomEQ(name: String(localized: "Platz \(index + 1)"), bands: bands, mode: .parametric, base: nil)
+        eq.slotBands = bands
+        customEQs.append(eq)
+        return eq.id
     }
 
     /// Reads the factory tuning of every preset the app does not know yet (NVKEY `0xE410 + n`, read only).

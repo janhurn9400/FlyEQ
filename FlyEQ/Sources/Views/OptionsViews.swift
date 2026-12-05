@@ -58,6 +58,74 @@ struct OptionPicker: View {
     }
 }
 
+/// Press sensitivity of one stem (50–100 %, 75 is the factory default). Written when the slider is released.
+struct PressSensitivitySlider: View {
+    @Environment(AppModel.self) private var model
+    let option: BudsOption
+    @State private var dragging: Double?
+
+    private var stored: Double? { model.session.settings?.value(option).map(Double.init) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                OptionLabel(option: option, showsDetail: false)
+                Spacer(minLength: 12)
+                if let v = dragging ?? stored {
+                    Text("\(Int(v)) %")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Button("Standard") { model.setOption(option, BudsOption.pressSensitivityDefault) }
+                    .buttonStyle(.borderless)
+                    .disabled(!model.optionWritable(option) || stored == Double(BudsOption.pressSensitivityDefault))
+            }
+            Slider(value: Binding(get: { dragging ?? stored ?? Double(BudsOption.pressSensitivityDefault) },
+                                  set: { dragging = $0 }),
+                   in: Double(BudsOption.pressSensitivityRange.lowerBound)...Double(BudsOption.pressSensitivityRange.upperBound),
+                   step: 5) { editing in
+                guard !editing, let v = dragging else { return }
+                model.setOption(option, UInt8(v))
+                dragging = nil
+            }
+            .disabled(!model.optionWritable(option) || stored == nil)
+        }
+        .help(L(option.detail))
+    }
+}
+
+/// Press speed and press-and-hold duration: two pickers that share one settings byte (`0x13`).
+struct PressTimingPickers: View {
+    @Environment(AppModel.self) private var model
+    private let option = BudsOption.pressTiming
+    private static let speeds = ["Standard", "Langsamer", "Am langsamsten"]
+    private static let holds = ["Standard", "Kürzer", "Am kürzesten"]
+
+    private var raw: UInt8? { model.session.settings?.value(option) }
+
+    var body: some View {
+        row("Drückgeschwindigkeit", Self.speeds, get: { $0 & 0x0F }) { BudsOption.pressTiming(speed: $1, longPress: $0 >> 4) }
+        row("Dauer für langes Drücken", Self.holds, get: { $0 >> 4 }) { BudsOption.pressTiming(speed: $0 & 0x0F, longPress: $1) }
+    }
+
+    private func row(_ title: LocalizedStringKey, _ names: [String], get: @escaping (UInt8) -> UInt8,
+                     compose: @escaping (UInt8, UInt8) -> UInt8) -> some View {
+        Picker(selection: Binding<UInt8?>(
+            get: { raw.map(get) },
+            set: { if let v = $0, let raw { model.setOption(option, compose(raw, v)) } })) {
+            ForEach(names.indices, id: \.self) { i in Text(L(names[i])).tag(Optional(UInt8(i))) }
+        } label: {
+            Text(title)
+        }
+        .pickerStyle(.menu)
+        #if os(macOS)
+        .controlSize(.small)
+        #endif
+        .disabled(!model.optionWritable(option) || raw.map { BudsOption.pressTiming.choices.map(\.value).contains($0) } != true)
+        .help(L(option.detail))
+    }
+}
+
 /// Title, optional explanation, and a lock while the command is not approved yet.
 private struct OptionLabel: View {
     @Environment(AppModel.self) private var model
@@ -128,6 +196,18 @@ struct BudsSettingsView: View {
                 OptionPicker(option: .ancFilter)
                 OptionToggle(option: .conversationAwareness)
                 OptionToggle(option: .windNoise)
+                OptionPicker(option: .windSensitivity)
+            }
+            .auraRows()
+            Section {
+                PressSensitivitySlider(option: .pressSensitivityLeft)
+                PressSensitivitySlider(option: .pressSensitivityRight)
+                PressTimingPickers()
+                OptionPicker(option: .endCall)
+            } header: {
+                Text("Bedienung")
+            } footer: {
+                Text("Gilt für das Drücken am Stiel. Was ein Druck auslöst, stellst du in den Bluetooth-Einstellungen des Geräts ein.")
             }
             .auraRows()
             Section("Räumliches Audio") {
