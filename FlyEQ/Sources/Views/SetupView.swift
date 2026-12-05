@@ -112,6 +112,8 @@ struct SetupView: View {
                 styleCard(.standard)
                 styleCard(.aura)
             }
+            // Same height for both cards, whichever description needs more lines.
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 420)
             if style == .aura {
                 HStack(spacing: 6) {
@@ -233,11 +235,18 @@ struct SetupView: View {
                     .multilineTextAlignment(.center)
             }
             .padding(12)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(.primary.opacity(selected ? 0.1 : 0.04), in: .rect(cornerRadius: 20, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .strokeBorder(selected ? AppColor.accent : .primary.opacity(0.12), lineWidth: selected ? 2 : 1)
+            }
+            .overlay {
+                // Until Aura is picked, a ring in its colours slowly circles the card: an invitation, not a default.
+                if s == .aura, !selected {
+                    AuraInviteRing(theme: AppStyle.auraTheme(index: auraIndex, custom: auraCustom))
+                        .transition(.opacity)
+                }
             }
             .contentShape(.rect(cornerRadius: 20))
         }
@@ -250,6 +259,22 @@ struct SetupView: View {
 private extension AnyTransition {
     static var page: AnyTransition {
         .asymmetric(insertion: .opacity.combined(with: .offset(x: 30)), removal: .opacity.combined(with: .offset(x: -30)))
+    }
+}
+
+/// A ring in the aura's colours that turns slowly around the Aura card (still when Reduce Motion is on).
+private struct AuraInviteRing: View {
+    let theme: PresetTheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let colors = [0, 2, 4, 8].map { theme.colors[$0] } + [theme.colors[0]]
+        TimelineView(.animation(paused: reduceMotion)) { context in
+            let turn = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5) / 5
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(AngularGradient(colors: colors, center: .center, angle: .degrees(turn * 360)), lineWidth: 2.5)
+        }
+        .allowsHitTesting(false)
     }
 }
 

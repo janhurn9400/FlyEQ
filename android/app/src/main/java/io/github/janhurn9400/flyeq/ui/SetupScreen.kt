@@ -74,6 +74,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
@@ -200,9 +203,10 @@ private fun Look() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 460.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Title(stringResource(R.string.appearance), stringResource(R.string.setup_look_detail))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StyleCard(AppStyle.STANDARD, style, Appearance.auraTheme(theme, custom), Modifier.weight(1f))
-            StyleCard(AppStyle.AURA, style, Appearance.auraTheme(theme, custom), Modifier.weight(1f))
+        // Same height for both cards, whichever description needs more lines.
+        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StyleCard(AppStyle.STANDARD, style, Appearance.auraTheme(theme, custom), Modifier.weight(1f).fillMaxHeight())
+            StyleCard(AppStyle.AURA, style, Appearance.auraTheme(theme, custom), Modifier.weight(1f).fillMaxHeight())
         }
         AnimatedVisibility(style == AppStyle.AURA, enter = fadeIn(), exit = fadeOut()) {
             AuraThemePicker(theme, custom) { editing = true }
@@ -411,8 +415,10 @@ private fun StyleCard(style: AppStyle, selected: AppStyle, aura: PresetTheme, mo
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(24.dp)
     val border by animateColorAsState(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, label = "border")
+    // Until Aura is picked, a ring in its colours slowly circles the Aura card: an invitation, not a default.
+    val invite = style == AppStyle.AURA && !isSelected
     Column(
-        modifier.clip(shape)
+        modifier.then(if (invite) Modifier.inviteRing(aura, shape) else Modifier).clip(shape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSelected) 0.08f else 0.03f))
             .border(if (isSelected) 2.dp else 1.dp, border, shape)
             .clickable { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); Appearance.setStyle(style) }
@@ -425,6 +431,28 @@ private fun StyleCard(style: AppStyle, selected: AppStyle, aura: PresetTheme, mo
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(stringResource(if (style == AppStyle.AURA) R.string.setup_aura_detail else R.string.setup_standard_detail),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+/** A turning ring in the aura's colours just outside the card (static when animations are off). */
+@Composable
+private fun Modifier.inviteRing(aura: PresetTheme, shape: RoundedCornerShape): Modifier {
+    val still = reduceMotion()
+    val spin = rememberInfiniteTransition(label = "ring")
+    val angle by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(5_000, easing = LinearEasing)), label = "ringAngle")
+    val colors = remember(aura) { (listOf(0, 2, 4, 8).map { aura.colors[it] } + aura.colors[0]).map { it.toArgb() }.toIntArray() }
+    val matrix = remember { android.graphics.Matrix() }
+    return drawWithContent {
+        drawContent()
+        val shader = android.graphics.SweepGradient(size.width / 2, size.height / 2, colors, null)
+        matrix.setRotate(if (still) 0f else angle, size.width / 2, size.height / 2)
+        shader.setLocalMatrix(matrix)
+        val stroke = 3.dp.toPx()
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val r = (outline as? androidx.compose.ui.graphics.Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
+        drawRoundRect(androidx.compose.ui.graphics.ShaderBrush(shader), topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),
+            size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r - stroke / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
     }
 }
 

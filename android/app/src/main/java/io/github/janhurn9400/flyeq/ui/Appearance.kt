@@ -141,7 +141,8 @@ fun rememberAppLook(): AppLook {
  * one the aura shines through. Dark: a darkening veil with a hint of white; light: milky frosted glass.
  */
 fun auraPane(dark: Boolean, glow: Float): Color =
-    if (dark) Color.White.copy(alpha = 0.06f + 0.04f * glow).compositeOver(Color.Black.copy(alpha = 0.6f * (1 - glow)))
+    // Even at full glow some darkening stays, so white and grey text keeps its contrast on bright aura colours.
+    if (dark) Color.White.copy(alpha = 0.06f + 0.04f * glow).compositeOver(Color.Black.copy(alpha = 0.6f - 0.3f * glow))
     else Color.White.copy(alpha = 0.78f - 0.4f * glow)
 
 /** Fill for cards and bars: the theme's container colour, or the translucent pane in the Aura look. */
@@ -167,7 +168,7 @@ fun AppAuraBackground(theme: PresetTheme, dark: Boolean, glow: Float, modifier: 
     val t = if (reduceMotion()) 0.0 else blobTime()
     Canvas(modifier) {
         drawBlobs(theme, t, dark)
-        drawRect(if (dark) Color.Black.copy(alpha = 0.45f - 0.45f * glow) else Color.White.copy(alpha = 0.62f - 0.4f * glow))
+        drawRect(if (dark) Color.Black.copy(alpha = 0.5f - 0.2f * glow) else Color.White.copy(alpha = 0.62f - 0.3f * glow))
     }
 }
 
