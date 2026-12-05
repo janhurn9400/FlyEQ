@@ -36,7 +36,7 @@ struct ToneBlob: View {
                     .fill(.clear)
                     // A dark tint cancels the milky brightening of clear glass, so the inside reads as clear as the
                     // background and the rim draws the drop.
-                    .glassEffect(.clear.tint(drag == nil ? Color.black.opacity(0.22) : AppColor.accent.opacity(0.14)).interactive(), in: shape)
+                    .glassEffect(.clear.tint(Color.black.opacity(0.22)).interactive(), in: shape)
                 .allowsHitTesting(false)
             }
             .contentShape(.rect)
@@ -102,7 +102,14 @@ struct ToneBlob: View {
 
                 for (i, u) in Self.units.enumerated() {
                     let lit = i == active
-                    if lit {
+                    if lit, let drag {
+                        // Blue light from the grabbed rail's value, under the glass, so it shines through there only.
+                        let r = m.position(for: drag.gain)
+                        let glow = CGPoint(x: c.x + u.dx * r, y: c.y + u.dy * r)
+                        let size = m.railEnd * 0.75
+                        context.fill(Path(ellipseIn: CGRect(x: glow.x - size, y: glow.y - size, width: 2 * size, height: 2 * size)),
+                                     with: .radialGradient(Gradient(colors: [AppColor.accent.opacity(0.55), AppColor.accent.opacity(0)]),
+                                                           center: glow, startRadius: 0, endRadius: size))
                         context.fill(rail(u), with: .style(AppColor.accent.opacity(0.22)))
                         context.stroke(rail(u), with: .style(AppColor.accent.opacity(0.8)), lineWidth: 1)
                     }
@@ -133,7 +140,7 @@ struct ToneBlob: View {
                         .contentTransition(.numericText(value: g))
                 }
                 .fixedSize()
-                .position(x: c.x + Self.units[i].dx * (m.railEnd + 26), y: c.y + Self.units[i].dy * (m.railEnd + 26))
+                .position(x: c.x + Self.units[i].dx * (m.railEnd + (i == 1 ? 26 : 44)), y: c.y + Self.units[i].dy * (m.railEnd + (i == 1 ? 26 : 44)))
             }
         }
         .accessibilityHidden(true)
@@ -199,7 +206,7 @@ struct MetaBlob: Shape {
     let lobe: CGFloat
     let center: CGPoint
     /// How much the edges between rails bend in (fraction of the radius).
-    var sag: CGFloat = 0.06
+    var sag: CGFloat = 0.12
 
     var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
         get { AnimatablePair(reach[0], AnimatablePair(reach[1], reach[2])) }
