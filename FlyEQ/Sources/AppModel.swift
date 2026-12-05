@@ -398,6 +398,22 @@ final class AppModel {
         return current ? .saved(slot.index) : .outdated(slot.index)
     }
 
+    /// Own EQs in the "On the buds" block (at most four), and the rest ("Only in the app", for trying out).
+    /// Without a connection the last known state is used.
+    var budsEQs: [CustomEQ] { customEQs.filter(isOnBuds) }
+    var appOnlyEQs: [CustomEQ] { customEQs.filter { !isOnBuds($0) } }
+
+    func isOnBuds(_ eq: CustomEQ) -> Bool {
+        switch budsState(eq) {
+        case .saved, .outdated: true
+        case .unknown, .saving: eq.slotBands != nil
+        case .appOnly: false
+        }
+    }
+
+    /// All four slots hold something: writing one more swaps it with one already there.
+    var slotsFull: Bool { !slots.isEmpty && !slots.contains { $0.content.isFree } }
+
     func readSlots() async {
         guard session.chip?.isVerified == true else { return }
         for _ in 0..<2 where session.customSlots == nil { _ = try? await session.readSlots() }
@@ -421,8 +437,8 @@ final class AppModel {
     /// For the replace dialog: what a slot holds now.
     func slotDescription(_ slot: CustomSlot) -> String {
         let n = slot.index + 1
-        if let owner = slotOwner(slot) { return String(localized: "Platz \(n): „\(owner.name)“ ersetzen") }
-        return String(localized: "Platz \(n): EQ einer anderen App ersetzen")
+        if let owner = slotOwner(slot) { return String(localized: "Gegen „\(owner.name)“ tauschen") }
+        return String(localized: "Platz \(n) (EQ einer anderen App) ersetzen")
     }
 
     /// Stores the curve the app also sends live (factory base + own bands, fitted) on the buds and activates it.

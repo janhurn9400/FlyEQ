@@ -279,32 +279,24 @@ struct EQPresetList: View {
                           selected: model.eqChoice == .preset(preset)) { model.setEQ(preset) }
                     .disabled(!model.canWrite)
             }
-            Text("Eigene")
+            if !model.budsEQs.isEmpty {
+                Label("Auf den Buds", systemImage: "earbuds")
+                    .font(.app(.caption, weight: .demiBold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 10)
+                    .padding(.bottom, 3)
+                    .help(String(localized: "Gespeichert auf den Buds (höchstens 4): klingen auch ohne App und nach einem Neustart so."))
+                ForEach(model.budsEQs) { eq in customRow(eq) }
+            }
+            Label("Nur in der App", systemImage: "laptopcomputer")
                 .font(.app(.caption, weight: .demiBold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
                 .padding(.top, 10)
                 .padding(.bottom, 3)
-            ForEach(model.customEQs) { eq in
-                // Only applying needs the buds; editing, sharing and deleting work without them.
-                EQMenuRow(title: eq.name, symbol: "waveform.path.ecg",
-                          selected: model.eqChoice == .custom(eq.id),
-                          budsStatus: AnyView(BudsStatusButton(eq: eq)),
-                          applyEnabled: model.canWrite,
-                          onEdit: { onEdit(eq.id) },
-                          onShare: share(eq.id),
-                          onDelete: { withAnimation(.smooth) { model.deleteCustom(eq.id) } }) { model.applyCustom(eq.id) }
-                    .contextMenu {
-                        Button("Bearbeiten …", systemImage: "slider.horizontal.3") { onEdit(eq.id) }
-                        Button("Duplizieren", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
-                        #if os(macOS)
-                        Button("Teilen …", systemImage: "square.and.arrow.up") { MenuBarController.shared?.showShare(eq.id) }
-                        #endif
-                        WriteToBudsButton(eq: eq)
-                        Divider()
-                        Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
-                    }
-            }
+                .help(String(localized: "Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist."))
+            ForEach(model.appOnlyEQs) { eq in customRow(eq) }
             EQMenuRow(title: String(localized: "Neuer EQ …"), symbol: "plus", selected: false, action: onNew)
                 .disabled(model.customEQs.count >= 30)
             if let onImport {
@@ -316,6 +308,27 @@ struct EQPresetList: View {
         }
         .sensoryFeedback(.selection, trigger: model.eqChoice)
         .budsDialogs()
+    }
+
+    private func customRow(_ eq: CustomEQ) -> some View {
+        // Only applying needs the buds; editing, sharing and deleting work without them.
+        EQMenuRow(title: eq.name, symbol: "waveform.path.ecg",
+                  selected: model.eqChoice == .custom(eq.id),
+                  budsStatus: AnyView(BudsStatusButton(eq: eq)),
+                  applyEnabled: model.canWrite,
+                  onEdit: { onEdit(eq.id) },
+                  onShare: share(eq.id),
+                  onDelete: { withAnimation(.smooth) { model.deleteCustom(eq.id) } }) { model.applyCustom(eq.id) }
+            .contextMenu {
+                Button("Bearbeiten …", systemImage: "slider.horizontal.3") { onEdit(eq.id) }
+                Button("Duplizieren", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
+                #if os(macOS)
+                Button("Teilen …", systemImage: "square.and.arrow.up") { MenuBarController.shared?.showShare(eq.id) }
+                #endif
+                WriteToBudsButton(eq: eq)
+                Divider()
+                Button("Löschen", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
+            }
     }
 
     private func share(_ id: UUID) -> ((CGRect?) -> Void)? {

@@ -14,7 +14,7 @@ struct BudsStatusButton: View {
         switch state {
         case .saved: "earbuds"
         case .outdated: "arrow.triangle.2.circlepath"
-        default: "arrow.down.to.line"
+        default: model.slotsFull ? "arrow.up.arrow.down" : "arrow.down.to.line"
         }
     }
 
@@ -27,7 +27,9 @@ struct BudsStatusButton: View {
         case .saving:
             String(localized: "Wird auf die Buds geschrieben …")
         default:
-            String(localized: "Nur in der App. Tippen, um den EQ auf die Buds zu schreiben; dann klingt er auch ohne App so.")
+            model.slotsFull
+                ? String(localized: "Nur in der App: läuft nur, solange FlyEQ verbunden ist. Tippen, um ihn mit einem EQ auf den Buds zu tauschen.")
+                : String(localized: "Nur in der App: läuft nur, solange FlyEQ verbunden ist. Tippen, um ihn auf die Buds zu schreiben.")
         }
     }
 
@@ -79,7 +81,8 @@ struct WriteToBudsButton: View {
     var body: some View {
         switch model.budsState(eq) {
         case .appOnly:
-            Button("Auf die Buds schreiben", systemImage: "arrow.down.to.line") { model.writeToBuds(eq.id) }
+            Button(model.slotsFull ? "Mit EQ auf den Buds tauschen …" : "Auf die Buds schreiben",
+                   systemImage: model.slotsFull ? "arrow.up.arrow.down" : "arrow.down.to.line") { model.writeToBuds(eq.id) }
                 .disabled(!model.canUseSlots)
         case .outdated:
             Button("Auf den Buds aktualisieren", systemImage: "arrow.triangle.2.circlepath") { model.writeToBuds(eq.id) }
@@ -109,13 +112,13 @@ private struct BudsDialogs: ViewModifier {
                         model.writeToBuds(id)
                     }
                 }
-                Button("Nur in der App", role: .cancel) {}
+                Button("Nur in der App (zum Ausprobieren)", role: .cancel) {}
             } message: { _ in
-                Text("Dann klingt er auch ohne App und nach einem Neustart der Buds so. Du kannst das später jederzeit über das Symbol neben dem EQ nachholen.")
+                Text("Auf den Buds klingt er auch ohne App und nach einem Neustart so. Sonst bleibt er unter „Nur in der App“; du kannst ihn jederzeit über das Symbol daneben auf die Buds holen.")
             }
             .background {
                 Color.clear.confirmationDialog(
-                    "Alle Plätze auf den Buds sind belegt",
+                    "Mit welchem EQ auf den Buds tauschen?",
                     isPresented: Binding(get: { model.slotChoice != nil }, set: { if !$0 { model.slotChoice = nil } }),
                     titleVisibility: .visible,
                     presenting: model.slotChoice
@@ -125,7 +128,7 @@ private struct BudsDialogs: ViewModifier {
                     }
                     Button("Nur in der App lassen", role: .cancel) {}
                 } message: { _ in
-                    Text("Die Buds haben 4 Plätze für eigene EQs. Welcher soll ersetzt werden? Deine EQs bleiben in der App erhalten, ein EQ einer anderen App ist danach weg.")
+                    Text("Auf den Buds ist Platz für 4 EQs. Der getauschte EQ bleibt in der App unter „Nur in der App“. Ein EQ einer anderen App ist danach weg.")
                 }
             }
     }

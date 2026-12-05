@@ -101,10 +101,19 @@ struct HomeView: View {
                 }
                 .auraRows()
 
-                Section {
-                    ForEach(model.customEQs) { eq in
-                        customRow(eq)
+                if !model.budsEQs.isEmpty {
+                    Section {
+                        ForEach(model.budsEQs) { eq in customRow(eq) }
+                    } header: {
+                        Label("Auf den Buds", systemImage: "earbuds")
+                    } footer: {
+                        Text("Gespeichert auf den Buds (höchstens 4): klingen auch ohne App und nach einem Neustart so.")
                     }
+                    .auraRows()
+                }
+
+                Section {
+                    ForEach(model.appOnlyEQs) { eq in customRow(eq) }
                     Button {
                         editing = model.newCustom()
                     } label: {
@@ -122,9 +131,9 @@ struct HomeView: View {
                     }
                     .disabled(model.customEQs.count >= 30)
                 } header: {
-                    Text("Eigene EQs")
+                    Label("Nur in der App", systemImage: "iphone")
                 } footer: {
-                    Text("Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Das Symbol rechts zeigt, ob ein EQ auf den Buds gespeichert ist. Geteilte Presets öffnen sich per QR-Code mit der Kamera.")
+                    Text("Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist. Das Symbol rechts holt einen EQ auf die Buds oder tauscht ihn mit einem von dort. Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen.")
                 }
                 .auraRows()
 

@@ -263,16 +263,6 @@
         }
       }
     },
-    "Alle Plätze auf den Buds sind belegt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All Slots on the Earbuds Are Taken"
-          }
-        }
-      }
-    },
     "Alles auf 0 dB": {
       "localizations": {
         "en": {
@@ -384,6 +374,16 @@
         }
       }
     },
+    "Auf den Buds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the Earbuds"
+          }
+        }
+      }
+    },
     "Auf den Buds aktualisieren": {
       "localizations": {
         "en": {
@@ -400,6 +400,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saved on the earbuds (slot %lld). The EQ sounds like this even without the app and after the earbuds restart."
+          }
+        }
+      }
+    },
+    "Auf den Buds ist Platz für 4 EQs. Der getauschte EQ bleibt in der App unter „Nur in der App“. Ein EQ einer anderen App ist danach weg.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The earbuds have room for 4 EQs. The swapped EQ stays in the app under “Only in the App”. An EQ from another app will be gone."
+          }
+        }
+      }
+    },
+    "Auf den Buds klingt er auch ohne App und nach einem Neustart so. Sonst bleibt er unter „Nur in der App“; du kannst ihn jederzeit über das Symbol daneben auf die Buds holen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the earbuds it sounds like this without the app and after a restart. Otherwise it stays under “Only in the App”; you can move it to the earbuds at any time with the icon next to it."
           }
         }
       }
@@ -635,32 +655,12 @@
         }
       }
     },
-    "Dann klingt er auch ohne App und nach einem Neustart der Buds so. Du kannst das später jederzeit über das Symbol neben dem EQ nachholen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Then it sounds like this without the app and after the earbuds restart. You can do this later at any time with the icon next to the EQ."
-          }
-        }
-      }
-    },
     "Dauer für langes Drücken": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Press and Hold Duration"
-          }
-        }
-      }
-    },
-    "Die Buds haben 4 Plätze für eigene EQs. Welcher soll ersetzt werden? Deine EQs bleiben in der App erhalten, ein EQ einer anderen App ist danach weg.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The earbuds have 4 slots for custom EQs. Which one should be replaced? Your EQs stay in the app; an EQ from another app will be gone."
           }
         }
       }
@@ -725,6 +725,26 @@
         }
       }
     },
+    "Gegen „%@“ tauschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap with “%@”"
+          }
+        }
+      }
+    },
+    "Gespeichert auf den Buds (höchstens 4): klingen auch ohne App und nach einem Neustart so.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved on the earbuds (up to 4): they sound like this without the app and after a restart."
+          }
+        }
+      }
+    },
     "Gilt für das Drücken am Stiel. Was ein Druck auslöst, stellst du in den Bluetooth-Einstellungen des Geräts ein.": {
       "localizations": {
         "en": {
@@ -765,6 +785,16 @@
         }
       }
     },
+    "Mit EQ auf den Buds tauschen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap with EQ on Earbuds …"
+          }
+        }
+      }
+    },
     "Mit welchem Drücken du einen Anruf beendest.": {
       "localizations": {
         "en": {
@@ -775,22 +805,22 @@
         }
       }
     },
+    "Mit welchem EQ auf den Buds tauschen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap with Which EQ on the Earbuds?"
+          }
+        }
+      }
+    },
     "Mittel": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Medium"
-          }
-        }
-      }
-    },
-    "Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen. Das Symbol rechts zeigt, ob ein EQ auf den Buds gespeichert ist. Geteilte Presets öffnen sich per QR-Code mit der Kamera.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Swipe left to delete, right to edit or share. The icon on the right shows whether an EQ is saved on the earbuds. Shared presets open from a QR code with the Camera."
           }
         }
       }
@@ -815,6 +845,16 @@
         }
       }
     },
+    "Nur in der App (zum Ausprobieren)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only in the App (to Try Out)"
+          }
+        }
+      }
+    },
     "Nur in der App lassen": {
       "localizations": {
         "en": {
@@ -825,32 +865,32 @@
         }
       }
     },
-    "Nur in der App. Tippen, um den EQ auf die Buds zu schreiben; dann klingt er auch ohne App so.": {
+    "Nur in der App: läuft nur, solange FlyEQ verbunden ist. Tippen, um ihn auf die Buds zu schreiben.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only in the app. Tap to write the EQ to the earbuds so it sounds like this without the app too."
+            "value": "Only in the app: plays only while FlyEQ is connected. Tap to write it to the earbuds."
           }
         }
       }
     },
-    "Platz %lld: EQ einer anderen App ersetzen": {
+    "Nur in der App: läuft nur, solange FlyEQ verbunden ist. Tippen, um ihn mit einem EQ auf den Buds zu tauschen.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slot %lld: Replace EQ from Another App"
+            "value": "Only in the app: plays only while FlyEQ is connected. Tap to swap it with an EQ on the earbuds."
           }
         }
       }
     },
-    "Platz %lld: „%@“ ersetzen": {
+    "Platz %lld (EQ einer anderen App) ersetzen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slot %lld: Replace “%@”"
+            "value": "Replace Slot %lld (EQ from Another App)"
           }
         }
       }
@@ -3050,6 +3090,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Access"
+          }
+        }
+      }
+    },
+    "Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To try out: not saved on the earbuds, they play only while FlyEQ is connected."
+          }
+        }
+      }
+    },
+    "Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist. Das Symbol rechts holt einen EQ auf die Buds oder tauscht ihn mit einem von dort. Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To try out: not saved on the earbuds, they play only while FlyEQ is connected. The icon on the right moves an EQ to the earbuds or swaps it with one there. Swipe left to delete, right to edit or share."
           }
         }
       }
