@@ -283,7 +283,6 @@ private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState,
     val canUse = enabled && model.canUseSlots(buds)
     val title = when (entry) {
         is AppModel.SlotEntry.Foreign -> stringResource(R.string.slot_foreign_title, n)
-        is AppModel.SlotEntry.Copy -> stringResource(R.string.slot_copy_title, n, entry.of)
         is AppModel.SlotEntry.Unknown -> stringResource(R.string.slot_unknown_title, n)
         else -> stringResource(R.string.slot_free_title, n)
     }
@@ -302,7 +301,7 @@ private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState,
     }
     Box {
         PresetRow(
-            title = title, icon = if (entry is AppModel.SlotEntry.Copy) Icons.Rounded.ContentCopy else Icons.Rounded.Earbuds,
+            title = title, icon = Icons.Rounded.Earbuds,
             curve = db, selected = selected, pending = pending, enabled = canUse,
             onClick = { model.playSlot(entry.slot.index) }, onLongClick = { menu = true },
             extra = {
@@ -443,13 +442,12 @@ private fun MiniCurve(response: List<Double>, color: Color, centered: Boolean, w
 @Composable
 private fun BudsButton(model: AppModel, eq: CustomEQ, buds: BudsState) {
     val state = model.budsState(eq, buds)
-    val full = model.slotsFull(buds)
     val tooltip = rememberTooltipState(isPersistent = true)
     val scope = rememberCoroutineScope()
     val text = when (state) {
         is AppModel.BudsSlotState.Saved -> stringResource(R.string.buds_saved, state.slot + 1)
         is AppModel.BudsSlotState.Outdated -> stringResource(R.string.buds_outdated)
-        else -> stringResource(if (full) R.string.buds_swap_hint else R.string.buds_write_hint)
+        else -> stringResource(R.string.buds_write_hint)
     }
     when (state) {
         AppModel.BudsSlotState.Unknown -> Unit
@@ -469,7 +467,7 @@ private fun BudsButton(model: AppModel, eq: CustomEQ, buds: BudsState) {
                     when (state) {
                         is AppModel.BudsSlotState.Saved -> Icons.Rounded.Earbuds
                         is AppModel.BudsSlotState.Outdated -> Icons.Rounded.Sync
-                        else -> if (full) Icons.Rounded.SwapVert else Icons.Rounded.Download
+                        else -> Icons.Rounded.Download
                     },
                     contentDescription = text,
                     tint = if (state is AppModel.BudsSlotState.AppOnly) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
@@ -483,9 +481,8 @@ private fun BudsButton(model: AppModel, eq: CustomEQ, buds: BudsState) {
 @Composable
 private fun BudsMenuItem(model: AppModel, eq: CustomEQ, buds: BudsState, close: () -> Unit) {
     val state = model.budsState(eq, buds)
-    val full = model.slotsFull(buds)
     val (label, icon) = when (state) {
-        AppModel.BudsSlotState.AppOnly -> (if (full) R.string.buds_swap else R.string.buds_write) to (if (full) Icons.Rounded.SwapVert else Icons.Rounded.Download)
+        AppModel.BudsSlotState.AppOnly -> R.string.buds_write to Icons.Rounded.Download
         is AppModel.BudsSlotState.Outdated -> R.string.buds_update to Icons.Rounded.Sync
         else -> return
     }

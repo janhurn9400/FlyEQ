@@ -369,8 +369,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         BudsSlotState.AppOnly -> false
     }
 
-    fun slotsFull(s: BudsState): Boolean = !s.customSlots.isNullOrEmpty() && s.customSlots!!.none { it.content.isFree }
-
     private suspend fun readSlots() {
         if (buds.value.chip?.isVerified != true) return
         repeat(2) { if (buds.value.customSlots == null) runCatching { session.readSlots() } }
@@ -412,8 +410,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     sealed interface SlotEntry {
         val slot: CustomSlot
         data class Own(override val slot: CustomSlot, val eq: CustomEQ) : SlotEntry
-        /** The same curve as a slot with a lower number: overwritten first. */
-        data class Copy(override val slot: CustomSlot, val of: String) : SlotEntry
         /** A curve FlyEQ did not save (Flycc, another app). */
         data class Foreign(override val slot: CustomSlot, val bands: List<PEQBand>) : SlotEntry
         /** Saved, but the layout could not be read. */
@@ -421,18 +417,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         data class Free(override val slot: CustomSlot) : SlotEntry
     }
 
-    /** All four slots in order; null while they are not known (not read, or a chip whose layout is unknown). */
+    /** All four slots in order (copies of a curve shown above count as free); null while they are not known (not read, or a chip whose layout is unknown). */
     fun slotEntries(s: BudsState): List<SlotEntry>? {
         if (s.chip?.isVerified != true) return null
         val slots = s.customSlots ?: return null
         return slots.map { slot ->
             val c = slot.content
             when {
-                c.isFree -> SlotEntry.Free(slot)
-                c is CustomSlotContent.Bands && isDuplicate(slot, slots) -> {
-                    val first = slots.first { it.index < slot.index && it.content == c }
-                    SlotEntry.Copy(slot, slotOwner(first)?.name ?: getApplication<Application>().getString(R.string.slot_foreign_title, first.index + 1))
-                }
+                // A second copy of a curve shown above is overwritten like a free slot, so it is shown as one.
+                c.isFree || isDuplicate(slot, slots) -> SlotEntry.Free(slot)
                 c is CustomSlotContent.Bands -> slotOwner(slot)?.let { SlotEntry.Own(slot, it) } ?: SlotEntry.Foreign(slot, c.bands)
                 else -> SlotEntry.Unknown(slot)
             }

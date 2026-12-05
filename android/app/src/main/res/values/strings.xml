@@ -198,9 +198,7 @@
     <string name="buds_saved">Saved on the buds (slot %1$d). The EQ sounds like this without the app and after the buds restart.</string>
     <string name="buds_outdated">An older version is on the buds. Tap to update it.</string>
     <string name="buds_write_hint">Only in the app: plays only while FlyEQ is connected. Tap to write it to the buds.</string>
-    <string name="buds_swap_hint">Only in the app: plays only while FlyEQ is connected. Tap to swap it with an EQ on the buds.</string>
     <string name="buds_write">Write to the buds</string>
-    <string name="buds_swap">Swap with an EQ on the buds …</string>
     <string name="buds_update">Update on the buds</string>
     <string name="slot_dialog_title">Which slot should it replace?</string>
     <string name="slot_dialog_msg">There is room for 4 EQs on the buds and all are taken. The swapped FlyEQ EQ stays in the app under “Only in the app”. An EQ from Flycc or another app is gone afterwards.</string>
@@ -210,7 +208,6 @@
     <string name="keep_app_only">Keep only in the app</string>
     <string name="slot_foreign_title">EQ from Flycc (slot %1$d)</string>
     <string name="slot_import_name">From Flycc (slot %1$d)</string>
-    <string name="slot_copy_title">Copy of “%2$s” (slot %1$d)</string>
     <string name="slot_unknown_title">Unknown EQ (slot %1$d)</string>
     <string name="slot_free_title">Slot %1$d free</string>
     <string name="slot_import">Add to FlyEQ</string>
