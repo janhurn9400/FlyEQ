@@ -12,11 +12,13 @@ struct HomeView: View {
     @State private var sharing: UUID?
     @State private var importRoute: PresetImportRoute?
     @State private var tab = HomeTab.overview
+    @State private var columnsMinX: CGFloat = 0
+    @State private var screenMidX: CGFloat = 0
+
+    /// Width of the overview column so the split lies on the screen's middle (the hinge of a foldable).
+    private var hingeSplit: CGFloat { screenMidX - columnsMinX }
 
     enum HomeTab: Hashable { case overview, equalizer, settings }
-
-    /// Width of the overview column next to the equalizer on wide screens.
-    static let overviewColumnWidth: CGFloat = 400
 
     private var wide: Bool { sizeClass == .regular }
 
@@ -42,6 +44,11 @@ struct HomeView: View {
                 }
             }
         }
+        // Middle of the whole screen, safe areas included (the foldable's status strip sits on the trailing edge).
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            let frame = proxy.frame(in: .global), insets = proxy.safeAreaInsets
+            return (frame.minX - insets.leading + frame.maxX + insets.trailing) / 2
+        } action: { screenMidX = $0 }
         .modifier(SharingSheets(sharing: $sharing))
         .budsDialogs()
         .modifier(LibraryConfirmation())
@@ -75,13 +82,22 @@ struct HomeView: View {
         }
     }
 
-    /// Wide screens: overview as a fixed column, the equalizer (and its editor) in the rest, one aura behind both.
+    /// Wide screens: overview and equalizer (with its editor) split at the screen's middle, so on a foldable the
+    /// split runs along the hinge; one aura behind both.
     private var sideBySide: some View {
         HStack(spacing: 0) {
             overview
-                .frame(width: Self.overviewColumnWidth)
+                // Each column is phone-sized: compact list margins, the same on both sides of the hinge.
+                .environment(\.horizontalSizeClass, .compact)
+                .frame(width: hingeSplit > 0 ? hingeSplit : nil)
+                .frame(maxWidth: hingeSplit > 0 ? nil : .infinity)
             equalizer
+                .environment(\.horizontalSizeClass, .compact)
+                .frame(maxWidth: .infinity)
         }
+        // The tab bar takes the trailing edge, so the middle of the columns is left of the hinge: the overview
+        // column ends at the middle of the whole screen (measured on the TabView) instead.
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { columnsMinX = $0 }
         .auraBackdrop()
     }
 
@@ -121,6 +137,9 @@ struct HomeView: View {
             .animation(.smooth, value: model.errorMessage)
             .refreshable { await model.refreshNow() }
             .navigationTitle("FlyEQ")
+            // Wide layout: the overview column doesn't reach the trailing edge, yet the list would still inset itself
+            // by the foldable's status strip and the tab bar there.
+            .ignoresSafeArea(.container, edges: wide ? .trailing : [])
         }
     }
 
