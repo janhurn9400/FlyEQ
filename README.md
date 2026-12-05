@@ -18,9 +18,9 @@
   <a href="#source">Build</a>
 </p>
 
-**FlyEQ** is a native app for **iPhone and Mac** that controls earbuds with an **Airoha AB157x** chip. It shows the battery, switches noise control and gives you a **freely adjustable equalizer**, which the official app on iOS doesn't have. On the iPhone it is a full app with widgets; on the Mac, where there is no official app at all, it **lives in the menu bar**.
+**FlyEQ** is a native app for **iPhone, Mac and Android** that controls earbuds with an **Airoha AB157x** chip. It shows the battery, switches noise control and gives you a **freely adjustable equalizer**, which the official app on iOS doesn't have. On the iPhone it is a full app with widgets; on the Mac, where there is no official app at all, it **lives in the menu bar**; on Android it comes with a home screen widget and a Quick Settings tile.
 
-Both apps share one codebase and the same features. Your earbuds stay connected as headphones as usual; FlyEQ only uses an additional control channel.
+The iPhone and Mac apps share one codebase; the Android app is native Kotlin with the same protocol code, tests and features. Your earbuds stay connected as headphones as usual; FlyEQ only uses an additional control channel.
 
 <p align="center">
   <a href="#iphone"><img src="docs/images/iphone-home.png" alt="FlyEQ on the iPhone" width="250"></a>
@@ -88,7 +88,7 @@ FlyEQ recognises its own EQs on the earbuds, also ones you saved from another de
 
 ### Move to another device
 
-**Settings › Transfer to another device** bundles all your EQs into one QR code (or a `.flyeqlib` file when there are too many). Scan it on your other iPhone or Mac and everything is there, including which EQs are already on the earbuds. If you scan such a code by accident through the normal preset import, FlyEQ warns you first.
+**Settings › Transfer to another device** bundles all your EQs into one QR code (or a `.flyeqlib` file when there are too many). Scan it on your other iPhone, Mac or Android phone and everything is there, including which EQs are already on the earbuds. If you scan such a code by accident through the normal preset import, FlyEQ warns you first.
 
 Deleted an EQ or took over a collection by mistake? An **Undo** button stays for 30 seconds.
 

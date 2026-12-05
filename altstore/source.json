@@ -36,6 +36,15 @@
       },
       "versions": [
         {
+          "version": "0.5.0",
+          "buildVersion": "13",
+          "date": "2026-12-05",
+          "localizedDescription": "FlyEQ is now also available for Android (APK in the GitHub release). Move your EQs over with Settings › Transfer to another device. No changes to the iPhone app besides the version number.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.5.0/FlyEQ-0.5.0.ipa",
+          "size": 3116476,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.4.1",
           "buildVersion": "12",
           "date": "2026-12-05",
