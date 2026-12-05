@@ -36,6 +36,15 @@
       },
       "versions": [
         {
+          "version": "0.4.0",
+          "buildVersion": "11",
+          "date": "2026-12-05",
+          "localizedDescription": "FlyEQ 0.4.0",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.4.0/FlyEQ-0.4.0.ipa",
+          "size": 3116510,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.3.7",
           "buildVersion": "10",
           "date": "2026-12-05",
