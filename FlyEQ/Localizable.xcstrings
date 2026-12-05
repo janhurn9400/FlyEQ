@@ -705,6 +705,36 @@
         }
       }
     },
+    "Eigene Equalizer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Equalizer"
+          }
+        }
+      }
+    },
+    "Eigene Equalizer · Auf den Buds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Equalizer · On the Earbuds"
+          }
+        }
+      }
+    },
+    "Eigene Equalizer · Nur in der App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Equalizer · Only in the App"
+          }
+        }
+      }
+    },
     "Einmal drücken": {
       "localizations": {
         "en": {
@@ -981,6 +1011,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Live Activities are turned off for FlyEQ (Settings › FlyEQ)."
+          }
+        }
+      }
+    },
+    "Werks-Equalizer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stock Equalizer"
           }
         }
       }

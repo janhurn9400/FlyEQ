@@ -32,9 +32,12 @@ struct MenuBarView: View {
                 module {
                     OptionToggle(option: .gameMode, showsDetail: false)
                 }
-                module(String(localized: "Equalizer")) {
+                module(String(localized: "Werks-Equalizer")) {
+                    EQPresetList()
+                }
+                module(String(localized: "Eigene Equalizer")) {
                     EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) },
-                                 onImport: { MenuBarController.shared?.showImportMenu() })
+                                 onImport: { MenuBarController.shared?.showImportMenu() }, custom: true)
                 }
             }
         }

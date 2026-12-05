@@ -90,7 +90,7 @@ struct HomeView: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                 }
-                Section("Presets") {
+                Section("Werks-Equalizer") {
                     ForEach(EQPreset.allCases) { preset in
                         Button { model.setEQ(preset) } label: {
                             EQRowLabel(title: model.presetName(preset), symbol: preset.symbol,
@@ -105,7 +105,7 @@ struct HomeView: View {
                     Section {
                         ForEach(model.budsEQs) { eq in customRow(eq) }
                     } header: {
-                        Label("Auf den Buds", systemImage: "earbuds")
+                        Label("Eigene Equalizer · Auf den Buds", systemImage: "earbuds")
                     } footer: {
                         Text("Gespeichert auf den Buds (höchstens 4): klingen auch ohne App und nach einem Neustart so.")
                     }
@@ -131,7 +131,7 @@ struct HomeView: View {
                     }
                     .disabled(model.customEQs.count >= 30)
                 } header: {
-                    Label("Nur in der App", systemImage: "iphone")
+                    Label(model.budsEQs.isEmpty ? LocalizedStringKey("Eigene Equalizer · Nur in der App") : LocalizedStringKey("Nur in der App"), systemImage: "iphone")
                 } footer: {
                     Text("Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist. Das Symbol rechts holt einen EQ auf die Buds oder tauscht ihn mit einem von dort. Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen.")
                 }

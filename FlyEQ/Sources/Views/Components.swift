@@ -271,20 +271,31 @@ struct EQPresetList: View {
     var onNew: () -> Void = {}
     /// Mac: "Import preset …" below "New EQ …" (the iPhone has its own import menu).
     var onImport: (() -> Void)?
+    /// The factory presets ("Stock Equalizer") or the user's own EQs ("Custom Equalizer").
+    var custom = false
 
     var body: some View {
+        if custom { customList } else { stockList }
+    }
+
+    private var stockList: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(EQPreset.allCases) { preset in
                 EQMenuRow(title: model.presetName(preset), symbol: preset.symbol,
                           selected: model.eqChoice == .preset(preset)) { model.setEQ(preset) }
                     .disabled(!model.canWrite)
             }
+        }
+        .sensoryFeedback(.selection, trigger: model.eqChoice)
+    }
+
+    private var customList: some View {
+        VStack(alignment: .leading, spacing: 0) {
             if !model.budsEQs.isEmpty {
                 Label("Auf den Buds", systemImage: "earbuds")
                     .font(.app(.caption, weight: .demiBold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
-                    .padding(.top, 10)
                     .padding(.bottom, 3)
                     .help(String(localized: "Gespeichert auf den Buds (höchstens 4): klingen auch ohne App und nach einem Neustart so."))
                 ForEach(model.budsEQs) { eq in customRow(eq) }
@@ -293,7 +304,7 @@ struct EQPresetList: View {
                 .font(.app(.caption, weight: .demiBold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
-                .padding(.top, 10)
+                .padding(.top, model.budsEQs.isEmpty ? 0 : 10)
                 .padding(.bottom, 3)
                 .help(String(localized: "Zum Ausprobieren: nicht auf den Buds gespeichert, laufen nur, solange FlyEQ verbunden ist."))
             ForEach(model.appOnlyEQs) { eq in customRow(eq) }
