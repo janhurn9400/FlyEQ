@@ -330,7 +330,7 @@ Mitschnitt von Flycc 2.0.29 auf einem Android-Handy (LineageOS 23.2, `adb bugrep
 6. `0xE402` Gruppenliste neu: 6 statt 5 Gruppen, neuer Eintrag `2c e4` (Länge `0x2E`).
 7. `0x09FD 00 2c e4` (vermutlich: PEQ-Gruppe neu laden), dann `0x0900 00 00 06` = Gruppe 6 aktiv, `0x0901 00 00` liest sie zurück (`00 00 00 06`).
 
-**Zweiter Platz (Mitschnitt 2026-12-05, „Customize 2“, 10 Bänder, 125 Hz +4 dB):** gleiche Abfolge mit `0xEF01`, `0xEF11` (`66 00 00 00 07 …`, 10 Bänder), `0xE42D` (424 Byte), `0xE402` mit 7 Einträgen (+ `2d e4`), `0x09FD 00 2d e4`, `0x0900 00 00 07`. Schema für Platz n = 0…4: UI `0xEF00+n`, Extra `0xEF10+n` (erstes Byte `0x65+n`, Gruppe `6+n`), Koeffizienten `0xE42C+n`, Auswahl `0x0900 00 00 <6+n>`. Erneutes Speichern desselben Platzes überschreibt ihn, die Gruppenliste bleibt gleich lang.
+**Zweiter Platz (Mitschnitt 2026-12-05, „Customize 2“, 10 Bänder, 125 Hz +4 dB):** gleiche Abfolge mit `0xEF01`, `0xEF11` (`66 00 00 00 07 …`, 10 Bänder), `0xE42D` (424 Byte), `0xE402` mit 7 Einträgen (+ `2d e4`), `0x09FD 00 2d e4`, `0x0900 00 00 07`. Schema für Platz n = 0…4: UI `0xEF00+n`, Extra `0xEF10+n` (erstes Byte `0x65+n`, Gruppe `6+n`), Koeffizienten `0xE42C+n`, Auswahl `0x0900 00 00 <6+n>`. Erneutes Speichern desselben Platzes überschreibt ihn, die Gruppenliste bleibt gleich lang. Flycc kann Plätze weder löschen noch umbenennen: Es gibt 5 feste Plätze „Customize 1–5“, die man nur überschreibt. Die Gruppenliste `0xE402` wächst also nur und wird nie gekürzt.
 
 Danach wechselt Flycc zwischen Preset und gespeichertem Custom nur noch per `0x0900 00 00 <Gruppe>` (3 = Preset, 6 = Custom), ohne `0x0E03`. Der gespeicherte Custom EQ liegt also im Flash der Buds und bleibt erhalten.
 
