@@ -317,7 +317,22 @@ Mitschnitt von Flycc 2.0.29 auf einem Android-Handy (LineageOS 23.2, `adb bugrep
 - „Realtime“ im Custom-Editor sendet `0x0E03` mit zwei Blöcken, **48 kHz zuerst**, dann 44,1 kHz (wir: umgekehrt, der Chip nimmt beides an).
 - Die Custom-Ausgangskurve ist **flach**: 10 Bänder 32, 64, 125, 250, 500 Hz, 1, 2, 4, 8, 16 kHz, 0 dB, Q 2, Master 0 dB. Kein Aufbau auf dem gewählten Preset.
 - **Bitgenau:** `airoha_peq.realtime_payload` mit denselben Werten und Rate-Reihenfolge (48k, 44,1k) ergibt für flach, 250 Hz +8 dB Q 2 und 250 Hz +8 dB Q 1 exakt Flyccs 425 Bytes. Bei krummen Werten (8,1 dB) rechnet Flycc mit Float32: Mit auf Float32 gerundeten Eingaben ist auch das identisch, sonst weicht ein Byte (LSB) ab.
-- „Realtime“ schreibt keinen NVKEY. Ob „Speichern“ einen NVKEY schreibt, ist der nächste Mitschnitt.
+- „Realtime“ schreibt keinen NVKEY.
+
+#### „Save“ in Flycc (Mitschnitt 2026-12-05, 9 Bänder: 32 Hz −3 dB Q 2, 1 kHz +5 dB Q 1, 8 kHz −6 dB Q 3)
+
+**Nur beobachtet, nicht freigegeben.** Flycc schreibt beim Speichern NVKEYs, jeweils erst an den Partner-Bud (Relay `0x0D00` Partner abfragen → `0x0D01` `05 06 <inneres RACE-Frame>`), dann an den eigenen. Vor jedem Write `0x0A03 <Länge u16>` (Antwort `01`), dann `0x0A01 <NVKEY u16> <Daten>`:
+1. `0x0E03` wie bei Realtime (unser Payload: bitgenau).
+2. `0xEF00` Custom-UI-Daten, 185 Byte: `01 00 00 00 00`, dann 10 Datensätze à 18 Byte `<Typ 00 01 02 | 00 00 02> | Freq×100 u32 | Gain×100 i32 | Bandbreite×100 u32 | Q×100 u16 | 00`. Nicht genutzte Bänder: Typ `00 00 02`, Rest 0. **Kein Name** auf den Buds, der Name liegt nur in der App.
+3. `0xEF10` Custom-Extra: `65 00 00 00 06 00 00 00 44 ac 00 00 09 00 00 00 00 00` (Gruppe 6, 44100 Hz, 9 Bänder; `0x65` unklar).
+4. Liest `0xE401` (Pfad) und `0xE402` (Gruppenliste).
+5. `0xE42C` Custom-Koeffizienten (384 Byte) = `0x0E03`-Payload ohne das führende `00`.
+6. `0xE402` Gruppenliste neu: 6 statt 5 Gruppen, neuer Eintrag `2c e4` (Länge `0x2E`).
+7. `0x09FD 00 2c e4` (vermutlich: PEQ-Gruppe neu laden), dann `0x0900 00 00 06` = Gruppe 6 aktiv, `0x0901 00 00` liest sie zurück (`00 00 00 06`).
+
+Danach wechselt Flycc zwischen Preset und gespeichertem Custom nur noch per `0x0900 00 00 <Gruppe>` (3 = Preset, 6 = Custom), ohne `0x0E03`. Der gespeicherte Custom EQ liegt also im Flash der Buds und bleibt erhalten.
+
+Für FlyEQ heißt das: Ein dauerhafter Custom EQ wäre machbar, braucht aber NVKEY-Writes inkl. der Gruppenliste `0xE402` (Fehler dort können die Presets unbrauchbar machen). Nur nach Freigabe, vorher Sicherung aller betroffenen NVKEYs, erst im CLI testen (Regeln 2–7).
 
 ## Chip-Erkennung und andere Earbuds (2026-12-04)
 
