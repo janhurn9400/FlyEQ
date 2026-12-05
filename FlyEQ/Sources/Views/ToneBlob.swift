@@ -10,6 +10,8 @@ struct ToneBlob: View {
     let tone: [Double]
     /// Called with all three gains whenever the dragged rail crosses a whole-dB step.
     let onChange: ([Double]) -> Void
+    /// The rail last grabbed (for the explanation below the control).
+    var onFocus: (Int?) -> Void = { _ in }
 
     /// Rail directions (screen angles): bass lower left, mids top, treble lower right.
     static let angles: [Double] = [150, 270, 30].map { $0 * .pi / 180 }
@@ -21,12 +23,13 @@ struct ToneBlob: View {
 
     var body: some View {
         GeometryReader { geo in
-            let m = Metrics(size: min(geo.size.width, geo.size.height))
-            let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+            // The rails form a Y: full length up, half the length down. Fit that, not a circle.
+            let m = Metrics(railEnd: min((geo.size.width - 90) / (2 * cos(.pi / 6)), (geo.size.height - 70) / 1.5))
+            let center = CGPoint(x: geo.size.width / 2, y: (geo.size.height - 1.5 * m.railEnd) / 2 + m.railEnd + 4)
             let reach = (0..<3).map { i -> CGFloat in
                 m.reach(for: drag?.index == i ? drag!.gain : gain(i))
             }
-            let shape = MetaBlob(reach: reach, angles: Self.angles, core: m.core, lobe: m.lobe)
+            let shape = MetaBlob(reach: reach, angles: Self.angles, core: m.core, lobe: m.lobe, center: center)
 
             ZStack {
                 pad(m, center: center)
@@ -44,6 +47,7 @@ struct ToneBlob: View {
                         let along = (value.location.x - center.x) * Self.units[index].dx
                             + (value.location.y - center.y) * Self.units[index].dy
                         let g = min(max(m.gain(at: along), -Self.maxGain - 0.6), Self.maxGain + 0.6)
+                        if drag == nil { onFocus(index) }
                         drag = (index, g)
                         let stepped = min(max(g.rounded(), -Self.maxGain), Self.maxGain)
                         if stepped != gain(index) {
@@ -65,7 +69,7 @@ struct ToneBlob: View {
             .animation(.smooth(duration: 0.2), value: drag?.index)
             .sensoryFeedback(.selection, trigger: tone)
         }
-        .aspectRatio(1, contentMode: .fit)
+        .aspectRatio(1.25, contentMode: .fit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Klang"))
         .accessibilityValue(Text((0..<3).map { "\(ToneEQ.names[$0]) \(Int(gain($0))) dB" }.joined(separator: ", ")))
@@ -80,14 +84,12 @@ struct ToneBlob: View {
 
     // MARK: Pad
 
-    /// Outer ring, three rails meeting in the centre as one outlined channel, the dB dots, and labels.
+    /// Three rails meeting in the centre as one outlined channel, a dot per dB (the ends ±6 dB in colour,
+/// so the glass has something to refract), and labels.
     private func pad(_ m: Metrics, center c: CGPoint) -> some View {
         let active = drag?.index
         return ZStack {
             Canvas { context, _ in
-                context.stroke(Path(ellipseIn: CGRect(x: c.x - m.ring, y: c.y - m.ring, width: 2 * m.ring, height: 2 * m.ring)),
-                               with: .style(.secondary.opacity(0.35)), lineWidth: 1)
-
                 func rail(_ u: CGVector) -> Path {
                     var line = Path()
                     line.move(to: c)
@@ -104,11 +106,15 @@ struct ToneBlob: View {
                         context.fill(rail(u), with: .style(AppColor.accent.opacity(0.22)))
                         context.stroke(rail(u), with: .style(AppColor.accent.opacity(0.8)), lineWidth: 1)
                     }
-                    for (k, r) in [m.minus, m.zero, m.plus].enumerated() {
+                    for db in -6...6 {
+                        let r = m.position(for: Double(db))
                         let p = CGPoint(x: c.x + u.dx * r, y: c.y + u.dy * r)
-                        let d: CGFloat = k == 1 ? 6 : 5
-                        context.fill(Path(ellipseIn: CGRect(x: p.x - d / 2, y: p.y - d / 2, width: d, height: d)),
-                                     with: .style(lit ? AnyShapeStyle(AppColor.accent) : AnyShapeStyle(.secondary.opacity(k == 1 ? 0.9 : 0.6))))
+                        let end = abs(db) == 6
+                        let d: CGFloat = end ? 6 : db == 0 ? 4.5 : 2.5
+                        let style: AnyShapeStyle = end || lit
+                            ? AnyShapeStyle(AppColor.accent.opacity(end ? 1 : 0.8))
+                            : AnyShapeStyle(.secondary.opacity(db == 0 ? 0.9 : 0.5))
+                        context.fill(Path(ellipseIn: CGRect(x: p.x - d / 2, y: p.y - d / 2, width: d, height: d)), with: .style(style))
                     }
                 }
             }
@@ -127,7 +133,7 @@ struct ToneBlob: View {
                         .contentTransition(.numericText(value: g))
                 }
                 .fixedSize()
-                .position(x: c.x + Self.units[i].dx * (m.ring + 20), y: c.y + Self.units[i].dy * (m.ring + 20))
+                .position(x: c.x + Self.units[i].dx * (m.railEnd + 26), y: c.y + Self.units[i].dy * (m.railEnd + 26))
             }
         }
         .accessibilityHidden(true)
@@ -153,23 +159,23 @@ struct ToneBlob: View {
         return (0..<3).min { distance($0) < distance($1) } ?? 0
     }
 
-    /// Radii on the pad, from its size (room left outside the ring for the labels).
+    /// Radii on the pad, from its size (room left past the rail ends for the labels).
     struct Metrics {
-        let ring, railEnd, minus, zero, plus, core, lobe: CGFloat
+        let railEnd, minus, zero, plus, core, lobe: CGFloat
 
-        init(size: CGFloat) {
-            ring = size / 2 - 34
-            railEnd = ring * 0.8
-            minus = ring * 0.2
-            zero = ring * 0.47
-            plus = ring * 0.74
-            core = ring * 0.24
-            lobe = ring * 0.24
+        init(railEnd: CGFloat) {
+            self.railEnd = railEnd
+            minus = railEnd * 0.16
+            zero = railEnd * 0.52
+            plus = railEnd - 9
+            // A bit slimmer than the first version (0.3 of the rail), so big changes show more.
+            core = railEnd * 0.25
+            lobe = railEnd * 0.25
         }
 
         /// How far the blob reaches along a rail for a gain: just past that gain's position on the rail,
         /// so the dot stays visible under the glass edge.
-        func reach(for gain: Double) -> CGFloat { position(for: gain) + 14 }
+        func reach(for gain: Double) -> CGFloat { position(for: gain) + 12 }
 
         func position(for gain: Double) -> CGFloat {
             gain >= 0 ? zero + CGFloat(gain / ToneEQ.range.upperBound) * (plus - zero)
@@ -191,6 +197,7 @@ struct MetaBlob: Shape {
     let angles: [Double]
     let core: CGFloat
     let lobe: CGFloat
+    let center: CGPoint
 
     var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
         get { AnimatablePair(reach[0], AnimatablePair(reach[1], reach[2])) }
@@ -198,7 +205,7 @@ struct MetaBlob: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
-        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let c = center
         // Ball centres along each rail. The summed field pushes the outline a bit past a single ball's
         // edge, so pull each ball in by its lobe radius and a little more.
         let balls: [(CGPoint, CGFloat)] = [(CGPoint.zero, core)] + zip(angles, reach).map { a, r in
@@ -211,7 +218,7 @@ struct MetaBlob: Shape {
                 return sum + ball.1 * ball.1 / max(dx * dx + dy * dy, 0.01)
             }
         }
-        let limit = min(rect.width, rect.height) / 2
+        let limit = max(rect.width, rect.height)
         var path = Path()
         let steps = 160
         for s in 0..<steps {

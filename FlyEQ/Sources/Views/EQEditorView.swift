@@ -142,13 +142,15 @@ struct EQEditorView: View {
     /// Three tone controls; their explanation follows the control being adjusted.
     private func basic(_ eq: CustomEQ) -> some View {
         VStack(alignment: .leading, spacing: 16) {
+            let sliders = ProcessInfo.processInfo.arguments.contains("-toneSliders")
+            // Kept compact here: the blob is the control, the curve shows what gets sent (and shared).
             EQGraph(bands: eq.bands, selected: .constant(-1), showsPoints: false) { _, _ in }
-                .frame(height: 130)
-                .padding(12)
-                .background(AppColor.card, in: .rect(cornerRadius: 22))
+                .frame(height: sliders ? 130 : 72)
+                .padding(sliders ? 12 : 8)
+                .background(AppColor.card, in: .rect(cornerRadius: sliders ? 22 : 16))
                 .accessibilityHidden(true)
 
-            if ProcessInfo.processInfo.arguments.contains("-toneSliders") {
+            if sliders {
                 VStack(spacing: 14) {
                     ForEach(0..<3, id: \.self) { i in
                         toneRow(eq, i)
@@ -161,8 +163,8 @@ struct EQEditorView: View {
                     var copy = eq
                     for (i, g) in gains.enumerated() { copy = copy.withTone(i, g) }
                     model.updateCustom(copy)
-                }
-                .frame(maxWidth: 320)
+                } onFocus: { focusedTone = $0 }
+                .frame(maxWidth: 360)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
                 .background(AppColor.card, in: .rect(cornerRadius: 22))
