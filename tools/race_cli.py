@@ -57,6 +57,11 @@ ID_MMI_CONFIG_GET = 0x2C83
 MMI_READ_MODULES = {0, 1, 2, 12}
 
 ON_OFF = {0: "aus", 1: "an"}
+# Flycc Android capture 2026-12-05: percent as one byte (75 = default, "Reset"). Only the range Flycc was seen using.
+PRESS_SENSITIVITY = {v: f"{v} %" for v in range(50, 101)}
+# Low nibble press speed (0 faster, 1 medium, 2 slower), high nibble long press (0 shorter, 1 medium, 2 longer).
+_SPEED, _LONG = ("schneller", "mittel", "langsamer"), ("kürzer", "mittel", "länger")
+PRESS_TIMING = {(lp << 4) | sp: f"Tempo {_SPEED[sp]}, lang {_LONG[lp]}" for sp in range(3) for lp in range(3)}
 SETTINGS = {
     0x01: ("Ohrerkennung", ON_OFF),
     0x08: ("ANC-Filter", {1: "Traffic", 2: "Indoor", 3: "Meditation"}),
@@ -66,6 +71,11 @@ SETTINGS = {
     0x10: ("Windgeräusch-Reduktion", ON_OFF),
     0x14: ("Head Tracking", {1: "aus", 2: "getrackt", 3: "fix"}),
     0x21: ("Conversation Awareness", {1: "an", 2: "aus (unbestätigt)"}),
+    0x11: ("Tastenempfindlichkeit links", PRESS_SENSITIVITY),
+    0x12: ("Tastenempfindlichkeit rechts", PRESS_SENSITIVITY),
+    0x13: ("Druck-Timing", PRESS_TIMING),
+    0x16: ("Windgeräusch-Empfindlichkeit", {0: "niedrig", 1: "mittel", 2: "hoch"}),
+    0x1A: ("Anruf beenden", {0: "Klick", 1: "Doppelklick"}),
 }
 
 
@@ -102,7 +112,10 @@ EQ_BY_NAME = {v: k for k, v in EQ_VALUES.items()}
 APPROVED_SETTINGS = {SETTING_NOISE: NOISE_VALUES, SETTING_EQ: EQ_VALUES,
                      0x01: {0: "aus", 1: "an"}, 0x08: {1: "Traffic", 2: "Indoor", 3: "Meditation"},
                      0x0B: {0: "aus", 1: "an"}, 0x10: {0: "aus", 1: "an"},
-                     0x14: {1: "aus", 2: "getrackt", 3: "fix"}, 0x21: {1: "an", 2: "aus (unbestätigt)"}}
+                     0x14: {1: "aus", 2: "getrackt", 3: "fix"}, 0x21: {1: "an", 2: "aus (unbestätigt)"},
+                     # approved 2026-12-05 for the CLI test (Flycc Android capture, docs/protocol.md)
+                     0x11: PRESS_SENSITIVITY, 0x12: PRESS_SENSITIVITY, 0x13: PRESS_TIMING,
+                     0x16: {0: "niedrig", 1: "mittel", 2: "hoch"}, 0x1A: {0: "Klick", 1: "Doppelklick"}}
 
 
 def build_set(setting: int, value: int) -> bytes:
@@ -577,7 +590,8 @@ async def cmd_set_noise(args) -> int:
 
 # Further settings, tested one by one with set-option (index in the 0A array = setting id, hypothesis).
 OPTION_IDS = {"wear": 0x01, "anc-filter": 0x08, "gaming": 0x0B, "wind": 0x10,
-              "head-tracking": 0x14, "conversation": 0x21}
+              "head-tracking": 0x14, "conversation": 0x21, "press-left": 0x11, "press-right": 0x12,
+              "press-timing": 0x13, "wind-sensitivity": 0x16, "end-call": 0x1A}
 
 
 async def cmd_set_option(args) -> int:
@@ -795,12 +809,13 @@ PEQ_NVKEYS = {
     **{0xF260 + i: f"Koeffizienten Preset {i} (alt, vermutet)" for i in range(1, 10)},
     **{0xE410 + i: f"Koeffizienten Preset {i} (v3, vermutet)" for i in range(1, 10)},
     0xF260 + 28: "Custom-Koeffizienten Slot 0 (alt)",
-    0xE410 + 28: "Custom-Koeffizienten Slot 0 (v3)",
     0xE42A: "Koeffizienten Pfad 1, Gruppe 0 (SL EQ)",
     0xE42B: "Koeffizienten Pfad 1, Gruppe 1 (Pure Voice)",
-    0xEF00: "Custom-UI-Daten Slot 0",
-    0xEF10: "Custom-Extra Slot 0",
     0xEF20: "Custom-Peak Slot 0",
+    # Custom-Plätze 1–5 (Flycc „Customize 1–5“, Mitschnitt Flycc Android 2026-12-05, docs/protocol.md).
+    **{0xEF00 + i: f"Custom-UI-Daten Platz {i + 1}" for i in range(5)},
+    **{0xEF10 + i: f"Custom-Extra Platz {i + 1}" for i in range(5)},
+    **{0xE42C + i: f"Custom-Koeffizienten Platz {i + 1}" for i in range(5)},
 }
 
 
