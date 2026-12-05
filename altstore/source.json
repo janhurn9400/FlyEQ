@@ -11,8 +11,8 @@
   "apps": [
     {
       "name": "FlyEQ",
-      "bundleIdentifier": "io.github.flyeq.FlyEQ",
-      "developerName": "FlyEQ contributors",
+      "bundleIdentifier": "io.github.janhurn9400.FlyEQ",
+      "developerName": "janhurn9400",
       "subtitle": "Battery, noise control and a real EQ for Airoha earbuds",
       "localizedDescription": "FlyEQ controls earbuds with an Airoha AB157x chip. Battery for both buds and the case, noise control, the factory EQ presets and your own EQs (10 bands or fully parametric). Share EQs as a QR code, card or file, and switch them from the widgets or the Dynamic Island. Open source (GPL-3.0).",
       "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/FlyEQ/Assets.xcassets/AppIcon.appiconset/ios-1024.png",
@@ -36,21 +36,12 @@
       },
       "versions": [
         {
-          "version": "0.4.0",
-          "buildVersion": "11",
+          "version": "0.4.1",
+          "buildVersion": "12",
           "date": "2026-12-05",
-          "localizedDescription": "FlyEQ 0.4.0",
-          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.4.0/FlyEQ-0.4.0.ipa",
-          "size": 3116510,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.3.7",
-          "buildVersion": "10",
-          "date": "2026-12-05",
-          "localizedDescription": "## iPhone\n\n- New tab bar at the bottom (Liquid Glass): **Overview** with battery, noise control and game mode, **Equalizer** in the middle with the presets and your own EQs, and **Settings** with the rest.\n\nThe Mac app is unchanged apart from the version number.\n\n**Install:** Mac → `FlyEQ-0.3.7.dmg`, iPhone → `FlyEQ-0.3.7.ipa` via AltStore or SideStore. Details in the README.",
-          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.3.7/FlyEQ-0.3.7.ipa",
-          "size": 2908125,
+          "localizedDescription": "## New app ID\n\nFlyEQ now has its own app ID: `io.github.janhurn9400.FlyEQ`. iOS and macOS treat it as a **new app**, so it installs next to the old one instead of updating it.\n\n**Moving over takes a minute:**\n\n1. Install the new version (AltStore / SideStore show it as a new app, or download below).\n2. In the **old** app: Settings › Transfer to another device › **Send EQs**.\n3. In the **new** app: Settings › Transfer to another device › **Receive EQs**, then scan the code or open the file.\n4. Delete the old app.\n\nStill on a version before 0.4.0? Update the old app to 0.4.0 first, or share each EQ as a preset (QR code or file) and import it in the new app.\n\nEQs you saved on the earbuds are recognised right away; nothing is written again. On the Mac, turn **Open at login** on again if you used it.\n\nShared presets, `.flyeq` files and QR codes keep working.\n\n**Install:** Mac → `FlyEQ-0.4.1.dmg`, iPhone → `FlyEQ-0.4.1.ipa` via AltStore or SideStore. Details in the README.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.4.1/FlyEQ-0.4.1.ipa",
+          "size": 3116489,
           "minOSVersion": "26.0"
         }
       ]
