@@ -21,6 +21,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import io.github.janhurn9400.flyeq.ui.FlyEQTheme
 import io.github.janhurn9400.flyeq.ui.HomeScreen
+import io.github.janhurn9400.flyeq.ui.Setup
+import io.github.janhurn9400.flyeq.ui.SetupScreen
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel get() = flyEQ
@@ -33,6 +37,8 @@ class MainActivity : ComponentActivity() {
         // Debug builds only: simulated buds, no Bluetooth (adb … --ez demo true). Must be set before the model exists.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demo", false)) DemoMode.enabled = true
         super.onCreate(savedInstanceState)
+        // Debug: `--ez showSetup true` shows the first-launch setup again.
+        val showSetup = !Setup.isDone(this) || (BuildConfig.DEBUG && intent.getBooleanExtra("showSetup", false))
         enableEdgeToEdge()
         setContent {
             val look = io.github.janhurn9400.flyeq.ui.rememberAppLook()
@@ -42,11 +48,17 @@ class MainActivity : ComponentActivity() {
                 else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
+            var setup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(showSetup) }
             FlyEQTheme(look) {
-                HomeScreen(model, onRequestPermission = ::requestPermission)
+                androidx.compose.animation.Crossfade(setup, label = "setup") { s ->
+                    if (s) SetupScreen(model, onRequestPermission = ::requestPermission) {
+                        Setup.finish(this@MainActivity); setup = false
+                    } else HomeScreen(model, onRequestPermission = ::requestPermission)
+                }
             }
         }
-        if (!model.isDemo && !hasPermission()) requestPermission()
+        // During the first launch the earbuds step asks for Bluetooth, after explaining why.
+        if (!model.isDemo && !hasPermission() && !showSetup) requestPermission()
         if (savedInstanceState == null) handle(intent)
     }
 

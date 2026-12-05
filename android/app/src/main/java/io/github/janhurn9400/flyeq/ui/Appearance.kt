@@ -181,7 +181,6 @@ fun AppearanceSection() {
     val custom by Appearance.custom.collectAsState()
     val glow by Appearance.glow.collectAsState()
     var editing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
         Section(androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.appearance)) {
@@ -194,20 +193,7 @@ fun AppearanceSection() {
                     androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                         androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.aura_colour),
                             style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
-                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
-                            PresetTheme.all.forEachIndexed { i, t ->
-                                ThemeDot(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(t.colors[0], t.colors[2], t.colors[4], t.colors[8], t.colors[0])),
-                                    androidx.compose.ui.res.stringResource(t.name), i == theme) {
-                                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); Appearance.setTheme(i)
-                                }
-                            }
-                            val colors = AuraColors.parse(custom).entries.map { it.color }
-                            ThemeDot(androidx.compose.ui.graphics.Brush.sweepGradient(colors + colors[0]),
-                                androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.aura_custom_colours), theme == Appearance.CUSTOM_INDEX,
-                                icon = androidx.compose.material.icons.Icons.Rounded.Palette) {
-                                Appearance.setTheme(Appearance.CUSTOM_INDEX); editing = true
-                            }
-                        }
+                        AuraThemePicker(theme, custom) { editing = true }
                         androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.aura_glow),
                             style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -229,10 +215,30 @@ fun AppearanceSection() {
     if (editing) AuraColorEditor(custom, Appearance::setCustom) { editing = false }
 }
 
+/** The aura colour dots plus the custom-colour dot (opens the editor via [onEdit]). Settings and setup. */
+@Composable
+fun AuraThemePicker(theme: Int, custom: String, onEdit: () -> Unit) {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+        PresetTheme.all.forEachIndexed { i, t ->
+            ThemeDot(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(t.colors[0], t.colors[2], t.colors[4], t.colors[8], t.colors[0])),
+                androidx.compose.ui.res.stringResource(t.name), i == theme) {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); Appearance.setTheme(i)
+            }
+        }
+        val colors = AuraColors.parse(custom).entries.map { it.color }
+        ThemeDot(androidx.compose.ui.graphics.Brush.sweepGradient(colors + colors[0]),
+            androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.aura_custom_colours), theme == Appearance.CUSTOM_INDEX,
+            icon = androidx.compose.material.icons.Icons.Rounded.Palette) {
+            Appearance.setTheme(Appearance.CUSTOM_INDEX); onEdit()
+        }
+    }
+}
+
 /** A connected button group with one choice selected. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun <T> Choice(options: List<Pair<T, Int>>, selected: T, onPick: (T) -> Unit) {
+internal fun <T> Choice(options: List<Pair<T, Int>>, selected: T, onPick: (T) -> Unit) {
     androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween)) {
         options.forEachIndexed { i, (value, name) ->
