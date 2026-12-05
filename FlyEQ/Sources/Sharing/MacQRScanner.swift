@@ -101,7 +101,11 @@ struct MacQRScanView: View {
     let onFound: (URL) -> Void
     let onFile: () -> Void
     @State private var scanner = MacQRScanner()
-    @State private var pasteFailed = false
+    /// No link on the clipboard: a field to paste or type it into appears below the buttons.
+    @State private var entering = false
+    @State private var text = ""
+    @State private var invalid = false
+    @FocusState private var fieldFocused: Bool
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -140,11 +144,12 @@ struct MacQRScanView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    if let url = QRReader.pastedLink() { onFound(url) } else { pasteFailed = true }
+                    if let url = QRReader.pastedLink() { onFound(url) } else { entering = true; fieldFocused = true }
                 } label: {
                     Label("Link einfügen", systemImage: "doc.on.clipboard").oneLine().frame(maxWidth: .infinity)
                 }
-                .keyboardShortcut("v", modifiers: .command)
+                // Off while the field is shown, so ⌘V pastes into it.
+                .keyboardShortcut(entering ? nil : KeyboardShortcut("v", modifiers: .command))
                 .help(String(localized: "Einen kopierten flyeq://-Link öffnen (⌘V)"))
                 Button(action: onFile) {
                     Label("Datei oder Bild …", systemImage: "folder").oneLine().frame(maxWidth: .infinity)
@@ -153,12 +158,25 @@ struct MacQRScanView: View {
             .glassButton()
             .controlSize(.large)
             // Inline instead of an alert: the menu panel does not take the focus, a modal alert would get lost.
-            if pasteFailed {
-                Label(QRReader.noPastedLink, systemImage: "exclamationmark.circle")
-                    .font(.app(.footnote))
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            if entering {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        TextField("flyeq://preset?d=…", text: $text)
+                            .textFieldStyle(.roundedBorder)
+                            .autocorrectionDisabled()
+                            .focused($fieldFocused)
+                            .onSubmit(openTyped)
+                            .onChange(of: text) { invalid = false }
+                        Button("Öffnen", action: openTyped)
+                            .buttonStyle(.glassProminent)
+                            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    Text(invalid ? QRReader.notALink : String(localized: "In der Zwischenablage ist kein FlyEQ-Link. Füge ihn hier ein."))
+                        .font(.app(.footnote))
+                        .foregroundStyle(invalid ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.horizontal, 18)
@@ -169,6 +187,10 @@ struct MacQRScanView: View {
             scanner.start()
         }
         .onDisappear { scanner.stop() }
+    }
+
+    private func openTyped() {
+        if let url = QRReader.link(inText: text) { onFound(url) } else { invalid = true }
     }
 
     private func message(_ symbol: String, _ text: String, @ViewBuilder action: () -> some View) -> some View {

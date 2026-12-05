@@ -1,5 +1,6 @@
 import CoreImage
 import Foundation
+import SwiftUI
 import Vision
 #if os(iOS)
 import UIKit
@@ -39,11 +40,44 @@ enum QRReader {
         #endif
     }
 
-    static let noPastedLink = String(localized: "In der Zwischenablage ist kein FlyEQ-Link. Kopiere zuerst einen Link, der mit flyeq:// beginnt.")
+    static let notALink = String(localized: "Darin ist kein FlyEQ-Link. Ein Link beginnt mit flyeq://.")
 
     static func link(in payload: String?) -> URL? {
         guard let payload, let url = URL(string: payload.trimmingCharacters(in: .whitespacesAndNewlines)),
               url.scheme?.lowercased() == "flyeq" else { return nil }
         return url
+    }
+}
+
+/// "Link einfügen" when the clipboard holds no FlyEQ link: an alert with a field to paste or type the link into.
+private struct LinkEntryAlert: ViewModifier {
+    @Binding var isPresented: Bool
+    let open: (URL) -> Void
+    let invalid: () -> Void
+    @State private var text = ""
+
+    func body(content: Content) -> some View {
+        content.alert("Link einfügen", isPresented: $isPresented) {
+            TextField("flyeq://preset?d=…", text: $text)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                .keyboardType(.URL)
+                #endif
+            Button("Abbrechen", role: .cancel) { text = "" }
+            Button("Öffnen") {
+                let url = QRReader.link(inText: text)
+                text = ""
+                if let url { open(url) } else { invalid() }
+            }
+        } message: {
+            Text("In der Zwischenablage ist kein FlyEQ-Link. Füge ihn hier ein.")
+        }
+    }
+}
+
+extension View {
+    func linkEntryAlert(isPresented: Binding<Bool>, open: @escaping (URL) -> Void, invalid: @escaping () -> Void) -> some View {
+        modifier(LinkEntryAlert(isPresented: isPresented, open: open, invalid: invalid))
     }
 }

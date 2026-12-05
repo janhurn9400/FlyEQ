@@ -4366,16 +4366,6 @@
         }
       }
     },
-    "In der Zwischenablage ist kein FlyEQ-Link. Kopiere zuerst einen Link, der mit flyeq:// beginnt.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is no FlyEQ link on the clipboard. Copy a link that starts with flyeq:// first."
-          }
-        }
-      }
-    },
     "Datei oder Bild …": {
       "localizations": {
         "en": {
@@ -4395,6 +4385,29 @@
           }
         }
       }
+    },
+    "Darin ist kein FlyEQ-Link. Ein Link beginnt mit flyeq://.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is not a FlyEQ link. A link starts with flyeq://."
+          }
+        }
+      }
+    },
+    "In der Zwischenablage ist kein FlyEQ-Link. Füge ihn hier ein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no FlyEQ link on the clipboard. Paste it here."
+          }
+        }
+      }
+    },
+    "flyeq://preset?d=…": {
+      "shouldTranslate": false
     }
   },
   "version": "1.0"

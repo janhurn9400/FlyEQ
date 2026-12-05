@@ -323,7 +323,7 @@
     <string name="share_saved_file">File saved</string>
     <string name="share_save_failed">Could not save</string>
     <string name="import_paste">Paste link</string>
-    <string name="import_no_link">There is no FlyEQ link on the clipboard. Copy a link that starts with flyeq:// first.</string>
+    <string name="import_no_link">There is no FlyEQ link on the clipboard. Paste it here.</string>
     <string name="unknown_title">Unknown earbuds</string>
     <string name="unknown_button">Unknown earbuds: create report</string>
     <string name="unknown_offer">FlyEQ only finds earbuds with the Airoha control channel. Other earbuds (e.g. with a Huilian chip) can be recorded in a report, which helps to decide whether they can be supported.</string>
@@ -370,4 +370,6 @@
     <string name="setup_start">Let’s go</string>
     <string name="setup_continue">Continue</string>
     <string name="setup_later">Connect later</string>
+    <string name="import_not_link">That is not a FlyEQ link. A link starts with flyeq://.</string>
+    <string name="import_link_open">Open</string>
 </resources>

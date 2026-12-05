@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
@@ -114,13 +115,13 @@ fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false)
             if (link == null) model.reportImportError(noQR) else model.openLink(link, transfer)
         }
     }
-    val noLink = stringResource(R.string.import_no_link)
+    val pasteLink = rememberPasteLink(model, transfer)
     Box {
         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.import_preset)) }
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem({ Text(stringResource(R.string.import_paste)) }, {
                 menu = false
-                QRReader.pastedLink(context)?.let { model.openLink(it, transfer) } ?: model.reportImportError(noLink)
+                pasteLink()
             }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) })
             DropdownMenuItem({ Text(stringResource(R.string.import_scan)) }, { menu = false; onScan() }, leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) })
             DropdownMenuItem({ Text(stringResource(R.string.import_image)) }, {
@@ -207,4 +208,45 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
             dismissButton = { TextButton(onClick = model::dismissIncoming) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/** "Paste link": a FlyEQ link on the clipboard opens right away, otherwise a dialog takes the link (paste or type). */
+@androidx.compose.runtime.Composable
+fun rememberPasteLink(model: AppModel, transfer: Boolean): () -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var entering by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (entering) LinkEntryDialog(onOpen = { entering = false; model.openLink(it, transfer) }, onDismiss = { entering = false })
+    return { QRReader.pastedLink(context)?.let { model.openLink(it, transfer) } ?: run { entering = true } }
+}
+
+@androidx.compose.runtime.Composable
+private fun LinkEntryDialog(onOpen: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var invalid by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    fun submit() { QRReader.linkInText(text)?.let(onOpen) ?: run { invalid = true } }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.ContentPaste, null) },
+        title = { Text(stringResource(R.string.import_paste)) },
+        text = {
+            androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.import_no_link))
+                androidx.compose.material3.OutlinedTextField(
+                    value = text, onValueChange = { text = it; invalid = false },
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    placeholder = { Text("flyeq://preset?d=…") },
+                    singleLine = true, isError = invalid,
+                    supportingText = if (invalid) ({ Text(stringResource(R.string.import_not_link)) }) else null,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Go, autoCorrectEnabled = false),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { submit() }),
+                )
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = ::submit, enabled = text.isNotBlank()) { Text(stringResource(R.string.import_link_open)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+    androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
 }

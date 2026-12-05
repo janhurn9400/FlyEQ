@@ -394,7 +394,7 @@ private fun TransferSection(model: AppModel, onScan: () -> Unit) {
     var sending by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     val unreadable = stringResource(R.string.import_not_preset)
-    val noLink = stringResource(R.string.import_no_link)
+    val pasteLink = io.github.janhurn9400.flyeq.ui.share.rememberPasteLink(model, transfer = true)
     val file = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
@@ -420,7 +420,7 @@ private fun TransferSection(model: AppModel, onScan: () -> Unit) {
             DropdownMenu(menu, { menu = false }, offset = androidx.compose.ui.unit.DpOffset(56.dp, 0.dp)) {
                 DropdownMenuItem({ Text(stringResource(R.string.import_paste)) }, {
                     menu = false
-                    io.github.janhurn9400.flyeq.ui.share.QRReader.pastedLink(context)?.let { model.openLink(it, true) } ?: model.reportImportError(noLink)
+                    pasteLink()
                 }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) })
                 DropdownMenuItem({ Text(stringResource(R.string.import_scan)) }, { menu = false; onScan() },
                     leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) })

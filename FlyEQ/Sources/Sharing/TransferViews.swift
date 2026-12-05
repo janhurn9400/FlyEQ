@@ -30,6 +30,7 @@ struct TransferSection: View {
     #if os(iOS)
     @State private var picking = false
     @State private var scanning = false
+    @State private var enteringLink = false
     #endif
 
     var body: some View {
@@ -40,7 +41,7 @@ struct TransferSection: View {
             Menu {
                 Button("QR-Code scannen", systemImage: "qrcode.viewfinder") { scanning = true }
                 Button("Link einfügen", systemImage: "doc.on.clipboard") {
-                    if let url = QRReader.pastedLink() { model.open(url, transfer: true) } else { model.errorMessage = QRReader.noPastedLink }
+                    if let url = QRReader.pastedLink() { model.open(url, transfer: true) } else { enteringLink = true }
                 }
                 Button("Aus Dateien", systemImage: "folder") { picking = true }
             } label: {
@@ -67,6 +68,8 @@ struct TransferSection: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [.flyeqLibrary, .json]) { result in
             if case .success(let url) = result { model.open(url, transfer: true) }
         }
+        .linkEntryAlert(isPresented: $enteringLink, open: { model.open($0, transfer: true) },
+                        invalid: { model.errorMessage = QRReader.notALink })
         .fullScreenCover(isPresented: $scanning) {
             QRScannerSheet(hint: "Halte die Kamera auf den Übertragungs-Code des anderen Geräts.") { url in
                 scanning = false

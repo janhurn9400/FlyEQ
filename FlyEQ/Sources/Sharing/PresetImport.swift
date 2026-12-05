@@ -27,6 +27,8 @@ struct PresetImportMenu: ViewModifier {
                 photo = nil
                 Task { await readQR(from: item) }
             }
+            .linkEntryAlert(isPresented: isRoute(.link), open: { model.open($0) },
+                            invalid: { model.errorMessage = QRReader.notALink })
             .sheet(isPresented: isRoute(.camera), onDismiss: {
                 if let url = scanned { scanned = nil; model.open(url) }
             }) {
@@ -56,7 +58,7 @@ struct PresetImportMenu: ViewModifier {
 }
 
 enum PresetImportRoute: Hashable {
-    case files, camera, photos
+    case files, camera, photos, link
 
     /// Live scanning needs a camera with the Neural Engine; the simulator and old devices have none.
     @MainActor static var cameraSupported: Bool { DataScannerViewController.isSupported }
@@ -69,7 +71,7 @@ struct PresetImportItems: View {
 
     var body: some View {
         Button("Link einfügen", systemImage: "doc.on.clipboard") {
-            if let url = QRReader.pastedLink() { model.open(url) } else { model.errorMessage = QRReader.noPastedLink }
+            if let url = QRReader.pastedLink() { model.open(url) } else { route = .link }
         }
         Button("Aus Dateien", systemImage: "folder") { route = .files }
         if PresetImportRoute.cameraSupported {
