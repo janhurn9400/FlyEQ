@@ -1,7 +1,7 @@
 // Safety gate for everything RaceKit sends (CLAUDE.md "Harte Regeln").
 // Mirror of check_outgoing() in tools/race_cli.py. A write gets in here only
 // after it was tested with the CLI and approved by the user, and it is listed
-// in docs/protocol.md under "Freigegebene Schreib-Befehle".
+// in docs/protocol.md under "Approved write commands".
 
 public enum OutgoingGuard {
     /// Writes: setting id → allowed values.

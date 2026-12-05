@@ -3,7 +3,7 @@ package io.github.janhurn9400.flyeq.race
 /**
  * HR builds (Airoha 1562AE/E with the BullSuper / G&Link app): settings run over plain-text AT commands on classic
  * SPP 0x1101, not over Flycc's RACE channel. From the BullSuper APK (v1.4.58), never tested by us on real hardware;
- * details and the commands that must never be sent: docs/protocol.md → "HR-Builds".
+ * details and the commands that must never be sent: docs/protocol.md → "HR builds".
  *
  * Only one command is ever sent: `AT+CB` (the status read BullSuper sends on every connect). Answer: lines `KEY=value`.
  */

@@ -4,7 +4,7 @@ package io.github.janhurn9400.flyeq.race
  * Huilian earbuds (StarFun app, no RACE): recognition from the system's SDP cache and a harmless read test.
  * Facts from OpenHuilian (github.com/spacedouut/OpenHuilian, checked there on an H3Pro Max3), never tested by us on
  * real hardware. Confirmed by the StarFun APK (SDK `com.sjbt`: SPP via UUID 0x1101, 3 s per command). Details and the
- * commands that must never be sent: docs/protocol.md → "Huilian-Earbuds".
+ * commands that must never be sent: docs/protocol.md → "Huilian earbuds".
  *
  * Frames: request `C0 <cmd>`, reply `C0 <cmd> <len> <payload>`. Only reads, only the four in [probeReads]. StarFun
  * sends a handshake (`C0 01`) first; we do not, so "no answer" is a possible result.

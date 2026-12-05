@@ -1,5 +1,5 @@
 """Custom EQ slots on the buds ("Customize 1-4"), as Flycc Android 2.0.29 saves them (HCI capture 2026-12-05,
-docs/protocol.md → „Save“ in Flycc).
+docs/protocol.md → "Save" in Flycc).
 
 Per slot n (0-3) Flycc writes three NVKEYs, each first to the partner bud (relay 0x0D01) and then to the agent,
 every write preceded by 0x0A03 <data length u16>:

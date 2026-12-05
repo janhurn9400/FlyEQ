@@ -1,7 +1,7 @@
 import Foundation
 
-/// Clone models as the AirReps community lists them (airpodsreplicas.com, docs/protocol.md → "Chip-Landschaft der
-/// Klone"): which model versions use which chip and which features the community reports for them. Shown so the user
+/// Clone models as the AirReps community lists them (airpodsreplicas.com, docs/protocol.md → "Chip landscape of the
+/// clones"): which model versions use which chip and which features the community reports for them. Shown so the user
 /// can name their model in the diagnostics report; the expected features say what the function test should find.
 /// Community data, not checked by FlyEQ: it never unlocks a command (that is decided by the chip read from the buds).
 /// Same table as `CloneModels.kt`, both checked against shared/fixtures/clone-models.json.

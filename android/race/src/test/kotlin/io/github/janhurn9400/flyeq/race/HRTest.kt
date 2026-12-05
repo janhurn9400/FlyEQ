@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** HR builds: only `AT+CB` may pass, answers parse without serial numbers (docs/protocol.md → "HR-Builds"). */
+/** HR builds: only `AT+CB` may pass, answers parse without serial numbers (docs/protocol.md → "HR builds"). */
 class HRTest {
     @Test
     fun guardLetsOnlyTheStatusReadThrough() {

@@ -40,7 +40,7 @@ import java.util.UUID
 
 /**
  * RACE over RFCOMM/SPP (Classic), the way Flycc Android talks to the buds (HCI snoop 2026-12-05,
- * docs/protocol.md → "Abgleich mit Flycc Android"). The buds are already paired and connected for audio;
+ * docs/protocol.md → "Comparison with Flycc Android"). The buds are already paired and connected for audio;
  * the link opens the Airoha SPP service on them. No scanning, no GATT.
  *
  * Service UUID `00000000-0000-0000-0099-AABBCCDDEEFF`: the Airoha SPP UUID that the buds advertise in SDP and
@@ -302,7 +302,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     }
 
     /**
-     * HR check (docs/protocol.md → "HR-Builds"), only on the user's tap and only for the buds FlyEQ is connected to:
+     * HR check (docs/protocol.md → "HR builds"), only on the user's tap and only for the buds FlyEQ is connected to:
      * opens classic SPP (0x1101) next to the RACE channel, sends exactly `AT+CB` through [HR.Guard], collects the
      * answer for up to [HR.TIMEOUT_MS] and closes again. Returns the answer text ("" = none). Throws when the channel
      * cannot be opened.
@@ -345,7 +345,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     data class ProbeAnswer(val cmd: Int, val label: String, val raw: ByteArray?, val payload: ByteArray?)
 
     /**
-     * Harmless read test for Huilian earbuds (docs/protocol.md → "Huilian-Earbuds"), only on the user's tap and only
+     * Harmless read test for Huilian earbuds (docs/protocol.md → "Huilian earbuds"), only on the user's tap and only
      * for a device connected for audio right now (opening a socket to another one would page it). Opens SPP (0x1101),
      * sends exactly the four reads of [Huilian.probeReads], each through [Huilian.Guard], waits up to
      * [Huilian.TIMEOUT_MS] per read and closes again. Nothing is written. Throws when the channel cannot be opened.

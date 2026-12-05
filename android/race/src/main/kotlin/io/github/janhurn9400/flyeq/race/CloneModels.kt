@@ -7,8 +7,8 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * Clone models as the AirReps community lists them (airpodsreplicas.com, docs/protocol.md → "Chip-Landschaft der
- * Klone"). Shown so the user can name their model in the diagnostics report; never unlocks a command. Mirror of
+ * Clone models as the AirReps community lists them (airpodsreplicas.com, docs/protocol.md → "Chip landscape of the
+ * clones"). Shown so the user can name their model in the diagnostics report; never unlocks a command. Mirror of
  * `CloneModels.swift`, both checked against shared/fixtures/clone-models.json.
  */
 data class CloneModel(

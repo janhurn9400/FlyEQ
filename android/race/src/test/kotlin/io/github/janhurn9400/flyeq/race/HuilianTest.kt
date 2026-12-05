@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Huilian recognition and the read-only test (docs/protocol.md → "Huilian-Earbuds"). */
+/** Huilian recognition and the read-only test (docs/protocol.md → "Huilian earbuds"). */
 class HuilianTest {
     private val spp = "00001101-0000-1000-8000-00805f9b34fb"
 

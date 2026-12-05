@@ -3,7 +3,7 @@ package io.github.janhurn9400.flyeq.race
 // Safety gate for everything FlyEQ sends (CLAUDE.md "Harte Regeln").
 // Mirror of RaceKit/OutgoingGuard.swift and check_outgoing() in tools/race_cli.py. A write gets in here only after
 // it was tested with the CLI and approved by the user, and it is listed in docs/protocol.md under
-// "Freigegebene Schreib-Befehle". Nothing reaches the socket without passing [check].
+// "Approved write commands". Nothing reaches the socket without passing [check].
 
 object OutgoingGuard {
     /** Writes: setting id → allowed values. */

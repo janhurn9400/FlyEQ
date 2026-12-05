@@ -54,7 +54,7 @@ ID_EQ_CURRENT = 0x0901         # 00 00 -> 00 00 00 <index>
 PEQ_SLOTS_APPROVED = True
 
 # Custom EQ realtime (0x0E03): approved by the user on 2026-12-03 for the listening test
-# (docs/protocol.md "Freigegebene Schreib-Befehle"). Structure-checked by check_peq_realtime.
+# (docs/protocol.md "Approved write commands"). Structure-checked by check_peq_realtime.
 PEQ_REALTIME_APPROVED = True
 PEQ_RATE_IDS = {airoha_peq.RATE_IDS[fs] for fs in airoha_peq.DEFAULT_RATES}  # 44.1k, 48k
 

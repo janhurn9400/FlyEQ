@@ -13,7 +13,7 @@ import kotlin.math.sqrt
 /**
  * A preset's factory tuning as the buds store it (NVKEY `0xE410 + preset`, read with `0x0A00`): a cascade of
  * biquads per sample rate plus a master gain, in the same block format as `0x0E03`. See docs/protocol.md,
- * "Werks-Abstimmung".
+ * "Factory tuning".
  */
 data class StockCurve(val stages: List<Stage>, val gain: Double, val sampleRate: Double) {
     data class Stage(val b0: Double, val b1: Double, val b2: Double, val a1: Double, val a2: Double)

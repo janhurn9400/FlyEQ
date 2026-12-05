@@ -73,7 +73,7 @@ public struct UnknownDevice: Codable, Sendable, Equatable {
     ]
 
     /// GATT service of the StarFun SDK (Huilian earbuds, "Buds → App"), from the StarFun APK. Specific to it, unlike the
-    /// generic `FFF0` service next to it. See docs/protocol.md → "StarFun-APK".
+    /// generic `FFF0` service next to it. See docs/protocol.md → "StarFun APK".
     public static let starFunService = "fff00000-e8a5-bfe5-ae89-e7bb85e8819a"
 
     /// Chip family guessed from GATT services or advertised UUIDs, without sending anything: `huilian` or nil.

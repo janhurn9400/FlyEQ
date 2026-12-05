@@ -1,29 +1,29 @@
-# FlyEQ-Preset-Format (Version 1)
+# FlyEQ preset format (version 1)
 
-Ein geteiltes Preset beschreibt **nur EQ-Parameter**, niemals RACE-Bytes. Die App baut die Befehle beim Anwenden
-immer selbst (`FlyccCommand.realtimePEQ`), mit denselben Grenzen wie im Editor. Eine manipulierte Datei kann
-also nichts anderes an die Buds schicken als eine EQ-Kurve.
+A shared preset describes **only EQ parameters**, never RACE bytes. When applying it, the app always builds the
+commands itself (`FlyccCommand.realtimePEQ`), with the same limits as in the editor. So a manipulated file cannot send
+anything to the buds but an EQ curve.
 
-Umsetzung: `RaceKit/Sources/RaceKit/SharedPreset.swift`, Tests in `RaceKit/Tests/RaceKitTests/SharedPresetTests.swift`.
+Implementation: `RaceKit/Sources/RaceKit/SharedPreset.swift`, tests in `RaceKit/Tests/RaceKitTests/SharedPresetTests.swift`.
 
-## Inhalt
+## Content
 
-| Feld | Bedeutung | Grenzen |
+| Field | Meaning | Limits |
 |---|---|---|
-| Name | Anzeigename | 1–40 Zeichen, Steuerzeichen entfernt |
-| Autor | optional | 0–40 Zeichen |
-| Ziel-Chip | Familie, für die die Kurve gebaut ist | `AB157x` (bei anderen: Warnung beim Import) |
-| Basis | Werks-Preset, auf das die Kurve addiert wird | 0–4 (SL EQ, Pure Voice, Electric Sound, HiFi, Ultra Bass) oder keine („Flach“) |
-| Stufe | `basic` / `graphic` / `parametric` | |
-| Kurve | basic: Bass, Mitten, Höhen | je −6…+6 dB, ganze dB |
-| | graphic: 10 Gains (32 Hz … 16 kHz, Q 1,4) | je −12…+12 dB, ganze dB |
-| | parametric: 1–10 Peaking-Bänder | 20–20 000 Hz, −12…+12 dB (0,1 dB), Q 0,1–10 (0,01) |
-| Farbthema | Hintergrund der Teilen-Karte | 0–7 |
+| Name | display name | 1–40 characters, control characters removed |
+| Author | optional | 0–40 characters |
+| Target chip | family the curve is built for | `AB157x` (others: warning on import) |
+| Base | factory preset the curve is added to | 0–4 (SL EQ, Pure Voice, Electric Sound, HiFi, Ultra Bass) or none ("Flat") |
+| Level | `basic` / `graphic` / `parametric` | |
+| Curve | basic: bass, mids, treble | −6…+6 dB each, whole dB |
+| | graphic: 10 gains (32 Hz … 16 kHz, Q 1.4) | −12…+12 dB each, whole dB |
+| | parametric: 1–10 peaking bands | 20–20 000 Hz, −12…+12 dB (0.1 dB), Q 0.1–10 (0.01) |
+| Colour theme | background of the share card | 0–7 |
 
-Die Basis ist nur ein Verweis: Die Werkskurve selbst steht nicht im Preset. Auf Earbuds mit anderer Abstimmung
-klingt dieselbe Kurve deshalb anders; mit „Flach“ ist ein Preset unabhängig von den Buds.
+The base is only a reference: the factory curve itself is not in the preset. On earbuds with a different tuning the
+same curve therefore sounds different; with "Flat" a preset is independent of the buds.
 
-## Datei `.flyeq` (JSON, UTType `io.github.flyeq.preset`)
+## File `.flyeq` (JSON, UTType `io.github.flyeq.preset`)
 
 ```json
 {
@@ -31,52 +31,52 @@ klingt dieselbe Kurve deshalb anders; mit „Flach“ ist ein Preset unabhängig
   "version": 1,
   "chip": "AB157x",
   "name": "Warm Vocals",
-  "author": "u/beispiel",
+  "author": "u/example",
   "base": 2,
   "mode": "basic",
   "tone": [2, 1, -1],
   "theme": 3
 }
 ```
-- `base`: Zahl 0–4 oder `null` (flach).
-- `theme`: Karten-Hintergrund 0–9. 0–7 Farb-Auren, 8 schlicht hell, 9 schlicht dunkel (ohne Aura). Ältere Versionen begrenzen 8 und 9 auf 7.
-- `mode: "graphic"` → `"gains": [10 Zahlen]`; `mode: "parametric"` → `"bands": [{"frequency": 120, "gain": 4.5, "q": 0.8}, …]`.
-- Beim Import: unbekanntes `format`, höhere `version`, falsche Anzahl oder nicht endliche Zahlen → abgelehnt.
-  Werte außerhalb der Grenzen werden begrenzt. Anderer `chip` → Warnung, Import trotzdem möglich.
+- `base`: number 0–4 or `null` (flat).
+- `theme`: card background 0–9. 0–7 colour auras, 8 plain light, 9 plain dark (without aura). Older versions clamp 8 and 9 to 7.
+- `mode: "graphic"` → `"gains": [10 numbers]`; `mode: "parametric"` → `"bands": [{"frequency": 120, "gain": 4.5, "q": 0.8}, …]`.
+- On import: unknown `format`, higher `version`, wrong count or non-finite numbers → rejected.
+  Values outside the limits are clamped. Different `chip` → warning, import still possible.
 
-## QR-Code / Link
+## QR code / link
 
-`flyeq://preset?d=<Base64URL ohne Padding>`, Daten binär (Little Endian):
+`flyeq://preset?d=<Base64URL without padding>`, binary data (little endian):
 
-| Byte | Inhalt |
+| Byte | Content |
 |---|---|
-| 0 | Version (`01`) |
-| 1 | Bits 0–1 Stufe (0 basic, 1 graphic, 2 parametric), Bits 2–4 Basis (0–4, 7 = flach), Bits 5–7 Chip-Familie (0 = AB157x) |
-| 2 | Farbthema (0–7) |
-| 3 | Länge Name n (1–120 Byte UTF-8) |
-| 4… | Name |
-| | Länge Autor m (0–120), Autor |
-| | basic: 3 × int8 dB · graphic: 10 × int8 dB · parametric: Anzahl (1–10), je Band Frequenz u16 Hz, Gain int8 (0,1 dB), Q u16 (×100) |
-| letztes | CRC-8 (Polynom 0x07) über alle Bytes davor |
+| 0 | version (`01`) |
+| 1 | bits 0–1 level (0 basic, 1 graphic, 2 parametric), bits 2–4 base (0–4, 7 = flat), bits 5–7 chip family (0 = AB157x) |
+| 2 | colour theme (0–7) |
+| 3 | name length n (1–120 bytes UTF-8) |
+| 4… | name |
+| | author length m (0–120), author |
+| | basic: 3 × int8 dB · graphic: 10 × int8 dB · parametric: count (1–10), per band frequency u16 Hz, gain int8 (0.1 dB), Q u16 (×100) |
+| last | CRC-8 (polynomial 0x07) over all bytes before |
 
-Größter Fall (10 parametrische Bänder, 40 Zeichen Name, ohne Autor) ≈ 100 Byte ≈ 140 Zeichen Base64URL:
-ein QR-Code der Version 7–8, gut scanbar auch vom Bildschirm.
+Largest case (10 parametric bands, 40-character name, no author) ≈ 100 bytes ≈ 140 characters of Base64URL:
+a QR code of version 7–8, easy to scan even from a screen.
 
-## Sammlung (`.flyeqlib`, Übertragung auf ein anderes Gerät)
+## Collection (`.flyeqlib`, transfer to another device)
 
-Alle eigenen EQs auf einmal (höchstens 30), für den Umzug zwischen Mac und iPhone.
+All custom EQs at once (at most 30), for moving between Mac and iPhone.
 
-- **Datei** `.flyeqlib` (UTType `io.github.flyeq.library`, JSON, höchstens 512 KB):
-  `{ "format": "flyeq-library", "version": 1, "presets": [ <Preset wie in der .flyeq-Datei>, … ] }`
-- **Link / QR-Code** `flyeq://library?d=<Base64URL>`, binär:
+- **File** `.flyeqlib` (UTType `io.github.flyeq.library`, JSON, at most 512 KB):
+  `{ "format": "flyeq-library", "version": 1, "presets": [ <preset as in the .flyeq file>, … ] }`
+- **Link / QR code** `flyeq://library?d=<Base64URL>`, binary:
 
-| Bytes | Inhalt |
+| Bytes | Content |
 |---|---|
-| 1 | Version (`1`) |
-| 1 | Anzahl Presets (1–30) |
-| je Preset | Länge (1 Byte) + Binärform des Einzel-Presets (siehe oben) |
-| letztes | CRC-8 (Polynom 0x07) über alle Bytes davor |
+| 1 | version (`1`) |
+| 1 | number of presets (1–30) |
+| per preset | length (1 byte) + binary form of the single preset (see above) |
+| last | CRC-8 (polynomial 0x07) over all bytes before |
 
-Ein QR-Code wird nur erzeugt, wenn der Link höchstens 1100 Zeichen hat (Fehlerkorrektur M, ohne Logo), sonst nur die Datei.
-Beim Import gelten dieselben Prüfungen wie für Einzel-Presets. Kommt eine Sammlung über den normalen Preset-Import, warnt die App vorher.
-Die Sammlung enthält keine Slot-Zuordnung: Das empfangende Gerät erkennt EQs, die schon auf den Buds liegen, selbst (Neuberechnung der Kurve).
+A QR code is only generated if the link has at most 1100 characters (error correction M, without logo), otherwise only the file.
+On import the same checks apply as for single presets. If a collection arrives through the normal preset import, the app warns first.
+The collection contains no slot mapping: the receiving device recognises EQs that are already on the buds by itself (recomputing the curve).

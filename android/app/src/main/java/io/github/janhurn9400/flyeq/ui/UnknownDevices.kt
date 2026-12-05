@@ -265,7 +265,7 @@ fun UnknownDevicesRow(model: AppModel) {
 }
 
 /**
- * HR check for connected buds in read-only mode (docs/protocol.md → "HR-Builds"): after the user's consent FlyEQ
+ * HR check for connected buds in read-only mode (docs/protocol.md → "HR builds"): after the user's consent FlyEQ
  * sends only `AT+CB` on classic SPP. An HR answer shows the amber "not supported yet" notice; the result goes into the
  * diagnostics export.
  */

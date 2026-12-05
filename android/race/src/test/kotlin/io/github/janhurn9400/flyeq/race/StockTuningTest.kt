@@ -59,7 +59,7 @@ class StockTuningTest {
         assertTrue(master in AirohaPEQ.MASTER_MIN..AirohaPEQ.MASTER_MAX)
     }
 
-    /** An unchanged custom EQ plays like its preset: shape and level within 0.5 dB (docs/protocol.md, "Pegel"). */
+    /** An unchanged custom EQ plays like its preset: shape and level within 0.5 dB (docs/protocol.md, "Custom EQ level"). */
     @Test fun unchangedCustomEQMatchesItsPreset() {
         for (i in 0 until 5) {
             val base = curve(i)

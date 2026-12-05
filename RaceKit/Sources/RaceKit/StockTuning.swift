@@ -2,7 +2,7 @@ import Foundation
 
 /// A preset's factory tuning as the buds store it (NVKEY `0xE410 + preset`, read with `0x0A00`):
 /// a cascade of biquads per sample rate plus a master gain, in the same block format as `0x0E03`.
-/// See docs/protocol.md, "Werks-Abstimmung".
+/// See docs/protocol.md, "Factory tuning".
 public struct StockCurve: Codable, Hashable, Sendable {
     public struct Stage: Codable, Hashable, Sendable {
         public var b0, b1, b2, a1, a2: Double
