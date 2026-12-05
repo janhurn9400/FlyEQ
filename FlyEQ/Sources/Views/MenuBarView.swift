@@ -123,7 +123,7 @@ final class MenuPanelState {
     }
 
     static let menuWidth: CGFloat = 340
-    static let editorSize = CGSize(width: 520, height: 660)
+    static let editorSize = CGSize(width: 540, height: 800)
     static let importSize = CGSize(width: 400, height: 470)
     static let scanSize = CGSize(width: 400, height: 440)
     static let arrowHeight: CGFloat = 10

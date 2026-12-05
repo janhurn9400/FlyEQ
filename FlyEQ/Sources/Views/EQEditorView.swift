@@ -13,6 +13,8 @@ struct EQEditorView: View {
     @State private var pendingMode: EQMode?
     /// The control touched last; its explanation is shown under the sliders.
     @State private var focusedTone: Int?
+    /// Simple mode: glass blob (default) or three sliders.
+    @AppStorage("simpleEQBlob") private var simpleBlob = true
     @State private var focusedBand: Int?
     @State private var sharing = false
     @Namespace private var shareSpace
@@ -142,7 +144,7 @@ struct EQEditorView: View {
     /// Three tone controls; their explanation follows the control being adjusted.
     private func basic(_ eq: CustomEQ) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            let sliders = ProcessInfo.processInfo.arguments.contains("-toneSliders")
+            let sliders = !simpleBlob
             // Kept compact here: the blob is the control, the curve shows what gets sent (and shared).
             EQGraph(bands: eq.bands, selected: .constant(-1), showsPoints: false) { _, _ in }
                 .frame(height: sliders ? 130 : 72)
@@ -164,13 +166,23 @@ struct EQEditorView: View {
                     for (i, g) in gains.enumerated() { copy = copy.withTone(i, g) }
                     model.updateCustom(copy)
                 } onFocus: { focusedTone = $0 }
-                .frame(maxWidth: 360)
+                .frame(maxWidth: 430)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
                 .background(AppColor.card, in: .rect(cornerRadius: 22))
             }
 
             explanation(focusedTone.map { "\(ToneEQ.names[$0]) · \(ToneEQ.ranges[$0]): \(ToneEQ.details[$0])" })
+            HStack {
+                Picker("Darstellung", selection: $simpleBlob.animation(.smooth)) {
+                    Label("Blob", systemImage: "drop").tag(true)
+                    Label("Regler", systemImage: "slider.horizontal.3").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                Spacer()
+            }
             resetRow(eq)
         }
     }
