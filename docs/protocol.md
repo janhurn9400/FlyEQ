@@ -334,6 +334,21 @@ Danach wechselt Flycc zwischen Preset und gespeichertem Custom nur noch per `0x0
 
 Für FlyEQ heißt das: Ein dauerhafter Custom EQ wäre machbar, braucht aber NVKEY-Writes inkl. der Gruppenliste `0xE402` (Fehler dort können die Presets unbrauchbar machen). Nur nach Freigabe, vorher Sicherung aller betroffenen NVKEYs, erst im CLI testen (Regeln 2–7).
 
+### Weitere Settings aus Flycc Android (Mitschnitt 2026-12-05)
+
+Alle über `0x2100 / 0F <id> 00 00 <wert>`, Antwort `0F <id> 01 00 00`. **Index im Settings-Array = Setting-ID** ist damit bestätigt (Array nach dem Test, Byte 0 = `0A`: 0x11/0x12 = `4B`, 0x13 = `20`, 0x16 = `02`, 0x1A = `00`, 0x02 = `01`). **Nur beobachtet, nicht freigegeben.**
+
+| ID | Funktion | Werte |
+|---|---|---|
+| `0x02` | Voice Control | `01` an (danach trennen die Buds kurz und verbinden neu) |
+| `0x11` | Tastenempfindlichkeit links | Prozent als Byte, `4B` = 75 % (Standard, „Reset“) |
+| `0x12` | Tastenempfindlichkeit rechts | wie links |
+| `0x13` | Druck-Timing | Low-Nibble Druckgeschwindigkeit (0 schneller, 1 mittel, 2 langsamer), High-Nibble langes Drücken (0 kürzer, 1 mittel, 2 länger) |
+| `0x16` | Empfindlichkeit Windgeräusch | 0 niedrig, 1 mittel, 2 hoch |
+| `0x1A` | Anruf beenden | 0 Klick, 1 Doppelklick |
+
+Array-Bytes mit Wert, aber noch ohne bekannte Funktion (Kandidaten, nicht ausprobieren): 3, 4–7, 12–15, 21, 23–25, 30, 34, 37. `FF` = vermutlich nicht unterstützt.
+
 ## Chip-Erkennung und andere Earbuds (2026-12-04)
 
 - Beim Verbinden liest RaceKit (nur `0x0A00`) NVKEY `0x1002` (Chipname, ASCII, hier `AB1571AM_Earbuds`) und `0xFC06` (Firmware, hier `V310.1.705.59`).
