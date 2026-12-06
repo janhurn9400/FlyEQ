@@ -36,6 +36,15 @@
       },
       "versions": [
         {
+          "version": "0.7.0",
+          "buildVersion": "15",
+          "date": "2026-12-06",
+          "localizedDescription": "## Android: updates right in the app\n\n- **FlyEQ now updates itself on Android.** Once a day it asks GitHub for the latest release and offers it on the overview and in **Settings › Updates**. The app downloads the APK, checks it against `SHA256SUMS.txt` and FlyEQ's signing key, and Android asks you to confirm the install (the first time also to allow installs from FlyEQ). Only the public GitHub release is requested; nothing about you or your earbuds is sent. The check can be switched off in Settings. Install this version once by hand; from then on updates come by themselves.\n- **Material 3 Expressive throughout:** predictive back (screens shrink with the back gesture before they close), the new rounded menus, split buttons for sharing the image or file (tap shares, the arrow saves), the morphing loading shape for pull-to-refresh and check marks on switches.\n\n## iPhone, iPad and Mac\n\n- **Wide screens (iPad, foldable iPhones):** overview and equalizer side by side, split at the screen middle. The overview with battery and noise control stays on the left; Equalizer and Settings switch the right column. Lists keep a readable width; iPad works in every orientation.\n- **Simple EQ:** the blob is now a clear lens: the rails are magnified inside it, the glass shows only towards the rim, no milky veil.\n- **Mac: updates right in the app.** FlyEQ checks GitHub once a day (switch in Settings › General, or \"Check for Updates …\" in the ••• menu), shows what's new and installs the new version when you quit. Every update is signed; FlyEQ only installs updates with a valid signature. Install this version once by hand; from then on updates come by themselves.\n- **Mac:** the settings window is never taller than the screen (the rest scrolls) and moves back onto the screen when it grows after loading.\n- The apps are English first now, with German as a translation; your EQs and settings are unchanged.\n\n**Install:** Android → `FlyEQ-0.7.0.apk`, Mac → `FlyEQ-0.7.0.dmg`, iPhone → `FlyEQ-0.7.0.ipa` via AltStore or SideStore. Details in the README.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.7.0/FlyEQ-0.7.0.ipa",
+          "size": 3392795,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.6.0",
           "buildVersion": "14",
           "date": "2026-12-05",

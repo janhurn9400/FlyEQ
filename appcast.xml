@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>FlyEQ</title>
+    <link>https://github.com/janhurn9400/FlyEQ</link>
+    <item>
+      <title>FlyEQ 0.7.0</title>
+      <sparkle:version>15</sparkle:version>
+      <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.7.0</link>
+      <description><![CDATA[
+<h3>Android: updates right in the app</h3>
+<ul>
+<li><b>FlyEQ now updates itself on Android.</b> Once a day it asks GitHub for the latest release and offers it on the overview and in <b>Settings › Updates</b>. The app downloads the APK, checks it against <code>SHA256SUMS.txt</code> and FlyEQ's signing key, and Android asks you to confirm the install (the first time also to allow installs from FlyEQ). Only the public GitHub release is requested; nothing about you or your earbuds is sent. The check can be switched off in Settings. Install this version once by hand; from then on updates come by themselves.</li>
+<li><b>Material 3 Expressive throughout:</b> predictive back (screens shrink with the back gesture before they close), the new rounded menus, split buttons for sharing the image or file (tap shares, the arrow saves), the morphing loading shape for pull-to-refresh and check marks on switches.</li>
+</ul>
+<h3>iPhone, iPad and Mac</h3>
+<ul>
+<li><b>Wide screens (iPad, foldable iPhones):</b> overview and equalizer side by side, split at the screen middle. The overview with battery and noise control stays on the left; Equalizer and Settings switch the right column. Lists keep a readable width; iPad works in every orientation.</li>
+<li><b>Simple EQ:</b> the blob is now a clear lens: the rails are magnified inside it, the glass shows only towards the rim, no milky veil.</li>
+<li><b>Mac: updates right in the app.</b> FlyEQ checks GitHub once a day (switch in Settings › General, or "Check for Updates …" in the ••• menu), shows what's new and installs the new version when you quit. Every update is signed; FlyEQ only installs updates with a valid signature. Install this version once by hand; from then on updates come by themselves.</li>
+<li><b>Mac:</b> the settings window is never taller than the screen (the rest scrolls) and moves back onto the screen when it grows after loading.</li>
+<li>The apps are English first now, with German as a translation; your EQs and settings are unchanged.</li>
+</ul>
+<p><b>Install:</b> Android → <code>FlyEQ-0.7.0.apk</code>, Mac → <code>FlyEQ-0.7.0.dmg</code>, iPhone → <code>FlyEQ-0.7.0.ipa</code> via AltStore or SideStore. Details in the README.</p>
+<p>The APK is signed with FlyEQ's own key. Certificate SHA-256: <code>EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4</code></p>
+      ]]></description>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.7.0/FlyEQ-0.7.0.dmg" length="5892608" type="application/x-apple-diskimage" sparkle:edSignature="mY55VM/ymOURbNo2yMnjQHBBfw0cH5E6hUu2nXVJP5xZuY2qekiBsPzUCWTq7QWNfTDv6mvju3A1a+kIJOi2BQ=="/>
+    </item>
+  </channel>
+</rss>
