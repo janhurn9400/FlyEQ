@@ -648,6 +648,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         log.image = NSImage(systemSymbolName: "list.bullet.rectangle", accessibilityDescription: nil)
         let setup = NSMenuItem(title: String(localized: "Setup …"), action: #selector(openSetup), keyEquivalent: "")
         setup.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
+        let update = NSMenuItem(title: String(localized: "Check for Updates …"), action: #selector(checkForUpdates), keyEquivalent: "")
+        update.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)
         let quit = NSMenuItem(title: String(localized: "Quit FlyEQ"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
         let diagnose = NSMenuItem(title: String(localized: "Export diagnostics …"), action: #selector(exportDiagnostics), keyEquivalent: "")
@@ -656,8 +658,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         let unknown = NSMenuItem(title: String(localized: "Unknown earbuds: create report …"), action: #selector(showUnknownDevices), keyEquivalent: "")
         unknown.image = NSImage(systemSymbolName: "doc.text.magnifyingglass", accessibilityDescription: nil)
         menu.autoenablesItems = false
-        for item in [settings, setup, log, diagnose, unknown] { item.target = self }
-        menu.items = [settings, setup, .separator(), model.isReady ? diagnose : unknown, log, .separator(), quit]
+        for item in [settings, setup, log, diagnose, unknown, update] { item.target = self }
+        menu.items = [settings, setup, .separator(), model.isReady ? diagnose : unknown, log, .separator(), update, quit]
         guard let view = panel.contentView, let event = NSApp.currentEvent else { return }
         menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
     }
@@ -665,6 +667,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     @objc private func openSettings() { showSettings() }
     @objc private func openLog() { showLog() }
     @objc private func openSetup() { showSetup() }
+    @objc private func checkForUpdates() { close(); AppUpdates.shared.checkNow() }
 
     /// Reads the diagnostic report (read only) and saves it where the user picks.
     @objc func exportDiagnostics() {

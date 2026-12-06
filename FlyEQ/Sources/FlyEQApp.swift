@@ -58,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             let raw = UserDefaults.standard.string(forKey: AppearanceMode.key) ?? ""
             (AppearanceMode(rawValue: raw) ?? .system).apply()
+            AppUpdates.shared.start()
         }
     }
 

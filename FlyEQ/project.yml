@@ -12,12 +12,16 @@ options:
 packages:
   RaceKit:
     path: ../RaceKit
+  # Mac: in-app updates from the GitHub releases (MIT license).
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.9.6
 
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.6.0"
-    CURRENT_PROJECT_VERSION: "14"
+    MARKETING_VERSION: "0.7.0"
+    CURRENT_PROJECT_VERSION: "15"
 
 targets:
   FlyEQ:
@@ -32,6 +36,9 @@ targets:
     dependencies:
       - package: RaceKit
         product: RaceKit
+      - package: Sparkle
+        product: Sparkle
+        destinationFilters: [macOS]
       # iPhone: Live Activity (Dynamic Island) and widgets.
       - target: FlyEQWidgets
         destinationFilters: [iOS]
@@ -71,6 +78,13 @@ targets:
         # so the Bluetooth link has to stay usable there. (Ignored on the Mac.)
         NSSupportsLiveActivities: true
         UIBackgroundModes: [bluetooth-central]
+        # Mac updates (Sparkle): the feed lists the DMG of the latest GitHub release, each signed with FlyEQ's
+        # EdDSA key (public half below; the private key stays outside the repo, see scripts/release.sh).
+        # Sandboxed app: the installer runs as Sparkle's launcher service. Checks daily unless switched off.
+        SUFeedURL: https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/appcast.xml
+        SUPublicEDKey: rirSlTSXXuSYjkqPovVEUWPEr3d1kMydVpKekbZSdDo=
+        SUEnableInstallerLauncherService: true
+        SUEnableAutomaticChecks: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.janhurn9400.FlyEQ
@@ -101,6 +115,8 @@ targets:
         "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Sources/FlyEQ-iOS.entitlements
         "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
+        # Mac bundles keep frameworks in Contents/Frameworks (Sparkle); the iOS-style default would miss it.
+        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "$(inherited) @executable_path/../Frameworks"
 
   # Live Activity (Dynamic Island, lock screen) and home / lock screen widgets. Shows what the app writes and
   # switches EQs through intents that run in the app; the extension never talks to the buds.

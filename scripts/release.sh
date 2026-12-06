@@ -4,6 +4,7 @@
 #   FlyEQ-<version>.ipa   iOS app, unsigned, for AltStore / SideStore (they sign it on the device)
 #   FlyEQ-<version>.apk   Android app, signed with the release key (~/.android/flyeq-release.properties, see android/README.md)
 #   SHA256SUMS.txt
+#   appcast.xml (repo root)  Sparkle feed for Mac updates, DMG signed with the EdDSA key (keychain account "flyeq")
 # Usage: scripts/release.sh            (from anywhere; needs Xcode, xcodegen, python3, a JDK and the Android SDK)
 # Set DEVELOPER_DIR to pick an Xcode, e.g. DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 set -euo pipefail
@@ -68,4 +69,7 @@ cp $APK $OUT/FlyEQ-$VERSION.apk
 # App source for AltStore/SideStore: points at the IPA of the GitHub release v$VERSION. Commit it with the release.
 # Pass the release notes to use them as the update text: RELEASE_NOTES=notes.md scripts/release.sh
 python3 scripts/update-altstore-source.py ${RELEASE_NOTES:-}
+
+# Feed for the Mac app's updates (Sparkle): points at the DMG of the GitHub release v$VERSION. Commit it with the release.
+python3 scripts/update-appcast.py $WORK/dd-mac/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update ${RELEASE_NOTES:-}
 echo "\nDone:"; ls -lh $OUT

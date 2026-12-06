@@ -182,6 +182,8 @@ FlyEQ only asks for **Nearby devices**. It talks to earbuds that are already pai
 2. FlyEQ is not notarized, so macOS blocks the first launch. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 3. Allow Bluetooth access. The setup then checks your earbuds and can turn on **Open at login**.
 
+From 0.7.0 on, FlyEQ updates itself on the Mac (Sparkle): once a day it reads the release feed (`appcast.xml` in this repo), shows what's new and installs the new DMG when you quit. Updates are signed with FlyEQ's EdDSA key and anything without a valid signature is refused. Switch it off in **Settings › General**, or check by hand with **Check for Updates …** in the ••• menu.
+
 ### iPhone · iOS 26
 
 FlyEQ is GPL-licensed and therefore not on the App Store. Install **`FlyEQ-<version>.ipa`** from the [latest release](../../releases/latest) with [AltStore](https://altstore.io), [SideStore](https://sidestore.io), FlareStore or another signing service. With a free Apple ID the app has to be refreshed every 7 days; AltStore and SideStore do that for you.

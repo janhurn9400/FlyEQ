@@ -233,6 +233,7 @@ struct BudsSettingsView: View {
                 LanguagePicker()
                 #if os(macOS)
                 LaunchAtLoginToggle()
+                AutomaticUpdatesToggle()
                 #endif
             }
             .auraRows()
