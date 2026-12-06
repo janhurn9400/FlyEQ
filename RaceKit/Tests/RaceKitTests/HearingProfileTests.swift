@@ -89,4 +89,22 @@ import Testing
         s.timeout(); s.timeout(); s.tap()  // -75
         #expect(s.threshold == -72.5 && s.current == nil)
     }
+
+    @Test func orientationRunIsCoarseAndNotCounted() {
+        var s = HearingSearch(catchTrial: false, orient: true)
+        for _ in 0..<3 { s.timeout() }  // -100, -90, -80
+        #expect(s.current?.level == -70)
+        s.tap()                          // orientation: not counted, counted runs start at -85
+        #expect(s.heard.isEmpty && s.current?.level == -85)
+        s.timeout(); s.timeout(); s.tap()  // -75
+        s.timeout(); s.tap()               // restart at -90: -85
+        #expect(s.threshold == -80)
+    }
+
+    @Test func startsBelowEstimate() {
+        #expect(HearingSearch.startLevel(estimate: nil) == HearingSearch.start)
+        #expect(HearingSearch.startLevel(estimate: -70) == -90)
+        #expect(HearingSearch.startLevel(estimate: 5) == HearingSearch.ceiling)
+        #expect(HearingSearch(catchTrial: false, startLevel: -90).current?.level == -90)
+    }
 }

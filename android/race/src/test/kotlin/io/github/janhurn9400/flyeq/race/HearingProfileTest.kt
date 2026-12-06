@@ -49,4 +49,23 @@ class HearingProfileTest {
         val normal = HearingProfile.reference.map { it - 90 }
         assertTrue(HearingProfile.gains(normal, normal).all { it == 0.0 })
     }
+
+    @Test fun orientationRunIsCoarseAndNotCounted() {
+        val s = HearingSearch(catchTrial = false, orient = true)
+        repeat(3) { s.timeout() } // -100, -90, -80
+        assertEquals(-70.0, s.currentLevel)
+        s.tap() // orientation: not counted, counted runs start at -85
+        assertTrue(s.heard.isEmpty())
+        assertEquals(-85.0, s.currentLevel)
+        s.timeout(); s.timeout(); s.tap() // -75
+        s.timeout(); s.tap() // restart at -90: -85
+        assertEquals(-80.0, s.threshold)
+    }
+
+    @Test fun startsBelowEstimate() {
+        assertEquals(HearingSearch.START, HearingSearch.startLevel(null), 0.0)
+        assertEquals(-90.0, HearingSearch.startLevel(-70.0), 0.0)
+        assertEquals(HearingSearch.CEILING, HearingSearch.startLevel(5.0), 0.0)
+        assertEquals(-90.0, HearingSearch(false, startLevel = -90.0).currentLevel)
+    }
 }

@@ -95,6 +95,10 @@ public struct HearingSearch: Sendable {
     public static let step = 5.0
     /// Loudest test tone. Beyond it the frequency counts as not heard (threshold `ceiling + step`).
     public static let ceiling = -20.0
+    /// Step of the orientation run (`orient`): coarse, to find the region fast.
+    public static let orientStep = 10.0
+    /// How far below an estimate (the neighbouring frequency's threshold) a search starts.
+    public static let belowEstimate = 20.0
 
     public struct Step: Equatable, Sendable {
         /// Level in dBFS; nil for a silent catch step.
@@ -106,12 +110,23 @@ public struct HearingSearch: Sendable {
     private var silentLeft: Int
     /// Catch trials still to place (one in the second run, if the random source says so).
     private var catchPending: Bool
+    /// The orientation run is going on: coarse steps, its tap only sets where the counted runs start.
+    private var orienting: Bool
     public private(set) var falseTaps = 0
 
-    /// `catchTrial`: whether the second run starts with a silent step.
-    public init(catchTrial: Bool) {
+    /// `catchTrial`: whether the second run starts with a silent step. `startLevel`: where the first run starts
+    /// (default: inaudibly quiet). `orient`: begin with an uncounted run in 10 dB steps (no estimate known yet).
+    public init(catchTrial: Bool, startLevel: Double = HearingSearch.start, orient: Bool = false) {
         silentLeft = 0
         catchPending = catchTrial
+        orienting = orient
+        level = min(max(startLevel, Self.start), Self.ceiling)
+    }
+
+    /// Start level for a frequency whose neighbour's threshold is `estimate` (nil = unknown).
+    public static func startLevel(estimate: Double?) -> Double {
+        guard let estimate else { return start }
+        return min(max(estimate - belowEstimate, start), ceiling)
     }
 
     /// The step to play now, or nil when the threshold is known.
@@ -144,6 +159,12 @@ public struct HearingSearch: Sendable {
             restart()  // the run does not count
             return
         }
+        if orienting {
+            // Only orientation: the counted runs start a little below.
+            orienting = false
+            level = max(Self.start, level - 15)
+            return
+        }
         heard.append(level)
         restart()
     }
@@ -152,8 +173,9 @@ public struct HearingSearch: Sendable {
     public mutating func timeout() {
         guard let step = current else { return }
         if step.level == nil { silentLeft -= 1; return }
-        level += Self.step
+        level += orienting ? Self.orientStep : Self.step
         if level > Self.ceiling {
+            orienting = false
             heard.append(Self.ceiling + Self.step)
             restart()
         }

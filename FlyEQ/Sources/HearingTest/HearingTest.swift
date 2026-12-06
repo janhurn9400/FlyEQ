@@ -128,8 +128,13 @@ final class HearingTest {
                 await waitWhileHeld()
             }
             var values: [Double] = Array(repeating: 0, count: HearingProfile.frequencies.count)
+            var previous: Double?
             for index in HearingProfile.order {
-                var search = HearingSearch(catchTrial: Bool.random())
+                // Start a little below what is expected (the other ear at this pitch, else the pitch before) instead
+                // of inaudibly quiet; without any estimate a coarse orientation run comes first.
+                let estimate = thresholds[.right]?[index] ?? previous
+                var search = HearingSearch(catchTrial: Bool.random(), startLevel: HearingSearch.startLevel(estimate: estimate),
+                                           orient: estimate == nil)
                 while let step = search.current {
                     await waitWhileHeld()
                     if Task.isCancelled { return }
@@ -148,6 +153,7 @@ final class HearingTest {
                     try? await Task.sleep(for: .seconds(Double.random(in: 0.2...0.6)))  // not predictable
                 }
                 values[index] = search.threshold ?? HearingSearch.ceiling + HearingSearch.step
+                previous = values[index]
                 if search.notHeard { notHeard.insert(HearingProfile.frequencies[index]) }
                 done += 1
             }

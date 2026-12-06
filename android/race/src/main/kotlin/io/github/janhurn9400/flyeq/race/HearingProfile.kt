@@ -85,16 +85,26 @@ object HearingProfile {
  * 5 dB steps until the user taps. Two runs within 10 dB give the threshold (their mean), otherwise a third decides.
  * A silent catch step can start the second run; a tap there discards the run.
  */
-class HearingSearch(catchTrial: Boolean) {
+class HearingSearch(catchTrial: Boolean, startLevel: Double = START, orient: Boolean = false) {
     companion object {
         const val START = -100.0
         const val STEP = 5.0
         /** Loudest test tone; beyond it the frequency counts as not heard (threshold CEILING + STEP). */
         const val CEILING = -20.0
+        /** Step of the orientation run: coarse, to find the region fast. */
+        const val ORIENT_STEP = 10.0
+        /** How far below an estimate (the neighbouring frequency's threshold) a search starts. */
+        const val BELOW_ESTIMATE = 20.0
+
+        /** Start level for a frequency whose neighbour's threshold is [estimate] (null = unknown). */
+        fun startLevel(estimate: Double?): Double =
+            if (estimate == null) START else (estimate - BELOW_ESTIMATE).coerceIn(START, CEILING)
     }
 
     val heard = mutableListOf<Double>()
-    private var level = START
+    private var level = startLevel.coerceIn(START, CEILING)
+    /** The orientation run is going on: coarse steps, its tap only sets where the counted runs start. */
+    private var orienting = orient
     private var silentLeft = 0
     private var catchPending = catchTrial
     var falseTaps = 0
@@ -124,6 +134,11 @@ class HearingSearch(catchTrial: Boolean) {
             restart()
             return
         }
+        if (orienting) { // only orientation: the counted runs start a little below
+            orienting = false
+            level = max(START, level - 15)
+            return
+        }
         heard += level
         restart()
     }
@@ -131,8 +146,9 @@ class HearingSearch(catchTrial: Boolean) {
     fun timeout() {
         if (done) return
         if (silentLeft > 0) { silentLeft--; return }
-        level += STEP
+        level += if (orienting) ORIENT_STEP else STEP
         if (level > CEILING) {
+            orienting = false
             heard += CEILING + STEP
             restart()
         }

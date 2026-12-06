@@ -220,8 +220,13 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
             ear = e
             if (e == Ear.LEFT) { hold = Hold.EAR; waitWhileHeld() }
             val values = MutableList(HearingProfile.frequencies.size) { 0.0 }
+            var previous: Double? = null
             for (index in HearingProfile.order) {
-                val search = HearingSearch(catchTrial = Math.random() < 0.5)
+                // Start a little below what is expected (the other ear at this pitch, else the pitch before) instead
+                // of inaudibly quiet; without any estimate a coarse orientation run comes first.
+                val estimate = thresholds[Ear.RIGHT]?.get(index) ?: previous
+                val search = HearingSearch(catchTrial = Math.random() < 0.5,
+                    startLevel = HearingSearch.startLevel(estimate), orient = estimate == null)
                 while (!search.done) {
                     waitWhileHeld()
                     currentCoroutineContext().ensureActive()
@@ -237,6 +242,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
                     delay((200 + Math.random() * 400).toLong())
                 }
                 values[index] = search.threshold ?: (HearingSearch.CEILING + HearingSearch.STEP)
+                previous = values[index]
                 if (search.notHeard) notHeard += HearingProfile.frequencies[index]
                 done++
             }
