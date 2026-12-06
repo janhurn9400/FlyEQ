@@ -89,6 +89,7 @@ struct HomeView: View {
                 .clipped()
             right()
                 .environment(\.horizontalSizeClass, .compact)
+                .environment(\.isRightColumn, true)
                 .frame(maxWidth: .infinity)
         }
         // The middle of the whole screen, safe areas included (the foldable's status strip and the tab bar sit on
@@ -104,6 +105,7 @@ struct HomeView: View {
         NavigationStack {
             BudsSettingsView()
                 .readableWidth()
+                .columnTitleMargin()
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink { LogView() } label: {
@@ -217,6 +219,7 @@ struct HomeView: View {
             .animation(.smooth, value: model.customEQs)
             .sensoryFeedback(.selection, trigger: model.eqChoice)
             .readableWidth()
+            .columnTitleMargin()
             .navigationTitle("Equalizer")
             .navigationDestination(item: $editing) { id in EQEditorView(id: id) }
         }
@@ -315,4 +318,43 @@ private struct EQRowLabel: View {
         .animation(.smooth(duration: 0.25), value: selected)
     }
 }
+extension EnvironmentValues {
+    /// Inside the right column of the wide layout.
+    @Entry var isRightColumn = false
+}
+
+private extension View {
+    /// The navigation bar takes its side margins from the window's edges, so in the right column, which doesn't touch
+    /// the leading edge, the large title sat flush on the column's edge, left of the cards. This gives the bar the
+    /// list's own inset there.
+    func columnTitleMargin() -> some View { background(ColumnTitleMargin()) }
+}
+
+private struct ColumnTitleMargin: View {
+    @Environment(\.isRightColumn) private var isRightColumn
+    var body: some View { if isRightColumn { BarMargins(margin: ReadableWidth.listInset) } }
+}
+
+/// Sets the side margins of the enclosing navigation bar.
+private struct BarMargins: UIViewControllerRepresentable {
+    var margin: CGFloat
+    func makeUIViewController(context: Context) -> Probe { Probe() }
+    func updateUIViewController(_ probe: Probe, context: Context) {
+        probe.margin = margin
+        probe.apply()
+    }
+
+    final class Probe: UIViewController {
+        var margin: CGFloat = 0
+        override func didMove(toParent parent: UIViewController?) { super.didMove(toParent: parent); apply() }
+        override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); apply() }
+        func apply() {
+            guard let bar = navigationController?.navigationBar else { return }
+            bar.preservesSuperviewLayoutMargins = false
+            bar.directionalLayoutMargins.leading = margin
+            bar.directionalLayoutMargins.trailing = margin
+        }
+    }
+}
+
 #endif

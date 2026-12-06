@@ -19,6 +19,9 @@ struct ToneBlob: View {
 
     /// The rail being dragged and its live, unrounded gain.
     @State private var drag: (index: Int, gain: Double)?
+    /// How much the drop magnifies the rails beneath it.
+    private static let magnification: CGFloat = 1.22
+    private static let rimWidth: CGFloat = 28
 
     var body: some View {
         GeometryReader { geo in
@@ -28,15 +31,26 @@ struct ToneBlob: View {
             let reach = (0..<3).map { i -> CGFloat in
                 m.reach(for: drag?.index == i ? drag!.gain : gain(i))
             }
+            let shape = MetaBlob(reach: reach, angles: Self.angles, core: m.core, lobe: m.lobe, center: center)
+            let anchor = UnitPoint(x: center.x / max(geo.size.width, 1), y: center.y / max(geo.size.height, 1))
             ZStack {
+                // The drop is a lens: outside it the pad as is, inside it magnified around the centre, so the rails
+                // bend at the rim like through thick glass.
                 pad(m, center: center)
+                    .mask {
+                        Rectangle().overlay { shape.fill(.black).blendMode(.destinationOut) }.compositingGroup()
+                    }
+                pad(m, center: center)
+                    .scaleEffect(Self.magnification, anchor: anchor)
+                    .mask { shape }
+                    .allowsHitTesting(false)
 
-                let shape = MetaBlob(reach: reach, angles: Self.angles, core: m.core, lobe: m.lobe, center: center)
+                // Liquid Glass over the drop, fading out towards the middle: the rim bends and lights like thick
+                // glass, the inside stays clear instead of taking the glass's milky veil.
                 shape
                     .fill(.clear)
-                    // A dark tint cancels the milky brightening of clear glass, so the inside reads as clear as the
-                    // background and the rim draws the drop.
-                    .glassEffect(.clear.tint(Color.black.opacity(0.22)).interactive(), in: shape)
+                    .glassEffect(.clear, in: shape)
+                    .mask { shape.stroke(lineWidth: Self.rimWidth).blur(radius: Self.rimWidth / 3) }
                     .allowsHitTesting(false)
                 // Blue light from the grabbed rail's value, only inside the glass.
                 if let drag {
@@ -212,7 +226,7 @@ struct MetaBlob: Shape {
     let lobe: CGFloat
     let center: CGPoint
     /// How much the edges between rails bend in (fraction of the radius).
-    var sag: CGFloat = 0.18
+    var sag: CGFloat = 0.28
 
     var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
         get { AnimatablePair(reach[0], AnimatablePair(reach[1], reach[2])) }
@@ -246,7 +260,7 @@ struct MetaBlob: Shape {
                 let mid = (inner + outer) / 2
                 if field(CGPoint(x: dir.x * mid, y: dir.y * mid)) >= 1 { inner = mid } else { outer = mid }
             }
-            // Edges between two rails bend in slightly towards the centre (0 at a rail, `sag` midway).
+            // Edges between two rails bend in towards the centre (0 at a rail, `sag` midway).
             let between = angles.map { abs(remainder(t - $0, 2 * .pi)) }.min() ?? 0
             let r = (inner + outer) / 2 * (1 - sag * pow(sin(between * 1.5), 2))
             let p = CGPoint(x: c.x + dir.x * r, y: c.y + dir.y * r)

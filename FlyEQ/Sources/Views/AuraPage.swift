@@ -105,12 +105,15 @@ struct AuraBackdrop: ViewModifier {
 /// Keeps list rows at a readable width on wide screens: the side margins grow, the background still fills.
 struct ReadableWidth: ViewModifier {
     var maxWidth: CGFloat
+    /// The side inset of an inset-grouped list on a phone-sized column.
+    static let listInset: CGFloat = 20
     @State private var margin: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            // nil keeps the list's own insets (rounded inset-grouped rows) while the screen is narrow enough.
-            .contentMargins(.horizontal, margin > 0 ? margin : nil, for: .scrollContent)
+            // nil keeps the list's own insets (rounded inset-grouped rows) while the screen is narrow enough, also
+            // just above `maxWidth`, where the centring margin would be thinner than those insets.
+            .contentMargins(.horizontal, margin > Self.listInset ? margin : nil, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                 margin = max(0, (width - maxWidth) / 2)
             }
