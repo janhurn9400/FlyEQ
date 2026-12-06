@@ -338,135 +338,94 @@ enum AVAudioSessionActivator {
 #endif
 
 /// The "I hear it" button: a round, blue-tinted Liquid Glass lens with blue light drifting beneath it (same idea as
-/// the tone blob). It reacts where it is touched, like a soft lens on a spring: it gives way and tilts towards the
-/// finger, the light gathers under it and a ripple runs out from that point; on release it wobbles back. The tap
-/// counts on touch-down, not on release, so the measured reaction is not delayed by the press.
+/// the tone blob). The glass is interactive: it reacts to the finger itself (the system's shimmer and give). The tap
+/// counts on touch-down, not on release, so the press does not delay the measured reaction.
 struct HearLens<Label: View>: View {
     let action: () -> Void
     @ViewBuilder let label: Label
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pressed = false
-    /// Touch point relative to the centre, -1…1 on each axis (follows the finger while held).
-    @State private var touch = CGPoint.zero
-    /// Where the latest touch started (for the ripple) and how many there were (triggers ripple and haptics).
-    @State private var rippleOrigin = CGPoint.zero
+    /// The current press was counted when the finger landed: its release must not count again.
+    @State private var touchCounted = false
+    #if os(macOS)
+    @State private var mouseDown = false
+    #endif
     @State private var taps = 0
+
+    private func press() {
+        taps += 1
+        action()
+    }
 
     private static var size: CGFloat { 200 }
 
     var body: some View {
-        let r = Self.size / 2
-        let depth = pressed ? 1.0 : 0.0
         ZStack {
-            HearLight(pull: CGSize(width: touch.x * r * 0.45 * depth, height: touch.y * r * 0.45 * depth))
+            HearLight()
                 .frame(width: Self.size * 0.8, height: Self.size * 0.8)
                 .clipShape(Circle())
                 .blur(radius: 8)  // soft edge: towards the rim the glass shows clear
-            Circle()
-                .fill(.clear)
-                .glassEffect(.clear.tint(AppColor.accent.opacity(0.35)), in: .circle)  // not .interactive(): that glass
-                // grows when pressed and spilled over the rim while the lens gives way
-            // Light gathering under the finger.
-            Circle()
-                .fill(RadialGradient(colors: [.white.opacity(0.55), .white.opacity(0)], center: .center,
-                                     startRadius: 0, endRadius: r * 0.55))
-                .frame(width: Self.size, height: Self.size)
-                .offset(x: touch.x * r * 0.6, y: touch.y * r * 0.6)
-                .opacity(depth)
-                .blendMode(.plusLighter)
-                .clipShape(Circle())
-            ripple
-            // Specular edge: bright where the light comes from, fading round the lens.
-            Circle()
-                .strokeBorder(LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.05), .white.opacity(0.45)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
-            label
-                .offset(x: touch.x * 6 * depth, y: touch.y * 6 * depth)
+            // A real system glass button: the shimmer and give under the finger come from iOS itself.
+            Button {
+                // A touch already counted when it landed; otherwise this is the keyboard (space).
+                if touchCounted { touchCounted = false } else { press() }
+            } label: {
+                label
+                    .frame(width: Self.size, height: Self.size)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.glass(.clear.tint(AppColor.accent.opacity(0.35))))
+            .buttonBorderShape(.circle)
+            .keyboardShortcut(.space, modifiers: [])
+            #if os(iOS)
+            .gesture(TouchDown { touchCounted = true; press() })
+            #else
+            .simultaneousGesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in if !mouseDown { mouseDown = true; touchCounted = true; press() } }
+                .onEnded { _ in mouseDown = false })
+            #endif
         }
         .frame(width: Self.size, height: Self.size)
-        .contentShape(Circle())
-        // Gives way at the finger: tilts away from it, shrinks a little and shifts towards it.
-        .rotation3DEffect(.degrees(reduceMotion ? 0 : 7 * depth * hypot(touch.x, touch.y)),
-                          axis: (x: -touch.y, y: touch.x + 0.001, z: 0), perspective: 0.3)  // never a zero axis (NaN)
-        .scaleEffect(pressed ? 0.9 : 1)  // sinks in; with the tilt it stays inside its resting size
-        .offset(x: touch.x * 5 * depth, y: touch.y * 5 * depth)
-        .shadow(color: AppColor.accent.opacity(pressed ? 0.2 : 0.3), radius: pressed ? 8 : 14, y: pressed ? 3 : 6)
-        .animation(pressed ? .spring(duration: 0.25, bounce: 0.2) : .spring(duration: 0.55, bounce: 0.4), value: pressed)
-        .animation(.interactiveSpring(duration: 0.2), value: touch)
-        .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                let p = Self.unit(value.location)
-                if !pressed {
-                    rippleOrigin = p
-                    taps += 1
-                    action()
-                }
-                pressed = true
-                touch = p
-            }
-            .onEnded { _ in pressed = false })
+        .shadow(color: AppColor.accent.opacity(0.3), radius: 14, y: 6)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.8), trigger: taps)
-        // Keyboard: space presses it in the middle.
-        .background {
-            Button("") { tapFromKeyboard() }
-                .keyboardShortcut(.space, modifiers: [])
-                .opacity(0)
-                .accessibilityHidden(true)
-        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("I hear it"))
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(Text("Tap as soon as you hear the tone"))
         .accessibilityAction { action() }
     }
+}
 
-    /// A ring running out from where the finger landed, fading as it reaches the rim.
-    private var ripple: some View {
-        Circle()
-            .strokeBorder(.white.opacity(0.8), lineWidth: 2)
-            .frame(width: Self.size, height: Self.size)
-            .keyframeAnimator(initialValue: 0.0, trigger: taps) { content, t in
-                content
-                    .scaleEffect(0.1 + 1.3 * t)
-                    .opacity(t == 0 ? 0 : (1 - t) * 0.9)
-                    .offset(x: rippleOrigin.x * Self.size / 2 * (1 - t),
-                            y: rippleOrigin.y * Self.size / 2 * (1 - t))
-            } keyframes: { _ in
-                KeyframeTrack {
-                    MoveKeyframe(0.0)
-                    CubicKeyframe(1.0, duration: 0.7)
-                    MoveKeyframe(0.0)
-                }
-            }
-            .blur(radius: 1)
-            .clipShape(Circle())
-            .allowsHitTesting(false)
+#if os(iOS)
+/// Reports the moment a finger lands, and nothing else: it fails right away, so the touch goes on to the glass
+/// button underneath untouched (its own shimmer and give).
+private struct TouchDown: UIGestureRecognizerRepresentable {
+    let onDown: () -> Void
+
+    final class Recognizer: UIGestureRecognizer {
+        var onDown: (() -> Void)?
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            onDown?()
+            state = .failed
+        }
     }
 
-    private func tapFromKeyboard() {
-        rippleOrigin = .zero
-        touch = .zero
-        taps += 1
-        action()
-        pressed = true
-        Task { try? await Task.sleep(for: .milliseconds(120)); pressed = false }
+    func makeUIGestureRecognizer(context: Context) -> Recognizer {
+        let r = Recognizer()
+        r.cancelsTouchesInView = false
+        r.delaysTouchesBegan = false
+        r.delaysTouchesEnded = false
+        return r
     }
 
-    private static func unit(_ p: CGPoint) -> CGPoint {
-        let r = size / 2
-        var x = (p.x - r) / r, y = (p.y - r) / r
-        let len = hypot(x, y)
-        if len > 1 { x /= len; y /= len }
-        return CGPoint(x: x, y: y)
+    func updateUIGestureRecognizer(_ recognizer: Recognizer, context: Context) {
+        recognizer.onDown = onDown
     }
 }
+#endif
 
 /// Blue light under the glass: three soft blobs in shades of the accent colour, drifting slowly (still with
 /// Reduce Motion).
 private struct HearLight: View {
-    /// Pulls the blobs towards a point (the finger), in points.
-    var pull: CGSize = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let blobs: [(color: Color, size: CGFloat, speed: Double, phase: Double)] = [
@@ -485,8 +444,7 @@ private struct HearLight: View {
                     Circle()
                         .fill(b.color)
                         .frame(width: b.size, height: b.size)
-                        .offset(x: cos(t * b.speed + b.phase) * 36 + pull.width * (1 - 0.2 * Double(i)),
-                                y: sin(t * b.speed * 1.3 + b.phase) * 36 + pull.height * (1 - 0.2 * Double(i)))
+                        .offset(x: cos(t * b.speed + b.phase) * 36, y: sin(t * b.speed * 1.3 + b.phase) * 36)
                 }
             }
             .blur(radius: 18)
