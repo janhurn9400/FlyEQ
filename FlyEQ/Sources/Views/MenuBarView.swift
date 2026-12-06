@@ -34,9 +34,6 @@ struct MenuBarView: View {
                 module {
                     OptionToggle(option: .gameMode, showsDetail: false)
                 }
-                module(String(localized: "Hearing")) {
-                    HearingMenuRow { MenuBarController.shared?.showHearingTest(adjust: $0) }
-                }
                 module(String(localized: "Stock Equalizer")) {
                     EQPresetList()
                 }

@@ -120,8 +120,7 @@ fun EQPreset.icon(): ImageVector = when (this) {
 /** Factory presets and the user's own EQs, as the iPhone "Equalizer" tab. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onShare: (String) -> Unit, onScan: () -> Unit,
-                    onHearing: (adjust: Boolean) -> Unit) {
+fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onShare: (String) -> Unit, onScan: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val pending by model.pendingEQ.collectAsStateWithLifecycle()
     val curves by model.stockCurves.collectAsStateWithLifecycle()
@@ -154,7 +153,6 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                item { HearingSection(model, buds, onHearing) }
                 item {
                     Section(stringResource(R.string.section_stock_eq)) {
                         Column(Modifier.padding(vertical = 4.dp)) {

@@ -281,12 +281,12 @@
         }
       }
     },
-    "A short test finds the pitches you hear less well. FlyEQ then boosts them on top of every EQ.": {
+    "A short test finds the pitches you hear less well. FlyEQ then works a boost for them into every EQ.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein kurzer Test findet die Tonhöhen, die du schlechter hörst. FlyEQ hebt sie dann bei jedem EQ an."
+            "value": "Ein kurzer Test findet die Tonhöhen, die du schlechter hörst. FlyEQ rechnet dann eine Anhebung dafür in jedes EQ ein."
           }
         }
       }
@@ -798,16 +798,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Körper von Stimmen und Instrumenten; zu viel klingt dumpf"
-          }
-        }
-      }
-    },
-    "Boosts the pitches you hear less well, on top of every EQ. Click to switch, the pencil to adjust or retake.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hebt die Tonhöhen an, die du schlechter hörst, bei jedem EQ. Klicken schaltet um, der Stift passt an oder wiederholt den Test."
           }
         }
       }
@@ -2041,16 +2031,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dynamisch"
-          }
-        }
-      }
-    },
-    "Hearing": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hören"
           }
         }
       }
@@ -4254,6 +4234,16 @@
         }
       }
     },
+    "Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang"
+          }
+        }
+      }
+    },
     "Sound base": {
       "localizations": {
         "de": {
@@ -4375,12 +4365,12 @@
         }
       }
     },
-    "Strength %lld %% · on top of every EQ": {
+    "Strength %lld %%": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stärke %lld %% · bei jedem EQ"
+            "value": "Stärke %lld %%"
           }
         }
       }
@@ -5226,6 +5216,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Werks-Abstimmung (flach)."
+          }
+        }
+      }
+    },
+    "Worked into every EQ automatically. EQs on the earbuds take it along when you save or update them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird automatisch in jedes EQ eingerechnet. EQs auf den Earbuds nehmen ihn beim Speichern oder Aktualisieren mit."
           }
         }
       }

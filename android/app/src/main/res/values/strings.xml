@@ -443,11 +443,13 @@
     <string name="update_failed_install">The installation did not finish.</string>
 
     <!-- Hearing test and compensation -->
-    <string name="section_hearing">Hearing</string>
-    <string name="hearing_test">Hearing test</string>
-    <string name="hearing_test_detail">A short test finds the pitches you hear less well. FlyEQ then boosts them on top of every EQ.</string>
+    <string name="section_hearing">Sound</string>
+    <string name="hearing_test">Hearing test …</string>
+    <string name="hearing_test_detail">A short test finds the pitches you hear less well. FlyEQ then works a boost for them into every EQ.</string>
+    <string name="hearing_adjust">Adjust or retake …</string>
+    <string name="hearing_title">Hearing test</string>
     <string name="hearing_compensation">Hearing compensation</string>
-    <string name="hearing_compensation_detail">Strength %1$d %% · on top of every EQ. Tap to adjust or retake.</string>
+    <string name="hearing_compensation_detail">Worked into every EQ automatically. EQs on the earbuds take it along when you save or update them.</string>
     <string name="hearing_intro_title">An EQ for your ears</string>
     <string name="hearing_intro_text">FlyEQ plays quiet tones at eight pitches on each ear. It then boosts the pitches you hear less well, on top of every EQ you choose: your presets and your own EQs keep their sound.</string>
     <string name="hearing_bullet_quiet">Find a quiet place. Noise cancellation is on during the test, your EQ is paused.</string>

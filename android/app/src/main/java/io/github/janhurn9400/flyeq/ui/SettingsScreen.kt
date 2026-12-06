@@ -75,7 +75,8 @@ import kotlin.math.roundToInt
 /** Rarely changed settings plus device info, as the iPhone "Einstellungen". */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onScanTransfer: () -> Unit) {
+fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onScanTransfer: () -> Unit,
+                   onHearing: (adjust: Boolean) -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val connection by model.connection.collectAsStateWithLifecycle()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -99,6 +100,8 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             modifier = Modifier.fillMaxSize(),
         ) {
             if (!buds.isReady) item { Footer(stringResource(R.string.not_connected_footer)) }
+            // Not an EQ: the result is worked into every EQ automatically, so it lives here.
+            item { HearingSection(model, buds, onHearing) }
             if (shows(BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE)) item {
                 Section(stringResource(R.string.section_playback)) {
                     Column {

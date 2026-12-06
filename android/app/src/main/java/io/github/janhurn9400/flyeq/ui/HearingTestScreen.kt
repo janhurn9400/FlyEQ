@@ -327,7 +327,7 @@ fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, samp
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(stringResource(R.string.hearing_test)) },
+            title = { Text(stringResource(R.string.hearing_title)) },
             navigationIcon = {
                 IconButton(onClick = { test.cancel(); onBack() }) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cancel))
@@ -374,33 +374,51 @@ private fun Intro(model: AppModel, test: HearingTestRunner) {
     }
 }
 
-/** The Equalizer tab's hearing card: the test, or a switch for the compensation plus "Adjust". */
+/** Settings › Sound: the hearing test, or the compensation's switch and strength plus "Adjust or retake". */
 @Composable
 fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsState, onHearing: (adjust: Boolean) -> Unit) {
     val hearing by model.hearing.collectAsStateWithLifecycle()
     val usable = model.canUseHearing(buds)
-    Section(stringResource(R.string.section_hearing)) {
-        val h = hearing
-        if (h == null) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.hearing_test)) },
-                supportingContent = { Text(stringResource(R.string.hearing_test_detail)) },
-                leadingContent = { Icon(Icons.Rounded.Hearing, null) },
-                colors = transparentItem(),
-                modifier = Modifier.clickable(enabled = usable) { onHearing(false) }.alpha(if (usable) 1f else 0.5f),
-            )
-        } else {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.hearing_compensation)) },
-                supportingContent = { Text(stringResource(R.string.hearing_compensation_detail, (h.strength * 100).roundToInt())) },
-                leadingContent = { Icon(Icons.Rounded.Hearing, null) },
-                trailingContent = {
-                    Switch(checked = h.enabled, enabled = usable, onCheckedChange = { model.setHearing(h.copy(enabled = it)) })
-                },
-                colors = transparentItem(),
-                modifier = Modifier.clickable { onHearing(true) },
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Section(stringResource(R.string.section_hearing)) {
+            val h = hearing
+            if (h == null) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.hearing_test)) },
+                    leadingContent = { Icon(Icons.Rounded.Hearing, null) },
+                    colors = transparentItem(),
+                    modifier = Modifier.clickable(enabled = usable) { onHearing(false) }.alpha(if (usable) 1f else 0.5f),
+                )
+            } else {
+                Column {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.hearing_compensation)) },
+                        leadingContent = { Icon(Icons.Rounded.Hearing, null) },
+                        trailingContent = {
+                            Switch(checked = h.enabled, enabled = usable, onCheckedChange = { model.setHearing(h.copy(enabled = it)) })
+                        },
+                        colors = transparentItem(),
+                    )
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        Row {
+                            Text(stringResource(R.string.hearing_strength), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            Text("${(h.strength * 100).roundToInt()} %", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        ValueSlider(value = h.strength.toFloat(), onValueChange = {
+                            model.setHearing(h.copy(strength = (it * 10).roundToInt() / 10.0))
+                        }, valueRange = 0f..1f, steps = 9, enabled = h.enabled && usable)
+                    }
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.hearing_adjust)) },
+                        colors = transparentItem(),
+                        modifier = Modifier.clickable { onHearing(true) },
+                    )
+                }
+            }
         }
+        Text(stringResource(if (hearing == null) R.string.hearing_test_detail else R.string.hearing_compensation_detail),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 

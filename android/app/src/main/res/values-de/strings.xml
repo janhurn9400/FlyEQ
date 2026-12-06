@@ -441,11 +441,13 @@
     <string name="update_failed_install">Die Installation wurde nicht abgeschlossen.</string>
 
     <!-- Hearing test and compensation -->
-    <string name="section_hearing">Hören</string>
-    <string name="hearing_test">Hörtest</string>
-    <string name="hearing_test_detail">Ein kurzer Test findet die Tonhöhen, die du schlechter hörst. FlyEQ hebt sie dann bei jedem EQ an.</string>
+    <string name="section_hearing">Klang</string>
+    <string name="hearing_test">Hörtest …</string>
+    <string name="hearing_test_detail">Ein kurzer Test findet die Tonhöhen, die du schlechter hörst. FlyEQ rechnet dann eine Anhebung dafür in jedes EQ ein.</string>
+    <string name="hearing_adjust">Anpassen oder wiederholen …</string>
+    <string name="hearing_title">Hörtest</string>
     <string name="hearing_compensation">Hör-Ausgleich</string>
-    <string name="hearing_compensation_detail">Stärke %1$d %% · bei jedem EQ. Tippen zum Anpassen oder Wiederholen.</string>
+    <string name="hearing_compensation_detail">Wird automatisch in jedes EQ eingerechnet. EQs auf den Earbuds nehmen ihn beim Speichern oder Aktualisieren mit.</string>
     <string name="hearing_intro_title">Ein EQ für deine Ohren</string>
     <string name="hearing_intro_text">FlyEQ spielt auf jedem Ohr leise Töne in acht Tonhöhen. Danach hebt es die Tonhöhen an, die du schlechter hörst, bei jedem EQ, den du wählst: deine Presets und eigenen EQs behalten ihren Klang.</string>
     <string name="hearing_bullet_quiet">Such dir einen ruhigen Ort. Während des Tests ist die Geräuschunterdrückung an und dein EQ pausiert.</string>

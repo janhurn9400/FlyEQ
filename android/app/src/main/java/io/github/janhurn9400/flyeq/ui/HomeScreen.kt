@@ -143,9 +143,9 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                     saved.SaveableStateProvider(Tab.entries[tab].name) { when (Tab.entries[tab]) {
                         Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
                         Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { overlay = "eq:$it" },
-                            onShare = { overlay = "share:$it" }, onScan = { overlay = "scan" },
+                            onShare = { overlay = "share:$it" }, onScan = { overlay = "scan" })
+                        Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { overlay = "scan:transfer" },
                             onHearing = { overlay = if (it) "hearing:adjust" else "hearing" })
-                        Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { overlay = "scan:transfer" })
                     } }
                 }
             } }

@@ -194,6 +194,8 @@ struct BudsSettingsView: View {
 
     var body: some View {
         Form {
+            HearingSettingsSection()
+                .auraRows()
             Section("Playback") {
                 OptionToggle(option: .wearDetection)
                 OptionToggle(option: .gameMode)
