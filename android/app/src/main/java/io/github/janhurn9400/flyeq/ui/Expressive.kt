@@ -14,6 +14,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -132,4 +134,25 @@ fun Modifier.predictiveBack(state: PredictiveBackState, key: Any?): Modifier = g
     translationX = (if (state.fromLeft) 1f else -1f) * 8.dp.toPx() * p
     shape = RoundedCornerShape(lerp(0f, 28f, p).dp)
     clip = true
+}
+
+// MARK: Slider
+
+/**
+ * Slider on the [SliderState] API with the value owned by the caller (as the app's sliders are): the state follows
+ * [value] on every composition, and the user's drags arrive in [onValueChange].
+ */
+@Composable
+fun ValueSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+) {
+    val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
+    state.value = value
+    Slider(state, onValueChange = onValueChange, modifier = modifier, enabled = enabled, onValueChangeFinished = onValueChangeFinished)
 }

@@ -418,7 +418,6 @@ fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: In
     if (buds.isReady && buds.settings?.value(option)?.let { it in option.values } != true) return
     val enabled = model.optionWritable(option, buds) && on != null
     ListItem(
-        headlineContent = { OptionTitle(option, title, isSaved(model, option)) },
         supportingContent = { Text(stringResource(detail)) },
         trailingContent = {
             Switch(
@@ -431,6 +430,6 @@ fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: In
             )
         },
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-    )
+    ) { OptionTitle(option, title, isSaved(model, option)) }
 }
 

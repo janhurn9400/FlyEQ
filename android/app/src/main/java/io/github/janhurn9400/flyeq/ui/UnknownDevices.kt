@@ -3,7 +3,6 @@ package io.github.janhurn9400.flyeq.ui
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -252,12 +251,11 @@ fun UnknownDevicesOffer(model: AppModel) {
 fun UnknownDevicesRow(model: AppModel) {
     var open by remember { mutableStateOf(false) }
     ListItem(
-        headlineContent = { Text(stringResource(R.string.unknown_button)) },
+        onClick = { open = true },
         supportingContent = { Text(stringResource(R.string.unknown_row_detail)) },
         leadingContent = { Icon(Icons.AutoMirrored.Rounded.ManageSearch, null) },
         colors = transparentItem(),
-        modifier = Modifier.clickable { open = true },
-    )
+    ) { Text(stringResource(R.string.unknown_button)) }
     if (open) UnknownDevicesDialog(model) { open = false }
 }
 

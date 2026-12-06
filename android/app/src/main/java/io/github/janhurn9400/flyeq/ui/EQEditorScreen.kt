@@ -41,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -334,7 +333,7 @@ private fun ToneSlider(eq: CustomEQ, i: Int, name: String, model: AppModel, onFo
                 modifier = Modifier.padding(start = 8.dp).weight(1f))
             Text(dbText(gain), style = MaterialTheme.typography.labelLarge)
         }
-        Slider(
+        ValueSlider(
             value = gain.toFloat(),
             onValueChange = { v ->
                 onFocus()
@@ -442,7 +441,7 @@ private fun LabeledSlider(title: String, value: String, position: Float, range: 
             Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Slider(value = position.coerceIn(range), onValueChange = onChange, valueRange = range)
+        ValueSlider(value = position.coerceIn(range), onValueChange = onChange, valueRange = range)
     }
 }
 

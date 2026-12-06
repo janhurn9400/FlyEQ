@@ -9,7 +9,6 @@ import io.github.janhurn9400.flyeq.BuildConfig
 import io.github.janhurn9400.flyeq.ui.share.shareFile
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,7 +44,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -155,24 +153,18 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                     Column {
                         // Per-app language is a system page from Android 13 on; Android 12 follows the system language.
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ListItem(
-                            headlineContent = { Text(stringResource(R.string.language)) },
+                            onClick = { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
                             supportingContent = { Text(stringResource(R.string.language_detail)) },
                             leadingContent = { Icon(Icons.Rounded.Translate, null) },
                             trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
                             colors = transparentItem(),
-                            modifier = Modifier.clickable {
-                                context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-                            },
-                        )
+                        ) { Text(stringResource(R.string.language)) }
                         ListItem(
-                            headlineContent = { Text(stringResource(R.string.about_github)) },
+                            onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) } },
                             leadingContent = { Icon(Icons.Rounded.Code, null) },
                             trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
                             colors = transparentItem(),
-                            modifier = Modifier.clickable {
-                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
-                            },
-                        )
+                        ) { Text(stringResource(R.string.about_github)) }
                     }
                 }
             }
@@ -199,11 +191,10 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                             if (buds.isReady || model.isDemo) DiagnosticsRow(model, enabled = buds.isReady)
                             else UnknownDevicesRow(model)
                             ListItem(
-                                headlineContent = { Text(stringResource(R.string.debug_log)) },
+                                onClick = onShowLog,
                                 leadingContent = { Icon(Icons.Rounded.Terminal, null) },
                                 colors = transparentItem(),
-                                modifier = Modifier.clickable(onClick = onShowLog),
-                            )
+                            ) { Text(stringResource(R.string.debug_log)) }
                         }
                     }
                     if (BudsOption.entries.any { !OutgoingGuard.isApproved(it) }) Footer(stringResource(R.string.locked_footer))
@@ -241,12 +232,12 @@ fun rememberDiagnosticsExport(model: AppModel): DiagnosticsExport {
 fun DiagnosticsRow(model: AppModel, enabled: Boolean) {
     val export = rememberDiagnosticsExport(model)
     ListItem(
-        headlineContent = { Text(stringResource(if (export.reading) R.string.diagnostics_reading else R.string.diagnostics_export)) },
+        onClick = export.start,
+        enabled = enabled && !export.reading,
         supportingContent = { Text(stringResource(R.string.diagnostics_detail)) },
         leadingContent = { Icon(Icons.Rounded.BugReport, null) },
         colors = transparentItem(),
-        modifier = Modifier.clickable(enabled = enabled && !export.reading, onClick = export.start),
-    )
+    ) { Text(stringResource(if (export.reading) R.string.diagnostics_reading else R.string.diagnostics_export)) }
 }
 
 @Composable
@@ -261,13 +252,12 @@ private fun Footer(text: String) {
 @Composable
 private fun InfoRow(title: Int, value: String?) {
     ListItem(
-        headlineContent = { Text(stringResource(title)) },
         trailingContent = {
             Text(value ?: "–", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.End)
         },
         colors = transparentItem(),
-    )
+    ) { Text(stringResource(title)) }
 }
 
 /** Title with a lock while the command is not approved yet (tested on the buds first). */
@@ -302,10 +292,9 @@ private fun ChoiceRow(
     val enabled = model.optionWritable(option, buds) && shown != null
     Column(Modifier.padding(bottom = 12.dp)) {
         ListItem(
-            headlineContent = { OptionTitle(option, title, isSaved(model, option)) },
             supportingContent = detail?.let { { Text(stringResource(it)) } },
             colors = transparentItem(),
-        )
+        ) { OptionTitle(option, title, isSaved(model, option)) }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -354,7 +343,6 @@ private fun PressSlider(model: AppModel, buds: BudsState, option: BudsOption, ti
     val shown = dragging ?: stored?.toFloat()
     Column(Modifier.padding(bottom = 8.dp)) {
         ListItem(
-            headlineContent = { OptionTitle(option, title, isSaved(model, option)) },
             supportingContent = { Text(stringResource(R.string.option_press_detail)) },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -367,9 +355,9 @@ private fun PressSlider(model: AppModel, buds: BudsState, option: BudsOption, ti
                 }
             },
             colors = transparentItem(),
-        )
+        ) { OptionTitle(option, title, isSaved(model, option)) }
         val range = BudsOption.PRESS_SENSITIVITY_RANGE
-        Slider(
+        ValueSlider(
             value = shown ?: BudsOption.PRESS_SENSITIVITY_DEFAULT.toFloat(),
             onValueChange = { dragging = it },
             onValueChangeFinished = {
@@ -404,18 +392,17 @@ private fun TransferSection(model: AppModel, onScan: () -> Unit) {
     }
     Section(stringResource(R.string.transfer_title)) {
         ListItem(
-            headlineContent = { Text(stringResource(R.string.transfer_send)) },
+            onClick = { sending = true },
+            enabled = custom.isNotEmpty(),
             leadingContent = { Icon(Icons.Rounded.Upload, null) },
             colors = transparentItem(),
-            modifier = Modifier.clickable(enabled = custom.isNotEmpty()) { sending = true },
-        )
+        ) { Text(stringResource(R.string.transfer_send)) }
         Box {
             ListItem(
-                headlineContent = { Text(stringResource(R.string.transfer_receive)) },
+                onClick = { menu = true },
                 leadingContent = { Icon(Icons.Rounded.Download, null) },
                 colors = transparentItem(),
-                modifier = Modifier.clickable { menu = true },
-            )
+            ) { Text(stringResource(R.string.transfer_receive)) }
             ExpressiveMenu(menu, { menu = false }, listOf(listOf(
                 MenuAction(stringResource(R.string.import_paste), Icons.Rounded.ContentPaste) { pasteLink() },
                 MenuAction(stringResource(R.string.import_scan), Icons.Rounded.QrCodeScanner, onClick = onScan),

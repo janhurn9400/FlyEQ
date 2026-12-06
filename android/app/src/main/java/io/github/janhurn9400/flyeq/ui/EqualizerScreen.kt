@@ -289,7 +289,6 @@ private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState,
     }
     if (entry is AppModel.SlotEntry.Free) {
         ListItem(
-            headlineContent = { Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             leadingContent = {
                 Box(Modifier.size(40.dp).clip(MaterialShapes.Circle.toShape())
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialShapes.Circle.toShape()), contentAlignment = Alignment.Center) {
@@ -297,7 +296,7 @@ private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState,
                 }
             },
             colors = transparentItem(),
-        )
+        ) { Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         return
     }
     Box {
@@ -403,9 +402,6 @@ private fun PresetRow(
         supportingContent = if (absolute && curve != null) {
             { MiniCurve(curve, if (selected) scheme.primary else scheme.outline, centered = false, width = 88.dp, height = 20.dp) }
         } else null,
-        headlineContent = {
-            Text(title, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-        },
         leadingContent = {
             // Selected preset: a filled cookie, like the status badge on the overview.
             val shape = if (selected) MaterialShapes.Cookie9Sided.toShape() else MaterialShapes.Circle.toShape()
@@ -436,7 +432,9 @@ private fun PresetRow(
         modifier = Modifier
             .semantics { this.selected = selected; role = Role.RadioButton }
             .combinedClickable(enabled = enabled || onLongClick != null, onLongClick = onLongClick) { if (enabled) onClick() },
-    )
+    ) {
+        Text(title, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+    }
 }
 
 /** A curve, 20 Hz–20 kHz on a log axis. Factory curves are centred on their mean; custom curves sit on 0 dB. ±10 dB. */
