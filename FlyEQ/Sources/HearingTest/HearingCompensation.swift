@@ -16,17 +16,25 @@ struct HearingCompensation: Codable, Equatable {
     var date = Date()
     /// The 1 kHz retest differed by more than 10 dB from the first measurement: the result is uncertain.
     var inconsistent: Bool?
-    /// Version of the compensation math the strength was chosen with; nil = before 2026-12-06 (free-field reference,
-    /// no normal range, default strength 50 %).
+    /// Version of the compensation math the strength was chosen with: nil = before 2026-12-06 (default 50 %),
+    /// 2 = 2026-12-06 (default 30 %), 3 = from 2026-12-07 (default 20 %).
     var math: Int? = Self.currentMath
-    static let currentMath = 2
+    static let currentMath = 3
+    /// Default strength of each older math version.
+    private static func oldDefault(_ math: Int?) -> Double? {
+        switch math {
+        case nil: 0.5
+        case 2: 0.3
+        default: nil
+        }
+    }
 
-    /// A result stored with the old math: the old default strength becomes the new one (a strength the user picked
+    /// A result stored with an older math: its old default strength becomes the new one (a strength the user picked
     /// stays). The thresholds are kept, so the gains follow the new math without a new test.
     func migrated() -> HearingCompensation {
-        guard math == nil else { return self }
+        guard math != Self.currentMath else { return self }
         var h = self
-        if abs(h.strength - 0.5) < 0.001 { h.strength = HearingProfile.defaultStrength }
+        if let old = Self.oldDefault(math), abs(h.strength - old) < 0.001 { h.strength = HearingProfile.defaultStrength }
         h.math = Self.currentMath
         return h
     }

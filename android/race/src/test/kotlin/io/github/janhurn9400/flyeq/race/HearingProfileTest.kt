@@ -57,6 +57,31 @@ class HearingProfileTest {
         assertEquals(null, HearingProfile.lowLoss(normal, normal))
     }
 
+    // Plausibility, not just consistency (mirror of the RaceKit tests).
+
+    /** The same level heard everywhere (normal ears, uncalibrated earbuds) must not become a treble boost. */
+    @Test fun equalThresholdsGiveAlmostNothing() {
+        val flat = List(8) { -90.0 }
+        assertTrue(HearingProfile.gains(flat, flat).all { it <= 1 })
+    }
+
+    /** A typical mild age-related loss gets a few dB in the treble, nothing below 2 kHz. */
+    @Test fun mildTrebleLossGetsAFewDB() {
+        val loss = listOf(0.0, 0.0, 0.0, 5.0, 10.0, 15.0, 20.0, 25.0)
+        val t = HearingProfile.reference.indices.map { HearingProfile.reference[it] - 100 + loss[it] }
+        val g = HearingProfile.gains(t, t)
+        assertTrue(g[8] in 2.0..4.0)
+        assertTrue(g.take(6).all { it == 0.0 })
+    }
+
+    /** A large loss never goes past the cap, even at full strength. */
+    @Test fun largeLossStaysCapped() {
+        val loss = listOf(10.0, 10.0, 15.0, 30.0, 45.0, 55.0, 60.0, 70.0)
+        val t = HearingProfile.reference.indices.map { HearingProfile.reference[it] - 100 + loss[it] }
+        val g = HearingProfile.gains(t, t, 1.0)
+        assertTrue(g.max() == HearingProfile.MAX_BOOST && g.all { it >= 0 })
+    }
+
     @Test fun normalHearingGivesFlatCurve() {
         val normal = HearingProfile.reference.map { it - 90 }
         assertTrue(HearingProfile.gains(normal, normal).all { it == 0.0 })

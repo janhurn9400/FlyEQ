@@ -79,6 +79,31 @@ import Testing
         #expect(HearingProfile.lowLoss(left: normal, right: normal) == nil)
     }
 
+    // Plausibility, not just consistency: results a listener would expect, independent of how the reference is built.
+
+    /// The same level heard at every frequency (uncalibrated earbuds, normal ears) must not turn into a treble boost:
+    /// the free-field reference gave +6 dB at 4 kHz here.
+    @Test func equalThresholdsGiveAlmostNothing() {
+        let flat = [Double](repeating: -90, count: 8)
+        #expect(HearingProfile.gains(left: flat, right: flat).allSatisfy { $0 <= 1 })
+    }
+
+    /// A typical mild age-related loss (treble falling off from 2 kHz, up to 25 dB at 8 kHz) gets a few dB in the
+    /// treble at the default strength, nothing below 2 kHz.
+    @Test func mildTrebleLossGetsAFewDB() {
+        let t = zip(HearingProfile.reference, [0.0, 0, 0, 5, 10, 15, 20, 25]).map { $0 - 100 + $1 }
+        let g = HearingProfile.gains(left: t, right: t)
+        #expect(g[8] >= 2 && g[8] <= 4)
+        #expect(g[0..<6].allSatisfy { $0 == 0 })
+    }
+
+    /// A large loss never goes past the cap, even at full strength.
+    @Test func largeLossStaysCapped() {
+        let t = zip(HearingProfile.reference, [10.0, 10, 15, 30, 45, 55, 60, 70]).map { $0 - 100 + $1 }
+        let g = HearingProfile.gains(left: t, right: t, strength: 1)
+        #expect(g.max() == HearingProfile.maxBoost && g.allSatisfy { $0 >= 0 })
+    }
+
     @Test func normalHearingGivesFlatCurve() {
         let normal = HearingProfile.reference.map { $0 - 90 }
         #expect(HearingProfile.gains(left: normal, right: normal).allSatisfy { $0 == 0 })

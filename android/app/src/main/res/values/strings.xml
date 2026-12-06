@@ -484,7 +484,7 @@
     <string name="hearing_result_flat">You hear all pitches about equally well, so there is little to adjust. Raise the strength to hear a difference.</string>
     <string name="hearing_compare">On (switch off to compare)</string>
     <string name="hearing_strength">Strength</string>
-    <string name="hearing_strength_detail">30 % is the starting point: a fixed EQ also lifts loud sounds, so it compensates less than a hearing aid.</string>
+    <string name="hearing_strength_detail">20 % is the starting point: a fixed EQ also lifts loud sounds, so it compensates less than a hearing aid.</string>
     <string name="hearing_balance_left">Your left ear needs about %1$d dB more. The compensation is the same for both ears, so move the balance a little to the left: Settings › Accessibility › Audio › Audio balance.</string>
     <string name="hearing_balance_right">Your right ear needs about %1$d dB more. The compensation is the same for both ears, so move the balance a little to the right: Settings › Accessibility › Audio › Audio balance.</string>
     <string name="hearing_inconsistent">Some answers did not fit together (the repeated 1 kHz tone, or taps while nothing played). The result may be inaccurate: retake the test in a quiet place.</string>
@@ -500,7 +500,7 @@
     <string name="hearing_prep_noise">Turning on noise cancellation …</string>
     <string name="hearing_prep_volume">Setting the volume …</string>
     <string name="hearing_prep_detail">This takes a few seconds. The first tone follows by itself.</string>
-    <string name="hearing_not_heard">Not heard even at the loudest tone: %1$s. The boost there is at most 8 dB. If this surprises you, have your hearing checked.</string>
+    <string name="hearing_not_heard">Not heard even at the loudest tone: %1$s. The boost there is at most 6 dB. If this surprises you, have your hearing checked.</string>
     <string name="hearing_saved_note">Plays on top of every EQ. EQs on the earbuds take it along when you save or update them (earbuds icon); with factory presets it plays while FlyEQ is connected. Never in shared presets.</string>
     <string name="hearing_discard">Discard</string>
     <string name="hearing_keep">Keep</string>

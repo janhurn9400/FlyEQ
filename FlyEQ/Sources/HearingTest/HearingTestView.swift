@@ -240,13 +240,13 @@ struct HearingTestView: View {
                     Text("\(Int((test.strength * 100).rounded())) %").monospacedDigit().foregroundStyle(.secondary)
                 }
                 Slider(value: Binding(get: { test.strength }, set: { test.strength = $0 }), in: 0...1, step: 0.1)
-                Text("30 % is the starting point: a fixed EQ also lifts loud sounds, so it compensates less than a hearing aid.")
+                Text("20 % is the starting point: a fixed EQ also lifts loud sounds, so it compensates less than a hearing aid.")
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
             .disabled(!test.enabled)
             if let b = test.hearing?.balanceHint { balance(b) }
             if let missing = test.hearing?.notHeard, !missing.isEmpty {
-                note("exclamationmark.triangle", String(localized: "Not heard even at the loudest tone: \(missing.map(Self.hz).joined(separator: ", ")). The boost there is at most 8 dB. If this surprises you, have your hearing checked."))
+                note("exclamationmark.triangle", String(localized: "Not heard even at the loudest tone: \(missing.map(Self.hz).joined(separator: ", ")). The boost there is at most 6 dB. If this surprises you, have your hearing checked."))
             }
             if let low = test.hearing?.lowLoss {
                 note("waveform.path", String(localized: "The low pitches (250–500 Hz) came out about \(Int(low.rounded())) dB weaker. With earbuds that is usually the fit or noise under the seal, not your hearing, so the boost there stays at most 3 dB. A deeper fit or other ear tips can help."))

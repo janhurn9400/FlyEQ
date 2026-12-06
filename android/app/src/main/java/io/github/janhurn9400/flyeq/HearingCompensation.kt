@@ -42,8 +42,8 @@ data class HearingCompensation(
         .put("inconsistent", inconsistent).put("math", CURRENT_MATH).toString()
 
     companion object {
-        /** Version of the compensation math; results without it predate 2026-12-06 (default strength 50 %). */
-        const val CURRENT_MATH = 2
+        /** Version of the compensation math: none = before 2026-12-06 (default 50 %), 2 = default 30 %, 3 = default 20 %. */
+        const val CURRENT_MATH = 3
 
         fun parse(s: String): HearingCompensation? = runCatching {
             val o = JSONObject(s)
@@ -53,10 +53,15 @@ data class HearingCompensation(
                 .takeIf { it.left.size == HearingProfile.frequencies.size && it.right.size == HearingProfile.frequencies.size }
         }.getOrNull()
 
-        /** Stored strength; the old default (50 %) of results from the old math becomes the new default. */
+        /** Stored strength; the old default of a result from an older math becomes the new default (a picked one stays). */
         private fun strength(o: JSONObject): Double {
             val s = o.optDouble("strength", HearingProfile.DEFAULT_STRENGTH)
-            return if (!o.has("math") && abs(s - 0.5) < 0.001) HearingProfile.DEFAULT_STRENGTH else s
+            val oldDefault = when (if (o.has("math")) o.optInt("math") else null) {
+                null -> 0.5
+                2 -> 0.3
+                else -> null
+            }
+            return if (oldDefault != null && abs(s - oldDefault) < 0.001) HearingProfile.DEFAULT_STRENGTH else s
         }
     }
 }

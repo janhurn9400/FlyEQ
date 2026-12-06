@@ -22,8 +22,9 @@ public enum HearingProfile {
     public static let bandFrequencies: [Double] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
     public static let bandQ = 1.4
     /// Most boost per band. Static EQ applies at every level, so loud passages get it too; hearing aid fittings
-    /// give little gain for mild losses.
-    public static let maxBoost = 8.0
+    /// give little gain for mild losses, and the one earbud app found to compute its compensation as a static EQ
+    /// (SoundPeats adaptive EQ, read 2026-12-07) stops at +6 dB.
+    public static let maxBoost = 6.0
     /// Most boost at the low pitches (250 and 500 Hz bands). In-ear thresholds there mostly measure the seal and
     /// masking (body noise under a sealed tip, noise-cancelling hiss), not hearing.
     public static let lowBoostLimit = 3.0
@@ -32,9 +33,10 @@ public enum HearingProfile {
     /// Loss in dB that counts as normal and is not compensated: the step size of the test and the scatter between
     /// two runs are of that order. Without it measurement noise only ever turns into boost.
     public static let normalRange = 5.0
-    /// Default share of the remaining loss that is compensated. Lower than the half-gain rule of hearing aids: the
-    /// EQ is static (no compression), so it also lifts loud sounds.
-    public static let defaultStrength = 0.3
+    /// Default share of the remaining loss that is compensated. Well below the half-gain rule of hearing aids: the
+    /// EQ is static (no compression), so it also lifts loud sounds. About what SoundPeats' static adaptive EQ gives
+    /// (+6 dB for a threshold 35 dB above its normal).
+    public static let defaultStrength = 0.2
 
     /// Loss per test frequency in dB relative to the best-hearing frequencies (0 = as good as the best), from the
     /// thresholds of one ear in dBFS. Normalised by the mean of the two best frequencies from 1 kHz up, so one lucky

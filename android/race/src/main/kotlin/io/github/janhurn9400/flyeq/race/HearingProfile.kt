@@ -28,8 +28,8 @@ object HearingProfile {
 
     /** The ten graphic EQ bands the result is built from (same as the app's 10-band EQ). */
     val bandFrequencies = GraphicEQ.frequencies
-    /** Most boost per band: the EQ is static and also lifts loud passages. */
-    const val MAX_BOOST = 8.0
+    /** Most boost per band: the EQ is static and also lifts loud passages (SoundPeats' static adaptive EQ stops at +6). */
+    const val MAX_BOOST = 6.0
     /**
      * Most boost at the low pitches (250 and 500 Hz bands). In-ear thresholds there mostly measure the seal and
      * masking (body noise under a sealed tip, noise-cancelling hiss), not hearing.
@@ -42,8 +42,8 @@ object HearingProfile {
      * are of that order). Without it measurement noise only ever turns into boost.
      */
     const val NORMAL_RANGE = 5.0
-    /** Default share of the remaining loss that is compensated; below the half-gain rule since there is no compression. */
-    const val DEFAULT_STRENGTH = 0.3
+    /** Default share of the remaining loss that is compensated; well below the half-gain rule since there is no compression. */
+    const val DEFAULT_STRENGTH = 0.2
 
     /**
      * Loss per test frequency relative to the two best-hearing frequencies from 1 kHz up, from one ear's thresholds
