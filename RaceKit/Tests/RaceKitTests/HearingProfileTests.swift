@@ -1,0 +1,92 @@
+import Foundation
+import Testing
+@testable import RaceKit
+
+/// Hearing test math, same vectors as the Kotlin tests (shared/fixtures/hearing-profile.json).
+@Suite struct HearingProfileTests {
+    struct Fixture: Codable {
+        struct Case: Codable {
+            let name: String
+            let left, right: [Double]
+            let strength: Double
+            var gains: [Double]?
+            var balance: Double?
+        }
+        struct Search: Codable {
+            let name: String
+            let `catch`: Bool
+            let events: String
+            var threshold: Double?
+            var heard: [Double]?
+            var falseTaps: Int?
+            var done: Bool?
+        }
+        let comment: String
+        var cases: [Case]
+        var searches: [Search]
+    }
+
+    static let url = URL(filePath: #filePath).deletingLastPathComponent()
+        .appending(path: "../../../shared/fixtures/hearing-profile.json").standardized
+
+    static func run(_ s: Fixture.Search) -> HearingSearch {
+        var search = HearingSearch(catchTrial: s.catch)
+        for e in s.events { e == "h" ? search.tap() : search.timeout() }
+        return search
+    }
+
+    @Test func matchesFixture() throws {
+        var f = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: Self.url))
+        // FLYEQ_WRITE_FIXTURE=1 swift test --filter HearingProfile: (re)writes the expected values.
+        let write = ProcessInfo.processInfo.environment["FLYEQ_WRITE_FIXTURE"] == "1"
+        for i in f.cases.indices {
+            let c = f.cases[i]
+            let gains = HearingProfile.gains(left: c.left, right: c.right, strength: c.strength)
+            let balance = (HearingProfile.balance(left: c.left, right: c.right) * 10).rounded() / 10
+            if write { f.cases[i].gains = gains; f.cases[i].balance = balance; continue }
+            #expect(gains == c.gains, "\(c.name)")
+            #expect(balance == c.balance, "\(c.name)")
+        }
+        for i in f.searches.indices {
+            let s = Self.run(f.searches[i])
+            if write {
+                f.searches[i].threshold = s.threshold
+                f.searches[i].heard = s.heard
+                f.searches[i].falseTaps = s.falseTaps
+                f.searches[i].done = s.current == nil
+                continue
+            }
+            let x = f.searches[i]
+            #expect(s.threshold == x.threshold && s.heard == x.heard && s.falseTaps == x.falseTaps
+                    && (s.current == nil) == x.done, "\(x.name)")
+        }
+        if write {
+            let enc = JSONEncoder()
+            enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try enc.encode(f).write(to: Self.url)
+        }
+    }
+
+    @Test func normalHearingGivesFlatCurve() {
+        let normal = HearingProfile.reference.map { $0 - 90 }
+        #expect(HearingProfile.gains(left: normal, right: normal).allSatisfy { $0 == 0 })
+    }
+
+    @Test func highFrequencyLossBoostsTreble() {
+        var t = HearingProfile.reference.map { $0 - 90 }
+        t[6] += 20; t[7] += 30
+        let g = HearingProfile.gains(left: t, right: t)
+        #expect(g[8] > 4 && g[5] == 0 && g.allSatisfy { (0...12).contains($0) })
+    }
+
+    @Test func searchSkipsCatchTrialAndAverages() {
+        var s = HearingSearch(catchTrial: true)
+        for _ in 0..<6 { s.timeout() }  // -100 … -75
+        s.tap()                          // heard at -70
+        #expect(s.current == .init(level: nil))  // catch trial
+        s.timeout()
+        #expect(s.current?.level == -85)
+        s.timeout(); s.timeout(); s.tap()  // -75
+        #expect(s.threshold == -72.5 && s.current == nil)
+    }
+}
