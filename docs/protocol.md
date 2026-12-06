@@ -388,7 +388,7 @@ Test: CLI `listen --status --poll 2` (read only, log `captures/live-press-hold.j
 - **Changed the RACE settings array:** only **`0x1A` end call** (0 press once, 1 press twice). macOS changes it implicitly too: mute/unmute and end call cannot both be "press twice", so picking one moves the other (3 changes seen for 3 such clicks). FlyEQ already offers `0x1A` on every platform.
 - **No change in the array and no other RACE packet:** press and hold left/right (Siri ↔ noise control), the modes press and hold cycles through (off, transparency, adaptive, ANC), mute/unmute, head gestures (switch and nod/shake assignment). These travel over Apple's own accessory protocol (AAP, L2CAP), not RACE, and are invisible to the Flycc channel `0x2100`.
 
-Consequence for Android: these settings cannot be offered through RACE. The only route would be AAP over L2CAP (as in LibrePods), which Android apps can only use with root on most phones; out of scope for now. Unknown IDs were not tried (rule 5).
+Consequence for Android: these settings cannot be offered through RACE. The only route would be AAP over L2CAP (as in LibrePods), which Android apps can only use with root plus an Xposed hook of the Bluetooth process on most phones. Decided 2026-12-06: not pursued (Xposed is too much for users); revisit only if Android opens classic L2CAP to apps. Unknown IDs were not tried (rule 5).
 
 
 ## Chip detection and other earbuds (2026-12-04)
