@@ -224,7 +224,7 @@ struct HearingTestView: View {
             Text("Your hearing compensation").font(.app(.title2, weight: .bold))
             Text(test.gains.allSatisfy { $0 == 0 }
                  ? String(localized: "You hear all pitches about equally well, so there is little to adjust. Raise the strength to hear a difference.")
-                 : String(localized: "Boosts the pitches you heard less well, on top of the EQ that plays. Listen while you move the slider."))
+                 : String(localized: "Boosts the pitches you heard less well through these earbuds, on top of the EQ that plays. That includes the earbuds' own sound, not only your hearing. Listen while you move the slider."))
                 .font(.app(.callout))
                 .fixedSize(horizontal: false, vertical: true)
             GainBars(gains: test.gains)

@@ -480,7 +480,7 @@
     <string name="hearing_hold_paused">Paused</string>
     <string name="hearing_hold_paused_detail">Continue when it is quiet around you.</string>
     <string name="hearing_result_title">Your hearing compensation</string>
-    <string name="hearing_result_text">Boosts the pitches you heard less well, on top of the EQ that plays. Listen while you move the slider.</string>
+    <string name="hearing_result_text">Boosts the pitches you heard less well through these earbuds, on top of the EQ that plays. That includes the earbuds\' own sound, not only your hearing. Listen while you move the slider.</string>
     <string name="hearing_result_flat">You hear all pitches about equally well, so there is little to adjust. Raise the strength to hear a difference.</string>
     <string name="hearing_compare">On (switch off to compare)</string>
     <string name="hearing_strength">Strength</string>

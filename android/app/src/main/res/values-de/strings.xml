@@ -478,7 +478,7 @@
     <string name="hearing_hold_paused">Pausiert</string>
     <string name="hearing_hold_paused_detail">Mach weiter, wenn es um dich herum ruhig ist.</string>
     <string name="hearing_result_title">Dein Hör-Ausgleich</string>
-    <string name="hearing_result_text">Hebt die Tonhöhen an, die du schlechter gehört hast, zusätzlich zum EQ, der gerade läuft. Hör zu, während du den Regler bewegst.</string>
+    <string name="hearing_result_text">Hebt die Tonhöhen an, die du mit diesen Earbuds schlechter gehört hast, zusätzlich zum EQ, der gerade läuft. Dazu gehört auch der Klang der Earbuds selbst, nicht nur dein Gehör. Hör zu, während du den Regler bewegst.</string>
     <string name="hearing_result_flat">Du hörst alle Tonhöhen etwa gleich gut, es gibt wenig auszugleichen. Erhöhe die Stärke, um einen Unterschied zu hören.</string>
     <string name="hearing_compare">An (zum Vergleichen ausschalten)</string>
     <string name="hearing_strength">Stärke</string>

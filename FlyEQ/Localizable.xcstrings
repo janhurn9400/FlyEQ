@@ -802,12 +802,12 @@
         }
       }
     },
-    "Boosts the pitches you heard less well, on top of the EQ that plays. Listen while you move the slider.": {
+    "Boosts the pitches you heard less well through these earbuds, on top of the EQ that plays. That includes the earbuds' own sound, not only your hearing. Listen while you move the slider.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hebt die Tonhöhen an, die du schlechter gehört hast, zusätzlich zum EQ, der gerade läuft. Hör zu, während du den Regler bewegst."
+            "value": "Hebt die Tonhöhen an, die du mit diesen Earbuds schlechter gehört hast, zusätzlich zum EQ, der gerade läuft. Dazu gehört auch der Klang der Earbuds selbst, nicht nur dein Gehör. Hör zu, während du den Regler bewegst."
           }
         }
       }
