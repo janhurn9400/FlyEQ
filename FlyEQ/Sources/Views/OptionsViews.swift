@@ -218,21 +218,21 @@ struct BudsSettingsView: View {
             HearingSettingsSection()
                 .auraRows()
             Section("Earbuds") {
-                page("Noise Control", symbol: "waveform", color: .indigo) { noiseSection }
-                page("Playback", symbol: "play.fill", color: .green) { playbackSection }
-                page("Controls", symbol: "hand.tap.fill", color: .orange) { controlsSection }
-                page("Spatial audio", symbol: "move.3d", color: .blue) { spatialSection }
+                page("Noise Control", symbol: "waveform") { noiseSection }
+                page("Playback", symbol: "play.fill") { playbackSection }
+                page("Controls", symbol: "hand.tap.fill") { controlsSection }
+                page("Spatial audio", symbol: "move.3d") { spatialSection }
             }
             .auraRows()
             Section("App") {
-                page("Appearance", symbol: "paintpalette.fill", color: .pink) { AppearanceSection() }
-                page("Transfer to Another Device", symbol: "arrow.left.arrow.right", color: .teal) { TransferSection() }
-                page("Live Activity", symbol: "platter.filled.top.iphone", color: .purple) { LiveActivitySection() }
+                page("Appearance", symbol: "paintpalette.fill") { AppearanceSection() }
+                page("Transfer to Another Device", symbol: "arrow.left.arrow.right") { TransferSection() }
+                page("Live Activity", symbol: "platter.filled.top.iphone") { LiveActivitySection() }
                 LanguagePicker()
             }
             .auraRows()
             Section {
-                page("About These Earbuds", symbol: "info", color: .gray) { infoSection }
+                page("About These Earbuds", symbol: "info.circle") { infoSection }
             } footer: {
                 lockNote
             }
@@ -340,8 +340,8 @@ struct BudsSettingsView: View {
     }
 
     #if os(iOS)
-    /// One row that opens a settings page, with a coloured icon like the system Settings app.
-    private func page(_ title: LocalizedStringKey, symbol: String, color: Color,
+    /// One row that opens a settings page.
+    private func page(_ title: LocalizedStringKey, symbol: String,
                       @ViewBuilder content: @escaping () -> some View) -> some View {
         NavigationLink {
             Form { content() }
@@ -350,28 +350,25 @@ struct BudsSettingsView: View {
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
         } label: {
-            SettingsIconLabel(title: title, symbol: symbol, color: color)
+            SettingsIconLabel(title: title, symbol: symbol)
         }
     }
     #endif
 }
 
 #if os(iOS)
-/// A settings row's title with a white symbol on a coloured rounded square (the system Settings look).
+/// A settings row's title with its symbol in the accent colour, at one width so the titles line up.
 struct SettingsIconLabel: View {
     let title: LocalizedStringKey
     let symbol: String
-    let color: Color
 
     var body: some View {
         Label {
             Text(title)
         } icon: {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(color.gradient, in: .rect(cornerRadius: 8, style: .continuous))
+                .foregroundStyle(.tint)
+                .frame(width: 28)
         }
     }
 }

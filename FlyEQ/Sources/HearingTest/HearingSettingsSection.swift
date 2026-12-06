@@ -21,14 +21,14 @@ struct HearingSettingsSection: View {
                     Text("Strength \(Int((hearing.strength * 100).rounded())) %")
                 }
                 .disabled(!hearing.enabled || !model.canUseHearing)
-                Button { open(adjust: true) } label: { row("Adjust or Retake …", "ear", .red) }
+                Button { open(adjust: true) } label: { row("Adjust or Retake …", "ear") }
                     .zoomSource("hearing.settings")
             } else {
-                Button { open(adjust: false) } label: { row("Hearing Test …", "ear", .red) }
+                Button { open(adjust: false) } label: { row("Hearing Test …", "ear") }
                     .disabled(!model.canUseHearing)
                     .zoomSource("hearing.settings")
             }
-            Button { SoundFinder.open(model, from: "sound.settings") } label: { row("Find My Sound …", "music.note.list", .orange) }
+            Button { SoundFinder.open(model, from: "sound.settings") } label: { row("Find My Sound …", "music.note.list") }
                 .disabled(!model.canUseHearing || model.customEQs.count >= 30)
                 .zoomSource("sound.settings")
         } header: {
@@ -43,9 +43,9 @@ struct HearingSettingsSection: View {
         }
     }
 
-    @ViewBuilder private func row(_ title: LocalizedStringKey, _ symbol: String, _ color: Color) -> some View {
+    @ViewBuilder private func row(_ title: LocalizedStringKey, _ symbol: String) -> some View {
         #if os(iOS)
-        SettingsIconLabel(title: title, symbol: symbol, color: color)
+        SettingsIconLabel(title: title, symbol: symbol)
         #else
         Text(title)
         #endif
