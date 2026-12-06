@@ -35,6 +35,9 @@ final class AppModel {
     }
     /// The hearing test itself plays without the compensation.
     @ObservationIgnored var hearingSuspended = false
+    /// Audio starting somewhere: the live curve is sent again (`resendLiveCurve`).
+    @ObservationIgnored private var playback: PlaybackWatcher?
+    @ObservationIgnored private var resendTask: Task<Void, Never>?
     @ObservationIgnored private var sendLoop: Task<Void, Never>?
 
     init() {
@@ -543,6 +546,7 @@ final class AppModel {
     }
 
     private func connected() {
+        if playback == nil { playback = PlaybackWatcher { [weak self] in self?.audioStarted() } }
         Task {
             await readStockCurves()
             if let id = activeCustomID, let eq = customEQ(id) { send(eq) }
@@ -764,6 +768,30 @@ final class AppModel {
         return (bands, master)
     }
 
+    /// Audio started playing. The buds refuse a live curve while nothing plays and load their stored EQ when the
+    /// stream starts, so whatever should play live (own EQ, compensated preset, outdated slot) is sent again, a
+    /// moment after the start (a preset switch right at the stream start hung the firmware; this waits it out).
+    func audioStarted() {
+        resendTask?.cancel()
+        resendTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            self?.resendLiveCurve()
+        }
+    }
+
+    /// Sends the live curve that should play now again; nothing when a preset or a current slot plays as stored.
+    private func resendLiveCurve() {
+        guard canWrite, !hearingSuspended, pendingEQ == nil, pendingSlot == nil else { return }
+        if let id = activeCustomID, let eq = customEQ(id) {
+            send(eq)
+        } else if let slot = activeSlot {
+            if let owner = slotOwner(slot), budsState(owner) != .saved(slot.index) { send(owner) }
+        } else if let preset = session.eqPreset {
+            sendCompensatedPreset(preset)
+        }
+    }
+
     /// Sends the newest curve; while one is in flight only the latest waiting curve is kept.
     private func send(_ eq: CustomEQ) {
         guard canWrite else { return }  // re-sent by connected()
@@ -794,6 +822,9 @@ final class AppModel {
                         try await session.setCustomEQ(bands, masterGain: master)
                     }
                     if base != nil || next.base == nil { errorMessage = nil }
+                } catch BudsError.rejected {
+                    // Refused while no audio streams to the buds (their sound processor is idle): not an error,
+                    // `audioStarted()` sends it again once something plays.
                 } catch {
                     errorMessage = Self.message(for: error)
                 }
@@ -813,6 +844,9 @@ final class AppModel {
             while !Task.isCancelled {
                 // Not for buds that never answered the Flycc channel: the requests would only fill the log.
                 if let self, self.isReady, !self.isUnsupported { try? await self.session.readBattery() }
+                #if os(iOS)
+                self?.playback?.check()  // another app's audio may have started meanwhile
+                #endif
                 try? await Task.sleep(for: .seconds(3))
             }
         }

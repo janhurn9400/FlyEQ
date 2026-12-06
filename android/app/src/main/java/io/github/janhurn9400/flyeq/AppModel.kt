@@ -1,5 +1,8 @@
 package io.github.janhurn9400.flyeq
 
+import android.media.AudioPlaybackConfiguration
+import android.media.AudioManager
+import android.media.AudioAttributes
 import android.app.Application
 import io.github.janhurn9400.flyeq.bt.DemoHuilian
 import io.github.janhurn9400.flyeq.race.HR
@@ -128,6 +131,48 @@ class AppModel(private val app: Application) {
     /** One message at a time, shown as a snackbar. */
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    /**
+     * Audio started playing (any app). The buds refuse a live curve while nothing plays and load their stored EQ
+     * when the stream starts, so whatever should play live (own EQ, compensated preset, outdated slot) is sent again,
+     * a moment after the start (a preset switch right at the stream start hung the firmware; this waits it out).
+     */
+    private var resendJob: Job? = null
+
+    private fun audioStarted() {
+        resendJob?.cancel()
+        resendJob = viewModelScope.launch {
+            delay(1500)
+            resendLiveCurve()
+        }
+    }
+
+    /** Sends the live curve that should play now again; nothing when a preset or a current slot plays as stored. */
+    private fun resendLiveCurve() {
+        val s = buds.value
+        if (!canWrite(s) || hearingSuspended || _pendingEQ.value != null || _pendingSlot.value != null) return
+        val active = activeCustomID.value?.let(::customEQ)
+        val slot = activeSlot(s)
+        when {
+            active != null -> send(active)
+            slot != null -> slotOwner(slot)?.let { if (budsState(it, s) != BudsSlotState.Saved(slot.index)) send(it) }
+            else -> s.eqPreset?.let(::sendCompensatedPreset)
+        }
+    }
+
+    private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
+        private var playing = false
+        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+            val now = configs.any { it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA || it.audioAttributes.usage == AudioAttributes.USAGE_GAME }
+            if (now && !playing) audioStarted()
+            playing = now
+        }
+    }
+
+    init {
+        app.getSystemService(AudioManager::class.java)
+            ?.registerAudioPlaybackCallback(playbackCallback, android.os.Handler(android.os.Looper.getMainLooper()))
+    }
 
     init {
         // Once per connection, after the chip is known: read the factory curves the app does not have yet.
@@ -702,6 +747,9 @@ class AppModel(private val app: Application) {
                         session.setCustomEQ(bands, master)
                     }
                     if (base != null || next.base == null) _error.value = null
+                } catch (_: BudsError.Rejected) {
+                    // Refused while no audio streams to the buds (their sound processor is idle): not an error,
+                    // audioStarted() sends it again once something plays.
                 } catch (e: Exception) {
                     report(e)
                 }
