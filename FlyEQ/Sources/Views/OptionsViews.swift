@@ -269,6 +269,8 @@ struct BudsSettingsView: View {
         .navigationTitle("Settings")
         #if os(macOS)
         .frame(width: 460)
+        // As tall as the content, but never taller than the screen: the rest scrolls.
+        .frame(maxHeight: (NSScreen.main?.visibleFrame.height ?? 800) - 80)
         .fixedSize(horizontal: false, vertical: true)
         #endif
     }

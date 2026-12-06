@@ -708,6 +708,16 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
+            // The window grows once the settings have loaded, downwards from where it was centred: keep it on the
+            // screen.
+            NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: .main) { [weak window] _ in
+                MainActor.assumeIsolated {
+                    guard let window, let visible = (window.screen ?? NSScreen.main)?.visibleFrame,
+                          window.frame.minY < visible.minY else { return }
+                    window.setFrameOrigin(NSPoint(x: window.frame.minX,
+                                                  y: max(visible.minY, (visible.midY - window.frame.height / 2).rounded())))
+                }
+            }
             settingsWindow = window
         }
         NSApp.activate()
