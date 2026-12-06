@@ -381,6 +381,16 @@ From `res/layout/fragment_setting.xml` and `res/values/arrays.xml` (unencrypted)
 
 Candidates in the array (hypotheses only, to be mapped by capture or observation): L/R pairs like 0x11/0x12 sit next to each other, so e.g. 4/5, 6/7, 12/13, 14/15, 23/24 for pressure sensor, G-sensor or wear sensitivity L/R.
 
+### Apple-side stem settings (observed 2026-12-06, read only)
+
+Test: CLI `listen --status --poll 2` (read only, log `captures/live-press-hold.jsonl`) while the user changed the earbuds' settings in macOS System Settings › Bluetooth. Result:
+
+- **Changed the RACE settings array:** only **`0x1A` end call** (0 press once, 1 press twice). macOS changes it implicitly too: mute/unmute and end call cannot both be "press twice", so picking one moves the other (3 changes seen for 3 such clicks). FlyEQ already offers `0x1A` on every platform.
+- **No change in the array and no other RACE packet:** press and hold left/right (Siri ↔ noise control), the modes press and hold cycles through (off, transparency, adaptive, ANC), mute/unmute, head gestures (switch and nod/shake assignment). These travel over Apple's own accessory protocol (AAP, L2CAP), not RACE, and are invisible to the Flycc channel `0x2100`.
+
+Consequence for Android: these settings cannot be offered through RACE. The only route would be AAP over L2CAP (as in LibrePods), which Android apps can only use with root on most phones; out of scope for now. Unknown IDs were not tried (rule 5).
+
+
 ## Chip detection and other earbuds (2026-12-04)
 
 - On connect, RaceKit reads (only `0x0A00`) NVKEY `0x1002` (chip name, ASCII, here `AB1571AM_Earbuds`) and `0xFC06` (firmware, here `V310.1.705.59`).
