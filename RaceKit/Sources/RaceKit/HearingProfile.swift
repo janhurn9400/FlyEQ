@@ -19,6 +19,11 @@ public enum HearingProfile {
     public static let bandFrequencies: [Double] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
     public static let bandQ = 1.4
     public static let maxBoost = 12.0
+    /// Most boost at the low pitches (250 and 500 Hz bands). In-ear thresholds there mostly measure the seal and
+    /// masking (body noise under a sealed tip, noise-cancelling hiss), not hearing.
+    public static let lowBoostLimit = 3.0
+    /// Combined loss at 250/500 Hz from which the result mentions the limit (heard clearly worse there).
+    public static let lowLossNote = 10.0
     /// Default share of the measured loss that is compensated (hearing aid fittings use about half).
     public static let defaultStrength = 0.5
 
@@ -38,6 +43,14 @@ public enum HearingProfile {
         zip(relativeLoss(left), relativeLoss(right)).map { ($0 + $1) / 2 }
     }
 
+    /// The low pitches (250 and 500 Hz) were heard clearly worse than the best ones: the largest combined loss
+    /// there in dB, or nil below `lowLossNote`. The boost there stays limited; this is only for the result note.
+    public static func lowLoss(left: [Double], right: [Double]) -> Double? {
+        let loss = combinedLoss(left: left, right: right)
+        let worst = max(loss[0], loss[1])
+        return worst >= lowLossNote ? worst : nil
+    }
+
     /// How much more the left ear needs than the right, in dB (mean over 500 Hz–4 kHz; negative = right needs
     /// more). Measured with the raw thresholds, so an ear that is quieter overall shows up here.
     public static func balance(left: [Double], right: [Double]) -> Double {
@@ -47,7 +60,8 @@ public enum HearingProfile {
     }
 
     /// Target boost at each of the ten bands: the loss within the band's octave times `strength`, nothing below
-    /// 250 Hz (bass loss is rare and the seal of the earbud dominates there), half of 8 kHz at 16 kHz (not tested).
+    /// 250 Hz (bass loss is rare and the seal of the earbud dominates there), at most `lowBoostLimit` at 250 and
+    /// 500 Hz (same reason), half of 8 kHz at 16 kHz (not tested).
     public static func target(loss: [Double], strength: Double) -> [Double] {
         precondition(loss.count == frequencies.count)
         let s = min(max(strength, 0), 1)
@@ -62,7 +76,7 @@ public enum HearingProfile {
             case 16000: value = octave(8000) / 2
             default: value = octave(f)
             }
-            return min(value * s, maxBoost)
+            return min(value * s, f <= 500 ? lowBoostLimit : maxBoost)
         }
     }
 

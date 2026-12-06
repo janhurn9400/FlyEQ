@@ -67,6 +67,16 @@ import Testing
         }
     }
 
+    @Test func lowPitchesAreLimited() {
+        let left: [Double] = [-70, -65, -72.5, -75, -75, -85, -80, -75]
+        let right: [Double] = [-65, -60, -72.5, -80, -80, -85, -80, -70]
+        let g = HearingProfile.gains(left: left, right: right, strength: 1)
+        #expect(g[3] <= HearingProfile.lowBoostLimit && g[4] <= HearingProfile.lowBoostLimit)
+        #expect((HearingProfile.lowLoss(left: left, right: right) ?? 0) > 15)
+        let normal = HearingProfile.reference.map { $0 - 90 }
+        #expect(HearingProfile.lowLoss(left: normal, right: normal) == nil)
+    }
+
     @Test func normalHearingGivesFlatCurve() {
         let normal = HearingProfile.reference.map { $0 - 90 }
         #expect(HearingProfile.gains(left: normal, right: normal).allSatisfy { $0 == 0 })

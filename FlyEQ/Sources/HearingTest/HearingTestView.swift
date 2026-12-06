@@ -62,6 +62,7 @@ struct HearingTestView: View {
                 .font(.app(.callout))
                 .fixedSize(horizontal: false, vertical: true)
             bullet("speaker.slash", String(localized: "Find a quiet place. Noise cancellation is on during the test, your EQ is paused."))
+            bullet("earbuds", String(localized: "Push the earbuds in so they seal well. A loose fit loses the low pitches."))
             bullet("hand.tap", String(localized: "Tap as soon as you hear a tone, even a very faint one. Sometimes nothing plays: then don't tap."))
             bullet("clock", String(localized: "About 3 minutes: right ear first, then left."))
             bullet("cross.case", String(localized: "Not a medical test. It compares how well you hear different pitches, not how well you hear overall."))
@@ -175,6 +176,9 @@ struct HearingTestView: View {
                        SystemVolume.canSet ? String(localized: "It must stay at 50 % so the tones are comparable.")
                                            : String(localized: "Set it back to 50 % with the buttons; the test continues by itself."),
                        String(localized: "Set to 50 % and continue"))
+        case .noise: ("person.and.background.striped.horizontal", String(localized: "Noise cancellation is off"),
+                      String(localized: "Quiet tones drown in the surroundings without it. Turn it on here or on the earbuds; the test continues by itself."),
+                      String(localized: "Turn On Noise Cancellation"))
         case .output: ("headphones", String(localized: "The sound is not going to the earbuds"),
                        String(localized: "Choose the earbuds as the audio output again."), String(localized: "Continue"))
         default: ("pause.circle", String(localized: "Paused"), String(localized: "Continue when it is quiet around you."),
@@ -224,6 +228,9 @@ struct HearingTestView: View {
             if let b = test.hearing?.balanceHint { balance(b) }
             if let missing = test.hearing?.notHeard, !missing.isEmpty {
                 note("exclamationmark.triangle", String(localized: "Not heard even at the loudest tone: \(missing.map(Self.hz).joined(separator: ", ")). The boost there is at most 12 dB. If this surprises you, have your hearing checked."))
+            }
+            if let low = test.hearing?.lowLoss {
+                note("waveform.path", String(localized: "The low pitches (250–500 Hz) came out about \(Int(low.rounded())) dB weaker. With earbuds that is usually the fit or noise under the seal, not your hearing, so the boost there stays at most 3 dB. A deeper fit or other ear tips can help."))
             }
             if test.hearing?.inconsistent == true {
                 note("exclamationmark.triangle", String(localized: "The repeated 1 kHz tone was heard at a clearly different level than the first time. The result may be inaccurate: retake the test in a quiet place."))

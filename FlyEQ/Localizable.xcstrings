@@ -2799,6 +2799,16 @@
         }
       }
     },
+    "Noise cancellation is off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise Cancelling ist aus"
+          }
+        }
+      }
+    },
     "Noise Control": {
       "localizations": {
         "de": {
@@ -3453,6 +3463,16 @@
         }
       }
     },
+    "Push the earbuds in so they seal well. A loose fit loses the low pitches.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setz die Earbuds so ein, dass sie dicht sitzen. Sitzen sie locker, gehen die tiefen Töne verloren."
+          }
+        }
+      }
+    },
     "Put one earbud in the case, tap “Watch”, open and close the lid. FlyEQ waits %lld seconds for a report.": {
       "localizations": {
         "de": {
@@ -3499,6 +3519,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "QR-Code"
+          }
+        }
+      }
+    },
+    "Quiet tones drown in the surroundings without it. Turn it on here or on the earbuds; the test continues by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne gehen leise Töne in der Umgebung unter. Schalte es hier oder an den Earbuds ein, der Test läuft dann von selbst weiter."
           }
         }
       }
@@ -4776,6 +4806,16 @@
         }
       }
     },
+    "The low pitches (250–500 Hz) came out about %lld dB weaker. With earbuds that is usually the fit or noise under the seal, not your hearing, so the boost there stays at most 3 dB. A deeper fit or other ear tips can help.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die tiefen Töne (250–500 Hz) kamen etwa %lld dB schwächer an. Bei Earbuds liegt das meist am Sitz oder an Geräuschen unter dem Stöpsel, nicht an deinem Gehör, deshalb wird dort höchstens um 3 dB angehoben. Tiefer einsetzen oder andere Ohrstöpsel können helfen."
+          }
+        }
+      }
+    },
     "The preset is invalid: %@.": {
       "localizations": {
         "de": {
@@ -5044,6 +5084,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abstimmung der aktiven Geräuschunterdrückung."
+          }
+        }
+      }
+    },
+    "Turn On Noise Cancellation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise Cancelling einschalten"
           }
         }
       }

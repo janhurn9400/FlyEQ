@@ -109,7 +109,8 @@ import kotlin.math.sin
  */
 class HearingTestRunner(private val model: AppModel, context: Context, private val scope: CoroutineScope, adjust: Boolean) {
     enum class Phase { INTRO, RUNNING, RESULT }
-    enum class Hold { NONE, USER, VOLUME, OUTPUT, EAR }
+    /** Why the test waits. NOISE: the buds report a mode other than noise cancellation. */
+    enum class Hold { NONE, USER, VOLUME, OUTPUT, EAR, NOISE }
     enum class Ear { RIGHT, LEFT }
 
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -166,6 +167,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     fun pause() { if (hold == Hold.NONE) hold = Hold.USER }
 
     fun resume() {
+        if (hold == Hold.NOISE) { model.setNoise(NoiseControl.ANC); return } // continues once the buds report it
         if (hold == Hold.VOLUME) setVolume()
         if (hold == Hold.USER || hold == Hold.EAR || hold == Hold.VOLUME || (hold == Hold.OUTPUT && bluetoothOutput)) hold = Hold.NONE
     }
@@ -306,13 +308,19 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
                 hold = when {
                     !bluetoothOutput -> Hold.OUTPUT
                     !volumeOK -> Hold.VOLUME
+                    ancOff -> Hold.NOISE
                     else -> return
                 }
             }
             delay(250)
             if (hold == Hold.OUTPUT && bluetoothOutput) hold = Hold.NONE
+            if (hold == Hold.NOISE && !ancOff) hold = Hold.NONE
         }
     }
+
+    /** The buds report a noise mode other than noise cancellation (unknown: the test does not wait). */
+    private val ancOff: Boolean
+        get() = model.buds.value.noiseControl.let { it != null && it != NoiseControl.ANC }
 
     private fun flashFalseTap() {
         falseTap = true
@@ -409,6 +417,7 @@ private fun Intro(model: AppModel, test: HearingTestRunner) {
     Text(stringResource(R.string.hearing_intro_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     Text(stringResource(R.string.hearing_intro_text), style = MaterialTheme.typography.bodyLarge)
     Bullet(stringResource(R.string.hearing_bullet_quiet))
+    Bullet(stringResource(R.string.hearing_bullet_fit))
     Bullet(stringResource(R.string.hearing_bullet_tap))
     Bullet(stringResource(R.string.hearing_bullet_time))
     Bullet(stringResource(R.string.hearing_bullet_medical))
@@ -524,6 +533,7 @@ private fun Running(test: HearingTestRunner) {
         val (title, detail, action) = when (test.hold) {
             HearingTestRunner.Hold.EAR -> Triple(R.string.hearing_hold_ear, R.string.hearing_hold_ear_detail, R.string.hearing_continue)
             HearingTestRunner.Hold.VOLUME -> Triple(R.string.hearing_hold_volume, R.string.hearing_hold_volume_detail, R.string.hearing_hold_volume_action)
+            HearingTestRunner.Hold.NOISE -> Triple(R.string.hearing_hold_noise, R.string.hearing_hold_noise_detail, R.string.hearing_hold_noise_action)
             HearingTestRunner.Hold.OUTPUT -> Triple(R.string.hearing_hold_output, R.string.hearing_hold_output_detail, R.string.hearing_continue)
             else -> Triple(R.string.hearing_hold_paused, R.string.hearing_hold_paused_detail, R.string.hearing_continue)
         }
@@ -569,6 +579,7 @@ private fun Result(model: AppModel, test: HearingTestRunner, onDone: () -> Unit)
     if (h.notHeard.isNotEmpty()) {
         Note(Icons.Rounded.Warning, stringResource(R.string.hearing_not_heard, h.notHeard.joinToString(", ", transform = ::hz)))
     }
+    h.lowLoss?.let { low -> Note(Icons.Rounded.Info, stringResource(R.string.hearing_low_loss, low.roundToInt())) }
     if (h.inconsistent) Note(Icons.Rounded.Warning, stringResource(R.string.hearing_inconsistent))
     Note(Icons.Rounded.Info, stringResource(R.string.hearing_saved_note))
     if (test.isNew) {

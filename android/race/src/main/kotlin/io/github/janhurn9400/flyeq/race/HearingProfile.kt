@@ -24,6 +24,13 @@ object HearingProfile {
     /** The ten graphic EQ bands the result is built from (same as the app's 10-band EQ). */
     val bandFrequencies = GraphicEQ.frequencies
     const val MAX_BOOST = 12.0
+    /**
+     * Most boost at the low pitches (250 and 500 Hz bands). In-ear thresholds there mostly measure the seal and
+     * masking (body noise under a sealed tip, noise-cancelling hiss), not hearing.
+     */
+    const val LOW_BOOST_LIMIT = 3.0
+    /** Combined loss at 250/500 Hz from which the result mentions the limit (heard clearly worse there). */
+    const val LOW_LOSS_NOTE = 10.0
     /** Default share of the measured loss that is compensated (hearing aid fittings use about half). */
     const val DEFAULT_STRENGTH = 0.5
 
@@ -40,13 +47,22 @@ object HearingProfile {
     fun combinedLoss(left: List<Double>, right: List<Double>): List<Double> =
         relativeLoss(left).zip(relativeLoss(right)).map { (l, r) -> (l + r) / 2 }
 
+    /** Largest combined loss at 250/500 Hz in dB when at least [LOW_LOSS_NOTE] (for the result note), else null. */
+    fun lowLoss(left: List<Double>, right: List<Double>): Double? {
+        val loss = combinedLoss(left, right)
+        return max(loss[0], loss[1]).takeIf { it >= LOW_LOSS_NOTE }
+    }
+
     /** How much more the left ear needs than the right, in dB (mean over 500 Hz–4 kHz; negative = right). */
     fun balance(left: List<Double>, right: List<Double>): Double {
         val diff = (1..5).map { left[it] - right[it] }
         return diff.sum() / diff.size
     }
 
-    /** Target boost per band: loss within the band's octave × strength; none below 250 Hz, half of 8 kHz at 16 kHz. */
+    /**
+     * Target boost per band: loss within the band's octave × strength; none below 250 Hz, at most [LOW_BOOST_LIMIT]
+     * at 250 and 500 Hz, half of 8 kHz at 16 kHz.
+     */
     fun target(loss: List<Double>, strength: Double): List<Double> {
         require(loss.size == frequencies.size)
         val s = strength.coerceIn(0.0, 1.0)
@@ -60,7 +76,7 @@ object HearingProfile {
                 f == 16000.0 -> octave(8000.0) / 2
                 else -> octave(f)
             }
-            min(value * s, MAX_BOOST)
+            min(value * s, if (f <= 500) LOW_BOOST_LIMIT else MAX_BOOST)
         }
     }
 

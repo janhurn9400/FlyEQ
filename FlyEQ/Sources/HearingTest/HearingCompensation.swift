@@ -23,6 +23,9 @@ struct HearingCompensation: Codable, Equatable {
     /// The bands added to the curve (zero bands left out).
     var bands: [PEQBand] { GraphicEQ.bands(gains).filter { $0.gain != 0 } }
 
+    /// Largest loss at 250/500 Hz when the low pitches were heard clearly worse (their boost stays limited).
+    var lowLoss: Double? { HearingProfile.lowLoss(left: left, right: right) }
+
     /// Left minus right in dB, when the difference is worth a balance setting (3 dB or more).
     var balanceHint: Double? {
         let b = HearingProfile.balance(left: left, right: right)

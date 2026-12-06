@@ -30,6 +30,9 @@ data class HearingCompensation(
     /** The bands added to the curve (zero bands left out). */
     val bands: List<PEQBand> get() = GraphicEQ.bands(gains).filter { it.gain != 0.0 }
 
+    /** Largest loss at 250/500 Hz when the low pitches were heard clearly worse (their boost stays limited). */
+    val lowLoss: Double? get() = HearingProfile.lowLoss(left, right)
+
     /** Left minus right in dB, when the difference is worth a balance setting (3 dB or more). */
     val balanceHint: Double? get() = HearingProfile.balance(left, right).takeIf { abs(it) >= 3 }
 

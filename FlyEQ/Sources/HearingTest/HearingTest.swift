@@ -16,6 +16,8 @@ final class HearingTest {
     /// Why the test waits.
     enum Hold: Equatable {
         case none, user, volume, output, ear
+        /// Noise cancellation is off (the buds report another mode): quiet tones would drown in the surroundings.
+        case noise
     }
 
     let model: AppModel
@@ -75,6 +77,7 @@ final class HearingTest {
     func pause() { if hold == .none { hold = .user } }
 
     func resume() {
+        if hold == .noise { model.setNoise(.anc); return }  // continues by itself once the buds report it
         if hold == .volume, SystemVolume.canSet { SystemVolume.set(SystemVolume.target) }
         if hold == .user || hold == .ear || (hold == .volume && SystemVolume.isOnTarget)
             || (hold == .output && SystemVolume.isBluetoothOutput) {
@@ -218,12 +221,20 @@ final class HearingTest {
             if hold == .none {
                 if !SystemVolume.isBluetoothOutput { hold = .output }
                 else if !SystemVolume.isOnTarget { hold = .volume }
+                else if ancOff { hold = .noise }
                 else { return }
             }
             try? await Task.sleep(for: .milliseconds(250))
+            if hold == .noise, !ancOff { hold = .none }
             if hold == .volume, SystemVolume.isOnTarget, !SystemVolume.canSet { hold = .none }
             if hold == .output, SystemVolume.isBluetoothOutput { hold = .none }
         }
+    }
+
+    /// The buds report a noise mode other than noise cancellation (nil = unknown, then the test does not wait).
+    private var ancOff: Bool {
+        guard let mode = model.session.noiseControl else { return false }
+        return mode != .anc
     }
 
     private func flashFalseTap() {

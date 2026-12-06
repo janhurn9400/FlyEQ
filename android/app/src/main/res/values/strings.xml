@@ -488,6 +488,11 @@
     <string name="hearing_balance_left">Your left ear needs about %1$d dB more. The compensation is the same for both ears, so move the balance a little to the left: Settings › Accessibility › Audio › Audio balance.</string>
     <string name="hearing_balance_right">Your right ear needs about %1$d dB more. The compensation is the same for both ears, so move the balance a little to the right: Settings › Accessibility › Audio › Audio balance.</string>
     <string name="hearing_inconsistent">The repeated 1 kHz tone was heard at a clearly different level than the first time. The result may be inaccurate: retake the test in a quiet place.</string>
+    <string name="hearing_hold_noise">Noise cancellation is off</string>
+    <string name="hearing_hold_noise_detail">Quiet tones drown in the surroundings without it. Turn it on here or on the earbuds; the test continues by itself.</string>
+    <string name="hearing_hold_noise_action">Turn on noise cancellation</string>
+    <string name="hearing_bullet_fit">Push the earbuds in so they seal well. A loose fit loses the low pitches.</string>
+    <string name="hearing_low_loss">The low pitches (250–500 Hz) came out about %1$d dB weaker. With earbuds that is usually the fit or noise under the seal, not your hearing, so the boost there stays at most 3 dB. A deeper fit or other ear tips can help.</string>
     <string name="hearing_not_heard">Not heard even at the loudest tone: %1$s. The boost there is at most 12 dB. If this surprises you, have your hearing checked.</string>
     <string name="hearing_saved_note">Plays on top of every EQ. EQs on the earbuds take it along when you save or update them (earbuds icon); with factory presets it plays while FlyEQ is connected. Never in shared presets.</string>
     <string name="hearing_discard">Discard</string>
