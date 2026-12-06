@@ -30,8 +30,6 @@ import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import io.github.janhurn9400.flyeq.ui.share.TransferSendDialog
 import io.github.janhurn9400.flyeq.ui.share.readLimited
 import kotlinx.coroutines.launch
@@ -418,16 +416,11 @@ private fun TransferSection(model: AppModel, onScan: () -> Unit) {
                 colors = transparentItem(),
                 modifier = Modifier.clickable { menu = true },
             )
-            DropdownMenu(menu, { menu = false }, offset = androidx.compose.ui.unit.DpOffset(56.dp, 0.dp)) {
-                DropdownMenuItem({ Text(stringResource(R.string.import_paste)) }, {
-                    menu = false
-                    pasteLink()
-                }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) })
-                DropdownMenuItem({ Text(stringResource(R.string.import_scan)) }, { menu = false; onScan() },
-                    leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) })
-                DropdownMenuItem({ Text(stringResource(R.string.import_file)) }, { menu = false; file.launch(arrayOf("*/*")) },
-                    leadingIcon = { Icon(Icons.Rounded.Folder, null) })
-            }
+            ExpressiveMenu(menu, { menu = false }, listOf(listOf(
+                MenuAction(stringResource(R.string.import_paste), Icons.Rounded.ContentPaste) { pasteLink() },
+                MenuAction(stringResource(R.string.import_scan), Icons.Rounded.QrCodeScanner, onClick = onScan),
+                MenuAction(stringResource(R.string.import_file), Icons.Rounded.Folder) { file.launch(arrayOf("*/*")) },
+            )), offset = androidx.compose.ui.unit.DpOffset(56.dp, 0.dp))
         }
     }
     if (sending) TransferSendDialog(model) { sending = false }

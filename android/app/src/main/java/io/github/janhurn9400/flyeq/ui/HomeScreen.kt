@@ -49,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
@@ -83,7 +82,8 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
         }
     }
 
-    BackHandler(enabled = overlay != null) { overlay = null }
+    // Predictive back: the open screen shrinks with the back gesture before it closes.
+    val back = rememberPredictiveBack(overlay, enabled = overlay != null) { overlay = null }
     // The tabs leave the composition while a screen is open over them; this keeps their scroll position
     // (and that of each tab when switching) instead of starting at the top again.
     val saved = rememberSaveableStateHolder()
@@ -100,7 +100,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
             },
             label = "overlay",
         ) { current ->
-            when {
+            Box(Modifier.fillMaxSize().predictiveBack(back, current)) { when {
                 current == "log" -> LogScreen(model, onBack = { overlay = null })
                 current?.startsWith("eq:") == true -> EQEditorScreen(model, current.removePrefix("eq:"), onBack = { overlay = null },
                     onShare = { overlay = "share:$it" })
@@ -141,7 +141,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                         Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { overlay = "scan:transfer" })
                     } }
                 }
-            }
+            } }
         }
         IncomingSheets(model)
         Column(

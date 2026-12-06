@@ -63,6 +63,10 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -125,7 +129,12 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
             },
             scrollBehavior = scroll,
         )
-        PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refreshing = true }, modifier = Modifier.fillMaxSize()) {
+        val pull = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = refreshing, onRefresh = { refreshing = true }, modifier = Modifier.fillMaxSize(), state = pull,
+            // Expressive pull indicator: the morphing loading shape instead of the spinner.
+            indicator = { PullToRefreshDefaults.LoadingIndicator(pull, refreshing, Modifier.align(Alignment.TopCenter)) },
+        ) {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -416,6 +425,9 @@ fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: In
                 checked = on == true,
                 onCheckedChange = { model.setOption(option, if (it) option.onValue!! else option.offValue!!) },
                 enabled = enabled,
+                thumbContent = if (on == true) {
+                    { Icon(Icons.Rounded.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
+                } else null,
             )
         },
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),

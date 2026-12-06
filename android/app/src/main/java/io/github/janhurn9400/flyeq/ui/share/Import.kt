@@ -24,9 +24,9 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
+import io.github.janhurn9400.flyeq.ui.ExpressiveMenu
+import io.github.janhurn9400.flyeq.ui.MenuAction
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -118,19 +118,14 @@ fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false)
     val pasteLink = rememberPasteLink(model, transfer)
     Box {
         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.import_preset)) }
-        DropdownMenu(menu, { menu = false }) {
-            DropdownMenuItem({ Text(stringResource(R.string.import_paste)) }, {
-                menu = false
-                pasteLink()
-            }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) })
-            DropdownMenuItem({ Text(stringResource(R.string.import_scan)) }, { menu = false; onScan() }, leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null) })
-            DropdownMenuItem({ Text(stringResource(R.string.import_image)) }, {
-                menu = false
+        ExpressiveMenu(menu, { menu = false }, listOf(listOf(
+            MenuAction(stringResource(R.string.import_paste), Icons.Rounded.ContentPaste) { pasteLink() },
+            MenuAction(stringResource(R.string.import_scan), Icons.Rounded.QrCodeScanner, onClick = onScan),
+            MenuAction(stringResource(R.string.import_image), Icons.Rounded.Image) {
                 photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }, leadingIcon = { Icon(Icons.Rounded.Image, null) })
-            DropdownMenuItem({ Text(stringResource(R.string.import_file)) }, { menu = false; file.launch(arrayOf("*/*")) },
-                leadingIcon = { Icon(Icons.Rounded.Folder, null) })
-        }
+            },
+            MenuAction(stringResource(R.string.import_file), Icons.Rounded.Folder) { file.launch(arrayOf("*/*")) },
+        )))
     }
 }
 

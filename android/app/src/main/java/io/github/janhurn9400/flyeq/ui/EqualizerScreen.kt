@@ -32,10 +32,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -201,7 +198,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                                 model.deleteCustom(eq.id)
                             },
                             budsButton = { BudsButton(model, eq, buds) },
-                            budsMenu = { close -> BudsMenuItem(model, eq, buds, close) },
+                            budsAction = budsMenuAction(model, eq, buds),
                         )
                     }
                 }
@@ -315,11 +312,15 @@ private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState,
             },
             absolute = true,
         )
-        DropdownMenu(menu, { menu = false }, Modifier.align(Alignment.TopEnd)) {
-            if (entry is AppModel.SlotEntry.Foreign) DropdownMenuItem({ Text(stringResource(R.string.slot_import)) },
-                { menu = false; model.importSlot(entry.slot.index) }, leadingIcon = { Icon(Icons.Rounded.LibraryAdd, null) })
-            DropdownMenuItem({ Text(stringResource(R.string.slot_clear)) }, { menu = false; onClear() },
-                leadingIcon = { Icon(Icons.Rounded.DeleteSweep, null) }, enabled = model.canUseSlots(buds))
+        Box(Modifier.align(Alignment.TopEnd)) {
+            ExpressiveMenu(menu, { menu = false }, listOf(
+                listOfNotNull(
+                    if (entry is AppModel.SlotEntry.Foreign) MenuAction(stringResource(R.string.slot_import), Icons.Rounded.LibraryAdd) {
+                        model.importSlot(entry.slot.index)
+                    } else null,
+                    MenuAction(stringResource(R.string.slot_clear), Icons.Rounded.DeleteSweep, enabled = model.canUseSlots(buds), onClick = onClear),
+                ),
+            ))
         }
     }
 }
@@ -332,7 +333,7 @@ private val miniFreqs = DoubleArray(48) { 20.0 * 1000.0.pow(it / 47.0) }
 private fun CustomRow(
     eq: CustomEQ, selected: Boolean, pending: Boolean, enabled: Boolean,
     onClick: () -> Unit, onEdit: () -> Unit, onDuplicate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit,
-    budsButton: @Composable () -> Unit = {}, budsMenu: @Composable (close: () -> Unit) -> Unit = {},
+    budsButton: @Composable () -> Unit = {}, budsAction: MenuAction? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     val dismiss = rememberSwipeToDismissBoxState()
@@ -373,17 +374,16 @@ private fun CustomRow(
                 },
                 absolute = true,
             )
-            DropdownMenu(menu, { menu = false }, Modifier.align(Alignment.TopEnd)) {
-                DropdownMenuItem({ Text(stringResource(R.string.edit)) }, { menu = false; onEdit() },
-                    leadingIcon = { Icon(Icons.Rounded.Edit, null) })
-                DropdownMenuItem({ Text(stringResource(R.string.duplicate)) }, { menu = false; onDuplicate() },
-                    leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) })
-                DropdownMenuItem({ Text(stringResource(R.string.share)) }, { menu = false; onShare() },
-                    leadingIcon = { Icon(Icons.Rounded.Share, null) })
-                budsMenu { menu = false }
-                HorizontalDivider()
-                DropdownMenuItem({ Text(stringResource(R.string.delete)) }, { menu = false; onDelete() },
-                    leadingIcon = { Icon(Icons.Rounded.Delete, null) })
+            Box(Modifier.align(Alignment.TopEnd)) {
+                ExpressiveMenu(menu, { menu = false }, listOf(
+                    listOfNotNull(
+                        MenuAction(stringResource(R.string.edit), Icons.Rounded.Edit, onClick = onEdit),
+                        MenuAction(stringResource(R.string.duplicate), Icons.Rounded.ContentCopy, onClick = onDuplicate),
+                        MenuAction(stringResource(R.string.share), Icons.Rounded.Share, onClick = onShare),
+                        budsAction,
+                    ),
+                    listOf(MenuAction(stringResource(R.string.delete), Icons.Rounded.Delete, onClick = onDelete)),
+                ))
             }
         }
     }
@@ -498,17 +498,15 @@ private fun BudsButton(model: AppModel, eq: CustomEQ, buds: BudsState) {
     }
 }
 
-/** Menu entry matching the buds icon. */
+/** Menu entry matching the buds icon (null when there is nothing to write). */
 @Composable
-private fun BudsMenuItem(model: AppModel, eq: CustomEQ, buds: BudsState, close: () -> Unit) {
-    val state = model.budsState(eq, buds)
-    val (label, icon) = when (state) {
+private fun budsMenuAction(model: AppModel, eq: CustomEQ, buds: BudsState): MenuAction? {
+    val (label, icon) = when (model.budsState(eq, buds)) {
         AppModel.BudsSlotState.AppOnly -> R.string.buds_write to Icons.Rounded.Download
         is AppModel.BudsSlotState.Outdated -> R.string.buds_update to Icons.Rounded.Sync
-        else -> return
+        else -> return null
     }
-    DropdownMenuItem({ Text(stringResource(label)) }, { close(); model.writeToBuds(eq.id) },
-        leadingIcon = { Icon(icon, null) }, enabled = model.canUseSlots(buds))
+    return MenuAction(stringResource(label), icon, enabled = model.canUseSlots(buds)) { model.writeToBuds(eq.id) }
 }
 
 /** All four slots are taken: which one to replace. */

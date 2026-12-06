@@ -32,12 +32,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -233,21 +230,14 @@ private fun BasePicker(model: AppModel, eq: CustomEQ, buds: io.github.janhurn940
                         modifier = Modifier.padding(start = 6.dp))
                     Icon(Icons.Rounded.UnfoldMore, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 }
-                DropdownMenu(open, { open = false }) {
-                    EQPreset.entries.forEach { p ->
-                        DropdownMenuItem(
-                            text = { Text(model.presetName(p, buds)) },
-                            leadingIcon = { Icon(p.icon(), null) },
-                            onClick = { model.updateCustom(eq.copy(base = p)); open = false },
-                        )
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.base_flat)) },
-                        leadingIcon = { Icon(Icons.Rounded.Remove, null) },
-                        onClick = { model.updateCustom(eq.copy(base = null)); open = false },
-                    )
-                }
+                ExpressiveMenu(open, { open = false }, listOf(
+                    EQPreset.entries.map { p ->
+                        MenuAction(model.presetName(p, buds), p.icon(), selected = eq.base == p) { model.updateCustom(eq.copy(base = p)) }
+                    },
+                    listOf(MenuAction(stringResource(R.string.base_flat), Icons.Rounded.Remove, selected = eq.base == null) {
+                        model.updateCustom(eq.copy(base = null))
+                    }),
+                ))
             }
         }
     }

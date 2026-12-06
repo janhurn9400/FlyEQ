@@ -40,9 +40,6 @@ import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
 import io.github.janhurn9400.flyeq.race.HR
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.race.CloneModel
 import io.github.janhurn9400.flyeq.race.Huilian
@@ -354,19 +351,12 @@ fun ModelPicker(model: AppModel, key: String, candidates: List<CloneModel>) {
                     else -> stringResource(R.string.model_pick)
                 })
             }
-            DropdownMenu(open, { open = false }) {
-                candidates.forEach { m ->
-                    DropdownMenuItem(
-                        text = { Text(m.name) },
-                        onClick = { model.chooseCloneModel(key, m.id); open = false },
-                    )
-                }
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.model_unknown)) },
-                    onClick = { model.chooseCloneModel(key, CloneModels.UNKNOWN); open = false },
-                )
-            }
+            ExpressiveMenu(open, { open = false }, listOf(
+                candidates.map { m -> MenuAction(m.name, selected = id == m.id) { model.chooseCloneModel(key, m.id) } },
+                listOf(MenuAction(stringResource(R.string.model_unknown), selected = id == CloneModels.UNKNOWN) {
+                    model.chooseCloneModel(key, CloneModels.UNKNOWN)
+                }),
+            ))
         }
         val features = picked?.features.orEmpty()
         val labels = features.map { stringResource(featureLabel(it)) }

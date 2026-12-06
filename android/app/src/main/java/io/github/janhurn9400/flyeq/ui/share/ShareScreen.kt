@@ -9,7 +9,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.janhurn9400.flyeq.ui.ExpressiveMenu
+import io.github.janhurn9400.flyeq.ui.MenuAction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,16 +44,12 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import android.widget.Toast
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -272,51 +279,30 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                 }
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        Button(
-                            onClick = { imageMenu = true },
-                            enabled = link != null && !rendering,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(Icons.Rounded.Image, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.share_image), maxLines = 1)
-                        }
-                        DropdownMenu(imageMenu, { imageMenu = false }) {
-                            DropdownMenuItem({ Text(stringResource(R.string.share_share)) }, {
-                                imageMenu = false
-                                withPoster { shareFile(context, it, "${shown.fileBaseName}.png", "image/png") }
-                            }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
-                            DropdownMenuItem({ Text(stringResource(R.string.share_save_gallery)) }, {
-                                imageMenu = false
+                    // Split buttons (Material 3 Expressive): the main part shares, the arrow opens the other way to keep it.
+                    ShareSplitButton(
+                        label = stringResource(R.string.share_image), icon = Icons.Rounded.Image, tonal = false,
+                        enabled = link != null && !rendering, expanded = imageMenu, onExpandedChange = { imageMenu = it },
+                        onShare = { withPoster { shareFile(context, it, "${shown.fileBaseName}.png", "image/png") } },
+                        menu = listOf(
+                            MenuAction(stringResource(R.string.share_save_gallery), Icons.Rounded.Download) {
                                 withPoster { png ->
                                     val ok = withContext(Dispatchers.IO) { saveToGallery(context, png, "${shown.fileBaseName}.png") }
                                     Toast.makeText(context, if (ok) savedImage else failed, Toast.LENGTH_SHORT).show()
                                 }
-                            }, leadingIcon = { Icon(Icons.Rounded.Download, null) })
-                        }
-                    }
-                    Box(Modifier.weight(1f)) {
-                        FilledTonalButton(
-                            onClick = { fileMenu = true },
-                            enabled = link != null,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(Icons.Rounded.Description, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.share_file), maxLines = 1)
-                        }
-                        DropdownMenu(fileMenu, { fileMenu = false }) {
-                            DropdownMenuItem({ Text(stringResource(R.string.share_share)) }, {
-                                fileMenu = false
-                                valid?.let { shareFile(context, it.fileData(), fileName, "application/json") }
-                            }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
-                            DropdownMenuItem({ Text(stringResource(R.string.share_save_files)) }, {
-                                fileMenu = false
-                                saveFile.launch(fileName)
-                            }, leadingIcon = { Icon(Icons.Rounded.Folder, null) })
-                        }
-                    }
+                            },
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+                    ShareSplitButton(
+                        label = stringResource(R.string.share_file), icon = Icons.Rounded.Description, tonal = true,
+                        enabled = link != null, expanded = fileMenu, onExpandedChange = { fileMenu = it },
+                        onShare = { valid?.let { shareFile(context, it.fileData(), fileName, "application/json") } },
+                        menu = listOf(
+                            MenuAction(stringResource(R.string.share_save_files), Icons.Rounded.Folder) { saveFile.launch(fileName) },
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
                     FilledTonalIconButton(
                         onClick = {
                             val l = link ?: return@FilledTonalIconButton
@@ -409,4 +395,44 @@ private fun startChooser(context: Context, send: Intent) {
         putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(context, io.github.janhurn9400.flyeq.MainActivity::class.java)))
     }
     context.startActivity(chooser)
+}
+
+/**
+ * Material 3 Expressive split button: the leading part runs [onShare], the trailing arrow toggles a menu with
+ * [menu] (the arrow turns while it is open).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ShareSplitButton(
+    label: String, icon: ImageVector, tonal: Boolean, enabled: Boolean,
+    expanded: Boolean, onExpandedChange: (Boolean) -> Unit, onShare: () -> Unit, menu: List<MenuAction>,
+    modifier: Modifier = Modifier,
+) {
+    val more = stringResource(R.string.share_more)
+    SplitButtonLayout(
+        modifier = modifier,
+        leadingButton = {
+            val content: @Composable RowScope.() -> Unit = {
+                Icon(icon, null, Modifier.size(SplitButtonDefaults.LeadingIconSize))
+                Spacer(Modifier.width(8.dp))
+                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (tonal) SplitButtonDefaults.TonalLeadingButton(onClick = onShare, enabled = enabled, content = content)
+            else SplitButtonDefaults.LeadingButton(onClick = onShare, enabled = enabled, content = content)
+        },
+        trailingButton = {
+            Box {
+                val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
+                val arrow: @Composable RowScope.() -> Unit = {
+                    Icon(Icons.Rounded.KeyboardArrowDown, more,
+                        Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer { rotationZ = rotation })
+                }
+                if (tonal) SplitButtonDefaults.TonalTrailingButton(checked = expanded, onCheckedChange = onExpandedChange,
+                    enabled = enabled, content = arrow)
+                else SplitButtonDefaults.TrailingButton(checked = expanded, onCheckedChange = onExpandedChange,
+                    enabled = enabled, content = arrow)
+                ExpressiveMenu(expanded, { onExpandedChange(false) }, listOf(menu))
+            }
+        },
+    )
 }

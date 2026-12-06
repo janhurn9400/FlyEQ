@@ -229,6 +229,7 @@
     <string name="share_needs_name">Give the EQ a name to share it.</string>
     <string name="share_image">Image</string>
     <string name="share_file">File</string>
+    <string name="share_more">More options</string>
     <string name="share_copy_link">Copy link</string>
     <string name="import_preset">Import preset</string>
     <string name="import_scan">Scan QR code</string>

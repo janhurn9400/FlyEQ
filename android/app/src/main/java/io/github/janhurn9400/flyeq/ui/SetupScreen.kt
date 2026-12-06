@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -125,7 +124,8 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: () -> 
     val connection by model.connection.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
 
-    BackHandler(enabled = step != Step.WELCOME) { step = Step.entries[step.ordinal - 1] }
+    // Predictive back between the steps: the current step shrinks with the gesture, then the previous one returns.
+    val back = rememberPredictiveBack(step, enabled = step != Step.WELCOME) { step = Step.entries[step.ordinal - 1] }
     // Ask for Bluetooth only once the earbuds step explains why.
     LaunchedEffect(step) {
         if (step == Step.EARBUDS && connection == Connection.NoPermission) onRequestPermission()
@@ -145,7 +145,7 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: () -> 
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 label = "setup",
             ) { s ->
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.fillMaxSize().predictiveBack(back, s), contentAlignment = Alignment.TopCenter) {
                     when (s) {
                         Step.WELCOME -> Welcome()
                         Step.LOOK -> Look()
