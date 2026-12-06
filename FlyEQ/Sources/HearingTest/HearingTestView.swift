@@ -157,12 +157,9 @@ struct HearingTestView: View {
                 Text("I hear it").font(.app(.title3, weight: .bold))
             }
             .foregroundStyle(.white)
-            .frame(width: 200, height: 200)
-            .contentShape(Circle())
-            // Liquid Glass in the accent colour; interactive: it reacts to the press like a system glass button.
-            .glassEffect(.regular.tint(AppColor.accent.opacity(0.75)).interactive(), in: .circle)
+            .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HearBlobStyle())
         .keyboardShortcut(.space, modifiers: [])
         .sensoryFeedback(.impact(weight: .light), trigger: test.done)
         .frame(maxWidth: .infinity)
@@ -313,3 +310,71 @@ enum AVAudioSessionActivator {
     }
 }
 #endif
+
+/// The "I hear it" button as a round, blue-tinted Liquid Glass lens with blue light drifting slowly beneath it,
+/// so the glass has something to bend (same idea as the tone blob). Springs in when pressed.
+private struct HearBlobStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HearGlass(pressed: configuration.isPressed) { configuration.label }
+    }
+}
+
+private struct HearGlass<Label: View>: View {
+    let pressed: Bool
+    @ViewBuilder let label: Label
+
+    private static var size: CGFloat { 200 }
+
+    var body: some View {
+        ZStack {
+            HearLight()
+                .frame(width: Self.size * 0.8, height: Self.size * 0.8)
+                .clipShape(Circle())
+                .blur(radius: 8)  // soft edge: towards the rim the glass shows clear
+            Circle()
+                .fill(.clear)
+                .glassEffect(.clear.tint(AppColor.accent.opacity(0.35)).interactive(), in: .circle)
+            // Specular edge: bright where the light comes from, fading round the lens.
+            Circle()
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.05), .white.opacity(0.45)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+            label
+        }
+        .frame(width: Self.size, height: Self.size)
+        .contentShape(Circle())
+        .shadow(color: AppColor.accent.opacity(0.35), radius: 24, y: 10)
+        .scaleEffect(pressed ? 0.92 : 1)
+        .animation(.spring(duration: 0.4, bounce: 0.55), value: pressed)
+    }
+}
+
+/// Blue light under the glass: three soft blobs in shades of the accent colour, drifting slowly (still with
+/// Reduce Motion).
+private struct HearLight: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let blobs: [(color: Color, size: CGFloat, speed: Double, phase: Double)] = [
+        (AppColor.accent, 150, 0.5, 0),
+        (Color(red: 0.35, green: 0.30, blue: 1.0), 120, 0.4, 2.1),
+        (Color(red: 0.20, green: 0.75, blue: 1.0), 110, 0.62, 4.2),
+    ]
+
+    var body: some View {
+        TimelineView(.animation(paused: reduceMotion)) { context in
+            let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
+            ZStack {
+                AppColor.accent.opacity(0.45)
+                ForEach(Self.blobs.indices, id: \.self) { i in
+                    let b = Self.blobs[i]
+                    Circle()
+                        .fill(b.color)
+                        .frame(width: b.size, height: b.size)
+                        .offset(x: cos(t * b.speed + b.phase) * 36, y: sin(t * b.speed * 1.3 + b.phase) * 36)
+                }
+            }
+            .blur(radius: 18)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
