@@ -435,7 +435,7 @@
     <string name="update_retry">Erneut versuchen</string>
     <string name="update_downloading">Wird heruntergeladen …</string>
     <string name="update_installing">Bestätige die Installation.</string>
-    <string name="update_failed_network">GitHub ist nicht erreichbar.</string>
+    <string name="update_failed_network">GitHub ist nicht erreichbar. Prüfe die Verbindung und ob FlyEQ ins Netz darf (App-Info › Mobile Daten &amp; WLAN).</string>
     <string name="update_failed_checksum">Der Download ist beschädigt (die Prüfsumme passt nicht). Es wurde nichts installiert.</string>
     <string name="update_failed_signature">Der Download ist nicht mit dem FlyEQ-Schlüssel signiert. Es wurde nichts installiert.</string>
     <string name="update_failed_install">Die Installation wurde nicht abgeschlossen.</string>

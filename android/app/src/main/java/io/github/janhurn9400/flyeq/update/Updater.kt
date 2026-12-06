@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
+import android.util.Log
 import io.github.janhurn9400.flyeq.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +89,9 @@ class Updater(private val context: Context) {
         if (job?.isActive == true) return
         job = scope.launch {
             _state.value = State.Checking
-            val json = withContext(Dispatchers.IO) { runCatching { get(LATEST_URL) }.getOrNull() }
+            val json = withContext(Dispatchers.IO) {
+                runCatching { get(LATEST_URL) }.onFailure { Log.w(TAG, "Update check failed: $it") }.getOrNull()
+            }
             val release = json?.let(::parse)
             _state.value = when {
                 release == null -> State.Failed(Reason.NETWORK, null)
@@ -254,6 +257,7 @@ class Updater(private val context: Context) {
     }.getOrNull()
 
     companion object {
+        private const val TAG = "FlyEQUpdate"
         const val RELEASE_ID = "io.github.janhurn9400.flyeq"
         const val RELEASES_PAGE = "https://github.com/janhurn9400/FlyEQ/releases/latest"
         private const val LATEST_URL = "https://api.github.com/repos/janhurn9400/FlyEQ/releases/latest"
