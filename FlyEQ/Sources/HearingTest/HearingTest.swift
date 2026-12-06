@@ -55,17 +55,11 @@ final class HearingTest {
         guard phase == .intro else { return }
         previousEQ = model.eqChoice
         previousNoise = model.session.noiseControl
-        if SystemVolume.canSet {
-            previousVolume = SystemVolume.current
-            SystemVolume.set(SystemVolume.target)
-        }
-        // Factory tuning without own changes or compensation, and quiet surroundings.
+        // Factory tuning without own changes or compensation, and quiet surroundings. The rest (noise control,
+        // volume, audio) follows in `prepare()`, one step after the other.
         done = 0
         model.hearingSuspended = true
         model.setEQ(base)
-        if model.session.noiseControl != .anc {
-            Task { try? await Task.sleep(for: .milliseconds(600)); model.setNoise(.anc) }
-        }
         phase = .running
         task = Task { await run() }
     }
@@ -115,10 +109,38 @@ final class HearingTest {
 
     // MARK: Test loop
 
-    private func run() async {
+    /// One change at a time: the earbuds dropped the connection when the preset switch, the volume change and the
+    /// start of the audio stream all hit them at once (seen on AB1571AM, 2026-12-06).
+    private func prepare() async {
+        await waitForCommands()  // the EQ switch (sometimes two preset writes)
+        if model.session.noiseControl != .anc {
+            try? await Task.sleep(for: .milliseconds(400))
+            model.setNoise(.anc)
+            await waitForCommands()
+        }
+        try? await Task.sleep(for: .milliseconds(400))
+        if Task.isCancelled { return }
+        if SystemVolume.canSet {
+            previousVolume = SystemVolume.current
+            SystemVolume.set(SystemVolume.target)
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+        if Task.isCancelled { return }
         do { try tone.start() } catch { model.errorMessage = error.localizedDescription }
-        // Let the EQ and noise control settle before the first tone.
-        try? await Task.sleep(for: .seconds(1.5))
+        // Let the audio stream start before the first tone.
+        try? await Task.sleep(for: .seconds(1.2))
+    }
+
+    /// Waits until no EQ or noise control command is on its way (at most 10 s).
+    private func waitForCommands() async {
+        for _ in 0..<100 where model.pendingEQ != nil || model.pendingNoise != nil {
+            try? await Task.sleep(for: .milliseconds(100))
+            if Task.isCancelled { return }
+        }
+    }
+
+    private func run() async {
+        await prepare()
         var thresholds: [HearingEar: [Double]] = [:]
         var notHeard = Set<Double>()
         for e in HearingEar.allCases {

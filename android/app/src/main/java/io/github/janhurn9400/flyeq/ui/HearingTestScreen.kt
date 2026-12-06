@@ -152,13 +152,11 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
         val buds = model.buds.value
         previousEQ = model.choice(buds)
         previousNoise = buds.noiseControl
-        previousVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        setVolume()
         done = 0
-        // Factory tuning without own changes or compensation, and quiet surroundings.
+        // Factory tuning without own changes or compensation, and quiet surroundings. Noise control and volume follow
+        // in prepare(), one step after the other.
         model.hearingSuspended = true
         model.setEQ(base)
-        if (buds.noiseControl != NoiseControl.ANC) scope.launch { delay(600); model.setNoise(NoiseControl.ANC) }
         phase = Phase.RUNNING
         job = scope.launch { run() }
     }
@@ -212,8 +210,33 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
 
     private fun setVolume() = audio.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0)
 
+    /**
+     * One change at a time: the earbuds dropped the connection when the preset switch, the volume change and the
+     * start of the audio stream all hit them at once (seen on AB1571AM, 2026-12-06).
+     */
+    private suspend fun prepare() {
+        waitForCommands() // the EQ switch (sometimes two preset writes)
+        if (model.buds.value.noiseControl != NoiseControl.ANC) {
+            delay(400)
+            model.setNoise(NoiseControl.ANC)
+            waitForCommands()
+        }
+        delay(400)
+        previousVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        setVolume()
+        delay(1200) // let the volume change settle before the first tone
+    }
+
+    /** Waits until no EQ or noise control command is on its way (at most 10 s). */
+    private suspend fun waitForCommands() {
+        repeat(100) {
+            if (model.pendingEQ.value == null && model.pendingNoise.value == null) return
+            delay(100)
+        }
+    }
+
     private suspend fun run() {
-        delay(1500) // EQ and noise control settle
+        prepare()
         val thresholds = mutableMapOf<Ear, List<Double>>()
         val notHeard = sortedSetOf<Double>()
         for (e in Ear.entries) {

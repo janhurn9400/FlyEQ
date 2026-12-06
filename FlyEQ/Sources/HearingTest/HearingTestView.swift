@@ -158,8 +158,9 @@ struct HearingTestView: View {
             }
             .foregroundStyle(.white)
             .frame(width: 200, height: 200)
-            .background(Circle().fill(AppColor.accent.gradient))
             .contentShape(Circle())
+            // Liquid Glass in the accent colour; interactive: it reacts to the press like a system glass button.
+            .glassEffect(.regular.tint(AppColor.accent.opacity(0.75)).interactive(), in: .circle)
         }
         .buttonStyle(.plain)
         .keyboardShortcut(.space, modifiers: [])
