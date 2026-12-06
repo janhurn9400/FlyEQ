@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.foundation.layout.heightIn
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModel
@@ -116,11 +118,15 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     /** Why the test waits. NOISE: the buds report a mode other than noise cancellation. */
     enum class Hold { NONE, USER, VOLUME, OUTPUT, EAR, NOISE }
     enum class Ear { RIGHT, LEFT }
+    /** What the test sets up before the first tone (takes a few seconds; shown so it does not look stuck). */
+    enum class Prep { AUDIO, TUNING, NOISE, VOLUME }
 
     private val audio = context.getSystemService(AudioManager::class.java)
 
     var phase by mutableStateOf(if (adjust && model.hearing.value != null) Phase.RESULT else Phase.INTRO); private set
     var hold by mutableStateOf(Hold.NONE); private set
+    /** Set while getting ready, null once the tones start. */
+    var preparing by mutableStateOf<Prep?>(null); private set
     var ear by mutableStateOf(Ear.RIGHT); private set
     var done by mutableIntStateOf(0); private set
     var falseTap by mutableStateOf(false); private set
@@ -231,20 +237,26 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
      * track that plays for the whole test) first, let it settle, then lay the factory tuning on live (no preset
      * switch), then noise control and volume.
      */
-    private suspend fun prepare() {
+    private suspend fun prepare() = try {
+        preparing = Prep.AUDIO
         startCarrier()
         delay(1500)
+        preparing = Prep.TUNING
         model.playForHearingTest(base)
         waitForCommands()
         if (model.buds.value.noiseControl != NoiseControl.ANC) {
+            preparing = Prep.NOISE
             delay(400)
             model.setNoise(NoiseControl.ANC)
             waitForCommands()
         }
         delay(400)
+        preparing = Prep.VOLUME
         previousVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         setVolume()
         delay(1200) // let the volume change settle before the first tone
+    } finally {
+        preparing = null
     }
 
     /** Waits until no EQ or noise control command is on its way (at most 10 s). */
@@ -577,7 +589,25 @@ private fun Running(test: HearingTestRunner) {
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     LinearWavyProgressIndicator(progress = { test.done.toFloat() / test.total }, modifier = Modifier.fillMaxWidth())
-    if (test.hold == HearingTestRunner.Hold.NONE) {
+    val step = test.preparing
+    if (step != null) {
+        // The first seconds: what is being set up, so it does not look stuck.
+        Column(Modifier.fillMaxWidth().heightIn(min = 240.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
+            LoadingIndicator()
+            Text(stringResource(R.string.hearing_preparing), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            AnimatedContent(step, label = "prep") { s ->
+                Text(stringResource(when (s) {
+                    HearingTestRunner.Prep.AUDIO -> R.string.hearing_prep_audio
+                    HearingTestRunner.Prep.TUNING -> R.string.hearing_prep_tuning
+                    HearingTestRunner.Prep.NOISE -> R.string.hearing_prep_noise
+                    HearingTestRunner.Prep.VOLUME -> R.string.hearing_prep_volume
+                }), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(stringResource(R.string.hearing_prep_detail), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+    } else if (test.hold == HearingTestRunner.Hold.NONE) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
             Button(
                 onClick = { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); test.heard() },

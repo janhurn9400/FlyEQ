@@ -136,7 +136,9 @@ struct HearingTestView: View {
                 }
                 ProgressView(value: test.progress).tint(AppColor.accent)
             }
-            if test.hold == .none {
+            if let step = test.preparing {
+                preparingCard(step)
+            } else if test.hold == .none {
                 hearButton
                 Text(test.falseTap ? String(localized: "No tone was playing. Tap only when you hear one.")
                                    : String(localized: "Tap when you hear a tone, however quiet."))
@@ -166,6 +168,25 @@ struct HearingTestView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
         .accessibilityHint(Text("Tap as soon as you hear the tone"))
+    }
+
+    /// The first seconds: what is being set up, so it does not look stuck.
+    private func preparingCard(_ step: HearingTest.Prep) -> some View {
+        let text = switch step {
+        case .audio: String(localized: "Starting the sound …")
+        case .tuning: String(localized: "Setting the factory tuning …")
+        case .noise: String(localized: "Turning on noise cancellation …")
+        case .volume: String(localized: "Setting the volume …")
+        }
+        return VStack(spacing: 14) {
+            ProgressView().controlSize(.large)
+            Text("Getting ready").font(.app(.headline, weight: .bold))
+            Text(text).font(.app(.callout)).foregroundStyle(.secondary).contentTransition(.opacity)
+            Text("This takes a few seconds. The first tone follows by itself.")
+                .font(.app(.caption)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 240)
+        .animation(.smooth, value: step)
     }
 
     private var holdCard: some View {

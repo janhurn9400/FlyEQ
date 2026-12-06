@@ -1974,6 +1974,16 @@
         }
       }
     },
+    "Getting ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird vorbereitet"
+          }
+        }
+      }
+    },
     "Give the EQ a name to share it.": {
       "localizations": {
         "de": {
@@ -4054,6 +4064,26 @@
         }
       }
     },
+    "Setting the factory tuning …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werks-Abstimmung wird gesetzt …"
+          }
+        }
+      }
+    },
+    "Setting the volume …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lautstärke wird eingestellt …"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "de": {
@@ -4351,6 +4381,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Funktionstest starten"
+          }
+        }
+      }
+    },
+    "Starting the sound …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton wird gestartet …"
           }
         }
       }
@@ -4996,6 +5036,16 @@
         }
       }
     },
+    "This takes a few seconds. The first tone follows by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das dauert ein paar Sekunden. Der erste Ton kommt von selbst."
+          }
+        }
+      }
+    },
     "To try out: not saved on the earbuds, they play only while FlyEQ is connected.": {
       "localizations": {
         "de": {
@@ -5094,6 +5144,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noise Cancelling einschalten"
+          }
+        }
+      }
+    },
+    "Turning on noise cancellation …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise Cancelling wird eingeschaltet …"
           }
         }
       }

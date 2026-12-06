@@ -13,6 +13,11 @@ final class HearingTest {
         case intro, running, result
     }
 
+    /// What the test sets up before the first tone (takes a few seconds; shown so it does not look stuck).
+    enum Prep: Equatable {
+        case audio, tuning, noise, volume
+    }
+
     /// Why the test waits.
     enum Hold: Equatable {
         case none, user, volume, output, ear
@@ -23,6 +28,8 @@ final class HearingTest {
     let model: AppModel
     private(set) var phase = Phase.intro
     private(set) var hold = Hold.none
+    /// Set while getting ready, nil once the tones start.
+    private(set) var preparing: Prep?
     private(set) var ear = HearingEar.right
     private(set) var done = 0
     /// A tap during a silent catch step: shown briefly.
@@ -123,18 +130,23 @@ final class HearingTest {
     /// starts hung the firmware (dropped connection on Mac and Android, 2026-12-06). So: open the stream (silence)
     /// first, let it settle, then lay the factory tuning on live (no preset switch), then noise control and volume.
     private func prepare() async {
+        defer { preparing = nil }
+        preparing = .audio
         do { try tone.start() } catch { model.errorMessage = error.localizedDescription }
         try? await Task.sleep(for: .seconds(1.5))
         if Task.isCancelled { return }
+        preparing = .tuning
         model.playForHearingTest(base)
         await waitForCommands()
         if model.session.noiseControl != .anc {
+            preparing = .noise
             try? await Task.sleep(for: .milliseconds(400))
             model.setNoise(.anc)
             await waitForCommands()
         }
         try? await Task.sleep(for: .milliseconds(400))
         if Task.isCancelled { return }
+        preparing = .volume
         if SystemVolume.canSet {
             previousVolume = SystemVolume.current
             SystemVolume.set(SystemVolume.target)

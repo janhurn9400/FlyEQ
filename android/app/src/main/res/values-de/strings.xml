@@ -491,6 +491,12 @@
     <string name="hearing_hold_noise_action">Noise Cancelling einschalten</string>
     <string name="hearing_bullet_fit">Setz die Earbuds so ein, dass sie dicht sitzen. Sitzen sie locker, gehen die tiefen Töne verloren.</string>
     <string name="hearing_low_loss">Die tiefen Töne (250–500 Hz) kamen etwa %1$d dB schwächer an. Bei Earbuds liegt das meist am Sitz oder an Geräuschen unter dem Stöpsel, nicht an deinem Gehör, deshalb wird dort höchstens um 3 dB angehoben. Tiefer einsetzen oder andere Ohrstöpsel können helfen.</string>
+    <string name="hearing_preparing">Wird vorbereitet</string>
+    <string name="hearing_prep_audio">Ton wird gestartet …</string>
+    <string name="hearing_prep_tuning">Werks-Abstimmung wird gesetzt …</string>
+    <string name="hearing_prep_noise">Noise Cancelling wird eingeschaltet …</string>
+    <string name="hearing_prep_volume">Lautstärke wird eingestellt …</string>
+    <string name="hearing_prep_detail">Das dauert ein paar Sekunden. Der erste Ton kommt von selbst.</string>
     <string name="hearing_not_heard">Selbst beim lautesten Ton nicht gehört: %1$s. Dort wird höchstens um 12 dB angehoben. Wenn dich das überrascht, lass dein Gehör prüfen.</string>
     <string name="hearing_saved_note">Läuft bei jedem EQ mit. EQs auf den Earbuds nehmen ihn beim Speichern oder Aktualisieren mit (Earbuds-Symbol); bei Werks-Presets läuft er, solange FlyEQ verbunden ist. Nie in geteilten Presets.</string>
     <string name="hearing_discard">Verwerfen</string>
