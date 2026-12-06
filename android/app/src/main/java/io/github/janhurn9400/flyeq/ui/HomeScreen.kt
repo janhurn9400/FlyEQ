@@ -110,7 +110,9 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                     onShare = { overlay = "share:$it" })
                 current?.startsWith("share:") == true -> ShareScreen(model, current.removePrefix("share:"), onBack = { overlay = null })
                 current == "hearing" || current == "hearing:adjust" ->
-                    HearingTestScreen(model, adjust = current == "hearing:adjust", onBack = { overlay = null })
+                    HearingTestScreen(model, adjust = current == "hearing:adjust", onBack = { overlay = null },
+                        onFindSound = { overlay = "sound" })
+                current == "sound" -> SoundFinderScreen(model, onBack = { overlay = null })
                 current == "scan" || current == "scan:transfer" -> {
                     val transfer = current == "scan:transfer"
                     ScannerScreen(if (transfer) R.string.scan_hint_transfer else R.string.scan_hint,
@@ -143,9 +145,9 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                     saved.SaveableStateProvider(Tab.entries[tab].name) { when (Tab.entries[tab]) {
                         Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
                         Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { overlay = "eq:$it" },
-                            onShare = { overlay = "share:$it" }, onScan = { overlay = "scan" })
+                            onShare = { overlay = "share:$it" }, onScan = { overlay = "scan" }, onFindSound = { overlay = "sound" })
                         Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { overlay = "scan:transfer" },
-                            onHearing = { overlay = if (it) "hearing:adjust" else "hearing" })
+                            onHearing = { overlay = if (it) "hearing:adjust" else "hearing" }, onFindSound = { overlay = "sound" })
                     } }
                 }
             } }

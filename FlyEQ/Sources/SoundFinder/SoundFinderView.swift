@@ -1,0 +1,318 @@
+import RaceKit
+import SwiftUI
+
+/// Intro, the A/B comparisons (two glass tiles, the playing one lit), then the result as a tone drop that can be
+/// fine-tuned, with a factory-tuning comparison. Saving makes it a new EQ.
+struct SoundFinderView: View {
+    @State var finder: SoundFinder
+    var onClose: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    @Namespace private var glass
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                Group {
+                    switch finder.phase {
+                    case .intro: intro
+                    case .running: running
+                    case .result: result
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .interactiveDismissDisabled(finder.phase != .intro)
+        .presentationBackground(scheme == .dark ? Color(red: 0.09, green: 0.09, blue: 0.12) : Color(red: 0.96, green: 0.96, blue: 0.98))
+        .animation(.spring(duration: 0.5, bounce: 0.25), value: finder.phase)
+        #if os(macOS)
+        .frame(width: 460, height: 640)
+        #endif
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Find My Sound").font(.app(.headline, weight: .bold))
+            Spacer()
+            if finder.phase != .result {
+                Button("Cancel") { finder.cancel(); onClose() }.glassButton()
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, 8)
+    }
+
+    // MARK: Intro
+
+    private var intro: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Image(systemName: "music.note.list")
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(AppColor.accent)
+                .symbolEffect(.bounce, options: .nonRepeating)
+            Text("Which sound do you like?")
+                .font(.app(.title2, weight: .bold))
+            Text("Play music you know well. FlyEQ plays it in two versions, A and B, and you pick the one you like better. After about ten comparisons you have your own EQ.")
+                .font(.app(.callout))
+                .fixedSize(horizontal: false, vertical: true)
+            bullet("slider.horizontal.3", String(localized: "It tries more or less bass, mids and treble, on top of \(model.presetName(finder.base)), the factory tuning that plays now."))
+            bullet("speaker.wave.2", String(localized: "Both versions play equally loud, and which side gets the change is random: louder or \u{201C}A\u{201D} should not win by itself."))
+            bullet("arrow.left.arrow.right", String(localized: "Switch between A and B as often as you like. No difference? Say so, that is an answer too."))
+            bullet("checkmark.seal", String(localized: "Two pairs come back at the end to check that your choice was clear."))
+            if model.hearing?.enabled == true {
+                bullet("ear.badge.waveform", String(localized: "Your hearing compensation stays on, so you judge the sound as it will play."))
+            }
+            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                VStack(alignment: .leading, spacing: 12) {
+                    checks
+                    Button("Start", systemImage: "play.fill") { finder.start() }
+                        .buttonStyle(.glassProminent)
+                        .disabled(!finder.canStart)
+                }
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    private var model: AppModel { finder.model }
+
+    @ViewBuilder private var checks: some View {
+        if !model.canWrite {
+            status(false, String(localized: "Connect the earbuds first."))
+        } else if !finder.canStart {
+            status(false, String(localized: "Only for earbuds whose factory tunings FlyEQ knows (AB157x)."))
+        }
+        let playing = PlaybackWatcher.isPlaying
+        status(playing, playing ? String(localized: "Music is playing")
+                                : String(localized: "Start your music: the earbuds take an EQ only while something plays"))
+    }
+
+    private func status(_ ok: Bool, _ text: String) -> some View {
+        Label {
+            Text(text).font(.app(.callout))
+        } icon: {
+            Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .foregroundStyle(ok ? AppColor.good : AppColor.warn)
+        }
+    }
+
+    private func bullet(_ symbol: String, _ text: String) -> some View {
+        Label {
+            Text(text).font(.app(.callout)).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(AppColor.accent)
+        }
+    }
+
+    // MARK: Comparisons
+
+    private var running: some View {
+        VStack(spacing: 22) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(finder.isCheck ? String(localized: "Once more, to be sure") : String(localized: "Which sounds better?"))
+                        .font(.app(.title3, weight: .bold))
+                        .contentTransition(.opacity)
+                    Spacer()
+                    Text("\(finder.comparison) of up to \(finder.maxComparisons)")
+                        .font(.app(.caption, weight: .demiBold))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+                ProgressView(value: finder.progress).tint(AppColor.accent)
+            }
+            .animation(.smooth, value: finder.comparison)
+
+            GlassEffectContainer(spacing: 18) {
+                HStack(spacing: 14) {
+                    tile(.a)
+                    tile(.b)
+                }
+            }
+            .id(finder.comparison)  // each pair comes in fresh
+            .transition(.asymmetric(insertion: .scale(scale: 0.9).combined(with: .opacity),
+                                    removal: .opacity))
+
+            Text(finder.canAnswer ? String(localized: "Switch as often as you like, then choose.")
+                                  : String(localized: "Listen to both: tap A and B."))
+                .font(.app(.callout))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .contentTransition(.opacity)
+
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    Button { finder.choose(.a) } label: {
+                        Text("A is better").frame(maxWidth: .infinity)
+                    }
+                    Button { finder.choose(.b) } label: {
+                        Text("B is better").frame(maxWidth: .infinity)
+                    }
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                Button { finder.choose(nil) } label: {
+                    Text("No difference").frame(maxWidth: .infinity)
+                }
+                .glassButton()
+                .controlSize(.large)
+                .opacity(finder.canAnswer ? 1 : 0.45)  // the glass style keeps full text colour when disabled
+            }
+            .disabled(!finder.canAnswer)
+            .animation(.smooth, value: finder.canAnswer)
+            .sensoryFeedback(.success, trigger: finder.comparison)
+
+            HStack {
+                if finder.search.answered > 0 {
+                    Button("Back", systemImage: "arrow.uturn.backward") { finder.back() }
+                        .glassButton()
+                        .transition(.opacity)
+                }
+                Spacer()
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    if !PlaybackWatcher.isPlaying {
+                        Label("Is your music playing?", systemImage: "music.note")
+                            .font(.app(.caption))
+                            .foregroundStyle(AppColor.warn)
+                    }
+                }
+            }
+        }
+        .animation(.spring(duration: 0.45, bounce: 0.3), value: finder.comparison)
+    }
+
+    /// One side: a big glass tile, lit while it plays.
+    private func tile(_ side: SoundFinder.Side) -> some View {
+        let isPlaying = finder.playing == side
+        let wasHeard = finder.heard.contains(side)
+        return Button {
+            withAnimation(.spring(duration: 0.4, bounce: 0.35)) { finder.play(side) }
+        } label: {
+            VStack(spacing: 10) {
+                Text(side == .a ? "A" : "B")
+                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .foregroundStyle(isPlaying ? .white : .primary)
+                Group {
+                    if isPlaying {
+                        Label("Playing", systemImage: "waveform")
+                            .symbolEffect(.variableColor.iterative, isActive: true)
+                    } else if wasHeard {
+                        Label("Heard", systemImage: "checkmark")
+                    } else {
+                        Label("Listen", systemImage: "play.fill")
+                    }
+                }
+                .font(.app(.callout, weight: .demiBold))
+                .foregroundStyle(isPlaying ? .white.opacity(0.9) : .secondary)
+                .contentTransition(.opacity)
+            }
+            .frame(maxWidth: .infinity, minHeight: 170)
+            .contentShape(.rect(cornerRadius: 30))
+        }
+        .buttonStyle(.plain)
+        .glassEffect(isPlaying ? .regular.tint(AppColor.accent).interactive() : .regular.interactive(),
+                     in: .rect(cornerRadius: 30, style: .continuous))
+        .glassEffectID(side == .a ? "a" : "b", in: glass)
+        .scaleEffect(isPlaying ? 1 : 0.95)
+        .sensoryFeedback(.selection, trigger: isPlaying)
+        .accessibilityLabel(side == .a ? Text("Version A") : Text("Version B"))
+        .accessibilityValue(isPlaying ? Text("Playing") : Text(""))
+        #if os(macOS)
+        .keyboardShortcut(side == .a ? KeyEquivalent.leftArrow : KeyEquivalent.rightArrow, modifiers: [])
+        #endif
+    }
+
+    // MARK: Result
+
+    private var result: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(finder.isFlat ? String(localized: "No clear preference") : String(localized: "Your sound"))
+                .font(.app(.title2, weight: .bold))
+            Text(finder.isFlat
+                 ? String(localized: "You heard no difference that mattered to you, so \(model.presetName(finder.base)) already suits you. You can still shape it below.")
+                 : String(localized: "Built on \(model.presetName(finder.base)). Fine-tune it by dragging, and compare it with the factory tuning; both play equally loud."))
+                .font(.app(.callout))
+                .fixedSize(horizontal: false, vertical: true)
+
+            ToneBlob(tone: finder.tone) { finder.adjust($0) }
+                .frame(maxWidth: 380)
+                .frame(maxWidth: .infinity)
+
+            HStack(spacing: 8) {
+                ForEach(0..<3, id: \.self) { i in
+                    VStack(spacing: 2) {
+                        Text(ToneEQ.names[i]).font(.app(.caption, weight: .demiBold)).foregroundStyle(.secondary)
+                        Text(Self.db(finder.tone[i]))
+                            .font(.app(.title3, weight: .bold))
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: finder.tone[i]))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.vertical, 10)
+            .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
+            .animation(.smooth, value: finder.tone)
+
+            Picker("Compare", selection: Binding(get: { finder.comparing }, set: { finder.compare(factory: $0) })) {
+                Text("Your sound").tag(false)
+                Text("Factory tuning").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
+            if finder.hadInconsistency {
+                note("exclamationmark.triangle", String(localized: "A pair that came back got a different answer the second time, so that part was softened. The difference there was probably small."))
+            } else if !finder.search.checks.isEmpty {
+                note("checkmark.seal", String(localized: "Your answers held up when pairs came back: the result is clear."))
+            }
+            note("info.circle", String(localized: "Saved as a new EQ in the app. Like any EQ you can edit it, share it or put it on the earbuds."))
+
+            HStack(spacing: 10) {
+                Button("Discard") { finder.cancel(); onClose() }.glassButton()
+                Button("Back", systemImage: "arrow.uturn.backward") { finder.back() }.glassButton()
+                Spacer(minLength: 0)
+                Button("Save as EQ", systemImage: "checkmark") { finder.save(); onClose() }
+                    .buttonStyle(.glassProminent)
+                    .disabled(model.customEQs.count >= 30)
+            }
+        }
+    }
+
+    private func note(_ symbol: String, _ text: String) -> some View {
+        Label {
+            Text(text).font(.app(.caption)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(.secondary)
+        }
+    }
+
+    private static func db(_ v: Double) -> String {
+        v == 0 ? "0 dB" : String(format: "%+d dB", Int(v))
+    }
+}
+
+#if os(iOS)
+extension View {
+    /// "Find my sound" (iOS), presented from the app's root view like the hearing test.
+    func soundFinderSheet(_ model: AppModel) -> some View {
+        sheet(isPresented: Binding(get: { model.soundFinderOpen }, set: { model.soundFinderOpen = $0 })) {
+            SoundFinderView(finder: SoundFinder(model: model)) { model.soundFinderOpen = false }
+        }
+        #if DEBUG
+        // Screenshot hook: `-showSoundFinder` opens it after launch.
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-showSoundFinder") else { return }
+            try? await Task.sleep(for: .seconds(2))
+            model.soundFinderOpen = true
+        }
+        #endif
+    }
+}
+#endif

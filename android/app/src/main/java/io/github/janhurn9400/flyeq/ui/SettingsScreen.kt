@@ -76,7 +76,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onScanTransfer: () -> Unit,
-                   onHearing: (adjust: Boolean) -> Unit) {
+                   onHearing: (adjust: Boolean) -> Unit, onFindSound: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val connection by model.connection.collectAsStateWithLifecycle()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -101,7 +101,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
         ) {
             if (!buds.isReady) item { Footer(stringResource(R.string.not_connected_footer)) }
             // Not an EQ: the result is worked into every EQ automatically, so it lives here.
-            item { HearingSection(model, buds, onHearing) }
+            item { HearingSection(model, buds, onHearing, onFindSound) }
             if (shows(BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE)) item {
                 Section(stringResource(R.string.section_playback)) {
                     Column {

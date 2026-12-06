@@ -261,6 +261,18 @@ struct HearingTestView: View {
                     Button("Keep", systemImage: "checkmark") { onClose() }
                         .buttonStyle(.glassProminent)
                 }
+                if test.model.customEQs.count < 30 {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Button("Keep and Find My Sound", systemImage: "music.note.list") {
+                            onClose()
+                            SoundFinder.open(test.model, after: .milliseconds(700))
+                        }
+                        .glassButton()
+                        Text("Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with the compensation on top.")
+                            .font(.app(.caption)).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             } else {
                 HStack(spacing: 10) {
                     Button("Remove", role: .destructive) { test.remove(); onClose() }.glassButton()

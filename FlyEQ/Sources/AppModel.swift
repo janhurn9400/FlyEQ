@@ -22,7 +22,9 @@ final class AppModel {
     /// The user's choice: a custom curve (nil = Flycc preset). Re-sent on every connect (the buds keep it in RAM only).
     private(set) var activeCustomID: UUID? { didSet { store.activeID = activeCustomID } }
     private(set) var isSendingCustom = false
-    @ObservationIgnored private var queuedCurve: CustomEQ?
+    @ObservationIgnored private var queuedCurve: (eq: CustomEQ, trim: Double)?
+    /// "Find my sound" plays its variants live; sent again when audio starts, instead of the active EQ.
+    @ObservationIgnored private var preview: (eq: CustomEQ, trim: Double)?
     /// Factory tuning per preset, read from the buds (NVKEY, read only) and cached.
     private(set) var stockCurves: [EQPreset: StockCurve] { didSet { store.saveStock(stockCurves) } }
     @ObservationIgnored private var lastFit: [PEQBand]?
@@ -313,6 +315,33 @@ final class AppModel {
         send(CustomEQ(name: "", bands: [], mode: .graphic, base: preset))
     }
 
+    // MARK: Find my sound
+
+    /// Plays a tone setting (bass, mids, treble) on the factory tuning `base` live, with the hearing compensation on
+    /// top, `trim` dB quieter (A/B level matching). Stays the live curve until `endPreview()`, also when audio starts.
+    func previewTone(_ tone: [Double], base: EQPreset, trim: Double = 0) {
+        let eq = CustomEQ(name: "", bands: ToneEQ.bands(tone), mode: .basic, tone: tone, base: base)
+        preview = (eq, trim)
+        send(eq, trim: trim)
+    }
+
+    /// The A/B test is over; what plays next is up to the caller (`restore` or `applyCustom`).
+    func endPreview() { preview = nil }
+
+    /// Stores the result of "Find my sound" as a basic-mode EQ on `base` and plays it.
+    @discardableResult
+    func addFoundEQ(tone: [Double], base: EQPreset) -> UUID? {
+        guard customEQs.count < 30 else { return nil }
+        var n = 1
+        func name(_ n: Int) -> String { n == 1 ? String(localized: "My Sound") : String(localized: "My Sound \(n)") }
+        while customEQs.contains(where: { $0.name == name(n) }) { n += 1 }
+        let eq = CustomEQ(name: name(n), bands: ToneEQ.bands(tone), mode: .basic, tone: tone, base: base).sanitized
+        customEQs.append(eq)
+        endPreview()
+        applyCustom(eq.id)
+        return eq.id
+    }
+
     /// An EQ command is on its way (preset, live curve, slot or noise control).
     var isSendingCommands: Bool { pendingEQ != nil || pendingNoise != nil || pendingSlot != nil || isSendingCustom }
 
@@ -421,6 +450,8 @@ final class AppModel {
     #if os(iOS)
     /// The hearing test sheet, nil when closed (presented from the root view, see `HearingSheet`).
     var hearingTestSheet: HearingSheet?
+    /// "Find my sound" is open (sheet from the root view, like the hearing test).
+    var soundFinderOpen = false
     #endif
 
     /// A collection of EQs from another device (`.flyeqlib` or `flyeq://library`), waiting for confirmation.
@@ -808,8 +839,9 @@ final class AppModel {
     /// gain that keeps it at the level of the factory tuning (unchanged custom EQ = same loudness as the preset).
     /// Without a base (or before its curve is known) the user's bands alone, levelled around 0 dB.
     /// `extra`: the hearing compensation, added on top (never stored in a slot).
+    /// `trim`: extra master gain (≤ 0), so two A/B variants play equally loud.
     nonisolated private static func curveToSend(_ eq: CustomEQ, base: StockCurve?, extra: [PEQBand],
-                                                warmStart: [PEQBand]?) -> (bands: [PEQBand], master: Double) {
+                                                warmStart: [PEQBand]?, trim: Double = 0) -> (bands: [PEQBand], master: Double) {
         let user = eq.bands + extra
         let bands: [PEQBand]
         if let base {
@@ -819,7 +851,8 @@ final class AppModel {
         } else {
             bands = user
         }
-        let master = PEQFit.levelMatchedMaster(bands, targetDB: PEQFit.targetDB(base: base, user: user))
+        let matched = PEQFit.levelMatchedMaster(bands, targetDB: PEQFit.targetDB(base: base, user: user))
+        let master = min(AirohaPEQ.masterRange.upperBound, max(AirohaPEQ.masterRange.lowerBound, matched + min(0, trim)))
         return (bands, master)
     }
 
@@ -838,7 +871,9 @@ final class AppModel {
     /// Sends the live curve that should play now again; nothing when a preset or a current slot plays as stored.
     private func resendLiveCurve() {
         guard canWrite, !hearingSuspended, pendingEQ == nil, pendingSlot == nil else { return }
-        if let id = activeCustomID, let eq = customEQ(id) {
+        if let preview {
+            send(preview.eq, trim: preview.trim)
+        } else if let id = activeCustomID, let eq = customEQ(id) {
             send(eq)
         } else if let slot = activeSlot {
             if let owner = slotOwner(slot), budsState(owner) != .saved(slot.index) { send(owner) }
@@ -848,13 +883,13 @@ final class AppModel {
     }
 
     /// Sends the newest curve; while one is in flight only the latest waiting curve is kept.
-    private func send(_ eq: CustomEQ) {
+    private func send(_ eq: CustomEQ, trim: Double = 0) {
         guard canWrite else { return }  // re-sent by connected()
-        queuedCurve = eq
+        queuedCurve = (eq, trim)
         guard sendLoop == nil else { return }
         isSendingCustom = true
         sendLoop = Task {
-            while let next = queuedCurve {
+            while let (next, trim) = queuedCurve {
                 queuedCurve = nil
                 let base = next.base.flatMap { stockCurves[$0] }
                 if next.base != nil, base == nil {
@@ -865,7 +900,7 @@ final class AppModel {
                 let warm = lastFit
                 let extra = hearingBands
                 let (bands, master) = await Task.detached(priority: .userInitiated) {
-                    Self.curveToSend(next, base: base, extra: extra, warmStart: warm)
+                    Self.curveToSend(next, base: base, extra: extra, warmStart: warm, trim: trim)
                 }.value
                 if base != nil { lastFit = bands }
                 do {

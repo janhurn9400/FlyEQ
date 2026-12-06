@@ -24,6 +24,7 @@ import io.github.janhurn9400.flyeq.race.PEQFit
 import io.github.janhurn9400.flyeq.race.DemoStock
 import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.StockCurve
+import io.github.janhurn9400.flyeq.race.ToneEQ
 import io.github.janhurn9400.flyeq.race.hex
 import io.github.janhurn9400.flyeq.race.hexBytes
 import io.github.janhurn9400.flyeq.race.NoiseControl
@@ -153,7 +154,9 @@ class AppModel(private val app: Application) {
         if (!canWrite(s) || hearingSuspended || _pendingEQ.value != null || _pendingSlot.value != null) return
         val active = activeCustomID.value?.let(::customEQ)
         val slot = activeSlot(s)
+        val preview = preview
         when {
+            preview != null -> send(preview.first, preview.second)
             active != null -> send(active)
             slot != null -> slotOwner(slot)?.let { if (budsState(it, s) != BudsSlotState.Saved(slot.index)) send(it) }
             else -> s.eqPreset?.let(::sendCompensatedPreset)
@@ -406,7 +409,9 @@ class AppModel(private val app: Application) {
     val activeCustomID: StateFlow<String?> = _activeCustomID.asStateFlow()
     private val _isSendingCustom = MutableStateFlow(false)
     val isSendingCustom: StateFlow<Boolean> = _isSendingCustom.asStateFlow()
-    private var queuedCurve: CustomEQ? = null
+    private var queuedCurve: Pair<CustomEQ, Double>? = null
+    /** "Find my sound" plays its variants live; sent again when audio starts, instead of the active EQ. */
+    private var preview: Pair<CustomEQ, Double>? = null
     private var sendJob: Job? = null
     private var lastFit: List<PEQBand>? = null
 
@@ -621,6 +626,37 @@ class AppModel(private val app: Application) {
         send(CustomEQ(name = "", bands = emptyList(), mode = EQMode.GRAPHIC, base = preset))
     }
 
+    // ---- Find my sound
+
+    /**
+     * Plays a tone setting (bass, mids, treble) on the factory tuning [base] live, with the hearing compensation on
+     * top, [trim] dB quieter (A/B level matching). Stays the live curve until [endPreview], also when audio starts.
+     */
+    fun previewTone(tone: List<Double>, base: EQPreset, trim: Double = 0.0) {
+        val eq = CustomEQ(name = "", bands = ToneEQ.bands(tone), mode = EQMode.BASIC, tone = tone, base = base)
+        preview = eq to trim
+        send(eq, trim)
+    }
+
+    /** The A/B test is over; what plays next is up to the caller ([restore] or [applyCustom]). */
+    fun endPreview() { preview = null }
+
+    /** Something plays now (a hint for the UI: the buds take a live curve only while audio streams). */
+    fun isMusicPlaying(): Boolean = getApplication<Application>().getSystemService(AudioManager::class.java).isMusicActive
+
+    /** Stores the result of "Find my sound" as a basic-mode EQ on [base] and plays it. */
+    fun addFoundEQ(tone: List<Double>, base: EQPreset): String {
+        val c = getApplication<Application>()
+        fun name(n: Int) = if (n == 1) c.getString(R.string.my_sound) else c.getString(R.string.my_sound_n, n)
+        var n = 1
+        while (_customEQs.value.any { it.name == name(n) }) n++
+        val eq = CustomEQ(name = name(n), bands = ToneEQ.bands(tone), mode = EQMode.BASIC, tone = tone, base = base).sanitized
+        setList(_customEQs.value + eq)
+        endPreview()
+        applyCustom(eq.id)
+        return eq.id
+    }
+
     /** An EQ command is on its way (preset, live curve, slot or noise control). */
     fun isSendingCommands(): Boolean = _pendingEQ.value != null || _pendingNoise.value != null ||
         _pendingSlot.value != null || _isSendingCustom.value
@@ -715,24 +751,26 @@ class AppModel(private val app: Application) {
      * What is sent: the factory tuning plus [user] (own bands and the hearing compensation), fitted into ≤ 10 bands,
      * and the master gain that keeps it at the factory tuning's level.
      */
-    private fun curveToSend(user: List<PEQBand>, base: StockCurve?, warm: List<PEQBand>?): Pair<List<PEQBand>, Double> {
+    /** [trim]: extra master gain (≤ 0), so two A/B variants play equally loud. */
+    private fun curveToSend(user: List<PEQBand>, base: StockCurve?, warm: List<PEQBand>?, trim: Double = 0.0): Pair<List<PEQBand>, Double> {
         val b = when {
             base != null -> PEQFit.tuned(base, user, warm)
             user.size > AirohaPEQ.MAX_BANDS -> PEQFit.fit(PEQFit.targetDB(null, user), AirohaPEQ.MAX_BANDS)
             else -> user
         }
-        return b to PEQFit.levelMatchedMaster(b, PEQFit.targetDB(base, user))
+        val matched = PEQFit.levelMatchedMaster(b, PEQFit.targetDB(base, user))
+        return b to (matched + minOf(0.0, trim)).coerceIn(AirohaPEQ.MASTER_MIN, AirohaPEQ.MASTER_MAX)
     }
 
     /** Sends the newest curve; while one is in flight only the latest waiting curve is kept. */
-    private fun send(eq: CustomEQ) {
+    private fun send(eq: CustomEQ, trim: Double = 0.0) {
         if (!canWrite(buds.value)) return // re-sent on connect
-        queuedCurve = eq
+        queuedCurve = eq to trim
         if (sendJob?.isActive == true) return
         _isSendingCustom.value = true
         sendJob = viewModelScope.launch {
             while (true) {
-                val next = queuedCurve ?: break
+                val (next, trim) = queuedCurve ?: break
                 queuedCurve = null
                 val base = next.base?.let { _stockCurves.value[it] }
                 if (next.base != null && base == null) {
@@ -741,7 +779,7 @@ class AppModel(private val app: Application) {
                 }
                 val warm = lastFit
                 val extra = hearingBands()
-                val (bands, master) = withContext(Dispatchers.Default) { curveToSend(next.bands + extra, base, warm) }
+                val (bands, master) = withContext(Dispatchers.Default) { curveToSend(next.bands + extra, base, warm, trim) }
                 if (base != null) lastFit = bands
                 try {
                     try {

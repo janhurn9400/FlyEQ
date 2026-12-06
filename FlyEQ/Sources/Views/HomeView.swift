@@ -200,6 +200,14 @@ struct HomeView: View {
                             .foregroundStyle(.tint)
                     }
                     .disabled(model.customEQs.count >= 30)
+                    Button {
+                        SoundFinder.open(model)
+                    } label: {
+                        Label("Find My Sound", systemImage: "music.note.list")
+                            .font(.app(.body, weight: .demiBold))
+                            .foregroundStyle(.tint)
+                    }
+                    .disabled(model.customEQs.count >= 30 || !model.canUseHearing)
                     Menu {
                         PresetImportItems(route: $importRoute)
                     } label: {
@@ -314,6 +322,7 @@ private struct SharingSheets: ViewModifier {
                     .presentationBackground { GlassAuraBackground(theme: PresetTheme.at(incoming.preset.theme)) }
             }
             .hearingTestSheet(model)
+            .soundFinderSheet(model)
     }
 }
 

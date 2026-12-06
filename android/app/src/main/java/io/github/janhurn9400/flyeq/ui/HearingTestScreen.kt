@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Warning
@@ -460,7 +461,7 @@ class HearingTestHolder : ViewModel() {
 }
 
 @Composable
-fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, sample: Boolean = false) {
+fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, onFindSound: () -> Unit = {}, sample: Boolean = false) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     // The runner lives in a ViewModel: turning the phone recreates the activity, and the test (or its result
@@ -493,7 +494,7 @@ fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, samp
                 when (phase) {
                     HearingTestRunner.Phase.INTRO -> Intro(model, test)
                     HearingTestRunner.Phase.RUNNING -> Running(test)
-                    HearingTestRunner.Phase.RESULT -> Result(model, test, onDone = onBack)
+                    HearingTestRunner.Phase.RESULT -> Result(model, test, onDone = onBack, onFindSound = onFindSound)
                 }
             }
         }
@@ -528,7 +529,8 @@ private fun Intro(model: AppModel, test: HearingTestRunner) {
 
 /** Settings › Sound: the hearing test, or the compensation's switch and strength plus "Adjust or retake". */
 @Composable
-fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsState, onHearing: (adjust: Boolean) -> Unit) {
+fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsState, onHearing: (adjust: Boolean) -> Unit,
+                   onFindSound: () -> Unit) {
     val hearing by model.hearing.collectAsStateWithLifecycle()
     val usable = model.canUseHearing(buds)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -567,6 +569,13 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                     )
                 }
             }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.sound_finder_title)) },
+                supportingContent = { Text(stringResource(R.string.sound_finder_detail)) },
+                leadingContent = { Icon(Icons.Rounded.LibraryMusic, null) },
+                colors = transparentItem(),
+                modifier = Modifier.clickable(enabled = usable) { onFindSound() }.alpha(if (usable) 1f else 0.5f),
+            )
         }
         Text(stringResource(if (hearing == null) R.string.hearing_test_detail else R.string.hearing_compensation_detail),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -661,7 +670,7 @@ private fun Running(test: HearingTestRunner) {
 }
 
 @Composable
-private fun Result(model: AppModel, test: HearingTestRunner, onDone: () -> Unit) {
+private fun Result(model: AppModel, test: HearingTestRunner, onDone: () -> Unit, onFindSound: () -> Unit) {
     val hearing by model.hearing.collectAsStateWithLifecycle()
     val h = hearing ?: return
     val gains = h.gains
@@ -702,6 +711,13 @@ private fun Result(model: AppModel, test: HearingTestRunner, onDone: () -> Unit)
                 Icon(Icons.Rounded.Check, null)
                 Text(stringResource(R.string.hearing_keep), Modifier.padding(start = 8.dp))
             }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { test.close(); onFindSound() }) {
+                Text(stringResource(R.string.hearing_keep_find_sound))
+            }
+            Text(stringResource(R.string.hearing_find_sound_detail), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

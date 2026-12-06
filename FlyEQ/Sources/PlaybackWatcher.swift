@@ -25,6 +25,23 @@ final class PlaybackWatcher {
         #endif
     }
 
+    /// Something plays now (iPhone: another app's audio; Mac: the default output runs). A hint for the UI only.
+    static var isPlaying: Bool {
+        #if os(iOS)
+        AVAudioSession.sharedInstance().isOtherAudioPlaying
+        #else
+        var address = defaultOutputAddress
+        var id = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id)
+        guard id != kAudioObjectUnknown else { return false }
+        var running = runningAddress
+        var value = UInt32(0)
+        size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(id, &running, 0, nil, &size, &value) == noErr && value != 0
+        #endif
+    }
+
     #if os(iOS)
     private var wasPlaying = false
 

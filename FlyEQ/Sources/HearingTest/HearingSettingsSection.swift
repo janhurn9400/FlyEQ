@@ -26,12 +26,17 @@ struct HearingSettingsSection: View {
                 Button("Hearing Test …") { open(adjust: false) }
                     .disabled(!model.canUseHearing)
             }
+            Button("Find My Sound …") { SoundFinder.open(model) }
+                .disabled(!model.canUseHearing || model.customEQs.count >= 30)
         } header: {
             Text("Sound")
         } footer: {
-            Text(model.hearing == nil
-                 ? "A short test finds the pitches you hear less well. FlyEQ then works a boost for them into every EQ."
-                 : "Worked into every EQ automatically. EQs on the earbuds take it along when you save or update them.")
+            VStack(alignment: .leading, spacing: 6) {
+                Text(model.hearing == nil
+                     ? "A short test finds the pitches you hear less well. FlyEQ then works a boost for them into every EQ."
+                     : "Worked into every EQ automatically. EQs on the earbuds take it along when you save or update them.")
+                Text("Find My Sound compares two versions of your music at a time and makes an EQ from what you like.")
+            }
         }
     }
 

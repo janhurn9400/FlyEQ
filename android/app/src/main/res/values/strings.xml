@@ -507,4 +507,43 @@
     <string name="hearing_remove">Remove</string>
     <string name="hearing_retake">Retake test</string>
     <string name="hearing_done">Done</string>
+
+    <!-- Find my sound (A/B preference test) -->
+    <string name="sound_finder_title">Find my sound</string>
+    <string name="sound_finder_detail">Compares two versions of your music at a time and makes an EQ from what you like.</string>
+    <string name="sound_finder_intro_title">Which sound do you like?</string>
+    <string name="sound_finder_intro_text">Play music you know well. FlyEQ plays it in two versions, A and B, and you pick the one you like better. After about ten comparisons you have your own EQ.</string>
+    <string name="sound_finder_bullet_axes">It tries more or less bass, mids and treble, on top of %1$s, the factory tuning that plays now.</string>
+    <string name="sound_finder_bullet_level">Both versions play equally loud, and which side gets the change is random: louder or “A” should not win by itself.</string>
+    <string name="sound_finder_bullet_switch">Switch between A and B as often as you like. No difference? Say so, that is an answer too.</string>
+    <string name="sound_finder_bullet_checks">Two pairs come back at the end to check that your choice was clear.</string>
+    <string name="sound_finder_bullet_hearing">Your hearing compensation stays on, so you judge the sound as it will play.</string>
+    <string name="sound_finder_music_ok">Music is playing</string>
+    <string name="sound_finder_music">Start your music: the earbuds take an EQ only while something plays</string>
+    <string name="sound_finder_music_hint">Is your music playing?</string>
+    <string name="sound_finder_question">Which sounds better?</string>
+    <string name="sound_finder_check">Once more, to be sure</string>
+    <string name="sound_finder_progress">%1$d of up to %2$d</string>
+    <string name="sound_finder_hint_listen">Listen to both: tap A and B.</string>
+    <string name="sound_finder_hint_choose">Switch as often as you like, then choose.</string>
+    <string name="sound_finder_a_better">A is better</string>
+    <string name="sound_finder_b_better">B is better</string>
+    <string name="sound_finder_same">No difference</string>
+    <string name="sound_finder_playing">Playing</string>
+    <string name="sound_finder_heard">Heard</string>
+    <string name="sound_finder_listen">Listen</string>
+    <string name="sound_finder_result_title">Your sound</string>
+    <string name="sound_finder_result_text">Built on %1$s. Fine-tune it by dragging, and compare it with the factory tuning; both play equally loud.</string>
+    <string name="sound_finder_flat_title">No clear preference</string>
+    <string name="sound_finder_flat_text">You heard no difference that mattered to you, so %1$s already suits you. You can still shape it below.</string>
+    <string name="sound_finder_yours">Your sound</string>
+    <string name="sound_finder_factory">Factory tuning</string>
+    <string name="sound_finder_inconsistent">A pair that came back got a different answer the second time, so that part was softened. The difference there was probably small.</string>
+    <string name="sound_finder_consistent">Your answers held up when pairs came back: the result is clear.</string>
+    <string name="sound_finder_saved_note">Saved as a new EQ in the app. Like any EQ you can edit it, share it or put it on the earbuds.</string>
+    <string name="sound_finder_save">Save as EQ</string>
+    <string name="my_sound">My Sound</string>
+    <string name="my_sound_n">My Sound %1$d</string>
+    <string name="hearing_keep_find_sound">Keep and find my sound</string>
+    <string name="hearing_find_sound_detail">Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with the compensation on top.</string>
 </resources>

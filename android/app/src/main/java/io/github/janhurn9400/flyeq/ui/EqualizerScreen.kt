@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Share
 import io.github.janhurn9400.flyeq.ui.share.ImportButton
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -120,7 +121,8 @@ fun EQPreset.icon(): ImageVector = when (this) {
 /** Factory presets and the user's own EQs, as the iPhone "Equalizer" tab. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onShare: (String) -> Unit, onScan: () -> Unit) {
+fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onShare: (String) -> Unit, onScan: () -> Unit,
+                    onFindSound: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val pending by model.pendingEQ.collectAsStateWithLifecycle()
     val curves by model.stockCurves.collectAsStateWithLifecycle()
@@ -244,6 +246,13 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                             }
                             appOnly.forEach { row(it)() }
                         }
+                    }
+                }
+                item(key = "find") {
+                    val usable = model.canUseHearing(buds)
+                    androidx.compose.material3.FilledTonalButton(onClick = onFindSound, enabled = usable) {
+                        Icon(Icons.Rounded.LibraryMusic, null)
+                        Text(stringResource(R.string.sound_finder_title), Modifier.padding(start = 8.dp))
                     }
                 }
                 if (appOnly.isNotEmpty()) item {

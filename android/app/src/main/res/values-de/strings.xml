@@ -505,4 +505,43 @@
     <string name="hearing_remove">Entfernen</string>
     <string name="hearing_retake">Test wiederholen</string>
     <string name="hearing_done">Fertig</string>
+
+    <!-- Klang finden (A/B-Vergleich) -->
+    <string name="sound_finder_title">Klang finden</string>
+    <string name="sound_finder_detail">Vergleicht jeweils zwei Versionen deiner Musik und macht aus dem, was dir gefällt, einen EQ.</string>
+    <string name="sound_finder_intro_title">Welcher Klang gefällt dir?</string>
+    <string name="sound_finder_intro_text">Spiel Musik, die du gut kennst. FlyEQ spielt sie in zwei Versionen, A und B, und du wählst die, die dir besser gefällt. Nach etwa zehn Vergleichen hast du deinen eigenen EQ.</string>
+    <string name="sound_finder_bullet_axes">Probiert werden mehr oder weniger Bass, Mitten und Höhen, aufbauend auf %1$s, der Werks-Abstimmung, die gerade läuft.</string>
+    <string name="sound_finder_bullet_level">Beide Versionen spielen gleich laut, und welche Seite die Änderung bekommt, ist zufällig: Lauter oder „A“ soll nicht von selbst gewinnen.</string>
+    <string name="sound_finder_bullet_switch">Wechsle zwischen A und B, so oft du willst. Kein Unterschied? Sag es, auch das ist eine Antwort.</string>
+    <string name="sound_finder_bullet_checks">Am Ende kommen zwei Paare noch einmal, um zu prüfen, ob deine Wahl eindeutig war.</string>
+    <string name="sound_finder_bullet_hearing">Dein Hör-Ausgleich bleibt an, damit du den Klang so beurteilst, wie er später spielt.</string>
+    <string name="sound_finder_music_ok">Musik läuft</string>
+    <string name="sound_finder_music">Starte deine Musik: Die Earbuds übernehmen einen EQ nur, während etwas spielt</string>
+    <string name="sound_finder_music_hint">Läuft deine Musik?</string>
+    <string name="sound_finder_question">Was klingt besser?</string>
+    <string name="sound_finder_check">Noch einmal, zur Sicherheit</string>
+    <string name="sound_finder_progress">%1$d von höchstens %2$d</string>
+    <string name="sound_finder_hint_listen">Hör dir beide an: Tippe auf A und B.</string>
+    <string name="sound_finder_hint_choose">Wechsle, so oft du willst, dann wähle.</string>
+    <string name="sound_finder_a_better">A ist besser</string>
+    <string name="sound_finder_b_better">B ist besser</string>
+    <string name="sound_finder_same">Kein Unterschied</string>
+    <string name="sound_finder_playing">Spielt</string>
+    <string name="sound_finder_heard">Gehört</string>
+    <string name="sound_finder_listen">Anhören</string>
+    <string name="sound_finder_result_title">Dein Klang</string>
+    <string name="sound_finder_result_text">Aufgebaut auf %1$s. Zum Feinjustieren ziehen und mit der Werks-Abstimmung vergleichen; beide spielen gleich laut.</string>
+    <string name="sound_finder_flat_title">Keine klare Vorliebe</string>
+    <string name="sound_finder_flat_text">Du hast keinen Unterschied gehört, der dir wichtig war: %1$s passt also schon zu dir. Unten kannst du trotzdem nachjustieren.</string>
+    <string name="sound_finder_yours">Dein Klang</string>
+    <string name="sound_finder_factory">Werks-Abstimmung</string>
+    <string name="sound_finder_inconsistent">Ein wiederholtes Paar bekam beim zweiten Mal eine andere Antwort, deshalb wurde dieser Teil abgeschwächt. Der Unterschied dort war wohl klein.</string>
+    <string name="sound_finder_consistent">Deine Antworten blieben bei den Wiederholungen gleich: Das Ergebnis ist eindeutig.</string>
+    <string name="sound_finder_saved_note">Wird als neuer EQ in der App gespeichert. Wie jeden EQ kannst du ihn bearbeiten, teilen oder auf die Earbuds schreiben.</string>
+    <string name="sound_finder_save">Als EQ speichern</string>
+    <string name="my_sound">Mein Klang</string>
+    <string name="my_sound_n">Mein Klang %1$d</string>
+    <string name="hearing_keep_find_sound">Behalten und Klang finden</string>
+    <string name="hearing_find_sound_detail">Optionaler nächster Schritt mit deiner eigenen Musik: Vergleiche jeweils zwei Versionen und bekomme einen EQ nach deinem Geschmack, mit dem Ausgleich obendrauf.</string>
 </resources>

@@ -181,6 +181,16 @@
         }
       }
     },
+    "%lld of up to %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von höchstens %lld"
+          }
+        }
+      }
+    },
     "%lld percent": {
       "localizations": {
         "de": {
@@ -277,6 +287,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "20 % ist der Startwert: Ein fester EQ hebt auch laute Stellen an, darum gleicht er weniger aus als ein Hörgerät."
+          }
+        }
+      }
+    },
+    "A is better": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A ist besser"
+          }
+        }
+      }
+    },
+    "A pair that came back got a different answer the second time, so that part was softened. The difference there was probably small.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein wiederholtes Paar bekam beim zweiten Mal eine andere Antwort, deshalb wurde dieser Teil abgeschwächt. Der Unterschied dort war wohl klein."
           }
         }
       }
@@ -602,6 +632,16 @@
         }
       }
     },
+    "B is better": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "B ist besser"
+          }
+        }
+      }
+    },
     "Back": {
       "localizations": {
         "de": {
@@ -822,6 +862,16 @@
         }
       }
     },
+    "Both versions play equally loud, and which side gets the change is random: louder or “A” should not win by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Versionen spielen gleich laut, und welche Seite die Änderung bekommt, ist zufällig: Lauter oder „A“ soll nicht von selbst gewinnen."
+          }
+        }
+      }
+    },
     "Brilliance": {
       "extractionState": "manual",
       "localizations": {
@@ -839,6 +889,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brillanz und Luft: Becken, Obertöne, Zischlaute"
+          }
+        }
+      }
+    },
+    "Built on %@. Fine-tune it by dragging, and compare it with the factory tuning; both play equally loud.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgebaut auf %@. Zum Feinjustieren ziehen und mit der Werks-Abstimmung vergleichen; beide spielen gleich laut."
           }
         }
       }
@@ -1083,12 +1143,32 @@
         }
       }
     },
+    "Compare": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleichen"
+          }
+        }
+      }
+    },
     "Compare the values with what you expect (e.g. freshly charged = nearly full).": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Vergleiche die Werte mit dem, was du erwartest (z. B. frisch geladen = fast voll)."
+          }
+        }
+      }
+    },
+    "Compares two versions of your music at a time and makes an EQ from what you like.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleicht jeweils zwei Versionen deiner Musik und macht aus dem, was dir gefällt, einen EQ."
           }
         }
       }
@@ -1653,6 +1733,16 @@
         }
       }
     },
+    "Factory tuning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werks-Abstimmung"
+          }
+        }
+      }
+    },
     "File": {
       "localizations": {
         "de": {
@@ -1679,6 +1769,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haben deine Earbuds Filter für die Geräuschunterdrückung, wähle vor dem Start den mit dem wenigsten Rauschen. Lass ihn auch beim Musikhören so: Das Rauschen ist Teil dessen, was der Test misst."
+          }
+        }
+      }
+    },
+    "Find My Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang finden"
+          }
+        }
+      }
+    },
+    "Find My Sound compares two versions of your music at a time and makes an EQ from what you like.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Klang finden“ vergleicht jeweils zwei Versionen deiner Musik und macht aus dem, was dir gefällt, einen EQ."
+          }
+        }
+      }
+    },
+    "Find My Sound …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang finden …"
           }
         }
       }
@@ -2085,6 +2205,16 @@
         }
       }
     },
+    "Heard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehört"
+          }
+        }
+      }
+    },
     "Hearing Compensation": {
       "localizations": {
         "de": {
@@ -2285,12 +2415,32 @@
         }
       }
     },
+    "Is your music playing?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft deine Musik?"
+          }
+        }
+      }
+    },
     "It must stay at 50 % so the tones are comparable.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Sie muss bei 50 % bleiben, damit die Töne vergleichbar sind."
+          }
+        }
+      }
+    },
+    "It tries more or less bass, mids and treble, on top of %@, the factory tuning that plays now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probiert werden mehr oder weniger Bass, Mitten und Höhen, aufbauend auf %@, der Werks-Abstimmung, die gerade läuft."
           }
         }
       }
@@ -2311,6 +2461,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur in der App lassen"
+          }
+        }
+      }
+    },
+    "Keep and Find My Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behalten und Klang finden"
           }
         }
       }
@@ -2411,6 +2571,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anhören"
+          }
+        }
+      }
+    },
+    "Listen to both: tap A and B.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hör dir beide an: Tippe auf A und B."
           }
         }
       }
@@ -2649,12 +2819,42 @@
         }
       }
     },
+    "Music is playing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musik läuft"
+          }
+        }
+      }
+    },
     "My EQ %lld": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Mein EQ %lld"
+          }
+        }
+      }
+    },
+    "My Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Klang"
+          }
+        }
+      }
+    },
+    "My Sound %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Klang %lld"
           }
         }
       }
@@ -2789,12 +2989,32 @@
         }
       }
     },
+    "No clear preference": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine klare Vorliebe"
+          }
+        }
+      }
+    },
     "No connected devices with known services found. Try the search below.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Keine verbundenen Geräte mit bekannten Diensten gefunden. Versuch es mit der Suche unten."
+          }
+        }
+      }
+    },
+    "No difference": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Unterschied"
           }
         }
       }
@@ -3111,6 +3331,16 @@
         }
       }
     },
+    "Once more, to be sure": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch einmal, zur Sicherheit"
+          }
+        }
+      }
+    },
     "Only for earbuds whose factory tunings FlyEQ knows (AB157x).": {
       "localizations": {
         "de": {
@@ -3271,6 +3501,16 @@
         }
       }
     },
+    "Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with the compensation on top.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionaler nächster Schritt mit deiner eigenen Musik: Vergleiche jeweils zwei Versionen und bekomme einen EQ nach deinem Geschmack, mit dem Ausgleich obendrauf."
+          }
+        }
+      }
+    },
     "Optional: add a Bluetooth capture of the manufacturer’s app. The guide is in CONTRIBUTING.md.": {
       "localizations": {
         "de": {
@@ -3352,6 +3592,16 @@
         }
       }
     },
+    "Play music you know well. FlyEQ plays it in two versions, A and B, and you pick the one you like better. After about ten comparisons you have your own EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel Musik, die du gut kennst. FlyEQ spielt sie in zwei Versionen, A und B, und du wählst die, die dir besser gefällt. Nach etwa zehn Vergleichen hast du deinen eigenen EQ."
+          }
+        }
+      }
+    },
     "Play music. FlyEQ sends a clear bass boost (+9 dB around 80 Hz). Your EQ is restored at the end.": {
       "localizations": {
         "de": {
@@ -3378,6 +3628,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wiedergabe"
+          }
+        }
+      }
+    },
+    "Playing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielt"
           }
         }
       }
@@ -3894,6 +4154,16 @@
         }
       }
     },
+    "Save as EQ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als EQ speichern"
+          }
+        }
+      }
+    },
     "Save as File …": {
       "localizations": {
         "de": {
@@ -3940,6 +4210,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wird als eigener EQ gespeichert. Das Preset enthält nur EQ-Werte; FlyEQ prüft und begrenzt sie vor dem Senden."
+          }
+        }
+      }
+    },
+    "Saved as a new EQ in the app. Like any EQ you can edit it, share it or put it on the earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird als neuer EQ in der App gespeichert. Wie jeden EQ kannst du ihn bearbeiten, teilen oder auf die Earbuds schreiben."
           }
         }
       }
@@ -4435,6 +4715,16 @@
         }
       }
     },
+    "Start your music: the earbuds take an EQ only while something plays": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte deine Musik: Die Earbuds übernehmen einen EQ nur, während etwas spielt"
+          }
+        }
+      }
+    },
     "Starting the sound …": {
       "localizations": {
         "de": {
@@ -4572,6 +4862,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wechseln"
+          }
+        }
+      }
+    },
+    "Switch as often as you like, then choose.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechsle, so oft du willst, dann wähle."
+          }
+        }
+      }
+    },
+    "Switch between A and B as often as you like. No difference? Say so, that is an answer too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechsle zwischen A und B, so oft du willst. Kein Unterschied? Sag es, auch das ist eine Antwort."
           }
         }
       }
@@ -5208,6 +5518,16 @@
         }
       }
     },
+    "Two pairs come back at the end to check that your choice was clear.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Ende kommen zwei Paare noch einmal, um zu prüfen, ob deine Wahl eindeutig war."
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "de": {
@@ -5264,6 +5584,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf den Buds aktualisieren"
+          }
+        }
+      }
+    },
+    "Version A": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version A"
+          }
+        }
+      }
+    },
+    "Version B": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version B"
           }
         }
       }
@@ -5345,6 +5685,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit welchem Drücken du einen Anruf beendest."
+          }
+        }
+      }
+    },
+    "Which sound do you like?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcher Klang gefällt dir?"
+          }
+        }
+      }
+    },
+    "Which sounds better?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was klingt besser?"
           }
         }
       }
@@ -5450,6 +5810,16 @@
         }
       }
     },
+    "You heard no difference that mattered to you, so %@ already suits you. You can still shape it below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast keinen Unterschied gehört, der dir wichtig war: %@ passt also schon zu dir. Unten kannst du trotzdem nachjustieren."
+          }
+        }
+      }
+    },
     "You start each step yourself and briefly answer what you hear. Tapping is enough, no typing needed.": {
       "localizations": {
         "de": {
@@ -5460,12 +5830,42 @@
         }
       }
     },
+    "Your answers held up when pairs came back: the result is clear.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Antworten blieben bei den Wiederholungen gleich: Das Ergebnis ist eindeutig."
+          }
+        }
+      }
+    },
     "Your controls adjust this tuning": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Deine Regler wirken auf diese Abstimmung"
+          }
+        }
+      }
+    },
+    "Your hearing compensation stays on, so you judge the sound as it will play.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Hör-Ausgleich bleibt an, damit du den Klang so beurteilst, wie er später spielt."
+          }
+        }
+      }
+    },
+    "Your sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Klang"
           }
         }
       }

@@ -269,6 +269,8 @@ struct EQPresetList: View {
     @Environment(AppModel.self) private var model
     var onEdit: (UUID) -> Void = { _ in }
     var onNew: () -> Void = {}
+    /// Mac: "Find My Sound …" below "New EQ …" (the iPhone list has its own button).
+    var onFind: (() -> Void)?
     /// Mac: "Import preset …" below "New EQ …" (the iPhone has its own import menu).
     var onImport: (() -> Void)?
     /// The factory presets ("Stock Equalizer") or the user's own EQs ("Custom Equalizer").
@@ -311,6 +313,11 @@ struct EQPresetList: View {
             ForEach(model.appOnlyEQs) { eq in customRow(eq) }
             EQMenuRow(title: String(localized: "New EQ …"), symbol: "plus", selected: false, action: onNew)
                 .disabled(model.customEQs.count >= 30)
+            if let onFind {
+                EQMenuRow(title: String(localized: "Find My Sound …"), symbol: "music.note.list", selected: false, action: onFind)
+                    .disabled(model.customEQs.count >= 30 || !model.canUseHearing)
+                    .help(String(localized: "Compares two versions of your music at a time and makes an EQ from what you like."))
+            }
             if let onImport {
                 EQMenuRow(title: String(localized: "Import Preset …"), symbol: "square.and.arrow.down", selected: false,
                           action: onImport)

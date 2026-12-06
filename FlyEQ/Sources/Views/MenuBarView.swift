@@ -39,6 +39,7 @@ struct MenuBarView: View {
                 }
                 module(String(localized: "Custom Equalizer")) {
                     EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) },
+                                 onFind: { MenuBarController.shared?.showSoundFinder() },
                                  onImport: { MenuBarController.shared?.showImportMenu() }, custom: true)
                 }
             }
@@ -366,6 +367,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var unknownDevicesWindow: NSWindow?
     private var setupWindow: NSWindow?
     private var hearingWindow: NSWindow?
+    private var soundFinderWindow: NSWindow?
     private var closeTask: Task<Void, Never>?
     private var shareCloseTask: Task<Void, Never>?
     private var lastClose = Date.distantPast
@@ -418,6 +420,12 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(2))
                 self?.showSettings()
+            }
+        }
+        if args.contains("-showSoundFinder") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                self?.showSoundFinder()
             }
         }
         if let i = args.firstIndex(of: "-writeCard"), i + 1 < args.count {
@@ -952,6 +960,30 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         hearingWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func showSoundFinder() {
+        close()
+        if let soundFinderWindow, soundFinderWindow.isVisible {
+            NSApp.activate()
+            soundFinderWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        let host = NSHostingController(rootView: SoundFinderView(finder: SoundFinder(model: model)) { [weak self] in
+            self?.soundFinderWindow?.close()
+        }.environment(model))
+        host.sizingOptions = [.preferredContentSize]
+        let window = NSWindow(contentViewController: host)
+        window.title = String(localized: "Find My Sound")
+        window.styleMask = [.titled, .fullSizeContentView]  // closed through Cancel / Save, so nothing is left playing
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isMovableByWindowBackground = true
+        window.isReleasedWhenClosed = false
+        window.center()
+        soundFinderWindow = window
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
