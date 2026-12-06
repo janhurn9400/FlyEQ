@@ -38,6 +38,9 @@ struct FlyEQApp: App {
         #else
         WindowGroup {
             HomeView()
+                #if DEBUG
+                .overlay { if ProcessInfo.processInfo.arguments.contains("-showHearLens") { HearLensDemo() } }
+                #endif
                 .environment(model)
                 .onOpenURL { model.open($0) }
                 .tint(AppColor.accent)
