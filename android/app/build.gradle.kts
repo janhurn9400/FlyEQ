@@ -93,4 +93,5 @@ dependencies {
     // Home screen widget
     implementation(libs.glance.appwidget)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    testImplementation(libs.junit)
 }

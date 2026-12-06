@@ -16,6 +16,12 @@ Runs on Android 12 (API 31) and later.
 Flycc for Android speaks RACE over **RFCOMM/SPP**, not GATT (HCI snoop 2026-12-05, `docs/protocol.md`).
 FlyEQ opens the Airoha SPP service `00000000-0000-0000-0099-AABBCCDDEEFF` on the buds that are already paired and
 connected for audio. No scan, no location permission, only "Nearby devices" (`BLUETOOTH_CONNECT`).
+
+In-app updates (`update/Updater.kt`): once a day (switch in Settings › Updates) the app reads the latest GitHub
+release, downloads `FlyEQ-<version>.apk`, verifies it against `SHA256SUMS.txt` and the installed app's signing
+certificate, and hands it to `PackageInstaller` (the user confirms). This is why the app has the `INTERNET` and
+`REQUEST_INSTALL_PACKAGES` permissions; nothing else goes online. Debug builds (`….flyeq.debug`, own key) only link to
+the release page.
 The channel is exclusive: Flycc must not be connected at the same time.
 
 Everything outgoing passes `OutgoingGuard` twice (session and socket).

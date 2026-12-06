@@ -420,4 +420,25 @@
     <string name="feature_pressure">pressure sensitivity</string>
     <string name="feature_head_tracking">head tracking</string>
     <string name="feature_anc_balance">ANC balance left/right</string>
+    <string name="section_updates">Updates</string>
+    <string name="update_auto">Check for updates</string>
+    <string name="update_auto_detail">Once a day FlyEQ asks GitHub for the newest release. Nothing else is sent.</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_checking">Checking …</string>
+    <string name="update_current">Installed: FlyEQ %1$s</string>
+    <string name="update_up_to_date">FlyEQ %1$s is the newest version.</string>
+    <string name="update_available_title">FlyEQ %1$s is available</string>
+    <string name="update_available_detail">Installs over this version. Your EQs and settings stay.</string>
+    <string name="update_debug_detail">This is a developer build, which cannot update itself. Download the release from GitHub.</string>
+    <string name="update_install">Update</string>
+    <string name="update_download">Download</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_downloading">Downloading …</string>
+    <string name="update_installing">Confirm the installation.</string>
+    <string name="update_failed_network">GitHub could not be reached.</string>
+    <string name="update_failed_checksum">The download is damaged (the checksum does not match). Nothing was installed.</string>
+    <string name="update_failed_signature">The download is not signed with FlyEQ\'s key. Nothing was installed.</string>
+    <string name="update_failed_install">The installation did not finish.</string>
 </resources>

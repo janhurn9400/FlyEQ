@@ -148,6 +148,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             item { AppearanceSection() }
             item { TransferSection(model, onScanTransfer) }
             item { Footer(stringResource(R.string.transfer_footer)) }
+            item { UpdateSection() }
             item {
                 Section(stringResource(R.string.section_general)) {
                     Column {

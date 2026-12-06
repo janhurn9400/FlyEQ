@@ -202,6 +202,8 @@ The widgets need an App Group. The IPA carries one; if your signing service repl
 
 Updates install over the old version. Every APK is signed with the same key; its SHA-256 fingerprint is listed in [android/README.md](android/README.md).
 
+From the next release on, FlyEQ checks for updates itself: once a day it asks GitHub for the latest release and offers it in the overview and in **Settings › Updates**. The app downloads the APK, checks it against the release's `SHA256SUMS.txt` and against FlyEQ's signing key, and Android asks you to confirm the install (the first time also to allow installs from FlyEQ). Only the public GitHub release is requested; nothing about you or your earbuds is sent. The check can be switched off in Settings.
+
 <a name="earbuds"></a>
 <p align="center">
   <img src="docs/images/card-earbuds.png" alt="Your earbuds: supported chips and safety" width="100%">

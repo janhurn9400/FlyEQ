@@ -9,6 +9,9 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
     <!-- Only for scanning a preset's QR code; asked when the scanner opens. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- In-app updates: ask GitHub for the latest release and download its APK; the system installer asks the user. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- To see whether any app takes a shared file (Android 11+ package visibility). -->
@@ -99,5 +102,6 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <receiver android:name=".update.UpdateReceiver" android:exported="false" />
     </application>
 </manifest>

@@ -14,6 +14,9 @@ class FlyEQApp : Application() {
     /** Created on first use, so the activity can switch on the demo mode (debug builds) before. */
     val model: AppModel by lazy { AppModel(this) }
 
+    /** In-app updates from the GitHub releases. */
+    val updater: io.github.janhurn9400.flyeq.update.Updater by lazy { io.github.janhurn9400.flyeq.update.Updater(this) }
+
     override fun onCreate() {
         super.onCreate()
         publishWidgetPreview()
@@ -32,3 +35,4 @@ class FlyEQApp : Application() {
 }
 
 val android.content.Context.flyEQ: AppModel get() = (applicationContext as FlyEQApp).model
+val android.content.Context.flyEQUpdater: io.github.janhurn9400.flyeq.update.Updater get() = (applicationContext as FlyEQApp).updater

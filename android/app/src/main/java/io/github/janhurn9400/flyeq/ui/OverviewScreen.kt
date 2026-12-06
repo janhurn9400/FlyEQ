@@ -1,6 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
 import io.github.janhurn9400.flyeq.race.CloneModels
+import io.github.janhurn9400.flyeq.flyEQUpdater
 import io.github.janhurn9400.flyeq.cloneModelKey
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -106,6 +107,9 @@ import io.github.janhurn9400.flyeq.race.WriteAccess
 fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission: () -> Unit, onShowLog: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val connection by model.connection.collectAsStateWithLifecycle()
+    val updater = androidx.compose.ui.platform.LocalContext.current.flyEQUpdater
+    val update by updater.state.collectAsStateWithLifecycle()
+    val skipped by updater.dismissed.collectAsStateWithLifecycle()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var refreshing by remember { mutableStateOf(false) }
     LaunchedEffect(refreshing) {
@@ -140,6 +144,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                if (showsUpdate(update, skipped, includeDismissed = false)) item { UpdateCard(updater) }
                 item { StatusCard(model, connection, buds, onRequestPermission) }
                 item { Section(stringResource(R.string.section_battery)) { BatteryRow(buds.battery) } }
                 item { NoiseSection(model, buds) }

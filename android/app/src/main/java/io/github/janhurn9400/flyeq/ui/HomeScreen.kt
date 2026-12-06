@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.janhurn9400.flyeq.flyEQUpdater
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,6 +83,9 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
         }
     }
 
+    // Updates from the GitHub releases: at most once a day, while the automatic check is on.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { if (!model.isDemo) context.flyEQUpdater.checkIfDue() }
     // Predictive back: the open screen shrinks with the back gesture before it closes.
     val back = rememberPredictiveBack(overlay, enabled = overlay != null) { overlay = null }
     // The tabs leave the composition while a screen is open over them; this keeps their scroll position
