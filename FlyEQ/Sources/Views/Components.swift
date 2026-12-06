@@ -291,7 +291,7 @@ struct EQPresetList: View {
 
     private var customList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !model.budsEQs.isEmpty {
+            if !model.budsEQs.isEmpty || !model.unknownSlots.isEmpty {
                 Label("On the Earbuds", systemImage: "earbuds")
                     .font(.app(.caption, weight: .demiBold))
                     .foregroundStyle(.secondary)
@@ -299,12 +299,13 @@ struct EQPresetList: View {
                     .padding(.bottom, 3)
                     .help(String(localized: "Saved on the earbuds (up to 4): they sound like this without the app and after a restart."))
                 ForEach(model.budsEQs) { eq in customRow(eq) }
+                ForEach(model.unknownSlots) { slot in unknownSlotRow(slot) }
             }
             Label("Only in the App", systemImage: "laptopcomputer")
                 .font(.app(.caption, weight: .demiBold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
-                .padding(.top, model.budsEQs.isEmpty ? 0 : 10)
+                .padding(.top, model.budsEQs.isEmpty && model.unknownSlots.isEmpty ? 0 : 10)
                 .padding(.bottom, 3)
                 .help(String(localized: "To try out: not saved on the earbuds, they play only while FlyEQ is connected."))
             ForEach(model.appOnlyEQs) { eq in customRow(eq) }
@@ -319,6 +320,29 @@ struct EQPresetList: View {
         }
         .sensoryFeedback(.selection, trigger: model.eqChoice)
         .budsDialogs()
+    }
+
+    /// A slot holding a curve this device does not know (saved from another device or app): play it, or take it in.
+    private func unknownSlotRow(_ slot: CustomSlot) -> some View {
+        EQMenuRow(title: String(localized: "EQ on the Earbuds · Slot \(slot.index + 1)"), symbol: "earbuds",
+                  selected: model.eqChoice == .slot(slot.index),
+                  applyEnabled: model.canWrite && slot.selection != nil,
+                  onEdit: adoptAction(slot)) { model.playSlot(slot.index) }
+            .help(String(localized: "Saved on the earbuds from another device or app. The pencil takes it into FlyEQ as your own EQ."))
+            .contextMenu {
+                if case .bands = slot.content {
+                    Button("Add to the App", systemImage: "plus") { adoptAndEdit(slot) }
+                }
+            }
+    }
+
+    private func adoptAction(_ slot: CustomSlot) -> (() -> Void)? {
+        guard case .bands = slot.content else { return nil }
+        return { adoptAndEdit(slot) }
+    }
+
+    private func adoptAndEdit(_ slot: CustomSlot) {
+        if let id = model.adoptSlot(slot) { onEdit(id) }
     }
 
     private func customRow(_ eq: CustomEQ) -> some View {

@@ -178,9 +178,10 @@ struct HomeView: View {
                 }
                 .auraRows()
 
-                if !model.budsEQs.isEmpty {
+                if !model.budsEQs.isEmpty || !model.unknownSlots.isEmpty {
                     Section {
                         ForEach(model.budsEQs) { eq in customRow(eq) }
+                        ForEach(model.unknownSlots) { slot in unknownSlotRow(slot) }
                     } header: {
                         Label("Custom Equalizer · On the Earbuds", systemImage: "earbuds")
                     } footer: {
@@ -224,6 +225,30 @@ struct HomeView: View {
             .columnTitleMargin()
             .navigationTitle("Equalizer")
             .navigationDestination(item: $editing) { id in EQEditorView(id: id) }
+        }
+    }
+
+    /// A slot holding a curve this device does not know (saved from another device or app): play it, or take it in.
+    private func unknownSlotRow(_ slot: CustomSlot) -> some View {
+        HStack {
+            Button { model.playSlot(slot.index) } label: {
+                EQRowLabel(title: String(localized: "EQ on the Earbuds · Slot \(slot.index + 1)"), symbol: "earbuds",
+                           selected: model.eqChoice == .slot(slot.index), pending: model.pendingSlot == slot.index)
+            }
+            .disabled(!model.canWrite || slot.selection == nil)
+            if case .bands = slot.content {
+                Button("Add to the App", systemImage: "plus") { editing = model.adoptSlot(slot) }
+                    .labelStyle(.iconOnly)
+                    .glassButton()
+                    .buttonBorderShape(.circle)
+                    .controlSize(.small)
+                    .disabled(model.customEQs.count >= 30)
+            }
+        }
+        .contextMenu {
+            if case .bands = slot.content {
+                Button("Add to the App", systemImage: "plus") { editing = model.adoptSlot(slot) }
+            }
         }
     }
 

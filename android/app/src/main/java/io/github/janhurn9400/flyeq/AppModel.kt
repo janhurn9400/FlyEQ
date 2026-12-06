@@ -853,13 +853,22 @@ class AppModel(private val app: Application) {
         val slots = buds.value.customSlots ?: return
         val open = slots.filter { slotOwner(it) == null }.mapNotNull { (it.content as? CustomSlotContent.Bands)?.bands }
         if (open.isEmpty()) return
+        // Saved with or without the hearing compensation baked in (it goes along while it is on).
+        val hearing = hearingBands()
+        val variants = if (hearing.isEmpty()) listOf(emptyList()) else listOf(emptyList(), hearing)
         for (eq in _customEQs.value.filter { it.slotBands == null }) {
             val curve = eq.base?.let { _stockCurves.value[it] } ?: continue
-            val stored = withContext(Dispatchers.Default) {
-                PEQSlots.decodeUI(PEQSlots.uiData(PEQFit.tuned(curve, eq.bands)))
-            } ?: continue
-            if (stored !in open || slots.any { slotOwner(it) != null && it.content == CustomSlotContent.Bands(stored) }) continue
-            setList(_customEQs.value.map { if (it.id == eq.id) it.copy(slotBands = stored, slotSource = eq.bands, slotBase = eq.base) else it })
+            for (extra in variants) {
+                val stored = withContext(Dispatchers.Default) {
+                    PEQSlots.decodeUI(PEQSlots.uiData(PEQFit.tuned(curve, eq.bands + extra)))
+                } ?: continue
+                if (stored !in open || slots.any { slotOwner(it) != null && it.content == CustomSlotContent.Bands(stored) }) continue
+                setList(_customEQs.value.map {
+                    if (it.id == eq.id) it.copy(slotBands = stored, slotSource = eq.bands, slotBase = eq.base,
+                        slotHearing = extra.ifEmpty { null }) else it
+                })
+                break
+            }
         }
     }
 
@@ -909,8 +918,10 @@ class AppModel(private val app: Application) {
     }
 
     /**
-     * Turns a curve another app stored into an own EQ (flat base, the stored bands). It then owns that slot; nothing
-     * is written. The level that app stored with the curve cannot be read back, so it may play a little louder or
+     * Turns a curve stored by another device or app into an own EQ (flat base, the stored bands). It then owns that
+     * slot; nothing is written. While the hearing compensation is on, this device's compensation is taken out again:
+     * what is left is the EQ as if the compensation did not exist, as shared presets are, and it is not added twice
+     * when the EQ plays. The level stored with the curve cannot be read back, so it may play a little louder or
      * quieter when sent live.
      */
     fun importSlot(index: Int) {
@@ -921,8 +932,20 @@ class AppModel(private val app: Application) {
         var name = c.getString(R.string.slot_import_name, index + 1)
         var n = 2
         while (_customEQs.value.any { it.name == name }) name = c.getString(R.string.slot_import_name, index + 1) + " ${n++}"
-        val eq = CustomEQ(name = name, bands = bands, mode = io.github.janhurn9400.flyeq.race.EQMode.PARAMETRIC, base = null).sanitized
-        setList(_customEQs.value + eq.copy(slotBands = bands, slotSource = eq.bands, slotBase = null))
+        val hearing = hearingBands()
+        val own = if (hearing.isEmpty()) bands else withoutHearing(bands, hearing)
+        val eq = CustomEQ(name = name, bands = own, mode = io.github.janhurn9400.flyeq.race.EQMode.PARAMETRIC, base = null).sanitized
+        setList(_customEQs.value + eq.copy(slotBands = bands, slotSource = eq.bands, slotBase = null,
+            slotHearing = hearing.ifEmpty { null }))
+    }
+
+    /**
+     * [stored] minus the hearing compensation, fitted back into the bands the buds take. A peaking filter with the
+     * negated gain undoes one with the same frequency and Q, so the target is exact; only the fit approximates.
+     */
+    private fun withoutHearing(stored: List<PEQBand>, hearing: List<PEQBand>): List<PEQBand> {
+        val inverse = hearing.map { PEQBand(it.frequency, -it.gain, it.q) }
+        return PEQFit.fit(PEQFit.targetDB(null, stored + inverse), AirohaPEQ.MAX_BANDS, stored, 120)
     }
 
     /** Frees a slot (flat curve). The caller confirms first: a curve from another app is gone afterwards. */

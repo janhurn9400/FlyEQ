@@ -321,6 +321,16 @@
         }
       }
     },
+    "Add to the App": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In die App übernehmen"
+          }
+        }
+      }
+    },
     "Adjust or Retake …": {
       "localizations": {
         "de": {
@@ -1453,12 +1463,32 @@
         }
       }
     },
+    "EQ from the Earbuds %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ von den Earbuds %lld"
+          }
+        }
+      }
+    },
     "EQ not found": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "EQ nicht gefunden"
+          }
+        }
+      }
+    },
+    "EQ on the Earbuds · Slot %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ auf den Earbuds · Platz %lld"
           }
         }
       }
@@ -3930,6 +3960,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gespeichert auf den Buds (höchstens 4): klingen auch ohne App und nach einem Neustart so."
+          }
+        }
+      }
+    },
+    "Saved on the earbuds from another device or app. The pencil takes it into FlyEQ as your own EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von einem anderen Gerät oder einer anderen App auf den Earbuds gespeichert. Der Stift übernimmt ihn als eigenen EQ in FlyEQ."
           }
         }
       }

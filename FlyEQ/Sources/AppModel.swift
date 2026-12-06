@@ -650,17 +650,60 @@ final class AppModel {
             return b
         }
         guard !open.isEmpty else { return }
+        // Saved with or without the hearing compensation baked in (it goes along while it is on).
+        let hearing = hearingBands
+        let variants: [[PEQBand]] = hearing.isEmpty ? [[]] : [[], hearing]
         for eq in customEQs where eq.slotBands == nil {
             guard let base = eq.base, let curve = stockCurves[base] else { continue }
-            let stored = await Task.detached(priority: .utility) {
-                PEQSlots.decodeUI(PEQSlots.uiData(Self.curveToSend(eq, base: curve, extra: [], warmStart: nil).bands))
-            }.value
-            guard let stored, open.contains(stored), slots.allSatisfy({ slotOwner($0) == nil || $0.content != .bands(stored) }),
-                  let i = customEQs.firstIndex(where: { $0.id == eq.id }) else { continue }
-            customEQs[i].slotBands = stored
-            customEQs[i].slotSource = eq.bands
-            customEQs[i].slotBase = eq.base
+            for extra in variants {
+                let stored = await Task.detached(priority: .utility) {
+                    PEQSlots.decodeUI(PEQSlots.uiData(Self.curveToSend(eq, base: curve, extra: extra, warmStart: nil).bands))
+                }.value
+                guard let stored, open.contains(stored), slots.allSatisfy({ slotOwner($0) == nil || $0.content != .bands(stored) }),
+                      let i = customEQs.firstIndex(where: { $0.id == eq.id }) else { continue }
+                customEQs[i].slotBands = stored
+                customEQs[i].slotSource = eq.bands
+                customEQs[i].slotBase = eq.base
+                customEQs[i].slotHearing = extra.isEmpty ? nil : extra
+                break
+            }
         }
+    }
+
+    /// Taken slots that hold no EQ of this app: saved by another device (each device keeps its own EQ list), before
+    /// a reinstall, or by another app. Listed so they can be played and taken into the app.
+    var unknownSlots: [CustomSlot] { slots.filter { !$0.content.isFree && slotOwner($0) == nil } }
+
+    /// Plays a slot as stored on the buds (the approved slot selection).
+    func playSlot(_ index: Int) { selectSlot(index) }
+
+    /// Takes the curve of an unknown slot into the app as an own EQ, without a factory base (the stored curve already
+    /// contains it). While the hearing compensation is on, this device's compensation is taken out again: what is
+    /// left is the EQ as if the compensation did not exist, as shared presets are (it never travels with them), and
+    /// it is not added twice when the EQ plays. The slot then counts as this EQ with the compensation baked in.
+    @discardableResult
+    func adoptSlot(_ slot: CustomSlot) -> UUID? {
+        guard case .bands(let stored) = slot.content, customEQs.count < 30 else { return nil }
+        var n = 1
+        let name = { (n: Int) in String(localized: "EQ from the Earbuds \(n)") }
+        while customEQs.contains(where: { $0.name == name(n) }) { n += 1 }
+        let hearing = hearingBands
+        let bands = hearing.isEmpty ? stored : Self.withoutHearing(stored, hearing: hearing)
+        var eq = CustomEQ(name: name(n), bands: bands, mode: .parametric, base: nil)
+        eq.slotBands = stored
+        eq.slotSource = bands
+        eq.slotBase = nil
+        eq.slotHearing = hearing.isEmpty ? nil : hearing
+        customEQs.append(eq)
+        return eq.id
+    }
+
+    /// `stored` minus the hearing compensation, fitted back into the bands the buds take. A peaking filter with the
+    /// negated gain undoes one with the same frequency and Q, so the target is exact; only the fit approximates.
+    nonisolated static func withoutHearing(_ stored: [PEQBand], hearing: [PEQBand]) -> [PEQBand] {
+        let inverse = hearing.map { PEQBand(frequency: $0.frequency, gain: -$0.gain, q: $0.q) }
+        let target = PEQFit.targetDB(base: nil, user: stored + inverse)
+        return PEQFit.fit(target: target, bands: AirohaPEQ.maxBands, start: stored, iterations: 120).map(\.clamped)
     }
 
     /// The buds icon or "write to the buds": its own slot, else a free one, else the user picks one to replace.
