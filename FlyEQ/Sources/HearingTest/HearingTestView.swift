@@ -9,7 +9,6 @@ import AVFoundation
 struct HearingTestView: View {
     @State var test: HearingTest
     var onClose: () -> Void
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,7 +27,7 @@ struct HearingTestView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .interactiveDismissDisabled()
-        .presentationBackground(scheme == .dark ? Color(red: 0.09, green: 0.09, blue: 0.12) : Color(red: 0.96, green: 0.96, blue: 0.98))
+        .presentationBackground { SheetPageBackground() }
         .animation(.smooth, value: test.phase)
         .animation(.smooth, value: test.hold)
         #if os(macOS)

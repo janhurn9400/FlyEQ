@@ -158,7 +158,8 @@ struct UnknownDevicesButton: View {
         Group {
             if prominent { button.buttonStyle(.glassProminent) } else { button.glassButton() }
         }
-        .sheet(isPresented: $showing) { UnknownDevicesView() }
+        .zoomSource("unknown")
+        .sheet(isPresented: $showing) { UnknownDevicesView().zoomed(from: "unknown") }
     }
 }
 

@@ -6,7 +6,6 @@ import SwiftUI
 struct SoundFinderView: View {
     @State var finder: SoundFinder
     var onClose: () -> Void
-    @Environment(\.colorScheme) private var scheme
     @Namespace private var glass
 
     var body: some View {
@@ -26,7 +25,7 @@ struct SoundFinderView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .interactiveDismissDisabled(finder.phase != .intro)
-        .presentationBackground(scheme == .dark ? Color(red: 0.09, green: 0.09, blue: 0.12) : Color(red: 0.96, green: 0.96, blue: 0.98))
+        .presentationBackground { SheetPageBackground() }
         .animation(.spring(duration: 0.5, bounce: 0.25), value: finder.phase)
         #if os(macOS)
         .frame(width: 460, height: 640)
@@ -304,6 +303,7 @@ extension View {
     func soundFinderSheet(_ model: AppModel) -> some View {
         sheet(isPresented: Binding(get: { model.soundFinderOpen }, set: { model.soundFinderOpen = $0 })) {
             SoundFinderView(finder: SoundFinder(model: model)) { model.soundFinderOpen = false }
+                .zoomed(from: model.sheetSource)
         }
         #if DEBUG
         // Screenshot hook: `-showSoundFinder` opens it after launch.

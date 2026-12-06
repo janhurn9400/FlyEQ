@@ -154,3 +154,28 @@ extension View {
         #endif
     }
 }
+
+/// Background of the app's own full sheets (hearing test, Find my sound, function test): the same as the pages
+/// behind them, so glass on them (the tone drop, glass buttons) has the same colours to bend as in the editor.
+/// iPhone: the aura in the Aura look, the grouped background otherwise. Mac: the window's plain colour.
+struct SheetPageBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    #if os(iOS)
+    @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
+    @AppStorage(AppStyle.themeKey) private var auraIndex = 0
+    @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
+    @AppStorage(AppStyle.glowKey) private var glow = AppStyle.defaultGlow
+    #endif
+
+    var body: some View {
+        #if os(iOS)
+        if style == .aura {
+            AppAuraBackground(theme: AppStyle.auraTheme(index: auraIndex, custom: auraCustom), glow: glow)
+        } else {
+            Color(.systemGroupedBackground).ignoresSafeArea()
+        }
+        #else
+        scheme == .dark ? Color(red: 0.09, green: 0.09, blue: 0.12) : Color(red: 0.96, green: 0.96, blue: 0.98)
+        #endif
+    }
+}

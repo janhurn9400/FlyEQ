@@ -21,13 +21,16 @@ struct HearingSettingsSection: View {
                     Text("Strength \(Int((hearing.strength * 100).rounded())) %")
                 }
                 .disabled(!hearing.enabled || !model.canUseHearing)
-                Button("Adjust or Retake …") { open(adjust: true) }
+                Button { open(adjust: true) } label: { row("Adjust or Retake …", "ear", .red) }
+                    .zoomSource("hearing.settings")
             } else {
-                Button("Hearing Test …") { open(adjust: false) }
+                Button { open(adjust: false) } label: { row("Hearing Test …", "ear", .red) }
                     .disabled(!model.canUseHearing)
+                    .zoomSource("hearing.settings")
             }
-            Button("Find My Sound …") { SoundFinder.open(model) }
+            Button { SoundFinder.open(model, from: "sound.settings") } label: { row("Find My Sound …", "music.note.list", .orange) }
                 .disabled(!model.canUseHearing || model.customEQs.count >= 30)
+                .zoomSource("sound.settings")
         } header: {
             Text("Sound")
         } footer: {
@@ -40,8 +43,17 @@ struct HearingSettingsSection: View {
         }
     }
 
+    @ViewBuilder private func row(_ title: LocalizedStringKey, _ symbol: String, _ color: Color) -> some View {
+        #if os(iOS)
+        SettingsIconLabel(title: title, symbol: symbol, color: color)
+        #else
+        Text(title)
+        #endif
+    }
+
     private func open(adjust: Bool) {
         #if os(iOS)
+        model.sheetSource = "hearing.settings"
         model.hearingTestSheet = HearingSheet(adjust: adjust)
         #else
         MenuBarController.shared?.showHearingTest(adjust: adjust)
@@ -62,6 +74,7 @@ extension View {
     func hearingTestSheet(_ model: AppModel) -> some View {
         sheet(item: Binding(get: { model.hearingTestSheet }, set: { model.hearingTestSheet = $0 })) { s in
             HearingTestView(test: HearingTest(model: model, adjust: s.adjust)) { model.hearingTestSheet = nil }
+                .zoomed(from: model.sheetSource)
         }
     }
 }

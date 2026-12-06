@@ -9,23 +9,31 @@ struct OptionToggle: View {
     let option: BudsOption
     var showsDetail = true
 
+    private var isOn: Binding<Bool> {
+        Binding(get: { model.session.settings?.isOn(option) ?? false },
+                set: { on in if let v = on ? option.onValue : option.offValue { model.setOption(option, v) } })
+    }
+
+    private var disabled: Bool { !model.optionWritable(option) || model.session.settings?.isOn(option) == nil }
+
     var body: some View {
+        #if os(iOS)
+        // The system row: title and caption on the left, the switch centred on the right; the whole row is one
+        // control for VoiceOver.
+        Toggle(isOn: isOn) { OptionLabel(option: option, showsDetail: showsDetail) }
+            .disabled(disabled)
+        #else
         HStack(alignment: .firstTextBaseline) {
             OptionLabel(option: option, showsDetail: showsDetail)
             Spacer(minLength: 12)
-            Toggle(L(option.title), isOn: Binding(
-                get: { model.session.settings?.isOn(option) ?? false },
-                set: { on in
-                    if let v = on ? option.onValue : option.offValue { model.setOption(option, v) }
-                }))
+            Toggle(L(option.title), isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
-                #if os(macOS)
                 .controlSize(.small)
-                #endif
-                .disabled(!model.optionWritable(option) || model.session.settings?.isOn(option) == nil)
+                .disabled(disabled)
         }
         .help(L(option.detail))
+        #endif
     }
 }
 
@@ -35,26 +43,36 @@ struct OptionPicker: View {
     let option: BudsOption
     var showsDetail = true
 
+    private var selection: Binding<UInt8?> {
+        Binding(get: { model.session.settings?.value(option) },
+                set: { if let v = $0 { model.setOption(option, v) } })
+    }
+
+    private var choices: some View {
+        ForEach(option.choices, id: \.value) { choice in
+            Text(L(choice.name)).tag(Optional(choice.value))
+        }
+    }
+
     var body: some View {
+        #if os(iOS)
+        // The system menu row: label on the left, the value with its chevrons on the right.
+        Picker(selection: selection) { choices } label: { OptionLabel(option: option, showsDetail: showsDetail) }
+            .pickerStyle(.menu)
+            .disabled(!model.optionWritable(option))
+        #else
         HStack(alignment: .firstTextBaseline) {
             OptionLabel(option: option, showsDetail: showsDetail)
             Spacer(minLength: 12)
-            Picker(L(option.title), selection: Binding<UInt8?>(
-                get: { model.session.settings?.value(option) },
-                set: { if let v = $0 { model.setOption(option, v) } })) {
-                ForEach(option.choices, id: \.value) { choice in
-                    Text(L(choice.name)).tag(Optional(choice.value))
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
-            #if os(macOS)
-            .controlSize(.small)
-            #endif
-            .disabled(!model.optionWritable(option))
+            Picker(L(option.title), selection: selection) { choices }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .controlSize(.small)
+                .disabled(!model.optionWritable(option))
         }
         .help(L(option.detail))
+        #endif
     }
 }
 
@@ -194,78 +212,46 @@ struct BudsSettingsView: View {
 
     var body: some View {
         Form {
+            #if os(iOS)
+            // iPhone: like the system Settings app. Sound on top (used most), the earbuds' options and the app's
+            // own settings each one level down, so the page fits on a screen.
             HearingSettingsSection()
                 .auraRows()
-            Section("Playback") {
-                OptionToggle(option: .wearDetection)
-                OptionToggle(option: .gameMode)
+            Section("Earbuds") {
+                page("Noise Control", symbol: "waveform", color: .indigo) { noiseSection }
+                page("Playback", symbol: "play.fill", color: .green) { playbackSection }
+                page("Controls", symbol: "hand.tap.fill", color: .orange) { controlsSection }
+                page("Spatial audio", symbol: "move.3d", color: .blue) { spatialSection }
             }
             .auraRows()
-            Section("Microphones and noise cancellation") {
-                OptionPicker(option: .ancFilter)
-                OptionToggle(option: .conversationAwareness)
-                OptionToggle(option: .windNoise)
-                OptionPicker(option: .windSensitivity)
+            Section("App") {
+                page("Appearance", symbol: "paintpalette.fill", color: .pink) { AppearanceSection() }
+                page("Transfer to Another Device", symbol: "arrow.left.arrow.right", color: .teal) { TransferSection() }
+                page("Live Activity", symbol: "platter.filled.top.iphone", color: .purple) { LiveActivitySection() }
+                LanguagePicker()
             }
             .auraRows()
             Section {
-                PressSensitivitySlider(option: .pressSensitivityLeft)
-                PressSensitivitySlider(option: .pressSensitivityRight)
-                PressTimingPickers()
-                OptionPicker(option: .endCall)
-            } header: {
-                Text("Controls")
+                page("About These Earbuds", symbol: "info", color: .gray) { infoSection }
             } footer: {
-                Text("Applies to pressing the stem. What a press does is set in your device's Bluetooth settings.")
+                lockNote
             }
             .auraRows()
-            Section("Spatial audio") {
-                OptionPicker(option: .headTracking)
-            }
-            .auraRows()
+            #else
+            HearingSettingsSection()
+            playbackSection
+            noiseSection
+            controlsSection
+            spatialSection
             AppearanceSection()
-                .auraRows()
             TransferSection()
-                .auraRows()
-            #if os(iOS)
-            LiveActivitySection()
-                .auraRows()
-            #endif
             Section("General") {
                 LanguagePicker()
-                #if os(macOS)
                 LaunchAtLoginToggle()
                 AutomaticUpdatesToggle()
-                #endif
             }
-            .auraRows()
-            Section {
-                LabeledContent("Device", value: model.deviceName)
-                LabeledContent("Chip", value: model.session.chip?.name ?? "–")
-                LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
-                LabeledContent("Access", value: accessText)
-                LabeledContent("App version", value: Self.appVersion)
-                if model.isReady, model.session.writeAccess != .verified,
-                   let key = CloneModels.key(chipName: model.session.chip?.name) {
-                    ModelPicker(key: key, candidates: CloneModels.candidates(chipName: model.session.chip?.name))
-                }
-                DiagnosticsExportRow()
-                if !model.isReady {
-                    UnknownDevicesButton(prominent: false)
-                }
-                if model.isReady, model.session.writeAccess != .verified {
-                    FunctionTestButton(prominent: false)
-                }
-            } header: {
-                Text("Info")
-            } footer: {
-                if !model.unapprovedOptions.isEmpty {
-                    Label("Settings with a lock are shown but cannot be changed yet. The commands are tested on real earbuds first.", systemImage: "lock.fill")
-                        .font(.app(.footnote))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .auraRows()
+            infoSection
+            #endif
         }
         .formStyle(.grouped)
         .auraPage()
@@ -277,7 +263,119 @@ struct BudsSettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
         #endif
     }
+
+    private var playbackSection: some View {
+        Section("Playback") {
+            OptionToggle(option: .wearDetection)
+            OptionToggle(option: .gameMode)
+        }
+        .auraRows()
+    }
+
+    private var noiseSection: some View {
+        Section("Microphones and noise cancellation") {
+            OptionPicker(option: .ancFilter)
+            OptionToggle(option: .conversationAwareness)
+            OptionToggle(option: .windNoise)
+            OptionPicker(option: .windSensitivity)
+        }
+        .auraRows()
+    }
+
+    private var controlsSection: some View {
+        Section {
+            PressSensitivitySlider(option: .pressSensitivityLeft)
+            PressSensitivitySlider(option: .pressSensitivityRight)
+            PressTimingPickers()
+            OptionPicker(option: .endCall)
+        } header: {
+            Text("Controls")
+        } footer: {
+            Text("Applies to pressing the stem. What a press does is set in your device's Bluetooth settings.")
+        }
+        .auraRows()
+    }
+
+    private var spatialSection: some View {
+        Section("Spatial audio") {
+            OptionPicker(option: .headTracking)
+        }
+        .auraRows()
+    }
+
+    private var infoSection: some View {
+        Section {
+            LabeledContent("Device", value: model.deviceName)
+            LabeledContent("Chip", value: model.session.chip?.name ?? "–")
+            LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
+            LabeledContent("Access", value: accessText)
+            LabeledContent("App version", value: Self.appVersion)
+            if model.isReady, model.session.writeAccess != .verified,
+               let key = CloneModels.key(chipName: model.session.chip?.name) {
+                ModelPicker(key: key, candidates: CloneModels.candidates(chipName: model.session.chip?.name))
+            }
+            DiagnosticsExportRow()
+            if !model.isReady {
+                UnknownDevicesButton(prominent: false)
+            }
+            if model.isReady, model.session.writeAccess != .verified {
+                FunctionTestButton(prominent: false)
+            }
+        } header: {
+            Text("Info")
+        } footer: {
+            #if os(macOS)
+            lockNote
+            #endif
+        }
+        .auraRows()
+    }
+
+    @ViewBuilder private var lockNote: some View {
+        if !model.unapprovedOptions.isEmpty {
+            Label("Settings with a lock are shown but cannot be changed yet. The commands are tested on real earbuds first.", systemImage: "lock.fill")
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    #if os(iOS)
+    /// One row that opens a settings page, with a coloured icon like the system Settings app.
+    private func page(_ title: LocalizedStringKey, symbol: String, color: Color,
+                      @ViewBuilder content: @escaping () -> some View) -> some View {
+        NavigationLink {
+            Form { content() }
+                .formStyle(.grouped)
+                .auraPage()
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+        } label: {
+            SettingsIconLabel(title: title, symbol: symbol, color: color)
+        }
+    }
+    #endif
 }
+
+#if os(iOS)
+/// A settings row's title with a white symbol on a coloured rounded square (the system Settings look).
+struct SettingsIconLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(color.gradient, in: .rect(cornerRadius: 8, style: .continuous))
+        }
+    }
+}
+#endif
 
 #if os(iOS)
 /// Dynamic Island: the active EQ, and buttons to switch between the user's own EQs.

@@ -351,6 +351,26 @@
         }
       }
     },
+    "About These Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über diese Earbuds"
+          }
+        }
+      }
+    },
+    "Add EQ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ hinzufügen"
+          }
+        }
+      }
+    },
     "Add to the App": {
       "localizations": {
         "de": {
@@ -528,6 +548,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erlaube FlyEQ den Bluetooth-Zugriff in den Systemeinstellungen unter Datenschutz & Sicherheit."
+          }
+        }
+      }
+    },
+    "App": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
           }
         }
       }
@@ -889,6 +919,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brillanz und Luft: Becken, Obertöne, Zischlaute"
+          }
+        }
+      }
+    },
+    "Build your own EQ, or let FlyEQ find one by comparing two versions of your music.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bau dir einen eigenen EQ oder lass FlyEQ einen finden, indem du zwei Versionen deiner Musik vergleichst."
           }
         }
       }
@@ -1599,6 +1639,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "EQ-Presets und eigener EQ"
+          }
+        }
+      }
+    },
+    "Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earbuds"
           }
         }
       }

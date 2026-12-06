@@ -452,6 +452,8 @@ final class AppModel {
     var hearingTestSheet: HearingSheet?
     /// "Find my sound" is open (sheet from the root view, like the hearing test).
     var soundFinderOpen = false
+    /// The button the hearing test or "Find my sound" sheet grows out of (`zoomSource`), nil: none on screen.
+    var sheetSource: String?
     #endif
 
     /// A collection of EQs from another device (`.flyeqlib` or `flyeq://library`), waiting for confirmation.

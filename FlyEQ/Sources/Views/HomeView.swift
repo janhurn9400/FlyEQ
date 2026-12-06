@@ -14,6 +14,7 @@ struct HomeView: View {
     @State private var tab = HomeTab.overview
     /// Width of the overview column in the wide layout, so the split lies on the screen's middle (the hinge of a
     /// foldable).
+    @Namespace private var zoomSpace
     @State private var hingeSplit: CGFloat = 0
     /// The trailing inset the overview's navigation stack takes in the wide layout, though it doesn't reach that edge.
     @State private var overviewInset: CGFloat = 0
@@ -25,6 +26,7 @@ struct HomeView: View {
     var body: some View {
         tabs
         .modifier(SharingSheets(sharing: $sharing))
+        .environment(\.zoomSpace, zoomSpace)
         .budsDialogs()
         .modifier(LibraryConfirmation())
         // Undo for deleting, replacing on the buds, taking over a collection: above the tab bar.
@@ -190,38 +192,35 @@ struct HomeView: View {
                     .auraRows()
                 }
 
+                if !model.appOnlyEQs.isEmpty || model.customEQs.isEmpty {
                 Section {
                     ForEach(model.appOnlyEQs) { eq in customRow(eq) }
-                    Button {
-                        editing = model.newCustom()
-                    } label: {
-                        Label("New EQ", systemImage: "plus.circle.fill")
-                            .font(.app(.body, weight: .demiBold))
-                            .foregroundStyle(.tint)
+                    if model.customEQs.isEmpty {
+                        // First visit: say what the + menu does instead of an empty section.
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Build your own EQ, or let FlyEQ find one by comparing two versions of your music.")
+                                .font(.app(.subheadline))
+                                .foregroundStyle(.secondary)
+                            HStack(spacing: 10) {
+                                Button("New EQ", systemImage: "plus") { editing = model.newCustom() }
+                                    .buttonStyle(.glassProminent)
+                                Button("Find My Sound", systemImage: "music.note.list") {
+                                    SoundFinder.open(model, from: "sound.empty")
+                                }
+                                .glassButton()
+                                .disabled(!model.canUseHearing)
+                                .zoomSource("sound.empty")
+                            }
+                        }
+                        .padding(.vertical, 6)
                     }
-                    .disabled(model.customEQs.count >= 30)
-                    Button {
-                        SoundFinder.open(model)
-                    } label: {
-                        Label("Find My Sound", systemImage: "music.note.list")
-                            .font(.app(.body, weight: .demiBold))
-                            .foregroundStyle(.tint)
-                    }
-                    .disabled(model.customEQs.count >= 30 || !model.canUseHearing)
-                    Menu {
-                        PresetImportItems(route: $importRoute)
-                    } label: {
-                        Label("Import Preset", systemImage: "square.and.arrow.down")
-                            .font(.app(.body, weight: .demiBold))
-                            .foregroundStyle(.tint)
-                    }
-                    .disabled(model.customEQs.count >= 30)
                 } header: {
                     Label(model.budsEQs.isEmpty ? LocalizedStringKey("Custom Equalizer · Only in the App") : LocalizedStringKey("Only in the App"), systemImage: "iphone")
                 } footer: {
                     Text("To try out: not saved on the earbuds, they play only while FlyEQ is connected. The icon on the right moves an EQ to the earbuds or swaps it with one there. Swipe left to delete, right to edit or share.")
                 }
                 .auraRows()
+                }
 
             }
             .listStyle(.insetGrouped)
@@ -232,8 +231,29 @@ struct HomeView: View {
             .readableWidth()
             .columnTitleMargin()
             .navigationTitle("Equalizer")
-            .navigationDestination(item: $editing) { id in EQEditorView(id: id) }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { addMenu }
+            }
+            .navigationDestination(item: $editing) { id in EQEditorView(id: id).zoomed(from: id.uuidString) }
         }
+    }
+
+    /// "+" in the toolbar: a new EQ, one found by ear, or one from a file, QR code or link.
+    private var addMenu: some View {
+        Menu {
+            Button("New EQ", systemImage: "plus") { editing = model.newCustom() }
+            Button("Find My Sound", systemImage: "music.note.list") { SoundFinder.open(model, from: "sound.list") }
+                .disabled(!model.canUseHearing)
+            Menu {
+                PresetImportItems(route: $importRoute)
+            } label: {
+                Label("Import Preset", systemImage: "square.and.arrow.down")
+            }
+        } label: {
+            Label("Add EQ", systemImage: "plus")
+        }
+        .disabled(model.customEQs.count >= 30)
+        .zoomSource("sound.list")
     }
 
     /// A slot holding a curve this device does not know (saved from another device or app): play it, or take it in.
@@ -276,6 +296,7 @@ struct HomeView: View {
                 .buttonBorderShape(.circle)
                 .controlSize(.small)
         }
+        .zoomSource(eq.id.uuidString)
         .swipeActions(edge: .trailing) {
             Button("Delete", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
                 .tint(.red)
@@ -315,6 +336,7 @@ private struct SharingSheets: ViewModifier {
                 ShareView(id: id)
                     .presentationDragIndicator(.visible)
                     .presentationBackground { GlassAuraBackground(theme: PresetTheme.at(model.customEQ(id)?.effectiveTheme ?? 0)) }
+                    .zoomed(from: id.uuidString)
             }
             .sheet(item: Binding(get: { model.incomingPreset }, set: { model.incomingPreset = $0 })) { incoming in
                 ImportView(preset: incoming.preset) { model.incomingPreset = nil }

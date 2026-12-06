@@ -134,10 +134,12 @@ final class SoundFinder {
 
     /// Opens "Find my sound" (iPhone: sheet from the root view; Mac: its own window). `after`: wait for another
     /// sheet to close first.
-    static func open(_ model: AppModel, after delay: Duration = .zero) {
+    /// `from`: the `zoomSource` the sheet grows out of (iPhone).
+    static func open(_ model: AppModel, from source: String? = nil, after delay: Duration = .zero) {
         Task { @MainActor in
             if delay > .zero { try? await Task.sleep(for: delay) }
             #if os(iOS)
+            model.sheetSource = source
             model.soundFinderOpen = true
             #else
             MenuBarController.shared?.showSoundFinder()

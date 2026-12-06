@@ -15,7 +15,8 @@ struct FunctionTestButton: View {
             if prominent { button.buttonStyle(.glassProminent) } else { button.glassButton() }
         }
         .disabled(!model.isReady)
-        .sheet(isPresented: $showing) { FunctionTestView(test: FunctionTest(model: model)) }
+        .zoomSource("functiontest")
+        .sheet(isPresented: $showing) { FunctionTestView(test: FunctionTest(model: model)).zoomed(from: "functiontest") }
     }
 }
 
@@ -25,7 +26,6 @@ struct FunctionTestView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
-    @Environment(\.colorScheme) private var scheme
     @State private var started = false
     @State private var document: DiagnosticsDocument?
     @State private var exporting = false
@@ -47,7 +47,7 @@ struct FunctionTestView: View {
         }
         .interactiveDismissDisabled()
         // The setup forces dark text on its aura; the sheet gets a background that matches whatever scheme it inherits.
-        .presentationBackground(scheme == .dark ? Color(red: 0.09, green: 0.09, blue: 0.12) : Color(red: 0.96, green: 0.96, blue: 0.98))
+        .presentationBackground { SheetPageBackground() }
         .animation(.smooth, value: test.index)
         .animation(.smooth, value: started)
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
