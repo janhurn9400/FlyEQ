@@ -566,10 +566,27 @@ class AppModel(private val app: Application) {
         else -> buds.value.eqPreset ?: EQPreset.SL_EQ
     }
 
-    /** Plays [choice] again (the hearing test was cancelled or its result discarded). */
+    /**
+     * The hearing test plays the factory tuning [preset] live (`0x0E03`), without the compensation. No preset switch
+     * on the buds: switching while their audio stream starts hung the firmware (AB1571AM, Mac and Android,
+     * 2026-12-06). Falls back to the preset switch when the factory curve is unknown.
+     */
+    fun playForHearingTest(preset: EQPreset) {
+        if (_stockCurves.value[preset] == null) { setEQ(preset); return }
+        send(CustomEQ(name = "", bands = emptyList(), mode = EQMode.GRAPHIC, base = preset))
+    }
+
+    /** An EQ command is on its way (preset, live curve, slot or noise control). */
+    fun isSendingCommands(): Boolean = _pendingEQ.value != null || _pendingNoise.value != null ||
+        _pendingSlot.value != null || _isSendingCustom.value
+
+    /** Plays [choice] again (after the hearing test, or when it was cancelled or its result discarded). */
     fun restore(choice: Choice?) {
         when (choice) {
-            is Choice.Preset -> setEQ(choice.preset)
+            // The buds still have this preset; the test only laid a live curve over it: send it again with the
+            // compensation (or back to the plain preset when it is off).
+            is Choice.Preset -> if (choice.preset == buds.value.eqPreset && _activeCustomID.value == null) applyHearing()
+                else setEQ(choice.preset)
             is Choice.Custom -> applyCustom(choice.id)
             is Choice.Slot -> selectSlot(choice.index)
             null -> Unit

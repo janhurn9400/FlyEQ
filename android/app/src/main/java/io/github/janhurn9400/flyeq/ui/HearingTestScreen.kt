@@ -1,5 +1,9 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.ViewModel
+import androidx.activity.compose.LocalActivity
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
@@ -155,10 +159,9 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
         previousEQ = model.choice(buds)
         previousNoise = buds.noiseControl
         done = 0
-        // Factory tuning without own changes or compensation, and quiet surroundings. Noise control and volume follow
-        // in prepare(), one step after the other.
+        // Factory tuning without own changes or compensation, and quiet surroundings: set up in prepare(), one step
+        // after the other.
         model.hearingSuspended = true
-        model.setEQ(base)
         phase = Phase.RUNNING
         job = scope.launch { run() }
     }
@@ -184,7 +187,10 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     fun cancel() {
         finished = true
         job?.cancel()
-        if (phase == Phase.RUNNING) restoreSurroundings()
+        if (phase == Phase.RUNNING) {
+            restoreSurroundings()
+            stopCarrierAfterRestore()
+        } else stopCarrier()
         if (model.hearing.value != previousHearing) model.setHearing(previousHearing)
     }
 
@@ -219,11 +225,17 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     private fun setVolume() = audio.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0)
 
     /**
-     * One change at a time: the earbuds dropped the connection when the preset switch, the volume change and the
-     * start of the audio stream all hit them at once (seen on AB1571AM, 2026-12-06).
+     * One change at a time, with the audio stream already running. The earbuds' sound processor runs only while
+     * audio streams to them (live EQ commands are refused otherwise), and switching the preset while the stream
+     * starts hung the firmware (dropped connection on Mac and Android, 2026-12-06). So: open the stream (a silent
+     * track that plays for the whole test) first, let it settle, then lay the factory tuning on live (no preset
+     * switch), then noise control and volume.
      */
     private suspend fun prepare() {
-        waitForCommands() // the EQ switch (sometimes two preset writes)
+        startCarrier()
+        delay(1500)
+        model.playForHearingTest(base)
+        waitForCommands()
         if (model.buds.value.noiseControl != NoiseControl.ANC) {
             delay(400)
             model.setNoise(NoiseControl.ANC)
@@ -238,8 +250,47 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     /** Waits until no EQ or noise control command is on its way (at most 10 s). */
     private suspend fun waitForCommands() {
         repeat(100) {
-            if (model.pendingEQ.value == null && model.pendingNoise.value == null) return
+            if (!model.isSendingCommands()) return
             delay(100)
+        }
+    }
+
+    /** Silence on a loop: keeps the Bluetooth audio stream open between the tones (and the buds' DSP running). */
+    private var carrier: AudioTrack? = null
+
+    private fun startCarrier() {
+        if (carrier != null) return
+        val rate = 48000
+        val frames = rate / 2
+        carrier = runCatching {
+            AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+                .setBufferSizeInBytes(frames * 2 * 4)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+                .apply {
+                    write(FloatArray(frames * 2), 0, frames * 2, AudioTrack.WRITE_BLOCKING)
+                    setLoopPoints(0, frames, -1)
+                    play()
+                }
+        }.getOrNull()
+    }
+
+    private fun stopCarrier() {
+        carrier?.let { runCatching { it.stop() }; it.release() }
+        carrier = null
+    }
+
+    /** Closes the audio stream only once the EQ is back, so the restore lands while the stream still runs. */
+    private fun stopCarrierAfterRestore() {
+        scope.launch {
+            delay(300)
+            waitForCommands()
+            delay(1000)
+            stopCarrier()
         }
     }
 
@@ -297,6 +348,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
         model.setHearing(HearingCompensation(thresholds[Ear.LEFT]!!, thresholds[Ear.RIGHT]!!, notHeard.toList(),
             previousHearing?.strength ?: HearingProfile.DEFAULT_STRENGTH, inconsistent = inconsistent))
         restoreSurroundings()
+        stopCarrierAfterRestore()
         isNew = true
         phase = Phase.RESULT
     }
@@ -374,12 +426,30 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/** Keeps the hearing test across a configuration change (screen rotation); the activity is recreated, this is not. */
+class HearingTestHolder : ViewModel() {
+    var runner: HearingTestRunner? = null
+
+    override fun onCleared() {
+        runner?.leave()
+    }
+}
+
 @Composable
 fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, sample: Boolean = false) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val test = remember { HearingTestRunner(model, context, scope, adjust).also { if (sample) it.showSample() } }
-    DisposableEffect(Unit) { onDispose { test.leave() } }
+    val activity = LocalActivity.current
+    // The runner lives in a ViewModel: turning the phone recreates the activity, and the test (or its result
+    // screen) must go on instead of starting over.
+    val holder: HearingTestHolder = viewModel()
+    val test = holder.runner ?: HearingTestRunner(model, context.applicationContext, holder.viewModelScope, adjust)
+        .also { if (sample) it.showSample(); holder.runner = it }
+    DisposableEffect(Unit) {
+        onDispose {
+            // Leaving the screen (not just turning the phone): cancel a running test, forget the runner.
+            if (activity?.isChangingConfigurations != true) { test.leave(); holder.runner = null }
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Column(Modifier.fillMaxSize()) {
         TopAppBar(

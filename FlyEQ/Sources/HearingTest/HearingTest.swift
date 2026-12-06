@@ -60,11 +60,10 @@ final class HearingTest {
         guard phase == .intro else { return }
         previousEQ = model.eqChoice
         previousNoise = model.session.noiseControl
-        // Factory tuning without own changes or compensation, and quiet surroundings. The rest (noise control,
-        // volume, audio) follows in `prepare()`, one step after the other.
+        // Factory tuning without own changes or compensation, and quiet surroundings: set up in `prepare()`, one
+        // step after the other.
         done = 0
         model.hearingSuspended = true
-        model.setEQ(base)
         phase = .running
         task = Task { await run() }
     }
@@ -88,8 +87,12 @@ final class HearingTest {
     /// Cancel or Discard: everything as before this window opened.
     func cancel() {
         task?.cancel()
-        tone.stop()
-        if phase == .running { restoreSurroundings() }
+        if phase == .running {
+            restoreSurroundings()
+            stopToneAfterRestore()
+        } else {
+            tone.stop()
+        }
         if model.hearing != previousHearing { model.hearing = previousHearing }
     }
 
@@ -115,10 +118,16 @@ final class HearingTest {
 
     // MARK: Test loop
 
-    /// One change at a time: the earbuds dropped the connection when the preset switch, the volume change and the
-    /// start of the audio stream all hit them at once (seen on AB1571AM, 2026-12-06).
+    /// One change at a time, with the audio stream already running. The earbuds' sound processor runs only while
+    /// audio streams to them (live EQ commands are refused otherwise), and switching the preset while the stream
+    /// starts hung the firmware (dropped connection on Mac and Android, 2026-12-06). So: open the stream (silence)
+    /// first, let it settle, then lay the factory tuning on live (no preset switch), then noise control and volume.
     private func prepare() async {
-        await waitForCommands()  // the EQ switch (sometimes two preset writes)
+        do { try tone.start() } catch { model.errorMessage = error.localizedDescription }
+        try? await Task.sleep(for: .seconds(1.5))
+        if Task.isCancelled { return }
+        model.playForHearingTest(base)
+        await waitForCommands()
         if model.session.noiseControl != .anc {
             try? await Task.sleep(for: .milliseconds(400))
             model.setNoise(.anc)
@@ -129,17 +138,23 @@ final class HearingTest {
         if SystemVolume.canSet {
             previousVolume = SystemVolume.current
             SystemVolume.set(SystemVolume.target)
-            try? await Task.sleep(for: .milliseconds(400))
         }
-        if Task.isCancelled { return }
-        do { try tone.start() } catch { model.errorMessage = error.localizedDescription }
-        // Let the audio stream start before the first tone.
-        try? await Task.sleep(for: .seconds(1.2))
+        try? await Task.sleep(for: .seconds(1))
+    }
+
+    /// Closes the audio stream only once the EQ is back, so the restore lands while the stream still runs.
+    private func stopToneAfterRestore() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            await waitForCommands()
+            try? await Task.sleep(for: .seconds(1))
+            tone.stop()
+        }
     }
 
     /// Waits until no EQ or noise control command is on its way (at most 10 s).
     private func waitForCommands() async {
-        for _ in 0..<100 where model.pendingEQ != nil || model.pendingNoise != nil {
+        for _ in 0..<100 where model.isSendingCommands {
             try? await Task.sleep(for: .milliseconds(100))
             if Task.isCancelled { return }
         }
@@ -201,7 +216,6 @@ final class HearingTest {
             done += 1
             thresholds[e] = values
         }
-        tone.stop()
         finish(HearingCompensation(left: thresholds[.left]!, right: thresholds[.right]!, notHeard: notHeard.sorted(),
                                    strength: previousHearing?.strength ?? HearingProfile.defaultStrength,
                                    inconsistent: inconsistent ? true : nil))
@@ -211,6 +225,7 @@ final class HearingTest {
     private func finish(_ result: HearingCompensation) {
         model.hearing = result  // still suspended: nothing is sent yet
         restoreSurroundings()
+        stopToneAfterRestore()
         isNew = true
         phase = .result
     }

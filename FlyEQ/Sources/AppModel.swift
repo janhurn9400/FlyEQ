@@ -298,9 +298,24 @@ final class AppModel {
         }
     }
 
-    /// Plays `choice` again (the hearing test was cancelled or its result discarded).
+    /// The hearing test plays the factory tuning `preset` live (`0x0E03`), without the compensation. No preset
+    /// switch on the buds: switching while their audio stream starts hung the firmware (AB1571AM, Mac and Android,
+    /// 2026-12-06). Falls back to the preset switch when the factory curve is unknown.
+    func playForHearingTest(_ preset: EQPreset) {
+        guard stockCurves[preset] != nil else { setEQ(preset); return }
+        send(CustomEQ(name: "", bands: [], mode: .graphic, base: preset))
+    }
+
+    /// An EQ command is on its way (preset, live curve, slot or noise control).
+    var isSendingCommands: Bool { pendingEQ != nil || pendingNoise != nil || pendingSlot != nil || isSendingCustom }
+
+    /// Plays `choice` again (after the hearing test, or when it was cancelled or its result discarded).
     func restore(_ choice: EQChoice?) {
         switch choice {
+        case .preset(let p) where p == session.eqPreset && activeCustomID == nil:
+            // The buds still have this preset; the test only laid a live curve over it. Send it again with the
+            // compensation (or go back to the plain preset when it is off).
+            applyHearing()
         case .preset(let p): setEQ(p)
         case .custom(let id): applyCustom(id)
         case .slot(let i): selectSlot(i)
