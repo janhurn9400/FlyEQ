@@ -1,0 +1,47 @@
+package io.github.janhurn9400.flyeq
+
+import io.github.janhurn9400.flyeq.race.GraphicEQ
+import io.github.janhurn9400.flyeq.race.HearingProfile
+import io.github.janhurn9400.flyeq.race.PEQBand
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.math.abs
+
+/**
+ * The result of the hearing test (mirror of the Apple `HearingCompensation`): a boost for the pitches heard less
+ * well, laid on top of whatever EQ plays, so the user keeps the sound they like. Personal: never shared, never
+ * written to a slot; the app adds it live through `0x0E03` while it is connected.
+ */
+data class HearingCompensation(
+    /** Quietest level heard per test frequency ([HearingProfile.frequencies]), dBFS. */
+    val left: List<Double>,
+    val right: List<Double>,
+    /** Test frequencies not heard even at the loudest tone. */
+    val notHeard: List<Double> = emptyList(),
+    val strength: Double = HearingProfile.DEFAULT_STRENGTH,
+    val enabled: Boolean = true,
+    val date: Long = System.currentTimeMillis(),
+) {
+    /** Ten band gains (0…12 dB). */
+    val gains: List<Double> get() = HearingProfile.gains(left, right, strength)
+
+    /** The bands added to the curve (zero bands left out). */
+    val bands: List<PEQBand> get() = GraphicEQ.bands(gains).filter { it.gain != 0.0 }
+
+    /** Left minus right in dB, when the difference is worth a balance setting (3 dB or more). */
+    val balanceHint: Double? get() = HearingProfile.balance(left, right).takeIf { abs(it) >= 3 }
+
+    fun json(): String = JSONObject()
+        .put("left", JSONArray(left)).put("right", JSONArray(right)).put("notHeard", JSONArray(notHeard))
+        .put("strength", strength).put("enabled", enabled).put("date", date).toString()
+
+    companion object {
+        fun parse(s: String): HearingCompensation? = runCatching {
+            val o = JSONObject(s)
+            fun list(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getDouble(it) } } ?: emptyList()
+            HearingCompensation(list("left"), list("right"), list("notHeard"), o.optDouble("strength", 0.5),
+                o.optBoolean("enabled", true), o.optLong("date"))
+                .takeIf { it.left.size == HearingProfile.frequencies.size && it.right.size == HearingProfile.frequencies.size }
+        }.getOrNull()
+    }
+}

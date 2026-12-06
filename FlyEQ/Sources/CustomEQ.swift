@@ -21,6 +21,8 @@ struct CustomEQ: Codable, Identifiable, Hashable {
     /// The bands and base the slot was written from: when they differ now, the copy on the buds is outdated.
     var slotSource: [PEQBand]?
     var slotBase: EQPreset?
+    /// The hearing compensation baked into the slot when it was written (nil = none).
+    var slotHearing: [PEQBand]?
 
     var advanced: Bool { mode == .parametric }
 
@@ -34,7 +36,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         self.base = base
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase }
+    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -49,6 +51,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         try c.encodeIfPresent(slotBands, forKey: .slotBands)
         try c.encodeIfPresent(slotSource, forKey: .slotSource)
         try c.encodeIfPresent(slotBase.map { Int($0.rawValue) }, forKey: .slotBase)
+        try c.encodeIfPresent(slotHearing, forKey: .slotHearing)
     }
 
     init(from decoder: Decoder) throws {
@@ -69,6 +72,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         slotBands = try c.decodeIfPresent([PEQBand].self, forKey: .slotBands)
         slotSource = try c.decodeIfPresent([PEQBand].self, forKey: .slotSource)
         slotBase = try c.decodeIfPresent(Int.self, forKey: .slotBase).flatMap { EQPreset(rawValue: UInt8(clamping: $0)) }
+        slotHearing = try c.decodeIfPresent([PEQBand].self, forKey: .slotHearing)
     }
 
     /// A flat new curve on top of `base` (the preset that is playing, so the sound does not change when applied).
@@ -282,7 +286,7 @@ struct CustomEQStore {
     }
 
     /// Demo mode (`-demo`) keeps its own EQs, so trying things out never touches the real ones.
-    private let defaults = ProcessInfo.processInfo.arguments.contains("-demo")
+    let defaults = ProcessInfo.processInfo.arguments.contains("-demo")
         ? UserDefaults(suiteName: "io.github.janhurn9400.FlyEQ.demo") ?? .standard
         : .standard
     private let listKey = "customEQs.v2"

@@ -34,6 +34,9 @@ struct MenuBarView: View {
                 module {
                     OptionToggle(option: .gameMode, showsDetail: false)
                 }
+                module(String(localized: "Hearing")) {
+                    HearingMenuRow { MenuBarController.shared?.showHearingTest(adjust: $0) }
+                }
                 module(String(localized: "Stock Equalizer")) {
                     EQPresetList()
                 }
@@ -365,6 +368,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     private var unknownDevicesWindow: NSWindow?
     private var setupWindow: NSWindow?
+    private var hearingWindow: NSWindow?
     private var closeTask: Task<Void, Never>?
     private var shareCloseTask: Task<Void, Never>?
     private var lastClose = Date.distantPast
@@ -474,6 +478,15 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 self?.handleOpen([url])
             }
         }
+        #if DEBUG
+        // Debug: open the hearing test (-showHearingTest), optionally straight at a sample result (-hearingSample).
+        if args.contains("-showHearingTest") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2.5))
+                self?.showHearingTest(sample: args.contains("-hearingSample"))
+            }
+        }
+        #endif
         if args.contains("-showPopover") {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(1.5))
@@ -916,6 +929,34 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         }
         NSApp.activate()
         setupWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func showHearingTest(adjust: Bool = false, sample: Bool = false) {
+        close()
+        if let hearingWindow, hearingWindow.isVisible {
+            NSApp.activate()
+            hearingWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        let test = HearingTest(model: model, adjust: adjust)
+        #if DEBUG
+        if sample { test.showSample() }
+        #endif
+        let host = NSHostingController(rootView: HearingTestView(test: test) { [weak self] in
+            self?.hearingWindow?.close()
+        }.environment(model))
+        host.sizingOptions = [.preferredContentSize]
+        let window = NSWindow(contentViewController: host)
+        window.title = String(localized: "Hearing Test")
+        window.styleMask = [.titled, .fullSizeContentView]  // closed through Cancel / Save, so nothing is left switched
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isMovableByWindowBackground = true
+        window.isReleasedWhenClosed = false
+        window.center()
+        hearingWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
     }
 
     func showLog() {

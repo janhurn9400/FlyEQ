@@ -161,6 +161,16 @@
         }
       }
     },
+    "%lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von %lld"
+          }
+        }
+      }
+    },
     "%lld of them are already in the app and will be skipped.": {
       "localizations": {
         "de": {
@@ -261,6 +271,26 @@
         }
       }
     },
+    "50 % is the usual starting point (hearing aids compensate about half of a loss).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "50 % ist der übliche Startwert (Hörgeräte gleichen etwa die Hälfte eines Verlusts aus)."
+          }
+        }
+      }
+    },
+    "A short test finds the pitches you hear less well. FlyEQ then boosts them on top of every EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein kurzer Test findet die Tonhöhen, die du schlechter hörst. FlyEQ hebt sie dann bei jedem EQ an."
+          }
+        }
+      }
+    },
     "A short test run (about 3 minutes) shows which features really work on these earbuds. You start each step yourself and just tap what you hear.": {
       "localizations": {
         "de": {
@@ -277,6 +307,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein kurzer Testdurchlauf beobachtet, was diese Earbuds melden. FlyEQ sendet ihnen dabei nichts, du tippst nur an, was passiert."
+          }
+        }
+      }
+    },
+    "About 4 minutes: right ear first, then left.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa 4 Minuten: zuerst das rechte Ohr, dann das linke."
+          }
+        }
+      }
+    },
+    "Adjust or Retake …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassen oder wiederholen …"
+          }
+        }
+      }
+    },
+    "An EQ for your ears": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein EQ für deine Ohren"
           }
         }
       }
@@ -742,6 +802,26 @@
         }
       }
     },
+    "Boosts the pitches you hear less well, on top of every EQ. Click to switch, the pencil to adjust or retake.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hebt die Tonhöhen an, die du schlechter hörst, bei jedem EQ. Klicken schaltet um, der Stift passt an oder wiederholt den Test."
+          }
+        }
+      }
+    },
+    "Boosts the pitches you heard less well, on top of the EQ that plays. Listen while you move the slider.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hebt die Tonhöhen an, die du schlechter gehört hast, zusätzlich zum EQ, der gerade läuft. Hör zu, während du den Regler bewegst."
+          }
+        }
+      }
+    },
     "Brilliance": {
       "extractionState": "manual",
       "localizations": {
@@ -933,6 +1013,26 @@
         }
       }
     },
+    "Choose the earbuds as the audio output": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle die Earbuds als Audioausgabe"
+          }
+        }
+      }
+    },
+    "Choose the earbuds as the audio output again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle die Earbuds wieder als Audioausgabe."
+          }
+        }
+      }
+    },
     "Choose the FlyEQ file from the other device (.flyeqlib).": {
       "localizations": {
         "de": {
@@ -1003,6 +1103,16 @@
         }
       }
     },
+    "Connect the earbuds first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde zuerst die Earbuds."
+          }
+        }
+      }
+    },
     "Connect your earbuds": {
       "localizations": {
         "de": {
@@ -1049,6 +1159,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weiter"
+          }
+        }
+      }
+    },
+    "Continue when it is quiet around you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mach weiter, wenn es um dich herum ruhig ist."
           }
         }
       }
@@ -1259,6 +1379,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Richtung"
+          }
+        }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen"
           }
         }
       }
@@ -1523,6 +1653,16 @@
         }
       }
     },
+    "Find a quiet place. Noise cancellation is on during the test, your EQ is paused.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Such dir einen ruhigen Ort. Während des Tests ist die Geräuschunterdrückung an und dein EQ pausiert."
+          }
+        }
+      }
+    },
     "Finds devices that are advertising right now, e.g. with the case open. You choose which ones go into the report; only those are connected briefly. Other devices are not saved.": {
       "localizations": {
         "de": {
@@ -1610,6 +1750,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "FlyEQ-EQs"
+          }
+        }
+      }
+    },
+    "FlyEQ plays quiet tones at eight pitches on each ear. It then boosts the pitches you hear less well, on top of every EQ you choose: your presets and your own EQs keep their sound.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ spielt auf jedem Ohr leise Töne in acht Tonhöhen. Danach hebt es die Tonhöhen an, die du schlechter hörst, bei jedem EQ, den du wählst: deine Presets und eigenen EQs behalten ihren Klang."
+          }
+        }
+      }
+    },
+    "FlyEQ sets the volume to 50 % and restores it afterwards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ stellt die Lautstärke auf 50 % und danach zurück"
           }
         }
       }
@@ -1885,6 +2045,46 @@
         }
       }
     },
+    "Hearing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hören"
+          }
+        }
+      }
+    },
+    "Hearing Compensation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hör-Ausgleich"
+          }
+        }
+      }
+    },
+    "Hearing Test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hörtest"
+          }
+        }
+      }
+    },
+    "Hearing Test …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hörtest …"
+          }
+        }
+      }
+    },
     "Help unlock these earbuds": {
       "localizations": {
         "de": {
@@ -1975,6 +2175,16 @@
         }
       }
     },
+    "I hear it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich höre es"
+          }
+        }
+      }
+    },
     "Image": {
       "localizations": {
         "de": {
@@ -2045,6 +2255,26 @@
         }
       }
     },
+    "It must stay at 50 % so the tones are comparable.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie muss bei 50 % bleiben, damit die Töne vergleichbar sind."
+          }
+        }
+      }
+    },
+    "Keep": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behalten"
+          }
+        }
+      }
+    },
     "Keep Only in the App": {
       "localizations": {
         "de": {
@@ -2091,6 +2321,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Links"
+          }
+        }
+      }
+    },
+    "Left ear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linkes Ohr"
           }
         }
       }
@@ -2569,6 +2809,16 @@
         }
       }
     },
+    "No tone was playing. Tap only when you hear one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da lief kein Ton. Tippe nur, wenn du einen hörst."
+          }
+        }
+      }
+    },
     "Noise Control": {
       "localizations": {
         "de": {
@@ -2595,6 +2845,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noise Control: Aus, ANC, Transparenz, Adaptiv"
+          }
+        }
+      }
+    },
+    "Not a medical test. It compares how well you hear different pitches, not how well you hear overall.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein medizinischer Test. Er vergleicht, wie gut du verschiedene Tonhöhen hörst, nicht wie gut du insgesamt hörst."
           }
         }
       }
@@ -2645,6 +2905,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht alles ließ sich zurückstellen. Prüfe Noise Control und EQ."
+          }
+        }
+      }
+    },
+    "Not heard even at the loudest tone: %@. The boost there is at most 12 dB. If this surprises you, have your hearing checked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selbst beim lautesten Ton nicht gehört: %@. Dort wird höchstens um 12 dB angehoben. Wenn dich das überrascht, lass dein Gehör prüfen."
           }
         }
       }
@@ -2709,6 +2979,16 @@
         }
       }
     },
+    "Now the left ear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt das linke Ohr"
+          }
+        }
+      }
+    },
     "Ocean": {
       "localizations": {
         "de": {
@@ -2737,6 +3017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "An"
+          }
+        }
+      }
+    },
+    "On (switch off to compare)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An (zum Vergleichen ausschalten)"
           }
         }
       }
@@ -2777,6 +3067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Am iPhone: FlyEQ › Einstellungen › EQs empfangen › QR-Code scannen."
+          }
+        }
+      }
+    },
+    "Only for earbuds whose factory tunings FlyEQ knows (AB157x).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur für Earbuds, deren Werks-Abstimmungen FlyEQ kennt (AB157x)."
           }
         }
       }
@@ -2981,6 +3281,26 @@
         }
       }
     },
+    "Pause": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausiert"
+          }
+        }
+      }
+    },
     "Pauses playback when an earbud is taken out.": {
       "extractionState": "manual",
       "localizations": {
@@ -3018,6 +3338,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wiedergabe"
+          }
+        }
+      }
+    },
+    "Plays on top of every EQ. EQs on the earbuds take it along when you save or update them (earbuds icon); with factory presets it plays while FlyEQ is connected. Never in shared presets.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft bei jedem EQ mit. EQs auf den Earbuds nehmen ihn beim Speichern oder Aktualisieren mit (Earbuds-Symbol); bei Werks-Presets läuft er, solange FlyEQ verbunden ist. Nie in geteilten Presets."
           }
         }
       }
@@ -3344,6 +3674,16 @@
         }
       }
     },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
     "Remove band": {
       "localizations": {
         "de": {
@@ -3434,6 +3774,16 @@
         }
       }
     },
+    "Retake Test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test wiederholen"
+          }
+        }
+      }
+    },
     "Right": {
       "localizations": {
         "de": {
@@ -3444,12 +3794,32 @@
         }
       }
     },
+    "Right ear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechtes Ohr"
+          }
+        }
+      }
+    },
     "Right Stem Sensitivity": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Drucksensor rechts"
+          }
+        }
+      }
+    },
+    "Same as before, the tones now play on the left.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie vorher, die Töne kommen jetzt links."
           }
         }
       }
@@ -3624,6 +3994,36 @@
         }
       }
     },
+    "Set it back to 50 % with the buttons; the test continues by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stell sie mit den Tasten wieder auf 50 %, der Test geht von selbst weiter."
+          }
+        }
+      }
+    },
+    "Set the volume to 50 %% with the buttons (now %lld %%)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stell die Lautstärke mit den Tasten auf 50 %% (jetzt %lld %%)"
+          }
+        }
+      }
+    },
+    "Set to 50 % and continue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf 50 % stellen und weiter"
+          }
+        }
+      }
+    },
     "Set Up FlyEQ": {
       "localizations": {
         "de": {
@@ -3670,6 +4070,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einstellungen …"
+          }
+        }
+      }
+    },
+    "Settings › Accessibility › Audio & Visual › Balance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen › Bedienungshilfen › Audio & Visuelles › Balance"
           }
         }
       }
@@ -3854,6 +4264,16 @@
         }
       }
     },
+    "Sound goes to the earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton geht an die Earbuds"
+          }
+        }
+      }
+    },
     "Spatial audio": {
       "localizations": {
         "de": {
@@ -3895,6 +4315,16 @@
         }
       }
     },
+    "Start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starten"
+          }
+        }
+      }
+    },
     "Start function test": {
       "localizations": {
         "de": {
@@ -3931,6 +4361,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Werks-Equalizer"
+          }
+        }
+      }
+    },
+    "Strength": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stärke"
+          }
+        }
+      }
+    },
+    "Strength %lld %% · on top of every EQ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stärke %lld %% · bei jedem EQ"
           }
         }
       }
@@ -4056,6 +4506,16 @@
         }
       }
     },
+    "System Settings › Sound › Output › Balance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemeinstellungen › Ton › Ausgabe › Balance"
+          }
+        }
+      }
+    },
     "Take the earbuds out of the case and connect them to this device as usual, then check.": {
       "localizations": {
         "de": {
@@ -4102,6 +4562,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wird übernommen, sobald du FlyEQ neu startest."
+          }
+        }
+      }
+    },
+    "Tap as soon as you hear a tone, even a very faint one. Sometimes nothing plays: then don't tap.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe, sobald du einen Ton hörst, auch einen ganz leisen. Manchmal kommt nichts: dann nicht tippen."
+          }
+        }
+      }
+    },
+    "Tap as soon as you hear the tone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe, sobald du den Ton hörst"
+          }
+        }
+      }
+    },
+    "Tap when you hear a tone, however quiet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe, wenn du einen Ton hörst, egal wie leise."
           }
         }
       }
@@ -4332,6 +4822,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Bericht enthält Chip, Firmware, die Antworten der Earbuds, das Log und deine Antworten. Er wird nur gespeichert, nicht gesendet."
+          }
+        }
+      }
+    },
+    "The sound is not going to the earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton geht nicht an die Earbuds"
+          }
+        }
+      }
+    },
+    "The volume changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Lautstärke hat sich geändert"
           }
         }
       }
@@ -4598,6 +5108,16 @@
         }
       }
     },
+    "Volume at 50 %": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lautstärke bei 50 %"
+          }
+        }
+      }
+    },
     "Want to help?": {
       "localizations": {
         "de": {
@@ -4746,6 +5266,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ja"
+          }
+        }
+      }
+    },
+    "You hear all pitches about equally well, so there is little to adjust. Raise the strength to hear a difference.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hörst alle Tonhöhen etwa gleich gut, es gibt wenig auszugleichen. Erhöhe die Stärke, um einen Unterschied zu hören."
           }
         }
       }
@@ -4905,6 +5435,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stufe unbekannt"
+          }
+        }
+      }
+    },
+    "Your hearing compensation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Hör-Ausgleich"
+          }
+        }
+      }
+    },
+    "Your left ear needs about %lld dB more. The compensation is the same for both ears, so move the balance a little to the left: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein linkes Ohr braucht etwa %lld dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach links: %@."
+          }
+        }
+      }
+    },
+    "Your right ear needs about %lld dB more. The compensation is the same for both ears, so move the balance a little to the right: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein rechtes Ohr braucht etwa %lld dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach rechts: %@."
           }
         }
       }

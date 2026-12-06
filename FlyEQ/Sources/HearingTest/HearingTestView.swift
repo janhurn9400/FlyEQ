@@ -1,0 +1,311 @@
+import RaceKit
+import SwiftUI
+#if os(iOS)
+import AVFoundation
+#endif
+
+/// Intro, the test itself (one big "I hear it" button), then the result with a strength slider heard live. The
+/// result is the hearing compensation that plays on top of every EQ.
+struct HearingTestView: View {
+    @State var test: HearingTest
+    var onClose: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                Group {
+                    switch test.phase {
+                    case .intro: intro
+                    case .running: running
+                    case .result: result
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .interactiveDismissDisabled()
+        .presentationBackground(scheme == .dark ? Color(red: 0.09, green: 0.09, blue: 0.12) : Color(red: 0.96, green: 0.96, blue: 0.98))
+        .animation(.smooth, value: test.phase)
+        .animation(.smooth, value: test.hold)
+        #if os(macOS)
+        .frame(width: 460, height: 600)
+        #endif
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Hearing Test").font(.app(.headline, weight: .bold))
+            Spacer()
+            if test.phase != .result {
+                Button("Cancel") { test.cancel(); onClose() }.glassButton()
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, 8)
+    }
+
+    // MARK: Intro
+
+    private var intro: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Image(systemName: "ear.badge.waveform")
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(AppColor.accent)
+            Text("An EQ for your ears")
+                .font(.app(.title2, weight: .bold))
+            Text("FlyEQ plays quiet tones at eight pitches on each ear. It then boosts the pitches you hear less well, on top of every EQ you choose: your presets and your own EQs keep their sound.")
+                .font(.app(.callout))
+                .fixedSize(horizontal: false, vertical: true)
+            bullet("speaker.slash", String(localized: "Find a quiet place. Noise cancellation is on during the test, your EQ is paused."))
+            bullet("hand.tap", String(localized: "Tap as soon as you hear a tone, even a very faint one. Sometimes nothing plays: then don't tap."))
+            bullet("clock", String(localized: "About 4 minutes: right ear first, then left."))
+            bullet("cross.case", String(localized: "Not a medical test. It compares how well you hear different pitches, not how well you hear overall."))
+            TimelineView(.periodic(from: .now, by: 0.3)) { _ in
+                VStack(alignment: .leading, spacing: 12) {
+                    checks
+                    Button("Start", systemImage: "play.fill") { test.start() }
+                        .buttonStyle(.glassProminent)
+                        .disabled(!canStart)
+                }
+            }
+            .padding(.top, 6)
+        }
+        #if os(iOS)
+        .onAppear { try? AVAudioSessionActivator.activate() }
+        #endif
+    }
+
+    private var canStart: Bool {
+        test.model.canUseHearing && SystemVolume.isBluetoothOutput && (SystemVolume.canSet || SystemVolume.isOnTarget)
+    }
+
+    @ViewBuilder private var checks: some View {
+        if !test.model.canWrite {
+            status(false, String(localized: "Connect the earbuds first."))
+        } else if !test.model.canUseHearing {
+            status(false, String(localized: "Only for earbuds whose factory tunings FlyEQ knows (AB157x)."))
+        }
+        status(SystemVolume.isBluetoothOutput, SystemVolume.isBluetoothOutput
+               ? String(localized: "Sound goes to the earbuds")
+               : String(localized: "Choose the earbuds as the audio output"))
+        if SystemVolume.canSet {
+            status(true, String(localized: "FlyEQ sets the volume to 50 % and restores it afterwards"))
+        } else {
+            let v = Int(((SystemVolume.current ?? 0) * 100).rounded())
+            status(SystemVolume.isOnTarget, SystemVolume.isOnTarget
+                   ? String(localized: "Volume at 50 %")
+                   : String(localized: "Set the volume to 50 % with the buttons (now \(v) %)"))
+        }
+    }
+
+    private func status(_ ok: Bool, _ text: String) -> some View {
+        Label {
+            Text(text).font(.app(.callout))
+        } icon: {
+            Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .foregroundStyle(ok ? AppColor.good : AppColor.warn)
+        }
+    }
+
+    private func bullet(_ symbol: String, _ text: String) -> some View {
+        Label {
+            Text(text).font(.app(.callout)).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(AppColor.accent)
+        }
+    }
+
+    // MARK: Running
+
+    private var running: some View {
+        VStack(spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(test.ear.title).font(.app(.title3, weight: .bold))
+                    Spacer()
+                    Text("\(test.done) of \(HearingTest.total)")
+                        .font(.app(.caption, weight: .demiBold))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                ProgressView(value: test.progress).tint(AppColor.accent)
+            }
+            if test.hold == .none {
+                hearButton
+                Text(test.falseTap ? String(localized: "No tone was playing. Tap only when you hear one.")
+                                   : String(localized: "Tap when you hear a tone, however quiet."))
+                    .font(.app(.callout))
+                    .foregroundStyle(test.falseTap ? AppColor.warn : .secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                Button("Pause", systemImage: "pause.fill") { test.pause() }.glassButton()
+            } else {
+                holdCard
+            }
+        }
+    }
+
+    private var hearButton: some View {
+        Button { test.heard() } label: {
+            VStack(spacing: 8) {
+                Image(systemName: "ear").font(.system(size: 44, weight: .semibold))
+                Text("I hear it").font(.app(.title3, weight: .bold))
+            }
+            .foregroundStyle(.white)
+            .frame(width: 200, height: 200)
+            .background(Circle().fill(AppColor.accent.gradient))
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.space, modifiers: [])
+        .sensoryFeedback(.impact(weight: .light), trigger: test.done)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .accessibilityHint(Text("Tap as soon as you hear the tone"))
+    }
+
+    private var holdCard: some View {
+        let (symbol, title, detail, action): (String, String, String, String) = switch test.hold {
+        case .ear: ("ear", String(localized: "Now the left ear"),
+                    String(localized: "Same as before, the tones now play on the left."), String(localized: "Continue"))
+        case .volume: ("speaker.wave.2", String(localized: "The volume changed"),
+                       SystemVolume.canSet ? String(localized: "It must stay at 50 % so the tones are comparable.")
+                                           : String(localized: "Set it back to 50 % with the buttons; the test continues by itself."),
+                       String(localized: "Set to 50 % and continue"))
+        case .output: ("headphones", String(localized: "The sound is not going to the earbuds"),
+                       String(localized: "Choose the earbuds as the audio output again."), String(localized: "Continue"))
+        default: ("pause.circle", String(localized: "Paused"), String(localized: "Continue when it is quiet around you."),
+                  String(localized: "Continue"))
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            Label(title, systemImage: symbol).font(.app(.headline, weight: .bold))
+            Text(detail).font(.app(.callout)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if test.hold != .volume || SystemVolume.canSet {
+                Button(action) { test.resume() }.buttonStyle(.glassProminent)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.card, in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
+    // MARK: Result
+
+    private var result: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Your hearing compensation").font(.app(.title2, weight: .bold))
+            Text(test.gains.allSatisfy { $0 == 0 }
+                 ? String(localized: "You hear all pitches about equally well, so there is little to adjust. Raise the strength to hear a difference.")
+                 : String(localized: "Boosts the pitches you heard less well, on top of the EQ that plays. Listen while you move the slider."))
+                .font(.app(.callout))
+                .fixedSize(horizontal: false, vertical: true)
+            GainBars(gains: test.gains)
+                .frame(height: 150)
+                .padding(12)
+                .background(AppColor.card, in: .rect(cornerRadius: 16, style: .continuous))
+                .opacity(test.enabled ? 1 : 0.4)
+            Toggle(isOn: Binding(get: { test.enabled }, set: { test.enabled = $0 })) {
+                Text("On (switch off to compare)").font(.app(.callout, weight: .demiBold))
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Strength").font(.app(.callout, weight: .demiBold))
+                    Spacer()
+                    Text("\(Int((test.strength * 100).rounded())) %").monospacedDigit().foregroundStyle(.secondary)
+                }
+                Slider(value: Binding(get: { test.strength }, set: { test.strength = $0 }), in: 0...1, step: 0.1)
+                Text("50 % is the usual starting point (hearing aids compensate about half of a loss).")
+                    .font(.app(.caption)).foregroundStyle(.secondary)
+            }
+            .disabled(!test.enabled)
+            if let b = test.hearing?.balanceHint { balance(b) }
+            if let missing = test.hearing?.notHeard, !missing.isEmpty {
+                note("exclamationmark.triangle", String(localized: "Not heard even at the loudest tone: \(missing.map(Self.hz).joined(separator: ", ")). The boost there is at most 12 dB. If this surprises you, have your hearing checked."))
+            }
+            note("info.circle", String(localized: "Plays on top of every EQ. EQs on the earbuds take it along when you save or update them (earbuds icon); with factory presets it plays while FlyEQ is connected. Never in shared presets."))
+            if test.isNew {
+                HStack(spacing: 10) {
+                    Button("Discard") { test.cancel(); onClose() }.glassButton()
+                    Button("Keep", systemImage: "checkmark") { onClose() }
+                        .buttonStyle(.glassProminent)
+                }
+            } else {
+                HStack(spacing: 10) {
+                    Button("Remove", role: .destructive) { test.remove(); onClose() }.glassButton()
+                    Button("Retake Test") { test.retake() }.glassButton()
+                    Spacer(minLength: 0)
+                    Button("Done") { onClose() }.buttonStyle(.glassProminent)
+                }
+            }
+        }
+    }
+
+    private func balance(_ b: Double) -> some View {
+        let where_: String
+        #if os(iOS)
+        where_ = String(localized: "Settings › Accessibility › Audio & Visual › Balance")
+        #else
+        where_ = String(localized: "System Settings › Sound › Output › Balance")
+        #endif
+        let db = Int(abs(b).rounded())
+        return note("dial.medium", b > 0
+            ? String(localized: "Your left ear needs about \(db) dB more. The compensation is the same for both ears, so move the balance a little to the left: \(where_).")
+            : String(localized: "Your right ear needs about \(db) dB more. The compensation is the same for both ears, so move the balance a little to the right: \(where_)."))
+    }
+
+    private func note(_ symbol: String, _ text: String) -> some View {
+        Label {
+            Text(text).font(.app(.footnote)).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol)
+        }
+        .foregroundStyle(.secondary)
+    }
+
+    private static func hz(_ f: Double) -> String { f >= 1000 ? "\(f / 1000 == (f / 1000).rounded() ? String(Int(f / 1000)) : String(f / 1000)) kHz" : "\(Int(f)) Hz" }
+}
+
+/// The ten band gains as bars (0 to +12 dB).
+private struct GainBars: View {
+    let gains: [Double]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 6) {
+            ForEach(Array(GraphicEQ.labels.enumerated()), id: \.offset) { i, label in
+                let g = i < gains.count ? gains[i] : 0
+                VStack(spacing: 4) {
+                    Text(g > 0 ? "+\(Int(g))" : "0")
+                        .font(.app(.caption2, weight: .demiBold)).monospacedDigit()
+                        .foregroundStyle(g > 0 ? .primary : .secondary)
+                    GeometryReader { geo in
+                        VStack {
+                            Spacer(minLength: 0)
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .fill(AppColor.accent.gradient)
+                                .frame(height: max(3, geo.size.height * g / HearingProfile.maxBoost))
+                                .opacity(g > 0 ? 1 : 0.3)
+                        }
+                    }
+                    Text(label).font(.app(.caption2)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .animation(.smooth, value: gains)
+    }
+}
+
+#if os(iOS)
+/// The volume can only be read while the app's audio session is active.
+enum AVAudioSessionActivator {
+    static func activate() throws {
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try AVAudioSession.sharedInstance().setActive(true)
+    }
+}
+#endif

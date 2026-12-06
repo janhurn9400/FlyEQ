@@ -20,6 +20,7 @@ Die Earbuds sind AirPods-Pro-Replikas mit **Airoha AB1571AM** (AB157x-Plattform,
 | **macOS-App** (Menüleiste: Akku, Noise Control, EQ) | P0 | gleiche Codebasis wie iOS |
 | **Custom EQ** (mehrbandig, frei einstellbar, eigene Presets speichern) | P1, Alleinstellungsmerkmal | verifiziert (`0x0E03` Echtzeit-PEQ, Airoha-SDK + PairFree-Port; dauerhaft auf Platz 1–4 seit 2026-12-05) |
 | **EQ-Presets teilen** per QR-Code und Datei (für die Reddit-Community) | P1, Alleinstellungsmerkmal | eigenes Format, siehe Phase 5 |
+| **Hörtest → Hör-Ausgleich** (wie Nothing Personal Sound: Ebene über jedem EQ, Stärke-Regler, ein Kurve für beide Ohren + Balance-Hinweis) | P1 | gebaut 2026-12-06 (`HearingProfile`/`HearingSearch` in RaceKit + android/race, Fixtures `shared/fixtures/hearing-profile.json`); live über `0x0E03`, beim Speichern auf Platz 1–4 eingerechnet (`slotHearing`, sonst Platz „veraltet“), nie in geteilten Presets; an echten Buds noch ungetestet |
 | Ohrerkennung, Conversation Awareness, ANC-Filter | P1 | Mitschnitt + sonabud |
 | Gaming-/Low-Latency-Modus, Windgeräusch, Head Tracking | P2 | sonabud |
 | Touch-Steuerung belegen | P2 | Druck-Empfindlichkeit, Tempo, Halten, Auflegen verifiziert (`0x11/12/13/1A`); die Belegung selbst blendet Flycc auf AB1571AM aus, sie läuft über die Bluetooth-Einstellungen des Geräts |

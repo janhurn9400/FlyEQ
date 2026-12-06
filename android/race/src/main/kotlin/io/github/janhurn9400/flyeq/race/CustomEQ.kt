@@ -36,6 +36,8 @@ data class CustomEQ(
     /** The bands and base the slot was written from: when they differ now, the copy on the buds is outdated. */
     val slotSource: List<PEQBand>? = null,
     val slotBase: EQPreset? = null,
+    /** The hearing compensation baked into the slot when it was written (null = none). */
+    val slotHearing: List<PEQBand>? = null,
 ) {
     /** Values clamped and band count limited, so a stored or edited curve is always sendable, and the mode consistent. */
     val sanitized: CustomEQ

@@ -9,7 +9,9 @@ import io.github.janhurn9400.flyeq.race.BudsError
 import io.github.janhurn9400.flyeq.race.BudsOption
 import io.github.janhurn9400.flyeq.race.BudsSession
 import io.github.janhurn9400.flyeq.race.BudsState
+import io.github.janhurn9400.flyeq.race.AirohaPEQ
 import io.github.janhurn9400.flyeq.race.CustomEQ
+import io.github.janhurn9400.flyeq.race.EQMode
 import io.github.janhurn9400.flyeq.race.CustomSlot
 import io.github.janhurn9400.flyeq.race.CustomSlotContent
 import io.github.janhurn9400.flyeq.race.PEQSlots
@@ -135,6 +137,7 @@ class AppModel(private val app: Application) {
                 // The buds keep a custom curve in RAM only: send the active one again.
                 activeCustomID.value?.let(::customEQ)?.let(::send)
                 readSlots()
+                if (activeCustomID.value == null && hearingBands().isNotEmpty()) applyHearing()
             }
         }
     }
@@ -325,7 +328,9 @@ class AppModel(private val app: Application) {
 
     fun setEQ(value: EQPreset) {
         val s = buds.value
-        if (_pendingEQ.value != null || (value == s.eqPreset && s.customEQ == null && _activeCustomID.value == null)) return
+        // Same preset again only when the hearing compensation has to be added or removed.
+        if (_pendingEQ.value != null || (value == s.eqPreset && (s.customEQ != null) == hearingBands().isNotEmpty() &&
+                _activeCustomID.value == null && activeSlot(s) == null)) return
         _pendingEQ.value = value
         viewModelScope.launch {
             try {
@@ -336,6 +341,7 @@ class AppModel(private val app: Application) {
                 session.setEQPreset(value)
                 setActive(null)
                 _error.value = null
+                sendCompensatedPreset(value)
             } catch (e: Exception) {
                 report(e)
             } finally {
@@ -377,7 +383,9 @@ class AppModel(private val app: Application) {
         if (_pendingEQ.value != null) return
         val state = budsState(eq, buds.value)
         if (state is BudsSlotState.Saved && canUseSlots(buds.value)) {
-            selectSlot(state.slot) // stored on the buds: just switch there, nothing is written
+            // Stored on the buds (with the current hearing compensation): just switch there, nothing is written. An
+            // outdated slot is sent live instead, so what plays is always current.
+            selectSlot(state.slot)
             return
         }
         setActive(id)
@@ -549,6 +557,74 @@ class AppModel(private val app: Application) {
     }
 
     /** Deletes a curve; undoable for a while. If it was playing, the buds go back to the preset they report. */
+    // ---- Hearing test
+
+    /** The factory tuning the hearing test plays through: what plays now, without the user's own changes. */
+    fun hearingTestBase(): EQPreset = when (val c = choice(buds.value)) {
+        is Choice.Preset -> c.preset
+        is Choice.Custom -> customEQ(c.id)?.base ?: EQPreset.SL_EQ
+        else -> buds.value.eqPreset ?: EQPreset.SL_EQ
+    }
+
+    /** Plays [choice] again (the hearing test was cancelled or its result discarded). */
+    fun restore(choice: Choice?) {
+        when (choice) {
+            is Choice.Preset -> setEQ(choice.preset)
+            is Choice.Custom -> applyCustom(choice.id)
+            is Choice.Slot -> selectSlot(choice.index)
+            null -> Unit
+        }
+    }
+
+    /** Hearing compensation from the hearing test, laid over every EQ while enabled. */
+    private val _hearing = MutableStateFlow(store.hearing)
+    val hearing: StateFlow<HearingCompensation?> = _hearing.asStateFlow()
+    /** The hearing test itself plays without the compensation. */
+    var hearingSuspended = false
+
+    fun setHearing(value: HearingCompensation?) {
+        val old = _hearing.value
+        _hearing.value = value
+        store.hearing = value
+        if (old?.enabled != value?.enabled || old?.bands != value?.bands) applyHearing()
+    }
+
+    /** The bands added on top of every EQ now (empty when off, during the hearing test, or without a result). */
+    fun hearingBands(): List<PEQBand> {
+        val h = _hearing.value
+        return if (hearingSuspended || h == null || !h.enabled) emptyList() else h.bands
+    }
+
+    /** Hearing compensation needs the factory curves for presets (known on verified chips only). */
+    fun canUseHearing(s: BudsState) = canWrite(s) && s.chip?.isVerified == true
+
+    /** Sends what plays now again, with or without the hearing compensation (it was switched or changed). */
+    fun applyHearing() {
+        val s = buds.value
+        if (!canWrite(s) || _pendingEQ.value != null) return
+        val active = _activeCustomID.value
+        val slot = activeSlot(s)
+        when {
+            active != null -> applyCustom(active)
+            // A slot written with another compensation plays live until it is updated (buds button).
+            slot != null -> slotOwner(slot)?.let { if (budsState(it, s) != BudsSlotState.Saved(slot.index)) applyCustom(it.id) }
+            else -> s.eqPreset?.let { p ->
+                if (hearingBands().isEmpty()) { if (s.customEQ != null) setEQ(p) } else sendCompensatedPreset(p)
+            }
+        }
+    }
+
+    /** Noise control after the EQ command (so the two do not overlap); outlives the screen that asked. */
+    fun setNoiseLater(value: NoiseControl) {
+        viewModelScope.launch { delay(600); setNoise(value) }
+    }
+
+    /** A factory preset plus the hearing compensation, sent live (needs the preset's factory curve). */
+    private fun sendCompensatedPreset(preset: EQPreset) {
+        if (hearingBands().isEmpty() || _stockCurves.value[preset] == null) return
+        send(CustomEQ(name = "", bands = emptyList(), mode = EQMode.GRAPHIC, base = preset))
+    }
+
     fun deleteCustom(id: String) {
         val list = _customEQs.value
         val index = list.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
@@ -569,6 +645,19 @@ class AppModel(private val app: Application) {
         }
     }
 
+    /**
+     * What is sent: the factory tuning plus [user] (own bands and the hearing compensation), fitted into ≤ 10 bands,
+     * and the master gain that keeps it at the factory tuning's level.
+     */
+    private fun curveToSend(user: List<PEQBand>, base: StockCurve?, warm: List<PEQBand>?): Pair<List<PEQBand>, Double> {
+        val b = when {
+            base != null -> PEQFit.tuned(base, user, warm)
+            user.size > AirohaPEQ.MAX_BANDS -> PEQFit.fit(PEQFit.targetDB(null, user), AirohaPEQ.MAX_BANDS)
+            else -> user
+        }
+        return b to PEQFit.levelMatchedMaster(b, PEQFit.targetDB(base, user))
+    }
+
     /** Sends the newest curve; while one is in flight only the latest waiting curve is kept. */
     private fun send(eq: CustomEQ) {
         if (!canWrite(buds.value)) return // re-sent on connect
@@ -585,10 +674,8 @@ class AppModel(private val app: Application) {
                         if (buds.value.chip?.isVerified == true) R.string.error_stock_pending else R.string.error_stock_unknown)
                 }
                 val warm = lastFit
-                val (bands, master) = withContext(Dispatchers.Default) {
-                    val b = base?.let { PEQFit.tuned(it, next.bands, warm) } ?: next.bands
-                    b to PEQFit.levelMatchedMaster(b, PEQFit.targetDB(base, next.bands))
-                }
+                val extra = hearingBands()
+                val (bands, master) = withContext(Dispatchers.Default) { curveToSend(next.bands + extra, base, warm) }
                 if (base != null) lastFit = bands
                 try {
                     try {
@@ -674,7 +761,9 @@ class AppModel(private val app: Application) {
         if (_savingEQ.value == eq.id) return BudsSlotState.Saving
         if (s.chip?.isVerified != true || s.customSlots == null) return BudsSlotState.Unknown
         val slot = savedSlot(eq, s) ?: return BudsSlotState.AppOnly
-        val current = eq.slotBands == null || (eq.slotSource == eq.bands && eq.slotBase == eq.base)
+        // Also outdated when the hearing compensation changed since the slot was written (it is baked in).
+        val current = eq.slotBands == null ||
+            (eq.slotSource == eq.bands && eq.slotBase == eq.base && (eq.slotHearing ?: emptyList()) == hearingBands())
         return if (current) BudsSlotState.Saved(slot.index) else BudsSlotState.Outdated(slot.index)
     }
 
@@ -801,16 +890,16 @@ class AppModel(private val app: Application) {
                 queuedCurve = null
                 sendJob?.join()
                 val base = eq.base?.let { _stockCurves.value[it] }
-                val (fitted, master) = withContext(Dispatchers.Default) {
-                    val b = base?.let { PEQFit.tuned(it, eq.bands) } ?: eq.bands
-                    b to PEQFit.levelMatchedMaster(b, PEQFit.targetDB(base, eq.bands))
-                }
+                // The hearing compensation is baked in while it is on (the slot then plays it without the app).
+                val hearing = hearingBands()
+                val (fitted, master) = withContext(Dispatchers.Default) { curveToSend(eq.bands + hearing, base, null) }
                 // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
                 val stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) ?: throw BudsError.Rejected
                 session.saveSlot(index, stored, master)
                 setList(_customEQs.value.map {
                     when {
-                        it.id == id -> it.copy(slotBands = stored, slotSource = eq.bands, slotBase = eq.base)
+                        it.id == id -> it.copy(slotBands = stored, slotSource = eq.bands, slotBase = eq.base,
+                            slotHearing = hearing.ifEmpty { null })
                         it.slotBands == stored -> it.copy(slotBands = null)
                         else -> it
                     }

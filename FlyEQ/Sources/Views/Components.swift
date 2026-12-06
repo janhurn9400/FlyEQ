@@ -353,6 +353,31 @@ struct EQPresetList: View {
 
 /// One item: checkmark column, icon, title; hover highlight like a menu item.
 /// Custom EQs get a borderless edit button on the right.
+/// Mac: the hearing compensation as its own menu module above the EQs (it is no EQ, it plays on top of every one):
+/// "Hearing Test …" until there is a result, then a switch with the pencil to adjust or retake.
+struct HearingMenuRow: View {
+    @Environment(AppModel.self) private var model
+    /// Opens the hearing window; the argument: adjust the existing result instead of a new test.
+    var open: (Bool) -> Void
+
+    var body: some View {
+        if let hearing = model.hearing {
+            EQMenuRow(title: String(localized: "Hearing Compensation"), symbol: "ear.badge.waveform",
+                      selected: hearing.enabled, onEdit: { open(true) }) {
+                model.hearing?.enabled.toggle()
+            }
+            .disabled(!model.canUseHearing)
+            .help(String(localized: "Boosts the pitches you hear less well, on top of every EQ. Click to switch, the pencil to adjust or retake."))
+        } else {
+            EQMenuRow(title: String(localized: "Hearing Test …"), symbol: "ear.badge.waveform", selected: false) {
+                open(false)
+            }
+            .disabled(!model.canUseHearing)
+            .help(String(localized: "A short test finds the pitches you hear less well. FlyEQ then boosts them on top of every EQ."))
+        }
+    }
+}
+
 private struct EQMenuRow: View {
     let title: String
     let symbol: String

@@ -1,0 +1,213 @@
+import Foundation
+import Observation
+import RaceKit
+
+/// Runs the hearing test: right ear, then left, eight frequencies each, one `HearingSearch` per frequency. During
+/// the test the earbuds play their factory tuning (no own EQ, no compensation) with noise cancellation on; both are
+/// approved commands and are restored afterwards. The result is a `HearingCompensation` that the app lays over every
+/// EQ. Also opens on an existing result to adjust it (`adjust: true`).
+@MainActor
+@Observable
+final class HearingTest {
+    enum Phase: Equatable {
+        case intro, running, result
+    }
+
+    /// Why the test waits.
+    enum Hold: Equatable {
+        case none, user, volume, output, ear
+    }
+
+    let model: AppModel
+    private(set) var phase = Phase.intro
+    private(set) var hold = Hold.none
+    private(set) var ear = HearingEar.right
+    private(set) var done = 0
+    /// A tap during a silent catch step: shown briefly.
+    private(set) var falseTap = false
+    /// The result comes from a test just taken (Discard / Keep), not from opening an existing one (Remove / Done).
+    private(set) var isNew = false
+
+    static let total = HearingProfile.frequencies.count * HearingEar.allCases.count
+
+    private let tone = HearingTonePlayer()
+    private var tapped = false
+    private var task: Task<Void, Never>?
+    private var previousEQ: AppModel.EQChoice?
+    private var previousNoise: NoiseControl?
+    private var previousVolume: Float?
+    /// The compensation before this window opened: Discard goes back to it.
+    private let previousHearing: HearingCompensation?
+    private let base: EQPreset
+
+    init(model: AppModel, adjust: Bool = false) {
+        self.model = model
+        base = model.hearingTestBase
+        previousHearing = model.hearing
+        if adjust, model.hearing != nil { phase = .result }
+    }
+
+    var progress: Double { Double(done) / Double(Self.total) }
+
+    // MARK: Flow
+
+    func start() {
+        guard phase == .intro else { return }
+        previousEQ = model.eqChoice
+        previousNoise = model.session.noiseControl
+        if SystemVolume.canSet {
+            previousVolume = SystemVolume.current
+            SystemVolume.set(SystemVolume.target)
+        }
+        // Factory tuning without own changes or compensation, and quiet surroundings.
+        done = 0
+        model.hearingSuspended = true
+        model.setEQ(base)
+        if model.session.noiseControl != .anc {
+            Task { try? await Task.sleep(for: .milliseconds(600)); model.setNoise(.anc) }
+        }
+        phase = .running
+        task = Task { await run() }
+    }
+
+    func heard() {
+        guard phase == .running, hold == .none else { return }
+        tapped = true
+    }
+
+    func pause() { if hold == .none { hold = .user } }
+
+    func resume() {
+        if hold == .volume, SystemVolume.canSet { SystemVolume.set(SystemVolume.target) }
+        if hold == .user || hold == .ear || (hold == .volume && SystemVolume.isOnTarget)
+            || (hold == .output && SystemVolume.isBluetoothOutput) {
+            hold = .none
+        }
+    }
+
+    /// Cancel or Discard: everything as before this window opened.
+    func cancel() {
+        task?.cancel()
+        tone.stop()
+        if phase == .running { restoreSurroundings() }
+        if model.hearing != previousHearing { model.hearing = previousHearing }
+    }
+
+    /// Remove the compensation altogether.
+    func remove() { model.hearing = nil }
+
+    /// Take the test again (from an existing result).
+    func retake() {
+        isNew = false
+        phase = .intro
+    }
+
+    private func restoreSurroundings() {
+        model.hearingSuspended = false
+        model.restore(previousEQ)
+        if let previousNoise, previousNoise != model.session.noiseControl {
+            // The EQ command goes first; noise control after it so the two do not overlap.
+            Task { try? await Task.sleep(for: .milliseconds(600)); model.setNoise(previousNoise) }
+        }
+        if let previousVolume { SystemVolume.set(previousVolume) }
+        previousVolume = nil
+    }
+
+    // MARK: Test loop
+
+    private func run() async {
+        do { try tone.start() } catch { model.errorMessage = error.localizedDescription }
+        // Let the EQ and noise control settle before the first tone.
+        try? await Task.sleep(for: .seconds(1.5))
+        var thresholds: [HearingEar: [Double]] = [:]
+        var notHeard = Set<Double>()
+        for e in HearingEar.allCases {
+            ear = e
+            if e == .left {
+                hold = .ear  // short pause with "now the left ear"
+                await waitWhileHeld()
+            }
+            var values: [Double] = Array(repeating: 0, count: HearingProfile.frequencies.count)
+            for index in HearingProfile.order {
+                var search = HearingSearch(catchTrial: Bool.random())
+                while let step = search.current {
+                    await waitWhileHeld()
+                    if Task.isCancelled { return }
+                    tapped = false
+                    await tone.play(frequency: HearingProfile.frequencies[index], level: step.level, ear: e)
+                    // Time to react (and for the Bluetooth delay).
+                    try? await Task.sleep(for: .seconds(0.6))
+                    if Task.isCancelled { return }
+                    if hold != .none { continue }  // paused meanwhile: play this step again
+                    if tapped {
+                        if step.level == nil { flashFalseTap() }
+                        search.tap()
+                    } else {
+                        search.timeout()
+                    }
+                    try? await Task.sleep(for: .seconds(Double.random(in: 0.2...0.6)))  // not predictable
+                }
+                values[index] = search.threshold ?? HearingSearch.ceiling + HearingSearch.step
+                if search.notHeard { notHeard.insert(HearingProfile.frequencies[index]) }
+                done += 1
+            }
+            thresholds[e] = values
+        }
+        tone.stop()
+        finish(HearingCompensation(left: thresholds[.left]!, right: thresholds[.right]!, notHeard: notHeard.sorted(),
+                                   strength: previousHearing?.strength ?? HearingProfile.defaultStrength))
+    }
+
+    /// The test is over: the user's own EQ plays again, now with the new compensation on top.
+    private func finish(_ result: HearingCompensation) {
+        model.hearing = result  // still suspended: nothing is sent yet
+        restoreSurroundings()
+        isNew = true
+        phase = .result
+    }
+
+    /// Waits while paused; also pauses by itself when the volume or the output changes.
+    private func waitWhileHeld() async {
+        while !Task.isCancelled {
+            if hold == .none {
+                if !SystemVolume.isBluetoothOutput { hold = .output }
+                else if !SystemVolume.isOnTarget { hold = .volume }
+                else { return }
+            }
+            try? await Task.sleep(for: .milliseconds(250))
+            if hold == .volume, SystemVolume.isOnTarget, !SystemVolume.canSet { hold = .none }
+            if hold == .output, SystemVolume.isBluetoothOutput { hold = .none }
+        }
+    }
+
+    private func flashFalseTap() {
+        falseTap = true
+        Task { try? await Task.sleep(for: .seconds(2.5)); falseTap = false }
+    }
+
+    #if DEBUG
+    /// Debug: a typical high-frequency loss, straight to the result.
+    func showSample() {
+        model.hearing = HearingCompensation(left: [-80, -85, -88, -88, -85, -80, -65, -55],
+                                            right: [-78, -86, -87, -86, -82, -76, -62, -40])
+        done = Self.total
+        isNew = true
+        phase = .result
+    }
+    #endif
+
+    // MARK: Result
+
+    var hearing: HearingCompensation? { model.hearing }
+    var gains: [Double] { model.hearing?.gains ?? [] }
+
+    var strength: Double {
+        get { model.hearing?.strength ?? HearingProfile.defaultStrength }
+        set { model.hearing?.strength = newValue }
+    }
+
+    var enabled: Bool {
+        get { model.hearing?.enabled ?? false }
+        set { model.hearing?.enabled = newValue }
+    }
+}

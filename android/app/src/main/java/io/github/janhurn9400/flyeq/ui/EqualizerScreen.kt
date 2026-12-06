@@ -120,7 +120,8 @@ fun EQPreset.icon(): ImageVector = when (this) {
 /** Factory presets and the user's own EQs, as the iPhone "Equalizer" tab. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onShare: (String) -> Unit, onScan: () -> Unit) {
+fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onShare: (String) -> Unit, onScan: () -> Unit,
+                    onHearing: (adjust: Boolean) -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val pending by model.pendingEQ.collectAsStateWithLifecycle()
     val curves by model.stockCurves.collectAsStateWithLifecycle()
@@ -130,8 +131,9 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
     val pendingSlot by model.pendingSlot.collectAsStateWithLifecycle()
     val savingEQ by model.savingEQ.collectAsStateWithLifecycle()
     val slotChoice by model.slotChoice.collectAsStateWithLifecycle()
+    val hearing by model.hearing.collectAsStateWithLifecycle()
     // Recomputed whenever one of the collected states above changes.
-    val choice = model.choice(buds).also { pending; active; custom; pendingSlot }
+    val choice = model.choice(buds).also { pending; active; custom; pendingSlot; hearing }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val enabled = AppModel.canWrite(buds) && pending == null && pendingSlot == null
     val list = rememberLazyListState()
@@ -152,6 +154,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                item { HearingSection(model, buds, onHearing) }
                 item {
                     Section(stringResource(R.string.section_stock_eq)) {
                         Column(Modifier.padding(vertical = 4.dp)) {

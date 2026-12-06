@@ -11,6 +11,8 @@ struct HomeView: View {
     @State private var editing: UUID?
     @State private var sharing: UUID?
     @State private var importRoute: PresetImportRoute?
+    /// The hearing sheet: nil = closed, false = new test, true = adjust the existing compensation.
+    @State private var hearingSheet: HearingSheet?
     @State private var tab = HomeTab.overview
     /// Width of the overview column in the wide layout, so the split lies on the screen's middle (the hinge of a
     /// foldable).
@@ -165,6 +167,12 @@ struct HomeView: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                 }
+                hearingSection
+                    .auraRows()
+                    .sheet(item: $hearingSheet) { sheet in
+                        HearingTestView(test: HearingTest(model: model, adjust: sheet == .adjust)) { hearingSheet = nil }
+                    }
+
                 Section("Stock Equalizer") {
                     ForEach(EQPreset.allCases) { preset in
                         Button { model.setEQ(preset) } label: {
@@ -222,6 +230,41 @@ struct HomeView: View {
             .columnTitleMargin()
             .navigationTitle("Equalizer")
             .navigationDestination(item: $editing) { id in EQEditorView(id: id) }
+        }
+    }
+
+    /// Hearing compensation: the test, or a switch for the result plus "Adjust".
+    private var hearingSection: some View {
+        Section {
+            if let hearing = model.hearing {
+                Toggle(isOn: Binding(get: { hearing.enabled }, set: { model.hearing?.enabled = $0 })) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Hearing Compensation").font(.app(.body, weight: .demiBold))
+                            Text("Strength \(Int((hearing.strength * 100).rounded())) % · on top of every EQ")
+                                .font(.app(.caption)).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "ear.badge.waveform")
+                    }
+                }
+                .disabled(!model.canUseHearing)
+                Button("Adjust or Retake …") { hearingSheet = .adjust }
+                    .font(.app(.body, weight: .demiBold))
+            } else {
+                Button {
+                    hearingSheet = .test
+                } label: {
+                    Label("Hearing Test", systemImage: "ear.badge.waveform")
+                        .font(.app(.body, weight: .demiBold))
+                        .foregroundStyle(.tint)
+                }
+                .disabled(!model.canUseHearing)
+            }
+        } footer: {
+            if model.hearing == nil {
+                Text("A short test finds the pitches you hear less well. FlyEQ then boosts them on top of every EQ.")
+            }
         }
     }
 
@@ -358,3 +401,8 @@ private struct BarMargins: UIViewControllerRepresentable {
 }
 
 #endif
+
+private enum HearingSheet: Identifiable {
+    case test, adjust
+    var id: Self { self }
+}

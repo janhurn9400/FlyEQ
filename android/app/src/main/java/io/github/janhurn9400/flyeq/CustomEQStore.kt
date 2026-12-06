@@ -28,6 +28,10 @@ class CustomEQStore(context: Context, demo: Boolean) {
         get() = prefs.getString("active.v2", null)
         set(v) = prefs.edit().putString("active.v2", v).apply()
 
+    var hearing: HearingCompensation?
+        get() = prefs.getString("hearing.v1", null)?.let(HearingCompensation::parse)
+        set(v) = prefs.edit().putString("hearing.v1", v?.json()).apply()
+
     private fun bandsJSON(b: List<PEQBand>) = JSONArray(b.map { JSONObject().put("frequency", it.frequency).put("gain", it.gain).put("q", it.q) })
 
     private fun bands(a: JSONArray?): List<PEQBand>? = a?.let {
@@ -45,6 +49,7 @@ class CustomEQStore(context: Context, demo: Boolean) {
             e.slotBands?.let { put("slotBands", bandsJSON(it)) }
             e.slotSource?.let { put("slotSource", bandsJSON(it)) }
             e.slotBase?.let { put("slotBase", it.raw) }
+            e.slotHearing?.let { put("slotHearing", bandsJSON(it)) }
         }
 
     private fun decode(o: JSONObject): CustomEQ {
@@ -61,6 +66,7 @@ class CustomEQStore(context: Context, demo: Boolean) {
             slotBands = bands(o.optJSONArray("slotBands")),
             slotSource = bands(o.optJSONArray("slotSource")),
             slotBase = if (o.has("slotBase")) EQPreset.of(o.getInt("slotBase")) else null,
+            slotHearing = bands(o.optJSONArray("slotHearing")),
         )
     }
 }

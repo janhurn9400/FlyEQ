@@ -68,6 +68,10 @@ Pick a factory tuning as your **sound base** and shape it from there, so you sta
   <img src="docs/images/iphone-parametric.png" alt="Parametric mode with draggable bands" width="240">
 </p>
 
+### Hearing compensation
+
+A short hearing test (about 4 minutes, eight pitches per ear) finds the pitches you hear less well. FlyEQ then boosts them on top of every EQ, the factory presets and your own, so you keep the sound you like. One switch turns it on or off, a strength slider sets how much is compensated (50 % by default). The earbuds take one curve for both ears, so a difference between the ears shows up as a hint for the system's balance setting. EQs saved on the earbuds take it along when you save or update them, so it also plays without the app; with the factory presets it plays while FlyEQ is connected. It is not a medical test, and it stays personal: never in shared presets.
+
 ### Share and import
 
 Every custom EQ becomes a card with its name, author, curve and a QR code. Send it as an **image**, a **`.flyeq` file** or a **`flyeq://` link**, or post it on Reddit. A preset only holds EQ values, never raw commands.

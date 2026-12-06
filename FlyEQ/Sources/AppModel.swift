@@ -26,6 +26,15 @@ final class AppModel {
     /// Factory tuning per preset, read from the buds (NVKEY, read only) and cached.
     private(set) var stockCurves: [EQPreset: StockCurve] { didSet { store.saveStock(stockCurves) } }
     @ObservationIgnored private var lastFit: [PEQBand]?
+    /// Hearing compensation from the hearing test, laid over every EQ while enabled (see `HearingCompensation`).
+    var hearing: HearingCompensation? {
+        didSet {
+            store.hearing = hearing
+            if oldValue?.enabled != hearing?.enabled || oldValue?.bands != hearing?.bands { applyHearing() }
+        }
+    }
+    /// The hearing test itself plays without the compensation.
+    @ObservationIgnored var hearingSuspended = false
     @ObservationIgnored private var sendLoop: Task<Void, Never>?
 
     init() {
@@ -33,6 +42,7 @@ final class AppModel {
         customEQs = list
         activeCustomID = store.activeID.flatMap { id in list.contains { $0.id == id } ? id : nil }
         stockCurves = store.loadStock()
+        hearing = store.hearing
         #if DEBUG
         if DemoBuds.isRequested {
             let demo = DemoBuds()
@@ -199,7 +209,10 @@ final class AppModel {
     }
 
     func setEQ(_ value: EQPreset) {
-        guard pendingEQ == nil, value != session.eqPreset || activeCustomID != nil || activeSlot != nil else { return }
+        // Same preset again only when the compensation has to be added or removed.
+        let compensated = session.customEQ != nil
+        guard pendingEQ == nil, value != session.eqPreset || activeCustomID != nil || activeSlot != nil
+                || compensated != !hearingBands.isEmpty else { return }
         pendingEQ = value
         Task {
             defer { pendingEQ = nil }
@@ -211,6 +224,7 @@ final class AppModel {
                 try await session.setEQPreset(value)
                 activeCustomID = nil
                 errorMessage = nil
+                sendCompensatedPreset(value)
             } catch {
                 errorMessage = Self.message(for: error)
             }
@@ -240,7 +254,9 @@ final class AppModel {
     func applyCustom(_ id: UUID) {
         guard let eq = customEQ(id), pendingEQ == nil else { return }
         if case .saved(let slot) = budsState(eq), canUseSlots {
-            selectSlot(slot)  // stored on the buds: just switch there, nothing is written
+            // Stored on the buds (with the current hearing compensation): just switch there, nothing is written.
+            // An outdated slot is sent live instead, so what plays is always current.
+            selectSlot(slot)
             return
         }
         activeCustomID = id
@@ -268,6 +284,60 @@ final class AppModel {
         var eq = CustomEQ.new(named: String(localized: "My EQ \(n)"), base: base)
         customEQs.append(eq)
         return eq.id
+    }
+
+    // MARK: Hearing test
+
+    /// The base the hearing test plays through: the factory tuning that plays now (so the test hears what the
+    /// user hears, minus their own changes).
+    var hearingTestBase: EQPreset {
+        switch eqChoice {
+        case .preset(let p): p
+        case .custom(let id): customEQ(id)?.base ?? .slEQ
+        default: session.eqPreset ?? .slEQ
+        }
+    }
+
+    /// Plays `choice` again (the hearing test was cancelled or its result discarded).
+    func restore(_ choice: EQChoice?) {
+        switch choice {
+        case .preset(let p): setEQ(p)
+        case .custom(let id): applyCustom(id)
+        case .slot(let i): selectSlot(i)
+        case nil: break
+        }
+    }
+
+    /// The bands added on top of every EQ now (empty when off, during the hearing test, or without a result).
+    var hearingBands: [PEQBand] {
+        guard !hearingSuspended, let hearing, hearing.enabled else { return [] }
+        return hearing.bands
+    }
+
+    /// Hearing compensation needs the factory curves for presets (known on verified chips only).
+    var canUseHearing: Bool { canWrite && session.chip?.isVerified == true }
+
+    /// Sends what plays now again, with or without the hearing compensation (it was switched or changed).
+    func applyHearing() {
+        guard canWrite, pendingEQ == nil else { return }
+        if let id = activeCustomID {
+            applyCustom(id)
+        } else if let slot = activeSlot {
+            // A slot written with another compensation plays live until it is updated (buds icon).
+            if let owner = slotOwner(slot), budsState(owner) != .saved(slot.index) { applyCustom(owner.id) }
+        } else if let preset = session.eqPreset {
+            if hearingBands.isEmpty {
+                if session.customEQ != nil { setEQ(preset) }  // back to the plain preset
+            } else {
+                sendCompensatedPreset(preset)
+            }
+        }
+    }
+
+    /// A factory preset plus the hearing compensation, sent live (needs the preset's factory curve).
+    private func sendCompensatedPreset(_ preset: EQPreset) {
+        guard !hearingBands.isEmpty, stockCurves[preset] != nil else { return }
+        send(CustomEQ(name: "", bands: [], mode: .graphic, base: preset))
     }
 
     /// Name or theme only: stored, not re-sent (the curve is unchanged).
@@ -462,6 +532,7 @@ final class AppModel {
             await readStockCurves()
             if let id = activeCustomID, let eq = customEQ(id) { send(eq) }
             await readSlots()
+            if activeCustomID == nil, !hearingBands.isEmpty { applyHearing() }
         }
     }
 
@@ -518,7 +589,9 @@ final class AppModel {
         if savingEQ == eq.id { return .saving }
         guard session.chip?.isVerified == true, session.customSlots != nil else { return .unknown }
         guard let slot = savedSlot(eq) else { return .appOnly }
-        let current = eq.slotBands == nil || (eq.slotSource == eq.bands && eq.slotBase == eq.base)
+        // Also outdated when the hearing compensation changed since the slot was written (it is baked in).
+        let current = eq.slotBands == nil
+            || (eq.slotSource == eq.bands && eq.slotBase == eq.base && (eq.slotHearing ?? []) == hearingBands)
         return current ? .saved(slot.index) : .outdated(slot.index)
     }
 
@@ -556,7 +629,7 @@ final class AppModel {
         for eq in customEQs where eq.slotBands == nil {
             guard let base = eq.base, let curve = stockCurves[base] else { continue }
             let stored = await Task.detached(priority: .utility) {
-                PEQSlots.decodeUI(PEQSlots.uiData(Self.curveToSend(eq, base: curve, warmStart: nil).bands))
+                PEQSlots.decodeUI(PEQSlots.uiData(Self.curveToSend(eq, base: curve, extra: [], warmStart: nil).bands))
             }.value
             guard let stored, open.contains(stored), slots.allSatisfy({ slotOwner($0) == nil || $0.content != .bands(stored) }),
                   let i = customEQs.firstIndex(where: { $0.id == eq.id }) else { continue }
@@ -593,8 +666,10 @@ final class AppModel {
                 queuedCurve = nil
                 await sendLoop?.value
                 let base = eq.base.flatMap { stockCurves[$0] }
+                // The hearing compensation is baked in while it is on (the slot then plays it without the app).
+                let hearing = hearingBands
                 let (fitted, master) = await Task.detached(priority: .userInitiated) {
-                    Self.curveToSend(eq, base: base, warmStart: nil)
+                    Self.curveToSend(eq, base: base, extra: hearing, warmStart: nil)
                 }.value
                 // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
                 guard let stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) else { throw BudsError.rejected }
@@ -606,6 +681,7 @@ final class AppModel {
                     customEQs[i].slotBands = stored
                     customEQs[i].slotSource = eq.bands
                     customEQs[i].slotBase = eq.base
+                    customEQs[i].slotHearing = hearing.isEmpty ? nil : hearing
                 }
                 activeCustomID = nil
                 errorMessage = nil
@@ -657,10 +733,19 @@ final class AppModel {
     /// What is actually sent: the factory tuning plus the user's curve, fitted into ≤ 10 bands, and the master
     /// gain that keeps it at the level of the factory tuning (unchanged custom EQ = same loudness as the preset).
     /// Without a base (or before its curve is known) the user's bands alone, levelled around 0 dB.
-    nonisolated private static func curveToSend(_ eq: CustomEQ, base: StockCurve?,
+    /// `extra`: the hearing compensation, added on top (never stored in a slot).
+    nonisolated private static func curveToSend(_ eq: CustomEQ, base: StockCurve?, extra: [PEQBand],
                                                 warmStart: [PEQBand]?) -> (bands: [PEQBand], master: Double) {
-        let bands = base.map { PEQFit.tuned(base: $0, user: eq.bands, warmStart: warmStart) } ?? eq.bands
-        let master = PEQFit.levelMatchedMaster(bands, targetDB: PEQFit.targetDB(base: base, user: eq.bands))
+        let user = eq.bands + extra
+        let bands: [PEQBand]
+        if let base {
+            bands = PEQFit.tuned(base: base, user: user, warmStart: warmStart)
+        } else if user.count > AirohaPEQ.maxBands {
+            bands = PEQFit.fit(target: PEQFit.targetDB(base: nil, user: user), bands: AirohaPEQ.maxBands)
+        } else {
+            bands = user
+        }
+        let master = PEQFit.levelMatchedMaster(bands, targetDB: PEQFit.targetDB(base: base, user: user))
         return (bands, master)
     }
 
@@ -680,8 +765,9 @@ final class AppModel {
                         : String(localized: "The factory tunings of these earbuds are unknown. Only your curve is sent (like “Flat”).")
                 }
                 let warm = lastFit
+                let extra = hearingBands
                 let (bands, master) = await Task.detached(priority: .userInitiated) {
-                    Self.curveToSend(next, base: base, warmStart: warm)
+                    Self.curveToSend(next, base: base, extra: extra, warmStart: warm)
                 }.value
                 if base != nil { lastFit = bands }
                 do {
