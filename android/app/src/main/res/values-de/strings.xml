@@ -452,7 +452,7 @@
     <string name="hearing_intro_text">FlyEQ spielt auf jedem Ohr leise Töne in acht Tonhöhen. Danach hebt es die Tonhöhen an, die du schlechter hörst, bei jedem EQ, den du wählst: deine Presets und eigenen EQs behalten ihren Klang.</string>
     <string name="hearing_bullet_quiet">Such dir einen ruhigen Ort. Während des Tests ist die Geräuschunterdrückung an und dein EQ pausiert.</string>
     <string name="hearing_bullet_tap">Tippe, sobald du einen Ton hörst, auch einen ganz leisen. Manchmal kommt nichts: dann nicht tippen.</string>
-    <string name="hearing_bullet_time">Etwa 4 Minuten: zuerst das rechte Ohr, dann das linke.</string>
+    <string name="hearing_bullet_time">Etwa 3 Minuten: zuerst das rechte Ohr, dann das linke.</string>
     <string name="hearing_bullet_medical">Kein medizinischer Test. Er vergleicht, wie gut du verschiedene Tonhöhen hörst, nicht wie gut du insgesamt hörst.</string>
     <string name="hearing_check_connect">Verbinde zuerst die Earbuds.</string>
     <string name="hearing_check_chip">Nur für Earbuds, deren Werks-Abstimmungen FlyEQ kennt (AB157x).</string>
@@ -485,6 +485,7 @@
     <string name="hearing_strength_detail">50 % ist der übliche Startwert (Hörgeräte gleichen etwa die Hälfte eines Verlusts aus).</string>
     <string name="hearing_balance_left">Dein linkes Ohr braucht etwa %1$d dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach links: Einstellungen › Bedienungshilfen › Audio › Audiobalance.</string>
     <string name="hearing_balance_right">Dein rechtes Ohr braucht etwa %1$d dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach rechts: Einstellungen › Bedienungshilfen › Audio › Audiobalance.</string>
+    <string name="hearing_inconsistent">Den wiederholten 1-kHz-Ton hast du deutlich anders gehört als beim ersten Mal. Das Ergebnis ist vielleicht ungenau. Wiederhole den Test am besten an einem ruhigen Ort.</string>
     <string name="hearing_not_heard">Selbst beim lautesten Ton nicht gehört: %1$s. Dort wird höchstens um 12 dB angehoben. Wenn dich das überrascht, lass dein Gehör prüfen.</string>
     <string name="hearing_saved_note">Läuft bei jedem EQ mit. EQs auf den Earbuds nehmen ihn beim Speichern oder Aktualisieren mit (Earbuds-Symbol); bei Werks-Presets läuft er, solange FlyEQ verbunden ist. Nie in geteilten Presets.</string>
     <string name="hearing_discard">Verwerfen</string>

@@ -28,7 +28,10 @@ final class HearingTest {
     /// The result comes from a test just taken (Discard / Keep), not from opening an existing one (Remove / Done).
     private(set) var isNew = false
 
-    static let total = HearingProfile.frequencies.count * HearingEar.allCases.count
+    /// Eight pitches per ear plus the 1 kHz retest.
+    static let total = (HearingProfile.frequencies.count + 1) * HearingEar.allCases.count
+    /// The 1 kHz retest may differ this much (dB) before the result counts as uncertain.
+    static let retestTolerance = 10.0
 
     private let tone = HearingTonePlayer()
     private var tapped = false
@@ -139,10 +142,36 @@ final class HearingTest {
         }
     }
 
+    /// One pitch on one ear: one tap at the quietest level heard. Nil when cancelled.
+    private func measure(_ index: Int, ear e: HearingEar, estimate: Double?) async -> HearingSearch? {
+        var search = HearingSearch(catchTrial: Bool.random(), startLevel: HearingSearch.startLevel(estimate: estimate),
+                                   orient: estimate == nil)
+        while let step = search.current {
+            await waitWhileHeld()
+            if Task.isCancelled { return nil }
+            tapped = false
+            await tone.play(frequency: HearingProfile.frequencies[index], level: step.level, ear: e)
+            // Time to react (and for the Bluetooth delay).
+            try? await Task.sleep(for: .seconds(0.5))
+            if Task.isCancelled { return nil }
+            if hold != .none { continue }  // paused meanwhile: play this step again
+            if tapped {
+                if step.level == nil { flashFalseTap() }
+                search.tap()
+            } else {
+                search.timeout()
+            }
+            try? await Task.sleep(for: .seconds(Double.random(in: 0.2...0.5)))  // not predictable
+        }
+        return search
+    }
+
     private func run() async {
         await prepare()
+        let notHeardLevel = HearingSearch.ceiling + HearingSearch.step
         var thresholds: [HearingEar: [Double]] = [:]
         var notHeard = Set<Double>()
+        var inconsistent = false
         for e in HearingEar.allCases {
             ear = e
             if e == .left {
@@ -152,38 +181,27 @@ final class HearingTest {
             var values: [Double] = Array(repeating: 0, count: HearingProfile.frequencies.count)
             var previous: Double?
             for index in HearingProfile.order {
-                // Start a little below what is expected (the other ear at this pitch, else the pitch before) instead
-                // of inaudibly quiet; without any estimate a coarse orientation run comes first.
-                let estimate = thresholds[.right]?[index] ?? previous
-                var search = HearingSearch(catchTrial: Bool.random(), startLevel: HearingSearch.startLevel(estimate: estimate),
-                                           orient: estimate == nil)
-                while let step = search.current {
-                    await waitWhileHeld()
-                    if Task.isCancelled { return }
-                    tapped = false
-                    await tone.play(frequency: HearingProfile.frequencies[index], level: step.level, ear: e)
-                    // Time to react (and for the Bluetooth delay).
-                    try? await Task.sleep(for: .seconds(0.6))
-                    if Task.isCancelled { return }
-                    if hold != .none { continue }  // paused meanwhile: play this step again
-                    if tapped {
-                        if step.level == nil { flashFalseTap() }
-                        search.tap()
-                    } else {
-                        search.timeout()
-                    }
-                    try? await Task.sleep(for: .seconds(Double.random(in: 0.2...0.6)))  // not predictable
-                }
-                values[index] = search.threshold ?? HearingSearch.ceiling + HearingSearch.step
+                // Start a little below what is expected (the other ear at this pitch, else the pitch before);
+                // without any estimate a coarse orientation run comes first.
+                guard let search = await measure(index, ear: e, estimate: thresholds[.right]?[index] ?? previous) else { return }
+                values[index] = search.threshold ?? notHeardLevel
                 previous = values[index]
                 if search.notHeard { notHeard.insert(HearingProfile.frequencies[index]) }
                 done += 1
             }
+            // Reliability: 1 kHz once more. The two results are averaged; far apart, the result says so.
+            let k = HearingProfile.order[0]
+            guard let again = await measure(k, ear: e, estimate: values[k]) else { return }
+            let second = again.threshold ?? notHeardLevel
+            if abs(second - values[k]) > Self.retestTolerance { inconsistent = true }
+            values[k] = (values[k] + second) / 2
+            done += 1
             thresholds[e] = values
         }
         tone.stop()
         finish(HearingCompensation(left: thresholds[.left]!, right: thresholds[.right]!, notHeard: notHeard.sorted(),
-                                   strength: previousHearing?.strength ?? HearingProfile.defaultStrength))
+                                   strength: previousHearing?.strength ?? HearingProfile.defaultStrength,
+                                   inconsistent: inconsistent ? true : nil))
     }
 
     /// The test is over: the user's own EQ plays again, now with the new compensation on top.

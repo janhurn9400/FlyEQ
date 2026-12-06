@@ -50,22 +50,43 @@ class HearingProfileTest {
         assertTrue(HearingProfile.gains(normal, normal).all { it == 0.0 })
     }
 
+    @Test fun searchTakesFirstLevelHeard() {
+        val s = HearingSearch(catchTrial = true, startLevel = -80.0)
+        s.timeout() // -80
+        assertEquals(null, s.currentLevel) // catch step after the first counted step
+        s.timeout()
+        assertEquals(-75.0, s.currentLevel)
+        s.tap()
+        assertEquals(-75.0, s.threshold)
+        assertEquals(0, s.falseTaps)
+    }
+
+    @Test fun tapAtSilenceRestartsLower() {
+        val s = HearingSearch(catchTrial = true, startLevel = -60.0)
+        s.timeout() // -60, then silence
+        s.tap() // false tap
+        assertEquals(1, s.falseTaps)
+        assertEquals(-65.0, s.currentLevel)
+        s.timeout(); s.tap() // -60 heard
+        assertEquals(-60.0, s.threshold)
+    }
+
     @Test fun orientationRunIsCoarseAndNotCounted() {
         val s = HearingSearch(catchTrial = false, orient = true)
-        repeat(3) { s.timeout() } // -100, -90, -80
+        repeat(2) { s.timeout() } // -90, -80
         assertEquals(-70.0, s.currentLevel)
-        s.tap() // orientation: not counted, counted runs start at -85
+        s.tap() // orientation: not counted, the counted run starts at -85
         assertTrue(s.heard.isEmpty())
         assertEquals(-85.0, s.currentLevel)
         s.timeout(); s.timeout(); s.tap() // -75
-        s.timeout(); s.tap() // restart at -90: -85
-        assertEquals(-80.0, s.threshold)
+        assertEquals(-75.0, s.threshold)
     }
 
     @Test fun startsBelowEstimate() {
         assertEquals(HearingSearch.START, HearingSearch.startLevel(null), 0.0)
-        assertEquals(-90.0, HearingSearch.startLevel(-70.0), 0.0)
+        assertEquals(-80.0, HearingSearch.startLevel(-70.0), 0.0)
+        assertEquals(HearingSearch.START, HearingSearch.startLevel(-95.0), 0.0)
         assertEquals(HearingSearch.CEILING, HearingSearch.startLevel(5.0), 0.0)
-        assertEquals(-90.0, HearingSearch(false, startLevel = -90.0).currentLevel)
+        assertEquals(-80.0, HearingSearch(false, startLevel = -80.0).currentLevel)
     }
 }

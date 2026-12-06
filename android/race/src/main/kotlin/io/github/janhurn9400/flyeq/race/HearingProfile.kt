@@ -81,29 +81,32 @@ object HearingProfile {
 }
 
 /**
- * One threshold search, mirror of RaceKit's `HearingSearch`: the tone starts inaudibly quiet and gets louder in
- * 5 dB steps until the user taps. Two runs within 10 dB give the threshold (their mean), otherwise a third decides.
- * A silent catch step can start the second run; a tap there discards the run.
+ * One threshold search (ascending method), mirror of RaceKit's `HearingSearch`: the tone starts a little below the
+ * expected threshold and gets louder in 5 dB steps until the user taps; the level heard is the threshold. With
+ * [catchTrial], one step after the first counted step is silent: a tap there counts as a false tap and restarts the
+ * run 10 dB lower. Without an estimate an uncounted orientation run in 10 dB steps comes first.
  */
 class HearingSearch(catchTrial: Boolean, startLevel: Double = START, orient: Boolean = false) {
     companion object {
-        const val START = -100.0
+        /** Where a search without an estimate starts (inaudible at the test volume for normal hearing). */
+        const val START = -90.0
         const val STEP = 5.0
         /** Loudest test tone; beyond it the frequency counts as not heard (threshold CEILING + STEP). */
         const val CEILING = -20.0
         /** Step of the orientation run: coarse, to find the region fast. */
         const val ORIENT_STEP = 10.0
-        /** How far below an estimate (the neighbouring frequency's threshold) a search starts. */
-        const val BELOW_ESTIMATE = 20.0
+        /** How far below an estimate (the neighbouring frequency's threshold) a search starts: two silent steps. */
+        const val BELOW_ESTIMATE = 10.0
 
         /** Start level for a frequency whose neighbour's threshold is [estimate] (null = unknown). */
         fun startLevel(estimate: Double?): Double =
             if (estimate == null) START else (estimate - BELOW_ESTIMATE).coerceIn(START, CEILING)
     }
 
+    /** The level heard (one entry once done). */
     val heard = mutableListOf<Double>()
     private var level = startLevel.coerceIn(START, CEILING)
-    /** The orientation run is going on: coarse steps, its tap only sets where the counted runs start. */
+    /** The orientation run is going on: coarse steps, its tap only sets where the counted run starts. */
     private var orienting = orient
     private var silentLeft = 0
     private var catchPending = catchTrial
@@ -114,33 +117,24 @@ class HearingSearch(catchTrial: Boolean, startLevel: Double = START, orient: Boo
     val currentLevel: Double? get() = if (silentLeft > 0) null else level
     val done: Boolean get() = threshold != null
 
-    val threshold: Double?
-        get() = when (heard.size) {
-            0, 1 -> null
-            2 -> if (abs(heard[0] - heard[1]) <= 10) (heard[0] + heard[1]) / 2 else null
-            else -> {
-                val s = heard.take(3).sorted()
-                if (s[1] - s[0] <= s[2] - s[1]) (s[0] + s[1]) / 2 else (s[1] + s[2]) / 2
-            }
-        }
+    val threshold: Double? get() = heard.firstOrNull()
 
     val notHeard: Boolean get() = heard.any { it > CEILING }
 
     fun tap() {
         if (done) return
-        if (silentLeft > 0) {
+        if (silentLeft > 0) { // tapped at silence: the run starts again a little lower
             falseTaps++
             silentLeft = 0
-            restart()
+            level = max(START, level - 10)
             return
         }
-        if (orienting) { // only orientation: the counted runs start a little below
+        if (orienting) { // only orientation: the counted run starts a little below
             orienting = false
             level = max(START, level - 15)
             return
         }
         heard += level
-        restart()
     }
 
     fun timeout() {
@@ -148,16 +142,12 @@ class HearingSearch(catchTrial: Boolean, startLevel: Double = START, orient: Boo
         if (silentLeft > 0) { silentLeft--; return }
         level += if (orienting) ORIENT_STEP else STEP
         if (level > CEILING) {
-            orienting = false
             heard += CEILING + STEP
-            restart()
+            return
         }
-    }
-
-    private fun restart() {
-        if (done) return
-        val last = heard.lastOrNull() ?: return
-        level = max(START, min(last, CEILING) - 15)
-        if (catchPending) { catchPending = false; silentLeft = 1 }
+        if (!orienting && catchPending) {
+            catchPending = false
+            silentLeft = 1
+        }
     }
 }

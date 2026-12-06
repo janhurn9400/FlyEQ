@@ -86,38 +86,41 @@ public enum HearingProfile {
     }
 }
 
-/// One threshold search: the tone starts inaudibly quiet and gets louder in 5 dB steps until the user taps.
-/// Three runs per frequency at most: the first from `start`, the next from 15 dB below the level heard. Two runs
-/// within 10 dB of each other give the threshold (their mean); otherwise a third run decides. A step can be
-/// silent (a catch trial): a tap there discards the run.
+/// One threshold search (ascending method): the tone starts a little below the expected threshold and gets louder
+/// in 5 dB steps until the user taps; the level heard is the threshold. One tap per frequency keeps the test short;
+/// the test runner checks reliability by measuring 1 kHz a second time. With `catchTrial`, one step after the first
+/// counted step is silent: a tap there counts as a false tap and restarts the run 10 dB lower.
+/// Without an estimate an uncounted orientation run in 10 dB steps comes first; the counted run starts 15 dB below
+/// its tap.
 public struct HearingSearch: Sendable {
-    public static let start = -100.0
+    /// Where a search without an estimate starts (inaudible at the test volume for normal hearing).
+    public static let start = -90.0
     public static let step = 5.0
     /// Loudest test tone. Beyond it the frequency counts as not heard (threshold `ceiling + step`).
     public static let ceiling = -20.0
     /// Step of the orientation run (`orient`): coarse, to find the region fast.
     public static let orientStep = 10.0
-    /// How far below an estimate (the neighbouring frequency's threshold) a search starts.
-    public static let belowEstimate = 20.0
+    /// How far below an estimate (the neighbouring frequency's threshold) a search starts: two silent steps.
+    public static let belowEstimate = 10.0
 
     public struct Step: Equatable, Sendable {
         /// Level in dBFS; nil for a silent catch step.
         public let level: Double?
     }
 
+    /// The level heard (one entry once done).
     public private(set) var heard: [Double] = []
-    private var level = HearingSearch.start
-    private var silentLeft: Int
-    /// Catch trials still to place (one in the second run, if the random source says so).
+    private var level: Double
+    private var silentLeft = 0
+    /// The silent catch step is still to come.
     private var catchPending: Bool
-    /// The orientation run is going on: coarse steps, its tap only sets where the counted runs start.
+    /// The orientation run is going on: coarse steps, its tap only sets where the counted run starts.
     private var orienting: Bool
     public private(set) var falseTaps = 0
 
-    /// `catchTrial`: whether the second run starts with a silent step. `startLevel`: where the first run starts
-    /// (default: inaudibly quiet). `orient`: begin with an uncounted run in 10 dB steps (no estimate known yet).
+    /// `catchTrial`: whether one step of the counted run is silent. `startLevel`: where the search starts.
+    /// `orient`: begin with an uncounted run in 10 dB steps (no estimate known yet).
     public init(catchTrial: Bool, startLevel: Double = HearingSearch.start, orient: Bool = false) {
-        silentLeft = 0
         catchPending = catchTrial
         orienting = orient
         level = min(max(startLevel, Self.start), Self.ceiling)
@@ -136,16 +139,7 @@ public struct HearingSearch: Sendable {
     }
 
     /// Threshold in dBFS once the search is done.
-    public var threshold: Double? {
-        switch heard.count {
-        case 0, 1: return nil
-        case 2: return abs(heard[0] - heard[1]) <= 10 ? (heard[0] + heard[1]) / 2 : nil
-        default:
-            // Mean of the two closest of three.
-            let s = heard.prefix(3).sorted()
-            return s[1] - s[0] <= s[2] - s[1] ? (s[0] + s[1]) / 2 : (s[1] + s[2]) / 2
-        }
-    }
+    public var threshold: Double? { heard.first }
 
     /// True when the frequency was not heard even at the loudest level.
     public var notHeard: Bool { heard.contains { $0 > Self.ceiling } }
@@ -154,19 +148,19 @@ public struct HearingSearch: Sendable {
     public mutating func tap() {
         guard let step = current else { return }
         if step.level == nil {
+            // Tapped at silence: the run starts again a little lower.
             falseTaps += 1
             silentLeft = 0
-            restart()  // the run does not count
+            level = max(Self.start, level - 10)
             return
         }
         if orienting {
-            // Only orientation: the counted runs start a little below.
+            // Only orientation: the counted run starts a little below.
             orienting = false
             level = max(Self.start, level - 15)
             return
         }
-        heard.append(level)
-        restart()
+        heard = [level]
     }
 
     /// The current step ended without a tap.
@@ -175,15 +169,12 @@ public struct HearingSearch: Sendable {
         if step.level == nil { silentLeft -= 1; return }
         level += orienting ? Self.orientStep : Self.step
         if level > Self.ceiling {
-            orienting = false
-            heard.append(Self.ceiling + Self.step)
-            restart()
+            heard = [Self.ceiling + Self.step]
+            return
         }
-    }
-
-    private mutating func restart() {
-        guard threshold == nil, let last = heard.last else { return }
-        level = max(Self.start, min(last, Self.ceiling) - 15)
-        if catchPending { catchPending = false; silentLeft = 1 }
+        if !orienting, catchPending {
+            catchPending = false
+            silentLeft = 1
+        }
     }
 }

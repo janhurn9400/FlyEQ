@@ -228,45 +228,42 @@
     {
       "catch" : false,
       "done" : true,
-      "events" : "TTTTTTThTTh",
+      "events" : "TTTTh",
       "falseTaps" : 0,
       "heard" : [
-        -65,
         -70
       ],
-      "name" : "two close runs",
-      "threshold" : -67.5
-    },
-    {
-      "catch" : false,
-      "done" : false,
-      "events" : "TTTTThTTTTTTh",
-      "falseTaps" : 0,
-      "heard" : [
-        -75,
-        -60
-      ],
-      "name" : "third run decides"
+      "name" : "heard on the fifth step",
+      "threshold" : -70
     },
     {
       "catch" : true,
       "done" : true,
-      "events" : "TTThhTh",
+      "events" : "ThTTh",
       "falseTaps" : 1,
       "heard" : [
-        -85,
-        -95
+        -80
       ],
       "name" : "catch trial tapped",
-      "threshold" : -90
+      "threshold" : -80
+    },
+    {
+      "catch" : true,
+      "done" : true,
+      "events" : "TTTh",
+      "falseTaps" : 0,
+      "heard" : [
+        -80
+      ],
+      "name" : "catch trial passed",
+      "threshold" : -80
     },
     {
       "catch" : false,
       "done" : true,
-      "events" : "TTTTTTTTTTTTTTTTTTTTTTTTT",
+      "events" : "TTTTTTTTTTTTTTT",
       "falseTaps" : 0,
       "heard" : [
-        -15,
         -15
       ],
       "name" : "never heard",

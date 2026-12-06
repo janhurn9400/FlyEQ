@@ -79,32 +79,40 @@ import Testing
         #expect(g[8] > 4 && g[5] == 0 && g.allSatisfy { (0...12).contains($0) })
     }
 
-    @Test func searchSkipsCatchTrialAndAverages() {
-        var s = HearingSearch(catchTrial: true)
-        for _ in 0..<6 { s.timeout() }  // -100 … -75
-        s.tap()                          // heard at -70
-        #expect(s.current == .init(level: nil))  // catch trial
+    @Test func searchTakesFirstLevelHeard() {
+        var s = HearingSearch(catchTrial: true, startLevel: -80)
+        s.timeout()                                // -80
+        #expect(s.current == .init(level: nil))    // catch step after the first counted step
         s.timeout()
-        #expect(s.current?.level == -85)
-        s.timeout(); s.timeout(); s.tap()  // -75
-        #expect(s.threshold == -72.5 && s.current == nil)
+        #expect(s.current?.level == -75)
+        s.tap()
+        #expect(s.threshold == -75 && s.current == nil && s.falseTaps == 0)
+    }
+
+    @Test func tapAtSilenceRestartsLower() {
+        var s = HearingSearch(catchTrial: true, startLevel: -60)
+        s.timeout()                                // -60, then silence
+        s.tap()                                    // false tap
+        #expect(s.falseTaps == 1 && s.current?.level == -65)
+        s.timeout(); s.tap()                       // -60 heard
+        #expect(s.threshold == -60)
     }
 
     @Test func orientationRunIsCoarseAndNotCounted() {
         var s = HearingSearch(catchTrial: false, orient: true)
-        for _ in 0..<3 { s.timeout() }  // -100, -90, -80
+        for _ in 0..<2 { s.timeout() }  // -90, -80
         #expect(s.current?.level == -70)
-        s.tap()                          // orientation: not counted, counted runs start at -85
+        s.tap()                          // orientation: not counted, the counted run starts at -85
         #expect(s.heard.isEmpty && s.current?.level == -85)
         s.timeout(); s.timeout(); s.tap()  // -75
-        s.timeout(); s.tap()               // restart at -90: -85
-        #expect(s.threshold == -80)
+        #expect(s.threshold == -75)
     }
 
     @Test func startsBelowEstimate() {
         #expect(HearingSearch.startLevel(estimate: nil) == HearingSearch.start)
-        #expect(HearingSearch.startLevel(estimate: -70) == -90)
+        #expect(HearingSearch.startLevel(estimate: -70) == -80)
+        #expect(HearingSearch.startLevel(estimate: -95) == HearingSearch.start)
         #expect(HearingSearch.startLevel(estimate: 5) == HearingSearch.ceiling)
-        #expect(HearingSearch(catchTrial: false, startLevel: -90).current?.level == -90)
+        #expect(HearingSearch(catchTrial: false, startLevel: -80).current?.level == -80)
     }
 }

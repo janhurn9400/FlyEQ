@@ -21,6 +21,8 @@ data class HearingCompensation(
     val strength: Double = HearingProfile.DEFAULT_STRENGTH,
     val enabled: Boolean = true,
     val date: Long = System.currentTimeMillis(),
+    /** The 1 kHz retest differed by more than 10 dB from the first measurement: the result is uncertain. */
+    val inconsistent: Boolean = false,
 ) {
     /** Ten band gains (0…12 dB). */
     val gains: List<Double> get() = HearingProfile.gains(left, right, strength)
@@ -33,14 +35,15 @@ data class HearingCompensation(
 
     fun json(): String = JSONObject()
         .put("left", JSONArray(left)).put("right", JSONArray(right)).put("notHeard", JSONArray(notHeard))
-        .put("strength", strength).put("enabled", enabled).put("date", date).toString()
+        .put("strength", strength).put("enabled", enabled).put("date", date)
+        .put("inconsistent", inconsistent).toString()
 
     companion object {
         fun parse(s: String): HearingCompensation? = runCatching {
             val o = JSONObject(s)
             fun list(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getDouble(it) } } ?: emptyList()
             HearingCompensation(list("left"), list("right"), list("notHeard"), o.optDouble("strength", 0.5),
-                o.optBoolean("enabled", true), o.optLong("date"))
+                o.optBoolean("enabled", true), o.optLong("date"), o.optBoolean("inconsistent", false))
                 .takeIf { it.left.size == HearingProfile.frequencies.size && it.right.size == HearingProfile.frequencies.size }
         }.getOrNull()
     }

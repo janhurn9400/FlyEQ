@@ -63,7 +63,7 @@ struct HearingTestView: View {
                 .fixedSize(horizontal: false, vertical: true)
             bullet("speaker.slash", String(localized: "Find a quiet place. Noise cancellation is on during the test, your EQ is paused."))
             bullet("hand.tap", String(localized: "Tap as soon as you hear a tone, even a very faint one. Sometimes nothing plays: then don't tap."))
-            bullet("clock", String(localized: "About 4 minutes: right ear first, then left."))
+            bullet("clock", String(localized: "About 3 minutes: right ear first, then left."))
             bullet("cross.case", String(localized: "Not a medical test. It compares how well you hear different pitches, not how well you hear overall."))
             TimelineView(.periodic(from: .now, by: 0.3)) { _ in
                 VStack(alignment: .leading, spacing: 12) {
@@ -227,6 +227,9 @@ struct HearingTestView: View {
             if let b = test.hearing?.balanceHint { balance(b) }
             if let missing = test.hearing?.notHeard, !missing.isEmpty {
                 note("exclamationmark.triangle", String(localized: "Not heard even at the loudest tone: \(missing.map(Self.hz).joined(separator: ", ")). The boost there is at most 12 dB. If this surprises you, have your hearing checked."))
+            }
+            if test.hearing?.inconsistent == true {
+                note("exclamationmark.triangle", String(localized: "The repeated 1 kHz tone was heard at a clearly different level than the first time. The result may be inaccurate: retake the test in a quiet place."))
             }
             note("info.circle", String(localized: "Plays on top of every EQ. EQs on the earbuds take it along when you save or update them (earbuds icon); with factory presets it plays while FlyEQ is connected. Never in shared presets."))
             if test.isNew {

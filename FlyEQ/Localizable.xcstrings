@@ -311,12 +311,12 @@
         }
       }
     },
-    "About 4 minutes: right ear first, then left.": {
+    "About 3 minutes: right ear first, then left.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etwa 4 Minuten: zuerst das rechte Ohr, dann das linke."
+            "value": "Etwa 3 Minuten: zuerst das rechte Ohr, dann das linke."
           }
         }
       }
@@ -4782,6 +4782,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Preset ist ungültig: %@."
+          }
+        }
+      }
+    },
+    "The repeated 1 kHz tone was heard at a clearly different level than the first time. The result may be inaccurate: retake the test in a quiet place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den wiederholten 1-kHz-Ton hast du deutlich anders gehört als beim ersten Mal. Das Ergebnis ist vielleicht ungenau. Wiederhole den Test am besten an einem ruhigen Ort."
           }
         }
       }

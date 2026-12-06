@@ -14,6 +14,8 @@ struct HearingCompensation: Codable, Equatable {
     var strength = HearingProfile.defaultStrength
     var enabled = true
     var date = Date()
+    /// The 1 kHz retest differed by more than 10 dB from the first measurement: the result is uncertain.
+    var inconsistent: Bool?
 
     /// Ten band gains (0…12 dB).
     var gains: [Double] { HearingProfile.gains(left: left, right: right, strength: strength) }
