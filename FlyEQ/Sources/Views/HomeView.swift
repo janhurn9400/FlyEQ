@@ -135,6 +135,8 @@ struct HomeView: View {
                     Section("Noise Control") {
                         NoiseControlPicker()
                             .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
+                            // The separator would start where the centred mode name starts.
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                         if model.session.noiseControl == .anc {
                             OptionPicker(option: .ancFilter, showsDetail: false)
                         }
