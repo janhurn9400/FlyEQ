@@ -5,9 +5,6 @@ import SwiftUI
 /// automatically, so it lives here and not in the EQ lists.
 struct HearingSettingsSection: View {
     @Environment(AppModel.self) private var model
-    #if os(iOS)
-    @State private var sheet: Bool?  // nil = closed, false = new test, true = adjust
-    #endif
 
     var body: some View {
         Section {
@@ -36,16 +33,11 @@ struct HearingSettingsSection: View {
                  ? "A short test finds the pitches you hear less well. FlyEQ then works a boost for them into every EQ."
                  : "Worked into every EQ automatically. EQs on the earbuds take it along when you save or update them.")
         }
-        #if os(iOS)
-        .sheet(item: Binding(get: { sheet.map(HearingSheet.init) }, set: { sheet = $0?.adjust })) { s in
-            HearingTestView(test: HearingTest(model: model, adjust: s.adjust)) { sheet = nil }
-        }
-        #endif
     }
 
     private func open(adjust: Bool) {
         #if os(iOS)
-        sheet = adjust
+        model.hearingTestSheet = HearingSheet(adjust: adjust)
         #else
         MenuBarController.shared?.showHearingTest(adjust: adjust)
         #endif
@@ -53,8 +45,19 @@ struct HearingSettingsSection: View {
 }
 
 #if os(iOS)
-private struct HearingSheet: Identifiable {
+/// The open hearing test (iOS). Presented from the app's root view, not from the settings row: the settings list
+/// rebuilds its rows when the test starts or the result arrives (and on rotation), and a sheet attached to a row
+/// closed with it.
+struct HearingSheet: Identifiable {
     let adjust: Bool
     var id: Bool { adjust }
+}
+
+extension View {
+    func hearingTestSheet(_ model: AppModel) -> some View {
+        sheet(item: Binding(get: { model.hearingTestSheet }, set: { model.hearingTestSheet = $0 })) { s in
+            HearingTestView(test: HearingTest(model: model, adjust: s.adjust)) { model.hearingTestSheet = nil }
+        }
+    }
 }
 #endif

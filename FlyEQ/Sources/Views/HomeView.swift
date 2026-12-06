@@ -288,6 +288,7 @@ private struct SharingSheets: ViewModifier {
                     .presentationDragIndicator(.visible)
                     .presentationBackground { GlassAuraBackground(theme: PresetTheme.at(incoming.preset.theme)) }
             }
+            .hearingTestSheet(model)
     }
 }
 

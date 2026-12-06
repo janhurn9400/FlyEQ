@@ -414,6 +414,11 @@ final class AppModel {
     /// A preset received by link, QR code or file, waiting for confirmation (`ImportView`).
     var incomingPreset: IncomingPreset?
 
+    #if os(iOS)
+    /// The hearing test sheet, nil when closed (presented from the root view, see `HearingSheet`).
+    var hearingTestSheet: HearingSheet?
+    #endif
+
     /// A collection of EQs from another device (`.flyeqlib` or `flyeq://library`), waiting for confirmation.
     var incomingLibrary: IncomingLibrary?
 
