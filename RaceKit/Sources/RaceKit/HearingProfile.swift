@@ -11,11 +11,12 @@ public enum HearingProfile {
     public static let frequencies: [Double] = [250, 500, 1000, 2000, 3000, 4000, 6000, 8000]
     /// Order the test plays them in: 1 kHz first (easy to hear, gets the user used to the task).
     public static let order: [Int] = [2, 3, 4, 5, 6, 7, 1, 0]
-    /// Normal hearing threshold in dB SPL at `frequencies` for insert earphones, measured in an occluded-ear
-    /// simulator (IEC 60318-4; ISO 389-2 values as listed for insert phones such as the ER-3A / IP30). Earbuds seal
-    /// the ear canal, so the open-ear resonance around 3–4 kHz that the free-field curve (ISO 389-7) contains is
-    /// missing; with the free-field curve normal ears came out short of treble and got it boosted.
-    public static let reference: [Double] = [17.5, 9.5, 5.5, 11.5, 13.0, 15.0, 16.0, 15.5]
+    /// Normal hearing threshold in dB SPL at `frequencies`: the mean of the free-field curve (ISO 389-7: open ear,
+    /// with the ear canal's 3–4 kHz resonance) and the insert-earphone curve (ISO 389-2 in an occluded-ear simulator,
+    /// IEC 60318-4, as listed for ER-3A / IP30: deep foam tip, no resonance). Earbuds sit in between: they seal the
+    /// canal, but shallower than a foam tip. No standard covers them, so this is an estimate. The free-field curve
+    /// alone boosted treble for normal ears, the insert curve alone took all of it away.
+    public static let reference: [Double] = [14.45, 6.95, 3.95, 5.1, 3.6, 4.8, 10.15, 14.05]
 
     /// The ten graphic EQ bands the result is built from (same as the app's 10-band EQ).
     public static let bandFrequencies: [Double] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
@@ -28,10 +29,9 @@ public enum HearingProfile {
     public static let lowBoostLimit = 3.0
     /// Combined loss at 250/500 Hz from which the result mentions the limit (heard clearly worse there).
     public static let lowLossNote = 10.0
-    /// Loss in dB that counts as normal and is not compensated: hearing thresholds within about 10 dB of each other
-    /// are normal hearing, and test–retest scatter of a self-run test is of that order. Without it measurement noise
-    /// only ever turns into boost.
-    public static let normalRange = 10.0
+    /// Loss in dB that counts as normal and is not compensated: the step size of the test and the scatter between
+    /// two runs are of that order. Without it measurement noise only ever turns into boost.
+    public static let normalRange = 5.0
     /// Default share of the remaining loss that is compensated. Lower than the half-gain rule of hearing aids: the
     /// EQ is static (no compression), so it also lifts loud sounds.
     public static let defaultStrength = 0.3

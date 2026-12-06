@@ -20,11 +20,11 @@ object HearingProfile {
     /** Order the test plays them in: 1 kHz first (easy to hear, gets the user used to the task). */
     val order = intArrayOf(2, 3, 4, 5, 6, 7, 1, 0)
     /**
-     * Normal hearing threshold in dB SPL at [frequencies] for insert earphones in an occluded-ear simulator
-     * (IEC 60318-4; ISO 389-2 values as listed for ER-3A / IP30). Earbuds seal the canal, so the open-ear resonance at
-     * 3–4 kHz of the free-field curve (ISO 389-7) is missing; with that curve normal ears got treble boosted.
+     * Normal hearing threshold in dB SPL at [frequencies]: mean of the free-field curve (ISO 389-7, open ear with the
+     * 3–4 kHz canal resonance) and the insert-earphone curve (ISO 389-2, occluded-ear simulator IEC 60318-4, deep
+     * foam tip). Earbuds seal shallower than a foam tip; no standard covers them, so this is an estimate.
      */
-    val reference = doubleArrayOf(17.5, 9.5, 5.5, 11.5, 13.0, 15.0, 16.0, 15.5)
+    val reference = doubleArrayOf(14.45, 6.95, 3.95, 5.1, 3.6, 4.8, 10.15, 14.05)
 
     /** The ten graphic EQ bands the result is built from (same as the app's 10-band EQ). */
     val bandFrequencies = GraphicEQ.frequencies
@@ -38,10 +38,10 @@ object HearingProfile {
     /** Combined loss at 250/500 Hz from which the result mentions the limit (heard clearly worse there). */
     const val LOW_LOSS_NOTE = 10.0
     /**
-     * Loss in dB that counts as normal and is not compensated (normal hearing spans about 10 dB, and so does the
-     * test–retest scatter of a self-run test). Without it measurement noise only ever turns into boost.
+     * Loss in dB that counts as normal and is not compensated (the test's step size and the scatter between two runs
+     * are of that order). Without it measurement noise only ever turns into boost.
      */
-    const val NORMAL_RANGE = 10.0
+    const val NORMAL_RANGE = 5.0
     /** Default share of the remaining loss that is compensated; below the half-gain rule since there is no compression. */
     const val DEFAULT_STRENGTH = 0.3
 
