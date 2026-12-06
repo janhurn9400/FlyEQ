@@ -22,7 +22,7 @@ Die Earbuds sind AirPods-Pro-Replikas mit **Airoha AB1571AM** (AB157x-Plattform,
 | **EQ-Presets teilen** per QR-Code und Datei (für die Reddit-Community) | P1, Alleinstellungsmerkmal | eigenes Format, siehe Phase 5 |
 | Ohrerkennung, Conversation Awareness, ANC-Filter | P1 | Mitschnitt + sonabud |
 | Gaming-/Low-Latency-Modus, Windgeräusch, Head Tracking | P2 | sonabud |
-| Touch-Steuerung belegen | P2 | noch unbekannt, Mitschnitt nötig |
+| Touch-Steuerung belegen | P2 | Druck-Empfindlichkeit, Tempo, Halten, Auflegen verifiziert (`0x11/12/13/1A`); die Belegung selbst blendet Flycc auf AB1571AM aus, sie läuft über die Bluetooth-Einstellungen des Geräts |
 | Gerät umbenennen | P2 | sonabud (`0x0A01` NVKEY `0xF203`) |
 | ~~Web-App (Web Bluetooth)~~ | **verworfen** | siehe Plattform-Entscheidung, Gerüst liegt in `web/` |
 | ~~Firmware-Update (OTA)~~ | **Out of Scope** | – |
@@ -170,6 +170,6 @@ web/              # verworfen: Web-Bluetooth-Prototyp, nur noch Referenz
 - Andere Chips: AB157x getestet; andere Chips mit Flycc-Settings-Layout experimentell (Schreiben mit Zurücklesen), sonst Nur-lesen-Modus. Diagnose-Export (nur lesen) sammelt Daten zum Freischalten. Geführter Funktionstest (`FlyEQ/Sources/FunctionTest/`, Angebot im Setup und in den Einstellungen): jeder Schritt vom Nutzer gestartet, nur bereits freigegebene Befehle, Zustand sichern → setzen → zurücklesen → am Ende zurückstellen; bei Nur-lesen-Chips nur Beobachten. Ergebnis + Antworten (Ja/Nein/Weiß nicht) landen im Diagnose-Export, nichts wird automatisch gesendet. Flash-Schreibwege des SDK (AB155x/1562) erst nach passendem Export. Welche Preset-Namenstabelle Flycc wann nutzt, ist offen (siehe `docs/protocol.md` → "Chip tiers, diagnostics export and SDK commands of other chips").
 - Bedeutung des Zusatzbytes in der Antwort auf `0F 0A` (EQ setzen)?
 - Wozu dient die dritte Characteristic `…-3041-…`?
-- Touch-Belegung, Druck-Empfindlichkeit (Flycc: 1–5) und ANC-Abgleich links/rechts: Befehle noch unbekannt, Mitschnitt nötig.
+- Touch-Belegung und ANC-Abgleich links/rechts: Flycc blendet beides auf AB1571AM aus, also kein Mitschnitt möglich und vermutlich nicht unterstützt. Nur angehen, wenn jemand mit anderen Buds die Optionen in Flycc Android sieht und einen HCI-Snoop-Log schickt. Druck-Empfindlichkeit und Tempo sind erledigt (2026-12-05).
 - Huilian-Earbuds (StarFun-App, eigenes `C0`-Protokoll, kein RACE): werden erkannt und als „noch nicht unterstützt“ markiert, Android bietet einen Lesetest (nur `C0 03/05/09/59`). Steuerung erst nach Tests an echten Huilian-Buds. Der iOS/Mac-Weg läuft vermutlich über GATT (`FFF0`/`fff00000-…`), siehe `docs/protocol.md` → „Huilian earbuds“ und „Chip landscape of the clones“.
 - HR-Builds (Airoha 1562/1563, BullSuper-App, AT-Text-Befehle): Android bietet bei passendem Chipnamen + SPP die Prüfung `AT+CB` an (freigegeben 2026-12-05, nur lesen), an echten HR-Buds ungetestet. Steuerung erst nach Berichten. Modell-Auswahl laut AirReps-Tabelle (`shared/fixtures/clone-models.json`, `CloneModels`) steht in Diagnose-Export und Funktionstest (iOS, Mac, Android) und landet als `model` im Bericht; schaltet nie Schreib-Befehle frei. Offen: Funktionstest-Schritte nach den erwarteten Funktionen ausrichten. Siehe `docs/protocol.md` → „HR builds“.
