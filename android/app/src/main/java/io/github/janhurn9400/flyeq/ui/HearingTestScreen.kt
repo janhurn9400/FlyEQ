@@ -511,6 +511,7 @@ private fun Intro(model: AppModel, test: HearingTestRunner) {
     Text(stringResource(R.string.hearing_intro_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     Text(stringResource(R.string.hearing_intro_text), style = MaterialTheme.typography.bodyLarge)
     Bullet(stringResource(R.string.hearing_bullet_quiet))
+    Bullet(stringResource(R.string.hearing_bullet_filter))
     Bullet(stringResource(R.string.hearing_bullet_fit))
     Bullet(stringResource(R.string.hearing_bullet_tap))
     Bullet(stringResource(R.string.hearing_bullet_time))

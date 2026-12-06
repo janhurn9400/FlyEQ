@@ -491,6 +491,7 @@
     <string name="hearing_hold_noise">Noise cancellation is off</string>
     <string name="hearing_hold_noise_detail">Quiet tones drown in the surroundings without it. Turn it on here or on the earbuds; the test continues by itself.</string>
     <string name="hearing_hold_noise_action">Turn on noise cancellation</string>
+    <string name="hearing_bullet_filter">If your earbuds offer filters for noise cancellation, choose the one with the least hiss before you start. Keep it for listening to music, too: the hiss is part of what the test measures.</string>
     <string name="hearing_bullet_fit">Push the earbuds in so they seal well. A loose fit loses the low pitches.</string>
     <string name="hearing_low_loss">The low pitches (250–500 Hz) came out about %1$d dB weaker. With earbuds that is usually the fit or noise under the seal, not your hearing, so the boost there stays at most 3 dB. A deeper fit or other ear tips can help.</string>
     <string name="hearing_preparing">Getting ready</string>

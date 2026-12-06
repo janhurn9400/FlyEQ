@@ -62,6 +62,7 @@ struct HearingTestView: View {
                 .font(.app(.callout))
                 .fixedSize(horizontal: false, vertical: true)
             bullet("speaker.slash", String(localized: "Find a quiet place. Noise cancellation is on during the test, your EQ is paused."))
+            bullet("slider.horizontal.3", String(localized: "If your earbuds offer filters for noise cancellation, choose the one with the least hiss before you start. Keep it for listening to music, too: the hiss is part of what the test measures."))
             bullet("earbuds", String(localized: "Push the earbuds in so they seal well. A loose fit loses the low pitches."))
             bullet("hand.tap", String(localized: "Tap as soon as you hear a tone, even a very faint one. Each pitch comes back a few times, from quiet to louder: that makes the result exact. Sometimes nothing plays: then don't tap."))
             bullet("clock", String(localized: "About 5 minutes: right ear first, then left."))

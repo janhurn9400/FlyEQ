@@ -1643,6 +1643,16 @@
         }
       }
     },
+    "If your earbuds offer filters for noise cancellation, choose the one with the least hiss before you start. Keep it for listening to music, too: the hiss is part of what the test measures." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben deine Earbuds Filter für die Geräuschunterdrückung, wähle vor dem Start den mit dem wenigsten Rauschen. Lass ihn auch beim Musikhören so: Das Rauschen ist Teil dessen, was der Test misst."
+          }
+        }
+      }
+    },
     "Find a quiet place. Noise cancellation is on during the test, your EQ is paused.": {
       "localizations": {
         "de": {
