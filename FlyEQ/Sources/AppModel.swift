@@ -30,7 +30,11 @@ final class AppModel {
     var hearing: HearingCompensation? {
         didSet {
             store.hearing = hearing
-            if oldValue?.enabled != hearing?.enabled || oldValue?.bands != hearing?.bands { applyHearing() }
+            if oldValue?.enabled != hearing?.enabled || oldValue?.bands != hearing?.bands {
+                applyHearing()
+                // A slot saved with this compensation baked in (on another device) can be recognised now.
+                Task { await matchSlotsByCurve() }
+            }
         }
     }
     /// The hearing test itself plays without the compensation.
@@ -653,13 +657,16 @@ final class AppModel {
         // Saved with or without the hearing compensation baked in (it goes along while it is on).
         let hearing = hearingBands
         let variants: [[PEQBand]] = hearing.isEmpty ? [[]] : [[], hearing]
-        for eq in customEQs where eq.slotBands == nil {
-            guard let base = eq.base, let curve = stockCurves[base] else { continue }
+        // Also EQs whose recorded slot was overwritten since (by another device) and EQs without factory base.
+        for eq in customEQs where savedSlot(eq) == nil {
+            let curve = eq.base.flatMap { stockCurves[$0] }
+            if eq.base != nil && curve == nil { continue }
             for extra in variants {
                 let stored = await Task.detached(priority: .utility) {
                     PEQSlots.decodeUI(PEQSlots.uiData(Self.curveToSend(eq, base: curve, extra: extra, warmStart: nil).bands))
                 }.value
                 guard let stored, open.contains(stored), slots.allSatisfy({ slotOwner($0) == nil || $0.content != .bands(stored) }),
+                      customEQ(eq.id).map({ savedSlot($0) == nil }) == true,
                       let i = customEQs.firstIndex(where: { $0.id == eq.id }) else { continue }
                 customEQs[i].slotBands = stored
                 customEQs[i].slotSource = eq.bands

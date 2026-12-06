@@ -648,7 +648,11 @@ class AppModel(private val app: Application) {
         val old = _hearing.value
         _hearing.value = value
         store.hearing = value
-        if (old?.enabled != value?.enabled || old?.bands != value?.bands) applyHearing()
+        if (old?.enabled != value?.enabled || old?.bands != value?.bands) {
+            applyHearing()
+            // A slot saved with this compensation baked in (on another device) can be recognised now.
+            viewModelScope.launch { matchSlotsByCurve() }
+        }
     }
 
     /** The bands added on top of every EQ now (empty when off, during the hearing test, or without a result). */
@@ -856,13 +860,16 @@ class AppModel(private val app: Application) {
         // Saved with or without the hearing compensation baked in (it goes along while it is on).
         val hearing = hearingBands()
         val variants = if (hearing.isEmpty()) listOf(emptyList()) else listOf(emptyList(), hearing)
-        for (eq in _customEQs.value.filter { it.slotBands == null }) {
-            val curve = eq.base?.let { _stockCurves.value[it] } ?: continue
+        // Also EQs whose recorded slot was overwritten since (by another device) and EQs without factory base.
+        for (eq in _customEQs.value.filter { savedSlot(it, buds.value) == null }) {
+            val curve = eq.base?.let { _stockCurves.value[it] }
+            if (eq.base != null && curve == null) continue
             for (extra in variants) {
                 val stored = withContext(Dispatchers.Default) {
-                    PEQSlots.decodeUI(PEQSlots.uiData(PEQFit.tuned(curve, eq.bands + extra)))
+                    PEQSlots.decodeUI(PEQSlots.uiData(curveToSend(eq.bands + extra, curve, null).first))
                 } ?: continue
                 if (stored !in open || slots.any { slotOwner(it) != null && it.content == CustomSlotContent.Bands(stored) }) continue
+                if (customEQ(eq.id)?.let { savedSlot(it, buds.value) } != null) break
                 setList(_customEQs.value.map {
                     if (it.id == eq.id) it.copy(slotBands = stored, slotSource = eq.bands, slotBase = eq.base,
                         slotHearing = extra.ifEmpty { null }) else it
