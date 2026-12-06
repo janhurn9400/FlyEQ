@@ -482,7 +482,7 @@
     <string name="hearing_result_flat">Du hörst alle Tonhöhen etwa gleich gut, es gibt wenig auszugleichen. Erhöhe die Stärke, um einen Unterschied zu hören.</string>
     <string name="hearing_compare">An (zum Vergleichen ausschalten)</string>
     <string name="hearing_strength">Stärke</string>
-    <string name="hearing_strength_detail">50 % ist der übliche Startwert (Hörgeräte gleichen etwa die Hälfte eines Verlusts aus).</string>
+    <string name="hearing_strength_detail">30 % ist der Startwert: Ein fester EQ hebt auch laute Stellen an, darum gleicht er weniger aus als ein Hörgerät.</string>
     <string name="hearing_balance_left">Dein linkes Ohr braucht etwa %1$d dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach links: Einstellungen › Bedienungshilfen › Audio › Audiobalance.</string>
     <string name="hearing_balance_right">Dein rechtes Ohr braucht etwa %1$d dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach rechts: Einstellungen › Bedienungshilfen › Audio › Audiobalance.</string>
     <string name="hearing_inconsistent">Einige Antworten passten nicht zusammen (der wiederholte 1-kHz-Ton oder Tipper, während nichts kam). Das Ergebnis ist vielleicht ungenau. Wiederhole den Test am besten an einem ruhigen Ort.</string>
@@ -498,7 +498,7 @@
     <string name="hearing_prep_noise">Noise Cancelling wird eingeschaltet …</string>
     <string name="hearing_prep_volume">Lautstärke wird eingestellt …</string>
     <string name="hearing_prep_detail">Das dauert ein paar Sekunden. Der erste Ton kommt von selbst.</string>
-    <string name="hearing_not_heard">Selbst beim lautesten Ton nicht gehört: %1$s. Dort wird höchstens um 12 dB angehoben. Wenn dich das überrascht, lass dein Gehör prüfen.</string>
+    <string name="hearing_not_heard">Selbst beim lautesten Ton nicht gehört: %1$s. Dort wird höchstens um 8 dB angehoben. Wenn dich das überrascht, lass dein Gehör prüfen.</string>
     <string name="hearing_saved_note">Läuft bei jedem EQ mit. EQs auf den Earbuds nehmen ihn beim Speichern oder Aktualisieren mit (Earbuds-Symbol); bei Werks-Presets läuft er, solange FlyEQ verbunden ist. Nie in geteilten Presets.</string>
     <string name="hearing_discard">Verwerfen</string>
     <string name="hearing_keep">Behalten</string>

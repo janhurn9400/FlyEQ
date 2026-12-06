@@ -271,12 +271,12 @@
         }
       }
     },
-    "50 % is the usual starting point (hearing aids compensate about half of a loss).": {
+    "30 % is the starting point: a fixed EQ also lifts loud sounds, so it compensates less than a hearing aid.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "50 % ist der übliche Startwert (Hörgeräte gleichen etwa die Hälfte eines Verlusts aus)."
+            "value": "30 % ist der Startwert: Ein fester EQ hebt auch laute Stellen an, darum gleicht er weniger aus als ein Hörgerät."
           }
         }
       }
@@ -2949,12 +2949,12 @@
         }
       }
     },
-    "Not heard even at the loudest tone: %@. The boost there is at most 12 dB. If this surprises you, have your hearing checked.": {
+    "Not heard even at the loudest tone: %@. The boost there is at most 8 dB. If this surprises you, have your hearing checked.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selbst beim lautesten Ton nicht gehört: %@. Dort wird höchstens um 12 dB angehoben. Wenn dich das überrascht, lass dein Gehör prüfen."
+            "value": "Selbst beim lautesten Ton nicht gehört: %@. Dort wird höchstens um 8 dB angehoben. Wenn dich das überrascht, lass dein Gehör prüfen."
           }
         }
       }

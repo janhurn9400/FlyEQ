@@ -88,7 +88,7 @@ import Testing
         var t = HearingProfile.reference.map { $0 - 90 }
         t[6] += 20; t[7] += 30
         let g = HearingProfile.gains(left: t, right: t)
-        #expect(g[8] > 4 && g[5] == 0 && g.allSatisfy { (0...12).contains($0) })
+        #expect(g[8] >= 4 && g[5] == 0 && g.allSatisfy { (0...HearingProfile.maxBoost).contains($0) })
     }
 
     @Test func coarseThenFineRun() {

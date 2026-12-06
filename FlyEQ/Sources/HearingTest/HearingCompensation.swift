@@ -16,8 +16,22 @@ struct HearingCompensation: Codable, Equatable {
     var date = Date()
     /// The 1 kHz retest differed by more than 10 dB from the first measurement: the result is uncertain.
     var inconsistent: Bool?
+    /// Version of the compensation math the strength was chosen with; nil = before 2026-12-06 (free-field reference,
+    /// no normal range, default strength 50 %).
+    var math: Int? = Self.currentMath
+    static let currentMath = 2
 
-    /// Ten band gains (0…12 dB).
+    /// A result stored with the old math: the old default strength becomes the new one (a strength the user picked
+    /// stays). The thresholds are kept, so the gains follow the new math without a new test.
+    func migrated() -> HearingCompensation {
+        guard math == nil else { return self }
+        var h = self
+        if abs(h.strength - 0.5) < 0.001 { h.strength = HearingProfile.defaultStrength }
+        h.math = Self.currentMath
+        return h
+    }
+
+    /// Ten band gains (0…`HearingProfile.maxBoost` dB).
     var gains: [Double] { HearingProfile.gains(left: left, right: right, strength: strength) }
 
     /// The bands added to the curve (zero bands left out).
@@ -37,7 +51,7 @@ extension CustomEQStore {
     private static let hearingKey = "hearingCompensation.v1"
 
     var hearing: HearingCompensation? {
-        get { defaults.data(forKey: Self.hearingKey).flatMap { try? JSONDecoder().decode(HearingCompensation.self, from: $0) } }
+        get { defaults.data(forKey: Self.hearingKey).flatMap { try? JSONDecoder().decode(HearingCompensation.self, from: $0) }?.migrated() }
         nonmutating set {
             if let newValue, let data = try? JSONEncoder().encode(newValue) {
                 defaults.set(data, forKey: Self.hearingKey)

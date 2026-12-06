@@ -24,7 +24,7 @@ data class HearingCompensation(
     /** The 1 kHz retest differed by more than 10 dB from the first measurement: the result is uncertain. */
     val inconsistent: Boolean = false,
 ) {
-    /** Ten band gains (0…12 dB). */
+    /** Ten band gains (0…[HearingProfile.MAX_BOOST] dB). */
     val gains: List<Double> get() = HearingProfile.gains(left, right, strength)
 
     /** The bands added to the curve (zero bands left out). */
@@ -39,15 +39,24 @@ data class HearingCompensation(
     fun json(): String = JSONObject()
         .put("left", JSONArray(left)).put("right", JSONArray(right)).put("notHeard", JSONArray(notHeard))
         .put("strength", strength).put("enabled", enabled).put("date", date)
-        .put("inconsistent", inconsistent).toString()
+        .put("inconsistent", inconsistent).put("math", CURRENT_MATH).toString()
 
     companion object {
+        /** Version of the compensation math; results without it predate 2026-12-06 (default strength 50 %). */
+        const val CURRENT_MATH = 2
+
         fun parse(s: String): HearingCompensation? = runCatching {
             val o = JSONObject(s)
             fun list(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getDouble(it) } } ?: emptyList()
-            HearingCompensation(list("left"), list("right"), list("notHeard"), o.optDouble("strength", 0.5),
+            HearingCompensation(list("left"), list("right"), list("notHeard"), strength(o),
                 o.optBoolean("enabled", true), o.optLong("date"), o.optBoolean("inconsistent", false))
                 .takeIf { it.left.size == HearingProfile.frequencies.size && it.right.size == HearingProfile.frequencies.size }
         }.getOrNull()
+
+        /** Stored strength; the old default (50 %) of results from the old math becomes the new default. */
+        private fun strength(o: JSONObject): Double {
+            val s = o.optDouble("strength", HearingProfile.DEFAULT_STRENGTH)
+            return if (!o.has("math") && abs(s - 0.5) < 0.001) HearingProfile.DEFAULT_STRENGTH else s
+        }
     }
 }

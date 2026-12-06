@@ -19,12 +19,17 @@ object HearingProfile {
     val frequencies = doubleArrayOf(250.0, 500.0, 1000.0, 2000.0, 3000.0, 4000.0, 6000.0, 8000.0)
     /** Order the test plays them in: 1 kHz first (easy to hear, gets the user used to the task). */
     val order = intArrayOf(2, 3, 4, 5, 6, 7, 1, 0)
-    /** Normal hearing threshold in dB SPL at [frequencies] (ISO 389-7, free field). */
-    val reference = doubleArrayOf(11.4, 4.4, 2.4, -1.3, -5.8, -5.4, 4.3, 12.6)
+    /**
+     * Normal hearing threshold in dB SPL at [frequencies] for insert earphones in an occluded-ear simulator
+     * (IEC 60318-4; ISO 389-2 values as listed for ER-3A / IP30). Earbuds seal the canal, so the open-ear resonance at
+     * 3–4 kHz of the free-field curve (ISO 389-7) is missing; with that curve normal ears got treble boosted.
+     */
+    val reference = doubleArrayOf(17.5, 9.5, 5.5, 11.5, 13.0, 15.0, 16.0, 15.5)
 
     /** The ten graphic EQ bands the result is built from (same as the app's 10-band EQ). */
     val bandFrequencies = GraphicEQ.frequencies
-    const val MAX_BOOST = 12.0
+    /** Most boost per band: the EQ is static and also lifts loud passages. */
+    const val MAX_BOOST = 8.0
     /**
      * Most boost at the low pitches (250 and 500 Hz bands). In-ear thresholds there mostly measure the seal and
      * masking (body noise under a sealed tip, noise-cancelling hiss), not hearing.
@@ -32,8 +37,13 @@ object HearingProfile {
     const val LOW_BOOST_LIMIT = 3.0
     /** Combined loss at 250/500 Hz from which the result mentions the limit (heard clearly worse there). */
     const val LOW_LOSS_NOTE = 10.0
-    /** Default share of the measured loss that is compensated (hearing aid fittings use about half). */
-    const val DEFAULT_STRENGTH = 0.5
+    /**
+     * Loss in dB that counts as normal and is not compensated (normal hearing spans about 10 dB, and so does the
+     * test–retest scatter of a self-run test). Without it measurement noise only ever turns into boost.
+     */
+    const val NORMAL_RANGE = 10.0
+    /** Default share of the remaining loss that is compensated; below the half-gain rule since there is no compression. */
+    const val DEFAULT_STRENGTH = 0.3
 
     /**
      * Loss per test frequency relative to the two best-hearing frequencies from 1 kHz up, from one ear's thresholds
@@ -74,7 +84,7 @@ object HearingProfile {
     }
 
     /**
-     * Target boost per band: loss within the band's octave × strength; below 250 Hz (not tested) the 250 Hz value
+     * Target boost per band: loss beyond [NORMAL_RANGE] within the band's octave × strength; below 250 Hz (not tested) the 250 Hz value
      * carries on, so the bass is not cut once the level is matched; at most [LOW_BOOST_LIMIT] up to 500 Hz, half of
      * 8 kHz at 16 kHz.
      */
@@ -83,7 +93,7 @@ object HearingProfile {
         val s = strength.coerceIn(0.0, 1.0)
         fun octave(f: Double): Double {
             val inside = frequencies.indices.filter { frequencies[it] >= f / sqrt(2.0) && frequencies[it] < f * sqrt(2.0) }
-            return inside.sumOf { loss[it] } / max(inside.size, 1)
+            return inside.sumOf { max(0.0, loss[it] - NORMAL_RANGE) } / max(inside.size, 1)
         }
         return bandFrequencies.map { f ->
             val value = when {

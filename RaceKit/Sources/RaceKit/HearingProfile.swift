@@ -11,21 +11,30 @@ public enum HearingProfile {
     public static let frequencies: [Double] = [250, 500, 1000, 2000, 3000, 4000, 6000, 8000]
     /// Order the test plays them in: 1 kHz first (easy to hear, gets the user used to the task).
     public static let order: [Int] = [2, 3, 4, 5, 6, 7, 1, 0]
-    /// Normal hearing threshold in dB SPL at `frequencies` (ISO 389-7, free field): ears are less sensitive in the
-    /// bass and at 8 kHz, so equal measured levels there do not mean a loss.
-    public static let reference: [Double] = [11.4, 4.4, 2.4, -1.3, -5.8, -5.4, 4.3, 12.6]
+    /// Normal hearing threshold in dB SPL at `frequencies` for insert earphones, measured in an occluded-ear
+    /// simulator (IEC 60318-4; ISO 389-2 values as listed for insert phones such as the ER-3A / IP30). Earbuds seal
+    /// the ear canal, so the open-ear resonance around 3–4 kHz that the free-field curve (ISO 389-7) contains is
+    /// missing; with the free-field curve normal ears came out short of treble and got it boosted.
+    public static let reference: [Double] = [17.5, 9.5, 5.5, 11.5, 13.0, 15.0, 16.0, 15.5]
 
     /// The ten graphic EQ bands the result is built from (same as the app's 10-band EQ).
     public static let bandFrequencies: [Double] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
     public static let bandQ = 1.4
-    public static let maxBoost = 12.0
+    /// Most boost per band. Static EQ applies at every level, so loud passages get it too; hearing aid fittings
+    /// give little gain for mild losses.
+    public static let maxBoost = 8.0
     /// Most boost at the low pitches (250 and 500 Hz bands). In-ear thresholds there mostly measure the seal and
     /// masking (body noise under a sealed tip, noise-cancelling hiss), not hearing.
     public static let lowBoostLimit = 3.0
     /// Combined loss at 250/500 Hz from which the result mentions the limit (heard clearly worse there).
     public static let lowLossNote = 10.0
-    /// Default share of the measured loss that is compensated (hearing aid fittings use about half).
-    public static let defaultStrength = 0.5
+    /// Loss in dB that counts as normal and is not compensated: hearing thresholds within about 10 dB of each other
+    /// are normal hearing, and test–retest scatter of a self-run test is of that order. Without it measurement noise
+    /// only ever turns into boost.
+    public static let normalRange = 10.0
+    /// Default share of the remaining loss that is compensated. Lower than the half-gain rule of hearing aids: the
+    /// EQ is static (no compression), so it also lifts loud sounds.
+    public static let defaultStrength = 0.3
 
     /// Loss per test frequency in dB relative to the best-hearing frequencies (0 = as good as the best), from the
     /// thresholds of one ear in dBFS. Normalised by the mean of the two best frequencies from 1 kHz up, so one lucky
@@ -71,7 +80,7 @@ public enum HearingProfile {
         return diff.reduce(0, +) / Double(diff.count)
     }
 
-    /// Target boost at each of the ten bands: the loss within the band's octave times `strength`; below 250 Hz (not
+    /// Target boost at each of the ten bands: the loss beyond `normalRange` within the band's octave times `strength`; below 250 Hz (not
     /// tested) the 250 Hz value carries on, so the bass is not cut once the level is matched; at most
     /// `lowBoostLimit` up to 500 Hz (the seal of the earbud dominates there), half of 8 kHz at 16 kHz (not tested).
     public static func target(loss: [Double], strength: Double) -> [Double] {
@@ -79,7 +88,7 @@ public enum HearingProfile {
         let s = min(max(strength, 0), 1)
         func octave(_ f: Double) -> Double {
             let inside = frequencies.indices.filter { frequencies[$0] >= f / 2.squareRoot() && frequencies[$0] < f * 2.squareRoot() }
-            return inside.map { loss[$0] }.reduce(0, +) / Double(max(inside.count, 1))
+            return inside.map { max(0, loss[$0] - normalRange) }.reduce(0, +) / Double(max(inside.count, 1))
         }
         return bandFrequencies.map { f in
             let value: Double
