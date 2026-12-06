@@ -59,9 +59,9 @@ public enum HearingProfile {
         return diff.reduce(0, +) / Double(diff.count)
     }
 
-    /// Target boost at each of the ten bands: the loss within the band's octave times `strength`, nothing below
-    /// 250 Hz (bass loss is rare and the seal of the earbud dominates there), at most `lowBoostLimit` at 250 and
-    /// 500 Hz (same reason), half of 8 kHz at 16 kHz (not tested).
+    /// Target boost at each of the ten bands: the loss within the band's octave times `strength`; below 250 Hz (not
+    /// tested) the 250 Hz value carries on, so the bass is not cut once the level is matched; at most
+    /// `lowBoostLimit` up to 500 Hz (the seal of the earbud dominates there), half of 8 kHz at 16 kHz (not tested).
     public static func target(loss: [Double], strength: Double) -> [Double] {
         precondition(loss.count == frequencies.count)
         let s = min(max(strength, 0), 1)
@@ -72,7 +72,7 @@ public enum HearingProfile {
         return bandFrequencies.map { f in
             let value: Double
             switch f {
-            case ..<250: value = 0
+            case ..<250: value = octave(250)
             case 16000: value = octave(8000) / 2
             default: value = octave(f)
             }

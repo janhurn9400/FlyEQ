@@ -49,7 +49,9 @@ class HearingProfileTest {
         val left = listOf(-70.0, -65.0, -72.5, -75.0, -75.0, -85.0, -80.0, -75.0)
         val right = listOf(-65.0, -60.0, -72.5, -80.0, -80.0, -85.0, -80.0, -70.0)
         val g = HearingProfile.gains(left, right, 1.0)
-        assertTrue(g[3] <= HearingProfile.LOW_BOOST_LIMIT && g[4] <= HearingProfile.LOW_BOOST_LIMIT)
+        assertTrue(g.take(5).all { it <= HearingProfile.LOW_BOOST_LIMIT })
+        // Below 250 Hz (not tested) the 250 Hz boost carries on instead of cutting the bass.
+        assertTrue(g[0] > 0 && g[1] > 0 && g[2] > 0)
         assertTrue((HearingProfile.lowLoss(left, right) ?: 0.0) > 15)
         val normal = HearingProfile.reference.map { it - 90 }
         assertEquals(null, HearingProfile.lowLoss(normal, normal))

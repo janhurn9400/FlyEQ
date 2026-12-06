@@ -60,8 +60,9 @@ object HearingProfile {
     }
 
     /**
-     * Target boost per band: loss within the band's octave × strength; none below 250 Hz, at most [LOW_BOOST_LIMIT]
-     * at 250 and 500 Hz, half of 8 kHz at 16 kHz.
+     * Target boost per band: loss within the band's octave × strength; below 250 Hz (not tested) the 250 Hz value
+     * carries on, so the bass is not cut once the level is matched; at most [LOW_BOOST_LIMIT] up to 500 Hz, half of
+     * 8 kHz at 16 kHz.
      */
     fun target(loss: List<Double>, strength: Double): List<Double> {
         require(loss.size == frequencies.size)
@@ -72,7 +73,7 @@ object HearingProfile {
         }
         return bandFrequencies.map { f ->
             val value = when {
-                f < 250 -> 0.0
+                f < 250 -> octave(250.0)
                 f == 16000.0 -> octave(8000.0) / 2
                 else -> octave(f)
             }
