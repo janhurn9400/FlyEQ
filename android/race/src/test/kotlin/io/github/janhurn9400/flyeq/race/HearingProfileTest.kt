@@ -39,7 +39,7 @@ class HearingProfileTest {
             for (e in s["events"]!!.jsonPrimitive.content) if (e == 'h') search.tap() else search.timeout()
             val expected = s["threshold"]?.takeIf { it != JsonNull }?.jsonPrimitive?.double
             assertEquals(name, expected, search.threshold)
-            assertEquals(name, list(s["heard"]), search.heard)
+            assertEquals(name, list(s["runs"]), search.runs)
             assertEquals(name, s["falseTaps"]!!.jsonPrimitive.int, search.falseTaps)
             assertEquals(name, s["done"]!!.jsonPrimitive.boolean, search.done)
         }
@@ -62,15 +62,41 @@ class HearingProfileTest {
         assertTrue(HearingProfile.gains(normal, normal).all { it == 0.0 })
     }
 
-    @Test fun searchTakesFirstLevelHeard() {
+    @Test fun coarseThenFineRun() {
         val s = HearingSearch(catchTrial = true, startLevel = -80.0)
         s.timeout() // -80
-        assertEquals(null, s.currentLevel) // catch step after the first counted step
+        assertEquals(null, s.currentLevel) // catch step in the coarse run
         s.timeout()
         assertEquals(-75.0, s.currentLevel)
-        s.tap()
-        assertEquals(-75.0, s.threshold)
-        assertEquals(0, s.falseTaps)
+        s.tap() // coarse: heard at -75, counts -77.5
+        assertEquals(-82.5, s.currentLevel) // fine run 7.5 dB below
+        s.timeout(); s.timeout(); s.tap() // fine: heard at -77.5, counts -78.75
+        assertEquals(listOf(-77.5, -78.75), s.runs)
+        assertTrue(s.done)
+        assertEquals(-78.125, s.threshold!!, 1e-9)
+    }
+
+    @Test fun runsFarApartNeedAThird() {
+        val s = HearingSearch(catchTrial = false, startLevel = -60.0)
+        s.timeout(); s.tap() // coarse: -55 -> -57.5
+        repeat(7) { s.timeout() } // fine from -62.5: not heard up to -45 (a lapse)
+        s.tap() // -45 -> -46.25
+        assertEquals(-65.0, s.currentLevel) // third run below both
+        s.timeout(); s.timeout(); s.tap() // -60 -> -61.25
+        assertEquals(3, s.runs.size)
+        assertEquals(-57.5, s.threshold!!, 1e-9)
+    }
+
+    @Test fun tapAtFirstToneRestartsLower() {
+        val s = HearingSearch(catchTrial = false, startLevel = -70.0)
+        s.tap() // heard right away: not counted
+        assertTrue(s.runs.isEmpty())
+        assertEquals(-80.0, s.currentLevel)
+        s.timeout(); s.tap() // -75 -> -77.5
+        assertEquals(listOf(-77.5), s.runs)
+        val f = HearingSearch(catchTrial = false, startLevel = HearingSearch.START)
+        f.tap() // at the floor nothing lower is possible: counts
+        assertEquals(listOf(HearingSearch.START), f.runs)
     }
 
     @Test fun tapAtSilenceRestartsLower() {
@@ -79,19 +105,40 @@ class HearingProfileTest {
         s.tap() // false tap
         assertEquals(1, s.falseTaps)
         assertEquals(-65.0, s.currentLevel)
-        s.timeout(); s.tap() // -60 heard
-        assertEquals(-60.0, s.threshold)
+        s.timeout(); s.tap() // -60 heard -> -62.5
+        assertEquals(listOf(-62.5), s.runs)
     }
 
     @Test fun orientationRunIsCoarseAndNotCounted() {
         val s = HearingSearch(catchTrial = false, orient = true)
         repeat(2) { s.timeout() } // -90, -80
         assertEquals(-70.0, s.currentLevel)
-        s.tap() // orientation: not counted, the counted run starts at -85
-        assertTrue(s.heard.isEmpty())
+        s.tap() // orientation: not counted, the coarse run starts at -85
+        assertTrue(s.runs.isEmpty())
         assertEquals(-85.0, s.currentLevel)
-        s.timeout(); s.timeout(); s.tap() // -75
-        assertEquals(-75.0, s.threshold)
+        s.timeout(); s.timeout(); s.tap() // -75 -> -77.5
+        assertEquals(listOf(-77.5), s.runs)
+    }
+
+    @Test fun notHeardEndsAfterTheCoarseRun() {
+        val s = HearingSearch(catchTrial = false, startLevel = -30.0)
+        repeat(3) { s.timeout() } // -30, -25, -20
+        assertTrue(s.done && s.notHeard)
+        assertEquals(HearingSearch.CEILING + HearingSearch.STEP, s.threshold!!, 0.0)
+    }
+
+    @Test fun nearestMeasuredFrequency() {
+        val v = MutableList<Double?>(8) { null }
+        assertEquals(null, HearingProfile.nearestMeasured(1, v))
+        v[2] = -80.0; v[7] = -60.0 // 1 kHz and 8 kHz measured
+        assertEquals(-80.0, HearingProfile.nearestMeasured(1, v)) // 500 Hz starts from 1 kHz, not from 8 kHz
+        assertEquals(-60.0, HearingProfile.nearestMeasured(6, v))
+    }
+
+    @Test fun lowPitchesDoNotSetTheReference() {
+        val t = HearingProfile.reference.map { it - 80 }.toMutableList()
+        t[0] -= 15; t[1] -= 15 // bass heard much better (bass-heavy earbuds, tight seal)
+        assertTrue(HearingProfile.gains(t, t).all { it == 0.0 })
     }
 
     @Test fun startsBelowEstimate() {

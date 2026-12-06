@@ -226,6 +226,11 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     private companion object {
         /** The 1 kHz retest may differ this much (dB) before the result counts as uncertain. */
         const val RETEST_TOLERANCE = 10.0
+        /** Taps at silence over the whole test from which the result counts as uncertain. */
+        const val FALSE_TAP_LIMIT = 3
+        /** Shortest time after a tone in which a tap still counts for it (ms). */
+        const val RESPONSE_WINDOW_MS = 800L
+        const val NOT_HEARD_LEVEL = HearingSearch.CEILING + HearingSearch.STEP
     }
 
     private fun setVolume() = audio.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0)
@@ -306,7 +311,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
         }
     }
 
-    /** One pitch on one ear: one tap at the quietest level heard. */
+    /** One pitch on one ear: a coarse and a fine run (a third when they disagree). */
     private suspend fun measure(index: Int, e: Ear, estimate: Double?): HearingSearch {
         val search = HearingSearch(catchTrial = Math.random() < 0.5,
             startLevel = HearingSearch.startLevel(estimate), orient = estimate == null)
@@ -316,13 +321,15 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
             tapped = false
             val level = search.currentLevel
             playTone(HearingProfile.frequencies[index], level, e)
-            delay(500) // time to react (and for the Bluetooth delay)
+            // Time to react, the Bluetooth delay included, and a pause of random length so the next tone is not
+            // predictable. A tap anywhere in it belongs to this tone: near the threshold people often notice only
+            // the last pulse, and a late tap must not count for the next, louder step.
+            delay(RESPONSE_WINDOW_MS + (Math.random() * 400).toLong())
             if (hold != Hold.NONE) continue // paused meanwhile: play this step again
             if (tapped) {
                 if (level == null) flashFalseTap()
                 search.tap()
             } else search.timeout()
-            delay((200 + Math.random() * 300).toLong()) // not predictable
         }
         return search
     }
@@ -330,31 +337,36 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     private suspend fun run() {
         prepare()
         var inconsistent = false
+        var falseTaps = 0
         val thresholds = mutableMapOf<Ear, List<Double>>()
         val notHeard = sortedSetOf<Double>()
         for (e in Ear.entries) {
             ear = e
             if (e == Ear.LEFT) { hold = Hold.EAR; waitWhileHeld() }
-            val values = MutableList(HearingProfile.frequencies.size) { 0.0 }
-            var previous: Double? = null
+            val measured = MutableList<Double?>(HearingProfile.frequencies.size) { null }
             for (index in HearingProfile.order) {
-                // Start a little below what is expected (the other ear at this pitch, else the pitch before);
-                // without any estimate a coarse orientation run comes first.
-                val estimate = thresholds[Ear.RIGHT]?.get(index) ?: previous
+                // Start a little below what is expected (the other ear at this pitch, else the nearest pitch
+                // measured); without any estimate a coarse orientation run comes first.
+                val estimate = thresholds[Ear.RIGHT]?.get(index) ?: HearingProfile.nearestMeasured(index, measured)
                 val search = measure(index, e, estimate)
-                values[index] = search.threshold ?: (HearingSearch.CEILING + HearingSearch.STEP)
-                previous = values[index]
+                measured[index] = search.threshold ?: NOT_HEARD_LEVEL
+                falseTaps += search.falseTaps
                 if (search.notHeard) notHeard += HearingProfile.frequencies[index]
                 done++
             }
-            // Reliability: 1 kHz once more. The two results are averaged; far apart, the result says so.
+            val values = measured.map { it ?: NOT_HEARD_LEVEL }.toMutableList()
+            // Reliability: 1 kHz once more, now with practice. The two results are averaged; far apart, the result
+            // says so.
             val k = HearingProfile.order[0]
-            val again = measure(k, e, values[k]).threshold ?: (HearingSearch.CEILING + HearingSearch.STEP)
+            val retest = measure(k, e, values[k])
+            val again = retest.threshold ?: NOT_HEARD_LEVEL
+            falseTaps += retest.falseTaps
             if (abs(again - values[k]) > RETEST_TOLERANCE) inconsistent = true
             values[k] = (values[k] + again) / 2
             done++
             thresholds[e] = values
         }
+        if (falseTaps >= FALSE_TAP_LIMIT) inconsistent = true
         // The user's own EQ plays again, now with the new compensation on top (set while still suspended, so it is
         // sent once, by the restore).
         model.setHearing(HearingCompensation(thresholds[Ear.LEFT]!!, thresholds[Ear.RIGHT]!!, notHeard.toList(),

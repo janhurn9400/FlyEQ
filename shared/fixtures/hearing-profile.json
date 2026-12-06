@@ -46,10 +46,10 @@
         0,
         0,
         0,
-        1,
-        6,
-        10,
-        5
+        0,
+        5,
+        9,
+        4
       ],
       "left" : [
         -80,
@@ -81,12 +81,12 @@
         0,
         0,
         0,
-        1,
         0,
-        3,
+        0,
+        0,
         10,
         9,
-        11
+        10
       ],
       "left" : [
         -80,
@@ -155,10 +155,10 @@
         0,
         0,
         0,
-        1,
         0,
-        1,
-        1,
+        0,
+        0,
+        0,
         11,
         9
       ],
@@ -265,45 +265,73 @@
     {
       "catch" : false,
       "done" : true,
-      "events" : "TTTTh",
+      "events" : "TTTThTTh",
       "falseTaps" : 0,
-      "heard" : [
-        -70
+      "name" : "coarse then fine run",
+      "runs" : [
+        -72.5,
+        -73.75
       ],
-      "name" : "heard on the fifth step",
-      "threshold" : -70
+      "threshold" : -73.125
     },
     {
       "catch" : true,
       "done" : true,
-      "events" : "ThTTh",
+      "events" : "ThTThTTh",
       "falseTaps" : 1,
-      "heard" : [
-        -80
-      ],
       "name" : "catch trial tapped",
-      "threshold" : -80
+      "runs" : [
+        -82.5,
+        -83.75
+      ],
+      "threshold" : -83.125
     },
     {
       "catch" : true,
       "done" : true,
-      "events" : "TTTh",
+      "events" : "TTThTTh",
       "falseTaps" : 0,
-      "heard" : [
-        -80
-      ],
       "name" : "catch trial passed",
-      "threshold" : -80
+      "runs" : [
+        -82.5,
+        -83.75
+      ],
+      "threshold" : -83.125
+    },
+    {
+      "catch" : false,
+      "done" : true,
+      "events" : "TTThhTTTh",
+      "falseTaps" : 0,
+      "name" : "tap at the first tone of the fine run",
+      "runs" : [
+        -77.5,
+        -83.75
+      ],
+      "threshold" : -80.625
+    },
+    {
+      "catch" : false,
+      "done" : true,
+      "events" : "TTThTTTTTThTTh",
+      "falseTaps" : 0,
+      "name" : "runs far apart: third run, median",
+      "runs" : [
+        -77.5,
+        -68.75,
+        -81.25
+      ],
+      "threshold" : -77.5
     },
     {
       "catch" : false,
       "done" : true,
       "events" : "TTTTTTTTTTTTTTT",
       "falseTaps" : 0,
-      "heard" : [
+      "name" : "never heard",
+      "runs" : [
         -15
       ],
-      "name" : "never heard",
       "threshold" : -15
     }
   ]

@@ -17,7 +17,7 @@ import Testing
             let `catch`: Bool
             let events: String
             var threshold: Double?
-            var heard: [Double]?
+            var runs: [Double]?
             var falseTaps: Int?
             var done: Bool?
         }
@@ -51,13 +51,13 @@ import Testing
             let s = Self.run(f.searches[i])
             if write {
                 f.searches[i].threshold = s.threshold
-                f.searches[i].heard = s.heard
+                f.searches[i].runs = s.runs
                 f.searches[i].falseTaps = s.falseTaps
                 f.searches[i].done = s.current == nil
                 continue
             }
             let x = f.searches[i]
-            #expect(s.threshold == x.threshold && s.heard == x.heard && s.falseTaps == x.falseTaps
+            #expect(s.threshold == x.threshold && s.runs == x.runs && s.falseTaps == x.falseTaps
                     && (s.current == nil) == x.done, "\(x.name)")
         }
         if write {
@@ -91,14 +91,41 @@ import Testing
         #expect(g[8] > 4 && g[5] == 0 && g.allSatisfy { (0...12).contains($0) })
     }
 
-    @Test func searchTakesFirstLevelHeard() {
+    @Test func coarseThenFineRun() {
         var s = HearingSearch(catchTrial: true, startLevel: -80)
         s.timeout()                                // -80
-        #expect(s.current == .init(level: nil))    // catch step after the first counted step
+        #expect(s.current == .init(level: nil))    // catch step in the coarse run
         s.timeout()
         #expect(s.current?.level == -75)
-        s.tap()
-        #expect(s.threshold == -75 && s.current == nil && s.falseTaps == 0)
+        s.tap()                                    // coarse: heard at -75, counts -77.5
+        #expect(s.current?.level == -82.5)         // fine run 7.5 dB below
+        s.timeout(); s.timeout()                   // -82.5, -80
+        s.tap()                                    // fine: heard at -77.5, counts -78.75
+        #expect(s.runs == [-77.5, -78.75] && s.current == nil && s.falseTaps == 0)
+        #expect(s.threshold == -78.125)
+    }
+
+    @Test func runsFarApartNeedAThird() {
+        var s = HearingSearch(catchTrial: false, startLevel: -60)
+        s.timeout(); s.tap()                       // coarse: -55 → -57.5
+        // Fine from -62.5: not heard up to -45 (a lapse).
+        for _ in 0..<7 { s.timeout() }
+        s.tap()                                    // -45 → -46.25, 11.25 dB from the coarse run
+        #expect(s.current?.level == -65)           // third run below both
+        s.timeout(); s.timeout(); s.tap()          // -60 → -61.25
+        #expect(s.runs.count == 3 && s.threshold == -57.5)
+    }
+
+    @Test func tapAtFirstToneRestartsLower() {
+        var s = HearingSearch(catchTrial: false, startLevel: -70)
+        s.tap()                                    // heard right away: not counted
+        #expect(s.runs.isEmpty && s.current?.level == -80)
+        s.timeout(); s.tap()                       // -75 → -77.5
+        #expect(s.runs == [-77.5])
+        // At the floor nothing lower is possible: a tap there counts.
+        var f = HearingSearch(catchTrial: false, startLevel: HearingSearch.start)
+        f.tap()
+        #expect(f.runs == [HearingSearch.start])
     }
 
     @Test func tapAtSilenceRestartsLower() {
@@ -106,18 +133,38 @@ import Testing
         s.timeout()                                // -60, then silence
         s.tap()                                    // false tap
         #expect(s.falseTaps == 1 && s.current?.level == -65)
-        s.timeout(); s.tap()                       // -60 heard
-        #expect(s.threshold == -60)
+        s.timeout(); s.tap()                       // -60 heard → -62.5
+        #expect(s.runs == [-62.5])
     }
 
     @Test func orientationRunIsCoarseAndNotCounted() {
         var s = HearingSearch(catchTrial: false, orient: true)
         for _ in 0..<2 { s.timeout() }  // -90, -80
         #expect(s.current?.level == -70)
-        s.tap()                          // orientation: not counted, the counted run starts at -85
-        #expect(s.heard.isEmpty && s.current?.level == -85)
-        s.timeout(); s.timeout(); s.tap()  // -75
-        #expect(s.threshold == -75)
+        s.tap()                          // orientation: not counted, the coarse run starts at -85
+        #expect(s.runs.isEmpty && s.current?.level == -85)
+        s.timeout(); s.timeout(); s.tap()  // -75 → -77.5
+        #expect(s.runs == [-77.5])
+    }
+
+    @Test func notHeardEndsAfterTheCoarseRun() {
+        var s = HearingSearch(catchTrial: false, startLevel: -30)
+        for _ in 0..<3 { s.timeout() }  // -30, -25, -20
+        #expect(s.current == nil && s.notHeard && s.threshold == HearingSearch.ceiling + HearingSearch.step)
+    }
+
+    @Test func nearestMeasuredFrequency() {
+        var v = [Double?](repeating: nil, count: 8)
+        #expect(HearingProfile.nearestMeasured(1, in: v) == nil)
+        v[2] = -80; v[7] = -60                     // 1 kHz and 8 kHz measured
+        #expect(HearingProfile.nearestMeasured(1, in: v) == -80)  // 500 Hz starts from 1 kHz, not from 8 kHz
+        #expect(HearingProfile.nearestMeasured(6, in: v) == -60)
+    }
+
+    @Test func lowPitchesDoNotSetTheReference() {
+        var t = HearingProfile.reference.map { $0 - 80 }
+        t[0] -= 15; t[1] -= 15                     // bass heard much better (bass-heavy earbuds, tight seal)
+        #expect(HearingProfile.gains(left: t, right: t).allSatisfy { $0 == 0 })
     }
 
     @Test func startsBelowEstimate() {

@@ -1,6 +1,7 @@
 package io.github.janhurn9400.flyeq.race
 
 import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -34,14 +35,27 @@ object HearingProfile {
     /** Default share of the measured loss that is compensated (hearing aid fittings use about half). */
     const val DEFAULT_STRENGTH = 0.5
 
-    /** Loss per test frequency relative to the two best-hearing frequencies, from one ear's thresholds in dBFS. */
+    /**
+     * Loss per test frequency relative to the two best-hearing frequencies from 1 kHz up, from one ear's thresholds
+     * in dBFS. The low pitches do not set the reference: in-ear thresholds there depend on the seal and the earbuds'
+     * bass, and a good value there would raise every other band (a bass cut in effect).
+     */
     fun relativeLoss(thresholds: List<Double>): List<Double> {
         require(thresholds.size == frequencies.size)
         val rel = thresholds.indices.map { thresholds[it] - reference[it] }
-        val best = rel.sorted().take(2)
+        val best = rel.slice(REFERENCE_RANGE).sorted().take(2)
         val floor = best.sum() / best.size
         return rel.map { max(0.0, it - floor) }
     }
+
+    /** Test frequencies that set the reference level (1–8 kHz). */
+    val REFERENCE_RANGE = 2 until 8
+
+    /** Threshold of the measured test frequency closest to [index] (in octaves); null when nothing is measured. */
+    fun nearestMeasured(index: Int, values: List<Double?>): Double? =
+        values.indices.filter { values[it] != null && it != index }
+            .minByOrNull { abs(ln(frequencies[it] / frequencies[index])) }
+            ?.let { values[it] }
 
     /** Loss of both ears per test frequency (mean of left and right): the buds play one curve for both ears. */
     fun combinedLoss(left: List<Double>, right: List<Double>): List<Double> =
@@ -98,33 +112,48 @@ object HearingProfile {
 }
 
 /**
- * One threshold search (ascending method), mirror of RaceKit's `HearingSearch`: the tone starts a little below the
- * expected threshold and gets louder in 5 dB steps until the user taps; the level heard is the threshold. With
- * [catchTrial], one step after the first counted step is silent: a tap there counts as a false tap and restarts the
- * run 10 dB lower. Without an estimate an uncounted orientation run in 10 dB steps comes first.
+ * One threshold search, mirror of RaceKit's `HearingSearch` (ascending method as in audiometry): every run starts
+ * below the threshold and gets louder until the user taps. A coarse run in 5 dB steps finds the region, a fine run in
+ * 2.5 dB steps from 7.5 dB below it measures it again. Each run counts the middle between the level heard and the
+ * step before. Two runs that agree within [AGREEMENT] are averaged; otherwise a third fine run decides (median).
+ *
+ * A tap at the first tone of a run does not count (it did not start below the threshold): it starts again 10 dB
+ * lower. With [catchTrial] one step of the coarse run is silent; a tap there counts as a false tap and restarts the
+ * run 10 dB lower. Without an estimate an uncounted orientation run in 10 dB steps comes first. A coarse run past
+ * [CEILING] ends the search: not heard.
  */
 class HearingSearch(catchTrial: Boolean, startLevel: Double = START, orient: Boolean = false) {
     companion object {
-        /** Where a search without an estimate starts (inaudible at the test volume for normal hearing). */
+        /** Where a search without an estimate starts (inaudible at the test volume for normal hearing); the floor. */
         const val START = -90.0
         const val STEP = 5.0
+        const val FINE_STEP = 2.5
         /** Loudest test tone; beyond it the frequency counts as not heard (threshold CEILING + STEP). */
         const val CEILING = -20.0
         /** Step of the orientation run: coarse, to find the region fast. */
         const val ORIENT_STEP = 10.0
-        /** How far below an estimate (the neighbouring frequency's threshold) a search starts: two silent steps. */
+        /** How far below an estimate (the nearest measured frequency) a search starts: two silent steps. */
         const val BELOW_ESTIMATE = 10.0
+        /** How far below the coarse result a fine run starts. */
+        const val FINE_BELOW = 7.5
+        /** Two runs further apart than this (dB) need a third. */
+        const val AGREEMENT = 7.5
+        /** How much lower a run starts again after a false tap or a tap at its first tone. */
+        const val RESTART_BELOW = 10.0
 
-        /** Start level for a frequency whose neighbour's threshold is [estimate] (null = unknown). */
+        /** Start level for a frequency whose nearest measured threshold is [estimate] (null = unknown). */
         fun startLevel(estimate: Double?): Double =
             if (estimate == null) START else (estimate - BELOW_ESTIMATE).coerceIn(START, CEILING)
     }
 
-    /** The level heard (one entry once done). */
-    val heard = mutableListOf<Double>()
+    private enum class Run { ORIENT, COARSE, FINE }
+
+    /** The result of each counted run in dBFS. */
+    val runs = mutableListOf<Double>()
+    private var finished = false
     private var level = startLevel.coerceIn(START, CEILING)
-    /** The orientation run is going on: coarse steps, its tap only sets where the counted run starts. */
-    private var orienting = orient
+    private var run = if (orient) Run.ORIENT else Run.COARSE
+    private var firstTone = true
     private var silentLeft = 0
     private var catchPending = catchTrial
     var falseTaps = 0
@@ -132,39 +161,72 @@ class HearingSearch(catchTrial: Boolean, startLevel: Double = START, orient: Boo
 
     /** Level of the step to play now in dBFS (null = silent catch step); [done] when the threshold is known. */
     val currentLevel: Double? get() = if (silentLeft > 0) null else level
-    val done: Boolean get() = threshold != null
+    val done: Boolean get() = finished
 
-    val threshold: Double? get() = heard.firstOrNull()
+    /** Threshold in dBFS once done: mean of two runs, median of three. */
+    val threshold: Double?
+        get() = if (!finished) null else if (runs.size == 3) runs.sorted()[1] else runs.sum() / runs.size
 
-    val notHeard: Boolean get() = heard.any { it > CEILING }
+    val notHeard: Boolean get() = (threshold ?: Double.NEGATIVE_INFINITY) > CEILING
+
+    private val stepSize: Double
+        get() = when (run) {
+            Run.ORIENT -> ORIENT_STEP
+            Run.COARSE -> STEP
+            Run.FINE -> FINE_STEP
+        }
+
+    private fun restart(at: Double) {
+        level = max(START, at)
+        firstTone = true
+        silentLeft = 0
+    }
 
     fun tap() {
-        if (done) return
-        if (silentLeft > 0) { // tapped at silence: the run starts again a little lower
+        if (finished) return
+        if (silentLeft > 0) { // tapped at silence
             falseTaps++
-            silentLeft = 0
-            level = max(START, level - 10)
+            restart(level - RESTART_BELOW)
             return
         }
-        if (orienting) { // only orientation: the counted run starts a little below
-            orienting = false
-            level = max(START, level - 15)
+        if (firstTone && level > START) { // heard right away: the run did not start below the threshold
+            restart(level - RESTART_BELOW)
             return
         }
-        heard += level
+        when (run) {
+            Run.ORIENT -> { run = Run.COARSE; restart(level - 15) }
+            Run.COARSE -> { runs += result(level); run = Run.FINE; restart(level - FINE_BELOW) }
+            Run.FINE -> endFineRun(result(level))
+        }
     }
 
     fun timeout() {
-        if (done) return
+        if (finished) return
         if (silentLeft > 0) { silentLeft--; return }
-        level += if (orienting) ORIENT_STEP else STEP
+        firstTone = false
+        level += stepSize
         if (level > CEILING) {
-            heard += CEILING + STEP
+            if (run == Run.FINE) {
+                endFineRun(CEILING + STEP) // heard in the coarse run, not in this one up to the loudest tone
+            } else {
+                runs.clear(); runs += CEILING + STEP
+                finished = true
+            }
             return
         }
-        if (!orienting && catchPending) {
+        if (run == Run.COARSE && catchPending) {
             catchPending = false
             silentLeft = 1
         }
     }
+
+    /** Two runs that agree are enough; otherwise a third one starts below both. */
+    private fun endFineRun(value: Double) {
+        runs += value
+        if (runs.size == 3 || abs(runs[0] - runs[1]) <= AGREEMENT) finished = true
+        else restart(min(runs[0], runs[1]) - FINE_BELOW)
+    }
+
+    /** The threshold lies between the level heard and the step before; at the floor, the floor. */
+    private fun result(heard: Double): Double = if (heard <= START) heard else heard - stepSize / 2
 }

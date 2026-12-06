@@ -70,7 +70,7 @@ Pick a factory tuning as your **sound base** and shape it from there, so you sta
 
 ### Hearing compensation
 
-A short hearing test (about 3 minutes, eight pitches per ear, one tap per pitch, 1 kHz repeated as a check) finds the pitches you hear less well. FlyEQ then boosts them on top of every EQ, the factory presets and your own, so you keep the sound you like. It lives in Settings, not in the EQ list: one switch turns it on or off, a strength slider sets how much is compensated (50 % by default). The earbuds take one curve for both ears, so a difference between the ears shows up as a hint for the system's balance setting. EQs saved on the earbuds take it along when you save or update them, so it also plays without the app; with the factory presets it plays while FlyEQ is connected. It is not a medical test, and it stays personal: never in shared presets.
+A short hearing test (about 5 minutes, eight pitches per ear, each measured twice from below the threshold and a third time when the two disagree, 1 kHz repeated as a check) finds the pitches you hear less well. FlyEQ then boosts them on top of every EQ, the factory presets and your own, so you keep the sound you like. It lives in Settings, not in the EQ list: one switch turns it on or off, a strength slider sets how much is compensated (50 % by default). The earbuds take one curve for both ears, so a difference between the ears shows up as a hint for the system's balance setting. EQs saved on the earbuds take it along when you save or update them, so it also plays without the app; with the factory presets it plays while FlyEQ is connected. It is not a medical test, and it stays personal: never in shared presets.
 
 ### Share and import
 

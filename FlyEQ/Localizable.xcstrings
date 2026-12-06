@@ -311,12 +311,12 @@
         }
       }
     },
-    "About 3 minutes: right ear first, then left.": {
+    "About 5 minutes: right ear first, then left.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etwa 3 Minuten: zuerst das rechte Ohr, dann das linke."
+            "value": "Etwa 5 Minuten: zuerst das rechte Ohr, dann das linke."
           }
         }
       }
@@ -4626,12 +4626,12 @@
         }
       }
     },
-    "Tap as soon as you hear a tone, even a very faint one. Sometimes nothing plays: then don't tap.": {
+    "Tap as soon as you hear a tone, even a very faint one. Each pitch comes back a few times, from quiet to louder: that makes the result exact. Sometimes nothing plays: then don't tap.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe, sobald du einen Ton hörst, auch einen ganz leisen. Manchmal kommt nichts: dann nicht tippen."
+            "value": "Tippe, sobald du einen Ton hörst, auch einen ganz leisen. Jede Tonhöhe kommt ein paarmal, von leise nach lauter: so wird das Ergebnis genau. Manchmal kommt nichts: dann nicht tippen."
           }
         }
       }
@@ -4866,12 +4866,12 @@
         }
       }
     },
-    "The repeated 1 kHz tone was heard at a clearly different level than the first time. The result may be inaccurate: retake the test in a quiet place.": {
+    "Some answers did not fit together (the repeated 1 kHz tone, or taps while nothing played). The result may be inaccurate: retake the test in a quiet place.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den wiederholten 1-kHz-Ton hast du deutlich anders gehört als beim ersten Mal. Das Ergebnis ist vielleicht ungenau. Wiederhole den Test am besten an einem ruhigen Ort."
+            "value": "Einige Antworten passten nicht zusammen (der wiederholte 1-kHz-Ton oder Tipper, während nichts kam). Das Ergebnis ist vielleicht ungenau. Wiederhole den Test am besten an einem ruhigen Ort."
           }
         }
       }

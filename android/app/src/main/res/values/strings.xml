@@ -453,8 +453,8 @@
     <string name="hearing_intro_title">An EQ for your ears</string>
     <string name="hearing_intro_text">FlyEQ plays quiet tones at eight pitches on each ear. It then boosts the pitches you hear less well, on top of every EQ you choose: your presets and your own EQs keep their sound.</string>
     <string name="hearing_bullet_quiet">Find a quiet place. Noise cancellation is on during the test, your EQ is paused.</string>
-    <string name="hearing_bullet_tap">Tap as soon as you hear a tone, even a very faint one. Sometimes nothing plays: then don\'t tap.</string>
-    <string name="hearing_bullet_time">About 3 minutes: right ear first, then left.</string>
+    <string name="hearing_bullet_tap">Tap as soon as you hear a tone, even a very faint one. Each pitch comes back a few times, from quiet to louder: that makes the result exact. Sometimes nothing plays: then don\'t tap.</string>
+    <string name="hearing_bullet_time">About 5 minutes: right ear first, then left.</string>
     <string name="hearing_bullet_medical">Not a medical test. It compares how well you hear different pitches, not how well you hear overall.</string>
     <string name="hearing_check_connect">Connect the earbuds first.</string>
     <string name="hearing_check_chip">Only for earbuds whose factory tunings FlyEQ knows (AB157x).</string>
@@ -487,7 +487,7 @@
     <string name="hearing_strength_detail">50 % is the usual starting point (hearing aids compensate about half of a loss).</string>
     <string name="hearing_balance_left">Your left ear needs about %1$d dB more. The compensation is the same for both ears, so move the balance a little to the left: Settings › Accessibility › Audio › Audio balance.</string>
     <string name="hearing_balance_right">Your right ear needs about %1$d dB more. The compensation is the same for both ears, so move the balance a little to the right: Settings › Accessibility › Audio › Audio balance.</string>
-    <string name="hearing_inconsistent">The repeated 1 kHz tone was heard at a clearly different level than the first time. The result may be inaccurate: retake the test in a quiet place.</string>
+    <string name="hearing_inconsistent">Some answers did not fit together (the repeated 1 kHz tone, or taps while nothing played). The result may be inaccurate: retake the test in a quiet place.</string>
     <string name="hearing_hold_noise">Noise cancellation is off</string>
     <string name="hearing_hold_noise_detail">Quiet tones drown in the surroundings without it. Turn it on here or on the earbuds; the test continues by itself.</string>
     <string name="hearing_hold_noise_action">Turn on noise cancellation</string>

@@ -63,8 +63,8 @@ struct HearingTestView: View {
                 .fixedSize(horizontal: false, vertical: true)
             bullet("speaker.slash", String(localized: "Find a quiet place. Noise cancellation is on during the test, your EQ is paused."))
             bullet("earbuds", String(localized: "Push the earbuds in so they seal well. A loose fit loses the low pitches."))
-            bullet("hand.tap", String(localized: "Tap as soon as you hear a tone, even a very faint one. Sometimes nothing plays: then don't tap."))
-            bullet("clock", String(localized: "About 3 minutes: right ear first, then left."))
+            bullet("hand.tap", String(localized: "Tap as soon as you hear a tone, even a very faint one. Each pitch comes back a few times, from quiet to louder: that makes the result exact. Sometimes nothing plays: then don't tap."))
+            bullet("clock", String(localized: "About 5 minutes: right ear first, then left."))
             bullet("cross.case", String(localized: "Not a medical test. It compares how well you hear different pitches, not how well you hear overall."))
             TimelineView(.periodic(from: .now, by: 0.3)) { _ in
                 VStack(alignment: .leading, spacing: 12) {
@@ -254,7 +254,7 @@ struct HearingTestView: View {
                 note("waveform.path", String(localized: "The low pitches (250–500 Hz) came out about \(Int(low.rounded())) dB weaker. With earbuds that is usually the fit or noise under the seal, not your hearing, so the boost there stays at most 3 dB. A deeper fit or other ear tips can help."))
             }
             if test.hearing?.inconsistent == true {
-                note("exclamationmark.triangle", String(localized: "The repeated 1 kHz tone was heard at a clearly different level than the first time. The result may be inaccurate: retake the test in a quiet place."))
+                note("exclamationmark.triangle", String(localized: "Some answers did not fit together (the repeated 1 kHz tone, or taps while nothing played). The result may be inaccurate: retake the test in a quiet place."))
             }
             note("info.circle", String(localized: "Plays on top of every EQ. EQs on the earbuds take it along when you save or update them (earbuds icon); with factory presets it plays while FlyEQ is connected. Never in shared presets."))
             if test.isNew {
