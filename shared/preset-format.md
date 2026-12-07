@@ -115,3 +115,9 @@ Implementation: `PresetGallery` in RaceKit and `android/race`, test vectors in `
 nothing itself. The maintainer reviews the issue and runs `tools/gallery_add.py --issue <number>`, which takes the
 author from the issue's GitHub account (so it can't be faked), checks every limit and appends the entry;
 `tools/gallery_add.py --check` validates the whole gallery.
+
+**Best Match:** besides "Newest", the apps can order the gallery by closeness to the user's own sound (the newest EQ
+"Find My Sound" made). Compared is what is heard (factory tuning + bands) as a shape only: the root mean square of
+the mean-free difference over 40 log-spaced points from 30 Hz to 16 kHz. Entries within 1.5 dB are marked "Fits You".
+Without the factory tunings only entries on the same base compare. Implementation: `SoundMatch` in RaceKit and
+`android/race`, vectors in `shared/fixtures/sound-match.json` (`tools/make_sound_match_fixture.py`).

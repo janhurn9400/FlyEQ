@@ -6878,6 +6878,66 @@
           }
         }
       }
+    },
+    "Order": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihenfolge"
+          }
+        }
+      }
+    },
+    "Newest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neueste"
+          }
+        }
+      }
+    },
+    "Best Match": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passt am besten"
+          }
+        }
+      }
+    },
+    "Find your sound first: a few A/B comparisons with your own music. Then the EQs closest to it come first and are marked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finde zuerst deinen Sound: ein paar A/B-Vergleiche mit deiner eigenen Musik. Danach stehen die EQs, die ihm am nächsten kommen, vorne und sind markiert."
+          }
+        }
+      }
+    },
+    "Fits You": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passt zu dir"
+          }
+        }
+      }
+    },
+    "Close to your sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nah an deinem Sound"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

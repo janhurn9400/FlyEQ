@@ -5,6 +5,16 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import io.github.janhurn9400.flyeq.race.from
+import io.github.janhurn9400.flyeq.race.CustomEQ
+import io.github.janhurn9400.flyeq.race.ranked
+import io.github.janhurn9400.flyeq.race.SoundMatch
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -117,13 +127,21 @@ private object GalleryLoader {
 /** Community EQs to browse, listen to and add. A tap opens the usual import preview, which asks before storing. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun GalleryScreen(model: AppModel, onBack: () -> Unit) {
+fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val custom by model.customEQs.collectAsStateWithLifecycle()
     var state by remember { mutableStateOf(GalleryLoader.cached(context)?.let { GalleryLoader.State.Loaded(it, false) } ?: GalleryLoader.State.Loading) }
     var refreshing by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    val stock by model.stockCurves.collectAsStateWithLifecycle()
+    // Newest first, or closest to the user's own sound first (kept like the iPhone's setting).
+    val ui = remember { context.getSharedPreferences("ui", 0) }
+    var bestMatch by remember { mutableStateOf(ui.getBoolean("gallery.bestMatch", false)) }
+    // The user's own sound: the newest EQ "Find My Sound" made, as it is now (adjustments included).
+    val mine = remember(custom) {
+        custom.filter { it.found != null }.maxByOrNull { it.found!!.date }?.let { SoundMatch.Sound(it.bands, it.base) }
+    }
     LaunchedEffect(Unit) { state = GalleryLoader.load(context) }
 
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -147,7 +165,17 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit) {
                 onRefresh = { refreshing = true; scope.launch { state = GalleryLoader.load(context); refreshing = false } },
                 modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
             ) {
-                val entries = remember(s.gallery, query) { s.gallery.search(query) }
+                // How far each entry is from the user's sound (dB); none without a sound or an unknown factory tuning.
+                val distances = remember(s.gallery, mine, stock) {
+                    if (mine == null) emptyMap() else s.gallery.entries.mapNotNull { e ->
+                        val eq = CustomEQ.from(e.preset)
+                        SoundMatch.distance(mine, SoundMatch.Sound(eq.bands, eq.base), stock)?.let { e.id to it }
+                    }.toMap()
+                }
+                val entries = remember(s.gallery, query, bestMatch, distances) {
+                    val found = PresetGallery(s.gallery.search(query))
+                    if (bestMatch) found.ranked(distances) else found.entries
+                }
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(160.dp),
                     contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
@@ -160,6 +188,19 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit) {
                             leadingIcon = { Icon(Icons.Rounded.Search, null) },
                             placeholder = { Text(stringResource(R.string.gallery_search)) })
                     }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            listOf(R.string.gallery_newest, R.string.gallery_best_match).forEachIndexed { i, title ->
+                                SegmentedButton(bestMatch == (i == 1), {
+                                    bestMatch = i == 1
+                                    ui.edit().putBoolean("gallery.bestMatch", bestMatch).apply()
+                                }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(title)) }
+                            }
+                        }
+                    }
+                    if (bestMatch && mine == null) item(span = { GridItemSpan(maxLineSpan) }) {
+                        FindMySoundHint(onFindSound)
+                    }
                     if (s.offline) item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.gallery_offline), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -169,7 +210,8 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit) {
                             modifier = Modifier.padding(vertical = 32.dp), textAlign = TextAlign.Center)
                     }
                     items(entries, key = { it.id }) { e ->
-                        GalleryTile(e, enabled = custom.size < 30, modifier = Modifier.animateItem()) { model.showIncoming(e.preset) }
+                        GalleryTile(e, matches = (distances[e.id] ?: Double.MAX_VALUE) <= SoundMatch.CLOSE,
+                            enabled = custom.size < 30, modifier = Modifier.animateItem()) { model.showIncoming(e.preset) }
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.gallery_footer) + "\n\n" + stringResource(R.string.gallery_share_hint),
@@ -184,7 +226,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit) {
 
 /** A tile: badge (community or FlyEQ), the curve, name, what it is for, and who shared it. */
 @Composable
-private fun GalleryTile(entry: PresetGallery.Entry, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val preset = entry.preset
     val db = remember(preset) { AirohaPEQ.responseDB(preset.displayBands, miniFreqs).toList() }
     val dark = io.github.janhurn9400.flyeq.ui.LocalAppLook.current.dark
@@ -216,8 +258,19 @@ private fun GalleryTile(entry: PresetGallery.Entry, enabled: Boolean, modifier: 
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Text(preset.posterBaseTitle, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                if (matches) {
+                    // In place of the base: the one thing that matters more on a matching tile.
+                    val fits = stringResource(R.string.gallery_fits_you_detail)
+                    Row(Modifier.semantics(mergeDescendants = true) { contentDescription = fits },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.LibraryMusic, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.gallery_fits_you), style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary, maxLines = 1, modifier = Modifier.padding(start = 3.dp))
+                    }
+                } else {
+                    Text(preset.posterBaseTitle, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
             }
             MiniCurve(db, MaterialTheme.colorScheme.primary, centered = false, height = 40.dp, modifier = Modifier.fillMaxWidth(),
                 brush = Brush.horizontalGradient(listOf(io.github.janhurn9400.flyeq.ui.GLOW[0], io.github.janhurn9400.flyeq.ui.GLOW[2], io.github.janhurn9400.flyeq.ui.GLOW[3])))
@@ -227,6 +280,20 @@ private fun GalleryTile(entry: PresetGallery.Entry, enabled: Boolean, modifier: 
             Text("@${entry.github}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        }
+    }
+}
+
+/** "Best match" before there is a sound to match: what it needs, and the way there. */
+@Composable
+private fun FindMySoundHint(onFindSound: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Rounded.LibraryMusic, null, tint = MaterialTheme.colorScheme.primary)
+            Column {
+                Text(stringResource(R.string.gallery_match_hint), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onFindSound, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.sound_finder_title)) }
+            }
         }
     }
 }

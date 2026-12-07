@@ -626,4 +626,9 @@
     <string name="gallery_submit_detail">In a few words: what is this EQ for, or how is it tuned? GitHub opens with everything filled in; your GitHub name is shown as the author.</string>
     <string name="gallery_submit_placeholder">e.g. punchy bass for hip-hop</string>
     <string name="gallery_submit_continue">Continue on GitHub</string>
+    <string name="gallery_newest">Newest</string>
+    <string name="gallery_best_match">Best match</string>
+    <string name="gallery_fits_you">Fits you</string>
+    <string name="gallery_fits_you_detail">Close to your sound</string>
+    <string name="gallery_match_hint">Find your sound first: a few A/B comparisons with your own music. Then the EQs closest to it come first and are marked.</string>
 </resources>

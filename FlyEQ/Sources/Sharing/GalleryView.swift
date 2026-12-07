@@ -46,6 +46,8 @@ struct GalleryView: View {
     @Environment(\.openURL) private var openURL
     @State private var loader = GalleryLoader()
     @State private var query = ""
+    /// Newest first, or closest to the user's own sound first.
+    @AppStorage("gallery.bestMatch") private var bestMatch = false
     /// Mac: the gallery is its own window; a chosen preset opens in the menu bubble.
     var onChoose: ((SharedPreset) -> Void)?
 
@@ -74,10 +76,39 @@ struct GalleryView: View {
         }
     }
 
+    /// The user's own sound: the newest EQ that "Find My Sound" made (as it is now, adjustments included).
+    private var mySound: SoundMatch.Sound? {
+        model.customEQs.filter { $0.found != nil }.max { $0.found!.date < $1.found!.date }
+            .map { SoundMatch.Sound(bands: $0.bands, base: $0.base) }
+    }
+
+    /// How far each entry is from the user's sound (dB); empty without a sound. Entries whose factory tuning is not
+    /// known yet have none.
+    private func distances(_ gallery: PresetGallery) -> [String: Double] {
+        guard let mine = mySound else { return [:] }
+        var out: [String: Double] = [:]
+        for entry in gallery.entries {
+            let eq = CustomEQ(entry.preset)
+            out[entry.id] = SoundMatch.distance(mine, SoundMatch.Sound(bands: eq.bands, base: eq.base), stock: model.stockCurves)
+        }
+        return out
+    }
+
     private func list(_ gallery: PresetGallery) -> some View {
-        let entries = gallery.search(query)
+        let distances = distances(gallery)
+        let found = PresetGallery(entries: gallery.search(query))
+        let entries = bestMatch ? found.ranked(by: distances) : found.entries
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                Picker("Order", selection: $bestMatch.animation(.smooth)) {
+                    Text("Newest").tag(false)
+                    Text("Best Match").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                if bestMatch && mySound == nil {
+                    findMySoundHint
+                }
                 if loader.offline {
                     Label("Offline: the last loaded gallery", systemImage: "wifi.slash")
                         .font(.app(.footnote, weight: .medium))
@@ -89,9 +120,11 @@ struct GalleryView: View {
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
                     ForEach(entries) { entry in
-                        Button { choose(entry.preset) } label: { GalleryTile(entry: entry) }
-                            .buttonStyle(TileButtonStyle())
-                            .disabled(model.customEQs.count >= 30)
+                        Button { choose(entry.preset) } label: {
+                            GalleryTile(entry: entry, matches: distances[entry.id].map { $0 <= SoundMatch.close } ?? false)
+                        }
+                        .buttonStyle(TileButtonStyle())
+                        .disabled(model.customEQs.count >= 30)
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
@@ -110,6 +143,32 @@ struct GalleryView: View {
         #endif
     }
 
+    /// "Best Match" before there is a sound to match: what it needs, and the way there.
+    private var findMySoundHint: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: FoundSound.symbol)
+                .font(.title3)
+                .foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Find your sound first: a few A/B comparisons with your own music. Then the EQs closest to it come first and are marked.")
+                    .font(.app(.footnote))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Find My Sound") {
+                    #if os(iOS)
+                    model.soundFinderOpen = true
+                    #else
+                    MenuBarController.shared?.showSoundFinder()
+                    #endif
+                }
+                .font(.app(.footnote, weight: .demiBold))
+                .buttonStyle(.borderless)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.secondary.opacity(0.7), in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
     private func choose(_ preset: SharedPreset) {
         if let onChoose { onChoose(preset) } else { model.incomingPreset = IncomingPreset(preset: preset) }
     }
@@ -119,6 +178,8 @@ struct GalleryView: View {
 /// the simple EQ's blob: a soft cyan–violet–pink glow under clear glass, turned a little differently per tile.
 private struct GalleryTile: View {
     let entry: PresetGallery.Entry
+    /// Close to the user's own sound ("Find My Sound").
+    var matches = false
     @Environment(\.colorScheme) private var scheme
 
     private static let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -127,11 +188,20 @@ private struct GalleryTile: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 GalleryBadge(official: entry.official)
-                Spacer()
-                Text(entry.preset.posterBaseTitle)
-                    .font(.app(.caption2, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if matches {
+                    // In place of the base: the one thing that matters more on a matching tile.
+                    Label("Fits You", systemImage: FoundSound.symbol)
+                        .font(.app(.caption2, weight: .demiBold))
+                        .foregroundStyle(.tint)
+                        .lineLimit(1)
+                        .accessibilityLabel(Text("Close to your sound"))
+                } else {
+                    Text(entry.preset.posterBaseTitle)
+                        .font(.app(.caption2, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             PosterCurve(bands: entry.preset.displayBands, theme: PresetTheme.at(entry.preset.theme),
                         colors: [ToneBlob.glowColors[0], ToneBlob.glowColors[2], ToneBlob.glowColors[3]])

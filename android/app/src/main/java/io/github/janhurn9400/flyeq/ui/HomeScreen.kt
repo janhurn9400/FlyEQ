@@ -193,7 +193,7 @@ private fun Page(
     when {
         page == "log" -> LogScreen(model, onBack = close)
         page == "battery" -> BatteryScreen(model, onBack = close)
-        page == "gallery" -> io.github.janhurn9400.flyeq.ui.share.GalleryScreen(model, onBack = close)
+        page == "gallery" -> io.github.janhurn9400.flyeq.ui.share.GalleryScreen(model, onBack = close, onFindSound = { openTask("sound") })
         page.startsWith("settings:") -> SettingsPageScreen(model, SettingsPage.valueOf(page.removePrefix("settings:")), onBack = close,
             onShowLog = { open("log") }, onScanTransfer = { open("scan:transfer") })
         page.startsWith("eq:") || page.startsWith("new:") ->
