@@ -6,7 +6,10 @@ import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.drag as followPointer
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -129,30 +132,31 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
                 })
             }
             .pointerInput(Unit) {
-                var index = 0
-                fun end() { released = true; drag = null }
-                detectDragGestures(
-                    onDragStart = { p ->
-                        val m = BlobMetrics(size.width.toFloat(), size.height.toFloat(), this)
-                        val a = atan2(p.y - m.center.y, p.x - m.center.x).toDouble()
-                        index = ANGLES.indices.minBy { i -> abs(wrap(a - ANGLES[i])) }
-                        released = false
-                        onFocus(index)
-                        drag = index to gain(index)
-                    },
-                    onDragEnd = ::end,
-                    onDragCancel = ::end,
-                ) { change, _ ->
-                    change.consume()
+                // Only a band around the rails takes a drag, so a swipe beside the blob (back, closing a
+                // sheet) stays with the system and the sheet instead of moving the nearest rail.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
                     val m = BlobMetrics(size.width.toFloat(), size.height.toFloat(), this)
-                    val along = (change.position.x - m.center.x) * cos(ANGLES[index]) + (change.position.y - m.center.y) * sin(ANGLES[index])
-                    val g = m.gain(along.toFloat()).coerceIn(ToneEQ.MIN - 0.6, ToneEQ.MAX + 0.6)
-                    drag = index to g
-                    val stepped = g.roundToInt().toDouble().coerceIn(ToneEQ.MIN, ToneEQ.MAX)
-                    if (stepped != gain(index)) {
-                        onChange(List(3) { if (it == index) stepped else gain(it) })
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                    val index = m.railAt(down.position) ?: return@awaitEachGesture
+                    val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+                    released = false
+                    onFocus(index)
+                    drag = index to gain(index)
+                    fun follow(change: androidx.compose.ui.input.pointer.PointerInputChange) {
+                        change.consume()
+                        val along = (change.position.x - m.center.x) * cos(ANGLES[index]) + (change.position.y - m.center.y) * sin(ANGLES[index])
+                        val g = m.gain(along.toFloat()).coerceIn(ToneEQ.MIN - 0.6, ToneEQ.MAX + 0.6)
+                        drag = index to g
+                        val stepped = g.roundToInt().toDouble().coerceIn(ToneEQ.MIN, ToneEQ.MAX)
+                        if (stepped != gain(index)) {
+                            onChange(List(3) { if (it == index) stepped else gain(it) })
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                        }
                     }
+                    follow(start)
+                    followPointer(start.id, ::follow)
+                    released = true
+                    drag = null
                 }
             },
     ) {
@@ -330,6 +334,20 @@ private class BlobMetrics(w: Float, h: Float, d: Density) {
     val channel = (1 until 3).fold(rails[0]) { acc, i -> Path.combine(PathOperation.Union, acc, rails[i]) }
 
     fun dir(i: Int) = Offset(cos(ANGLES[i]).toFloat(), sin(ANGLES[i]).toFloat())
+
+    private val hitHalf = with(d) { 32.dp.toPx() }
+    private val hitPast = with(d) { 24.dp.toPx() }
+
+    /** The rail a touch at [p] grabs: within a band around it (or on the centre), else none. */
+    fun railAt(p: Offset): Int? {
+        val v = p - center
+        if (v.getDistance() <= hitHalf * 2) return ANGLES.indices.minBy { abs(wrap(atan2(v.y, v.x).toDouble() - ANGLES[it])) }
+        return ANGLES.indices.map { i ->
+            val along = v.x * cos(ANGLES[i]).toFloat() + v.y * sin(ANGLES[i]).toFloat()
+            val across = abs(-v.x * sin(ANGLES[i]).toFloat() + v.y * cos(ANGLES[i]).toFloat())
+            Triple(i, along, across)
+        }.filter { (_, along, across) -> along in 0f..(railEnd + hitPast) && across <= hitHalf }.minByOrNull { it.third }?.first
+    }
 
     fun position(gain: Double): Float =
         if (gain >= 0) zero + (gain / ToneEQ.MAX).toFloat() * (plus - zero) else zero + (gain / ToneEQ.MAX).toFloat() * (zero - minus)

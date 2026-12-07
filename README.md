@@ -137,7 +137,7 @@ On first launch FlyEQ reads your earbuds' chip and shows what they support. The 
   <img src="docs/images/card-android.png" alt="Android: on your home screen" width="100%">
 </p>
 
-Not a port: a native Kotlin app with Jetpack Compose and **Material 3 Expressive**, Material You colours and the same features as on the iPhone, including Personal Tuning and Find my sound. A home screen widget shows the battery and your EQ, a **Quick Settings tile** switches noise control from anywhere. FlyEQ only asks for *Nearby devices*, never for your location.
+Not a port: a native Kotlin app with Jetpack Compose and **Material 3 Expressive**, Material You colours and the same features as on the iPhone, including Personal Tuning and Find my sound. The simple EQ is the same glass blob, drawn with a lens shader that bends the rails beneath it. A home screen widget shows the battery and your EQ, a **Quick Settings tile** switches noise control from anywhere. FlyEQ only asks for *Nearby devices*, never for your location.
 
 <p align="center">
   <img src="docs/images/android-overview.png" alt="Android: overview" width="30%">

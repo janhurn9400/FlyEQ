@@ -91,7 +91,9 @@ struct ToneBlob: View {
                         .allowsHitTesting(false)
                 }
             }
-            .contentShape(.rect)
+            // Only a band around the rails takes touches, so a swipe beside the blob (going back, closing a
+            // sheet) is left to the system instead of moving the nearest rail.
+            .contentShape(RailsHitArea(center: center, length: m.railEnd + 24, width: 64, units: Self.units))
             .gesture(
                 DragGesture(minimumDistance: 3)
                     .onChanged { value in
@@ -296,6 +298,22 @@ struct MetaBlob: Shape {
             s == 0 ? path.move(to: p) : path.addLine(to: p)
         }
         path.closeSubpath()
+        return path
+    }
+}
+
+/// The rails as thick capsules from the centre outward: the blob's touch area.
+private struct RailsHitArea: Shape {
+    let center: CGPoint
+    let length, width: CGFloat
+    let units: [CGVector]
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(ellipseIn: CGRect(x: center.x - width, y: center.y - width, width: width * 2, height: width * 2))
+        for u in units {
+            let capsule = Path(roundedRect: CGRect(x: 0, y: -width / 2, width: length, height: width), cornerRadius: width / 2)
+            path.addPath(capsule, transform: CGAffineTransform(a: u.dx, b: u.dy, c: -u.dy, d: u.dx, tx: center.x, ty: center.y))
+        }
         return path
     }
 }

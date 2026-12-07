@@ -93,12 +93,18 @@ struct QRCodeView: View {
 
 /// The FlyEQ mark: the app icon (the glass blob) as a rounded square, light or dark with the appearance.
 struct AppMark: View {
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         GeometryReader { g in
+            let shape = RoundedRectangle(cornerRadius: g.size.width * 0.2237, style: .continuous)
             Image("AppMark")
                 .resizable()
                 .interpolation(.high)
-                .clipShape(RoundedRectangle(cornerRadius: g.size.width * 0.2237, style: .continuous))
+                .clipShape(shape)
+                // A hairline edge, so the pale icon keeps its outline on white cards and small sizes.
+                .overlay(shape.strokeBorder(scheme == .dark ? Color.white.opacity(0.16) : Color(red: 0.85, green: 0.83, blue: 0.93),
+                                            lineWidth: max(0.5, g.size.width / 90)))
         }
         .aspectRatio(1, contentMode: .fit)
     }

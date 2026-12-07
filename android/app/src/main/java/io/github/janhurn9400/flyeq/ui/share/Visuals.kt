@@ -138,6 +138,9 @@ fun DrawScope.drawAppMark(topLeft: Offset, s: Float) {
         drawImage(appMark, dstOffset = IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()),
             dstSize = IntSize(s.roundToInt(), s.roundToInt()), filterQuality = FilterQuality.High)
     }
+    // A hairline edge, so the pale icon keeps its outline on white cards and small sizes.
+    val w = maxOf(1f, s / 90f)
+    drawRoundRect(Color(0xFFD9D4ED), topLeft + Offset(w / 2, w / 2), Size(s - w, s - w), CornerRadius(s * 0.2237f - w / 2), style = Stroke(w))
 }
 
 @Composable
