@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.8.1",
+          "buildVersion": "27",
+          "date": "2026-12-07",
+          "localizedDescription": "**A new look, and the glass blob on Android.**\n\n- **New app icon:** the simple EQ's blob in Liquid Glass, light and dark. It is also the mark on share cards and in the middle of every QR code, on iPhone, Mac and Android.\n- **Android:** the simple EQ is now the same glass blob as on the iPhone, with a lens that bends the rails beneath it, and a new app icon to match.\n- **Easier to swipe away:** only the three rails of the blob react to a drag now, so swiping back or closing a sheet next to it no longer moves the bass.\n- **When the earbuds don't answer:** if FlyEQ is connected but the earbuds stay silent (usually because FlyEQ on another device or Flycc holds them), the overview says \"Connected, no answer\" and tells you to close the app there. FlyEQ loads everything by itself as soon as they are free.\n- **Find my sound:** while no music plays, a button opens your music app, or lets you pick one if you have several.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.1/FlyEQ-0.8.1.ipa",
+          "size": 6863179,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.8.0",
           "buildVersion": "25",
           "date": "2026-12-07",

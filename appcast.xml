@@ -4,44 +4,22 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.8.0</title>
-      <sparkle:version>25</sparkle:version>
-      <sparkle:shortVersionString>0.8.0</sparkle:shortVersionString>
+      <title>FlyEQ 0.8.1</title>
+      <sparkle:version>27</sparkle:version>
+      <sparkle:shortVersionString>0.8.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.8.0</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.8.1</link>
       <description><![CDATA[
-<h3>FlyEQ 0.8: sound made for your ears</h3>
-<p>The biggest update so far, on iPhone, Mac and Android: two new ways to get your sound, and an app rebuilt screen by screen to feel truly native.</p>
-<h4>👂 Personal Tuning</h4>
+<p><b>A new look, and the glass blob on Android.</b></p>
 <ul>
-<li><b>A hearing test through your earbuds</b>, a few minutes: eight pitches per ear, each searched coarse and then fine, with 1 kHz repeated as a check.</li>
-<li>FlyEQ boosts the pitches you heard less well <b>on top of every EQ</b>, the factory presets and your own, so you keep the sound you like.</li>
-<li>A <b>strength slider</b> (starts at 20 %), a switch to compare with and without, gentle limits (at most 6 dB, the lows at most 3 dB) and plain-language hints, for example when the lows came out weaker because of the fit.</li>
-<li>EQs saved on the earbuds take it along, so it also plays without the app. It never ends up in a shared preset. Not a medical test.</li>
+<li><b>New app icon:</b> the simple EQ's blob in Liquid Glass, light and dark. It is also the mark on share cards and in the middle of every QR code, on iPhone, Mac and Android.</li>
+<li><b>Android:</b> the simple EQ is now the same glass blob as on the iPhone, with a lens that bends the rails beneath it, and a new app icon to match.</li>
+<li><b>Easier to swipe away:</b> only the three rails of the blob react to a drag now, so swiping back or closing a sheet next to it no longer moves the bass.</li>
+<li><b>When the earbuds don't answer:</b> if FlyEQ is connected but the earbuds stay silent (usually because FlyEQ on another device or Flycc holds them), the overview says "Connected, no answer" and tells you to close the app there. FlyEQ loads everything by itself as soon as they are free.</li>
+<li><b>Find my sound:</b> while no music plays, a button opens your music app, or lets you pick one if you have several.</li>
 </ul>
-<h4>🎧 Find my sound</h4>
-<ul>
-<li>Play a song you know well and <b>pick A or B</b>, about ten times. FlyEQ turns your answers into your own EQ, <b>"My Sound"</b>.</li>
-<li>It varies bass, mids and treble (±6 dB) on top of the factory tuning that plays now. Both versions are <b>level-matched</b> and the sides are random, so "louder" never wins by itself; two pairs come back at the end to check your choice.</li>
-<li>The result is a normal EQ: fine-tune it on the blob, compare it with the factory tuning, share it or save it to the earbuds.</li>
-</ul>
-<h4>✨ Native, down to the last detail</h4>
-<ul>
-<li><b>iPhone:</b> Liquid Glass everywhere, sheets that zoom out of the button you tapped, real navigation bars with the system close button, system toggles and pickers, settings as native sub-pages, a tab bar that shrinks while you scroll. Every EQ in the list shows its curve and glides to the new shape when you edit it; long-press for a larger preview. Rolling battery digits, symbol effects, haptics, and a glass blob that wobbles into place.</li>
-<li><b>Mac:</b> response curves in the menu, a settings window with native toolbar tabs that glides to each pane's height, the hearing test and Find my sound as real windows.</li>
-<li><b>Android:</b> Material 3 Expressive with Material You colours, the system's predictive back animation, Material motion between screens, modal bottom sheets, toggle rows with system haptics.</li>
-<li><b>Setup</b> ends with an optional "Personalize your sound" step. Closing a running test asks first, whether you tap close or swipe the sheet away.</li>
-</ul>
-<h4>Also</h4>
-<ul>
-<li>EQs saved on the earbuds from another device are recognised and shown.</li>
-<li>The live EQ is sent again when audio starts, so it always takes.</li>
-<li>Share and import sheets open as tall as their content.</li>
-</ul>
-<p><b>Install:</b> Android → <code>FlyEQ-0.8.0.apk</code>, Mac → <code>FlyEQ-0.8.0.dmg</code>, iPhone → <code>FlyEQ-0.8.0.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source. Details in the README.</p>
-<p>The APK is signed with FlyEQ's own key. Certificate SHA-256: <code>EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4</code></p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.0/FlyEQ-0.8.0.dmg" length="6678016" type="application/x-apple-diskimage" sparkle:edSignature="WBPlgqY5tHtBJvmPe+9bBqrG/hbHxt91qZ8ufcLphjGIcEU7QTrsAUwPyKUljR8w0JerOzeMmIF3Jx9y74vZDw=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.1/FlyEQ-0.8.1.dmg" length="8105984" type="application/x-apple-diskimage" sparkle:edSignature="fEuNl+xF+yh3wn12Q15j/MdVEdOhl6g1Upbq4vbynfZjGOqbJjI47erU3dIePmzxiob5LXaQCVVVclH3tvwHDw=="/>
     </item>
   </channel>
 </rss>
