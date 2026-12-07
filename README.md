@@ -10,7 +10,18 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/janhurn9400/FlyEQ?color=6B6B7E" alt="GPL-3.0"></a>
 </p>
 
-FlyEQ is a free, open-source controller for earbuds with an **Airoha AB157x** chip, native on iPhone, Mac and Android: battery, noise control and a real equalizer, which the official app doesn't offer on iOS and doesn't exist for on the Mac. No account, no tracking, nothing uploaded.
+<p align="center">
+  <a href="#new-in-08">New</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#mac">Mac</a> ·
+  <a href="#android">Android</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#your-earbuds">Your earbuds</a>
+</p>
+
+FlyEQ is a free, open-source controller for earbuds with an **Airoha AB157x** chip, native on **iPhone, Mac and Android**. It shows the battery, switches noise control and gives you a **real equalizer**, which the official app doesn't offer on iOS and doesn't exist for on the Mac. It can also tune the sound to your ears and help you find the sound you like.
+
+Your earbuds stay connected as headphones as usual; FlyEQ only adds a control channel. No account, no tracking, nothing uploaded.
 
 <p align="center">
   <img src="docs/images/ios-overview.png" alt="Overview" width="24%">
@@ -21,40 +32,117 @@ FlyEQ is a free, open-source controller for earbuds with an **Airoha AB157x** ch
 
 ## New in 0.8
 
-**Personal Tuning.** A few minutes of hearing test through your earbuds, then FlyEQ gently lifts the pitches you heard less well, on top of whatever EQ plays. One slider for how much.
+**👂 Personal Tuning.** A hearing test of a few minutes, right through your earbuds. FlyEQ then gently lifts the pitches you heard less well, as a layer on top of every EQ, so you keep the sound you like. A slider sets how much; switch it off to compare. EQs saved on the earbuds take it along. It is never part of a shared preset, and it is not a medical test.
 
-**Find my sound.** Play a song you know, pick A or B about ten times, and get your own EQ. Both versions are level-matched and the sides are random, so louder never wins by itself.
+**🎧 Find my sound.** Play a song you know well and pick **A or B**, about ten times. FlyEQ turns your answers into your own EQ, "My Sound". Both versions play equally loud and the sides are random, so "louder" never wins by itself. The result is a normal EQ you can fine-tune, share or save.
 
-**Native, down to the details.** Liquid Glass on iPhone and Mac, Material 3 Expressive on Android, each with its own system controls, transitions and haptics.
+**✨ Native, down to the details.** Rebuilt screen by screen: Liquid Glass on iPhone and Mac with sheets that zoom out of the button you tapped, Material 3 Expressive on Android with predictive back. Each platform uses its own controls, motion and haptics.
 
-## What it does
+<p align="center">
+  <img src="docs/images/ios-find-my-sound-result.png" alt="Find my sound: the result as an EQ" width="30%">
+  &nbsp;
+  <img src="docs/images/ios-settings.png" alt="Settings › Sound" width="30%">
+</p>
 
-- **Battery** for both earbuds and the case, **noise control** (ANC, transparency, adaptive) and the earbuds' other settings
-- **Equalizer** in three depths: bass/mids/treble on a glass blob, 10 bands, or fully parametric, live while you listen
-- **Four slots on the earbuds**, so your EQ plays without the app and on any phone
-- **Share EQs** as a QR card, file or link, and import them from a scan or a screenshot
-- **Widgets**, Dynamic Island, a Mac menu bar app and an Android Quick Settings tile
+## Features
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/mac-editor-zoom.png" alt="FlyEQ in the Mac menu bar"></td>
-    <td width="50%" align="center">
-      <img src="docs/images/android-eqs.png" alt="Android: your EQs" width="48%">
-      <img src="docs/images/android-find-my-sound-result.png" alt="Android: Find my sound" width="48%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><b>Mac</b> · lives in the menu bar</td>
-    <td align="center"><b>Android</b> · Material 3 Expressive</td>
-  </tr>
-</table>
+### Everything on one screen
+
+Battery for both earbuds and the case, noise control (off, ANC, transparency, adaptive) with the ANC filter, conversation awareness and low-latency mode. Wear detection, wind noise reduction, press speed and more are one tap away in the settings.
+
+### A real equalizer
+
+Start from a factory tuning as your **sound base** and shape it from there. Every change plays live.
+
+- **Simple:** bass, mids and treble on a Liquid Glass blob, or as three sliders
+- **10-band:** 32 Hz to 16 kHz, ±12 dB
+- **Parametric:** up to 10 free bands with frequency, gain and Q, dragged right on the curve
+
+<p align="center">
+  <img src="docs/images/ios-eqs.png" alt="Factory presets and your EQs, each with its curve" width="30%">
+  <img src="docs/images/ios-editor-10band.png" alt="10-band mode" width="30%">
+  <img src="docs/images/ios-editor-parametric.png" alt="Parametric mode" width="30%">
+</p>
+
+### Saved on the earbuds
+
+The earbuds have **four slots** for your own EQs. A saved EQ plays without FlyEQ, after a restart and on any phone. Other EQs stay in the app for trying things out. FlyEQ asks before it replaces a slot and reads every write back.
+
+### Share and import
+
+Every EQ becomes a card with its curve and a QR code: share it as an **image**, a **`.flyeq` file** or a **link**, for example on Reddit. To load one, scan the code, pick a screenshot or open the file; FlyEQ shows a preview and lets you listen first. Presets only carry EQ values, never raw commands.
+
+<p align="center">
+  <img src="docs/images/ios-share.png" alt="A preset card with a QR code" width="30%">
+  &nbsp;
+  <img src="docs/images/import.gif" alt="Scanning a QR code, listening and adding the preset" width="30%">
+</p>
+
+### Move to another device
+
+**Transfer to another device** puts all your EQs into one QR code. Scan it on another iPhone, Mac or Android phone and everything is there. Deleted something by mistake? **Undo** stays for 30 seconds.
+
+### Make it yours
+
+Two looks, **Standard** and **Aura** (frosted glass over a slow colour glow), each in light, dark or system. English and German.
+
+<p align="center">
+  <img src="docs/images/ios-aura-light.png" alt="Aura, light" width="30%">
+  &nbsp;
+  <img src="docs/images/ios-aura-dark.png" alt="Aura, dark" width="30%">
+</p>
+
+### Widgets and Dynamic Island
+
+Home and lock screen widgets show the active EQ and switch between yours. The Live Activity puts EQ and battery into the Dynamic Island.
+
+<p align="center">
+  <img src="docs/images/widget-small.png" alt="Small widget" width="22%">
+  &nbsp;
+  <img src="docs/images/widget-medium.png" alt="Medium widget" width="47%">
+</p>
+
+## Mac
+
+There is no official app for the Mac, so FlyEQ **lives in the menu bar**: battery, noise control and all EQs one click away, with the full editor growing right out of the menu. The hearing test and Find my sound open as their own windows. Import presets with the webcam, from a file, or by dragging an image with a QR code onto the menu bar icon. Updates arrive by themselves.
+
+<p align="center">
+  <img src="docs/images/mac-desktop.png" alt="FlyEQ in the Mac menu bar" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/images/mac-editor-zoom.png" alt="The EQ editor grows out of the menu" width="60%">
+</p>
+
+## Android
+
+Not a port: a native Kotlin app with Jetpack Compose and **Material 3 Expressive**, Material You colours and the same features as on the iPhone, including Personal Tuning and Find my sound. A home screen widget shows the battery and your EQ, a **Quick Settings tile** switches noise control from anywhere. FlyEQ only asks for *Nearby devices*, never for your location.
+
+<p align="center">
+  <img src="docs/images/android-overview.png" alt="Android: overview" width="30%">
+  <img src="docs/images/android-eqs.png" alt="Android: your EQs" width="30%">
+  <img src="docs/images/android-editor.png" alt="Android: the simple EQ" width="30%">
+</p>
+<p align="center">
+  <img src="docs/images/android-personal-tuning.png" alt="Android: Personal Tuning" width="30%">
+  <img src="docs/images/android-find-my-sound.png" alt="Android: Find my sound, A or B" width="30%">
+  <img src="docs/images/android-find-my-sound-result.png" alt="Android: Find my sound, the result" width="30%">
+</p>
+
+## Guided setup
+
+On first launch FlyEQ reads your earbuds' chip and shows what they support. The last, optional step offers to personalize your sound with the hearing test or Find my sound.
+
+<p align="center">
+  <img src="docs/images/setup.png" alt="The setup checks which features your earbuds support" width="60%">
+</p>
 
 ## Install
 
 | | |
 |---|---|
 | **Mac** · macOS 26 | [`FlyEQ-<version>.dmg`](../../releases/latest). Not notarized: allow it once in System Settings › Privacy & Security › *Open Anyway*. Updates itself afterwards. |
-| **iPhone** · iOS 26 | [`FlyEQ-<version>.ipa`](../../releases/latest) via [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or another signer. For updates add the source below. |
+| **iPhone** · iOS 26 | [`FlyEQ-<version>.ipa`](../../releases/latest) via [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or another signer. For updates, add the source below. |
 | **Android** · 12+ | [`FlyEQ-<version>.apk`](../../releases/latest). Updates itself, checked against the release checksums and its signing key ([fingerprint](android/README.md)). |
 
 ```
@@ -63,9 +151,13 @@ https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/altstore/source.json
 
 ## Your earbuds
 
-Made for and tested on **AB1571 / AB157x**, the TigerBuilder builds the official Flycc app supports (e.g. *Pro 3 V7 TB*). Other Airoha chips work experimentally with every change read back; anything else is read-only. Not supported? A one-click diagnostics report helps to add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
+- ✅ **AB1571 / AB157x:** tested, all features. These are the TigerBuilder builds the official Flycc app supports (e.g. *Pro 3 V7 TB*).
+- 🧪 **Other Airoha chips** on the same control channel: experimental, every change is read back.
+- 👀 **Everything else:** read only.
 
-FlyEQ can't harm them: every outgoing command passes an allowlist of known settings commands, there are no firmware, flash or RAM writes, and shared presets carry only EQ values, never raw commands. Details in [docs/protocol.md](docs/protocol.md).
+Not supported yet? A short guided function test or a one-click, read-only diagnostics report helps to add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Safe by design.** Every outgoing command passes an allowlist of known settings commands. No firmware updates, no flash erase, no RAM writes; the only stored data FlyEQ writes are the four EQ slots, exactly like the official app. Details in [docs/protocol.md](docs/protocol.md).
 
 ## Build
 

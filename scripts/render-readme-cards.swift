@@ -47,11 +47,13 @@ struct Banner: View {
             Color.white
             // The blob's light: soft, overlapping pastel glows, strongest on the right.
             ZStack {
-                Circle().fill(lilac).frame(width: 420).position(x: 1240, y: 20)
-                Circle().fill(sky).frame(width: 440).position(x: 1280, y: 640)
-                Circle().fill(pink).frame(width: 380).position(x: 20, y: 660)
+                Circle().fill(pink).frame(width: 480).position(x: 760, y: 60)
+                Circle().fill(lilac).frame(width: 440).position(x: 1250, y: 40)
+                Circle().fill(violet).frame(width: 420).position(x: 700, y: 640)
+                Circle().fill(sky).frame(width: 520).position(x: 1260, y: 620)
+                Circle().fill(pink).frame(width: 360).position(x: 20, y: 680).opacity(0.6)
             }
-            .opacity(0.35)
+            .opacity(0.5)
             .blur(radius: 95)
             // The simple EQ's Liquid Glass blob at rest (bass, mids and treble at 0 dB), cut out of an editor
             // screenshot (scripts/assets/blob.png), so it is the app's own glass.
