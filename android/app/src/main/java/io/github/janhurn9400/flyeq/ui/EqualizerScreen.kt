@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.TextButton
@@ -121,7 +122,8 @@ fun EQPreset.icon(): ImageVector = when (this) {
 /** Factory presets and the user's own EQs, as the iPhone "Equalizer" tab. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onShare: (String) -> Unit, onScan: () -> Unit,
+fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onNew: (String) -> Unit,
+                    onShare: (String) -> Unit, onScan: () -> Unit,
                     onFindSound: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val pending by model.pendingEQ.collectAsStateWithLifecycle()
@@ -187,6 +189,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                 fun row(eq: CustomEQ): @Composable () -> Unit = {
                     key(eq.id) {
                         CustomRow(
+                            modifier = Modifier.containerTransform("eq:${eq.id}", androidx.compose.ui.graphics.RectangleShape),
                             eq = eq,
                             selected = choice == AppModel.Choice.Custom(eq.id),
                             pending = (sending && active == eq.id) ||
@@ -250,7 +253,8 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                 }
                 item(key = "find") {
                     val usable = model.canUseHearing(buds)
-                    androidx.compose.material3.FilledTonalButton(onClick = onFindSound, enabled = usable) {
+                    androidx.compose.material3.FilledTonalButton(onClick = onFindSound, enabled = usable,
+                        modifier = Modifier.containerTransform("sound", CircleShape)) {
                         Icon(Icons.Rounded.LibraryMusic, null)
                         Text(stringResource(R.string.sound_finder_title), Modifier.padding(start = 8.dp))
                     }
@@ -263,9 +267,9 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
             ExtendedFloatingActionButton(
                 text = { Text(stringResource(R.string.new_eq)) },
                 icon = { Icon(Icons.Rounded.Add, null) },
-                onClick = { onEdit(model.newCustom()) },
+                onClick = { onNew(model.newCustom()) },
                 expanded = !list.canScrollBackward || !list.isScrollInProgress,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).containerTransform("new-eq"),
             )
         }
     }
@@ -340,7 +344,7 @@ private val miniFreqs = DoubleArray(48) { 20.0 * 1000.0.pow(it / 47.0) }
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun CustomRow(
-    eq: CustomEQ, selected: Boolean, pending: Boolean, enabled: Boolean,
+    eq: CustomEQ, selected: Boolean, pending: Boolean, enabled: Boolean, modifier: Modifier = Modifier,
     onClick: () -> Unit, onEdit: () -> Unit, onDuplicate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit,
     budsButton: @Composable () -> Unit = {}, budsAction: MenuAction? = null,
 ) {
@@ -350,6 +354,7 @@ private fun CustomRow(
     val db = remember(eq.bands) { AirohaPEQ.responseDB(eq.bands, miniFreqs).toList() }
     // Like Gmail: one action per direction. Left deletes (undoable), right shares; the row then springs back.
     SwipeToDismissBox(
+        modifier = modifier,
         state = dismiss,
         onDismiss = {
             when (it) {
@@ -405,6 +410,7 @@ private fun PresetRow(
     onLongClick: (() -> Unit)? = null, extra: @Composable () -> Unit = {}, absolute: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val badge by animateColorAsState(if (selected) scheme.primary else scheme.surfaceContainerHighest, label = "badge")
     val badgeContent by animateColorAsState(if (selected) scheme.onPrimary else scheme.onSurfaceVariant, label = "badgeContent")
     ListItem(
@@ -441,7 +447,9 @@ private fun PresetRow(
         colors = transparentItem(),
         modifier = Modifier
             .semantics { this.selected = selected; role = Role.RadioButton }
-            .combinedClickable(enabled = enabled || onLongClick != null, onLongClick = onLongClick) { if (enabled) onClick() },
+            .combinedClickable(enabled = enabled || onLongClick != null, onLongClick = onLongClick) {
+                if (enabled) { if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onClick() }
+            },
     ) {
         Text(title, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
     }

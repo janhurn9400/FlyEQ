@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -119,13 +121,16 @@ private const val GUIDE_URL = "$REPO_URL/blob/main/CONTRIBUTING.md"
 
 @Composable
 fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: () -> Unit) {
-    var step by rememberSaveable { mutableStateOf(Step.WELCOME) }
+    // The steps walked so far, as a back stack: back (button or gesture) returns to the previous one.
+    val stack = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver<MutableList<Step>, Step>(
+        { it.toList() }, { it.toMutableStateList() })) { mutableStateListOf(Step.WELCOME) }
+    val step = stack.last()
+    val scheme = MaterialTheme.motionScheme
+    val distance = sharedAxisDistance()
     val look = LocalAppLook.current
     val connection by model.connection.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
 
-    // Predictive back between the steps: the current step shrinks with the gesture, then the previous one returns.
-    val back = rememberPredictiveBack(step, enabled = step != Step.WELCOME) { step = Step.entries[step.ordinal - 1] }
     // Ask for Bluetooth only once the earbuds step explains why.
     LaunchedEffect(step) {
         if (step == Step.EARBUDS && connection == Connection.NoPermission) onRequestPermission()
@@ -135,27 +140,29 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: () -> 
         look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
-            AnimatedContent(
-                targetState = step,
-                transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    (slideInHorizontally { if (forward) it / 4 else -it / 4 } + fadeIn()) togetherWith
-                        (slideOutHorizontally { if (forward) -it / 4 else it / 4 } + fadeOut())
-                },
+            // Steps follow each other on the shared X axis; the back gesture previews the previous step.
+            androidx.navigation3.ui.NavDisplay(
+                backStack = stack,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                label = "setup",
-            ) { s ->
-                Box(Modifier.fillMaxSize().predictiveBack(back, s), contentAlignment = Alignment.TopCenter) {
-                    when (s) {
-                        Step.WELCOME -> Welcome()
-                        Step.LOOK -> Look()
-                        Step.EARBUDS -> Earbuds(model, connection, buds, onRequestPermission)
+                onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
+                transitionSpec = { sharedAxisX(scheme, distance, forward = true) },
+                popTransitionSpec = { sharedAxisX(scheme, distance, forward = false) },
+                predictivePopTransitionSpec = { edge -> predictiveBackPop(scheme, distance, edge) },
+                entryProvider = { s ->
+                    androidx.navigation3.runtime.NavEntry(s) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            when (s) {
+                                Step.WELCOME -> Welcome()
+                                Step.LOOK -> Look()
+                                Step.EARBUDS -> Earbuds(model, connection, buds, onRequestPermission)
+                            }
+                        }
                     }
-                }
-            }
+                },
+            )
             Footer(step, ready = connection is Connection.Ready,
-                onBack = { step = Step.entries[step.ordinal - 1] },
-                onNext = { if (step == Step.EARBUDS) onDone() else step = Step.entries[step.ordinal + 1] })
+                onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
+                onNext = { if (step == Step.EARBUDS) onDone() else stack.add(Step.entries[step.ordinal + 1]) })
         }
         }
     }

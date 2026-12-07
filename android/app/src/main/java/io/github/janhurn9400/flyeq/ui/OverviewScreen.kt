@@ -10,6 +10,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -299,11 +302,26 @@ private fun BatteryGauge(label: String, level: Level?, detail: String?) {
                 amplitude = { if (charging) 1f else 0f },
                 waveSpeed = if (charging) WavyProgressIndicatorDefaults.CircularWavelength else 0.dp,
             )
-            Text(level?.percent?.toString() ?: "–", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            // The digits roll in the direction of the change: up while charging, down while playing.
+            val scheme = MaterialTheme.motionScheme
+            androidx.compose.animation.AnimatedContent(level?.percent, label = "percent", transitionSpec = {
+                val up = (targetState ?: 0) > (initialState ?: 0)
+                (androidx.compose.animation.slideInVertically(scheme.fastSpatialSpec()) { if (up) it else -it } +
+                    fadeIn(scheme.fastEffectsSpec())) togetherWith
+                    (androidx.compose.animation.slideOutVertically(scheme.fastSpatialSpec()) { if (up) -it else it } +
+                        fadeOut(scheme.fastEffectsSpec()))
+            }) { percent ->
+                Text(percent?.toString() ?: "–", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
             androidx.compose.animation.AnimatedVisibility(level?.charging == true, Modifier.align(Alignment.TopEnd),
-                enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+                enter = scaleIn(scheme.fastSpatialSpec()) + fadeIn(), exit = scaleOut() + fadeOut()) {
+                // The bolt breathes gently while charging (still with "Remove animations").
+                val still = animationsOff()
+                val breath = if (still) null else androidx.compose.animation.core.rememberInfiniteTransition(label = "bolt")
+                    .animateFloat(1f, 0.55f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "breath")
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                    Icon(Icons.Rounded.Bolt, null, Modifier.padding(2.dp).size(14.dp), tint = AppColor.good)
+                    Icon(Icons.Rounded.Bolt, null, Modifier.padding(2.dp).size(14.dp)
+                        .graphicsLayer { alpha = breath?.value ?: 1f }, tint = AppColor.good)
                 }
             }
         }

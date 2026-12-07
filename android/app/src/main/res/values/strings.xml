@@ -546,4 +546,13 @@
     <string name="my_sound_n">My Sound %1$d</string>
     <string name="hearing_keep_find_sound">Keep and find my sound</string>
     <string name="hearing_find_sound_detail">Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with the compensation on top.</string>
+    <string name="hearing_cancel_title">Cancel the hearing test?</string>
+    <string name="hearing_cancel_test">Cancel test</string>
+    <string name="hearing_continue_test">Continue test</string>
+    <string name="answers_lost">Your answers so far are lost.</string>
+    <string name="sound_finder_stop_title">Stop Find my sound?</string>
+    <string name="stop">Stop</string>
+    <string name="sound_finder_save_title">Save your sound?</string>
+    <string name="sound_finder_save_text">Otherwise your new sound is lost.</string>
+    <string name="keep_editing">Keep editing</string>
 </resources>

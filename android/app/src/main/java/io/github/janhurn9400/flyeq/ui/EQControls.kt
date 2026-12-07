@@ -79,7 +79,22 @@ fun EQGraph(
 ) {
     val scheme = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
-    val response = remember(bands) { AirohaPEQ.responseDB(bands, samples).map { it.coerceIn(-G_MAX * 1.4, G_MAX * 1.4) } }
+    val target = remember(bands) { AirohaPEQ.responseDB(bands, samples).map { it.coerceIn(-G_MAX * 1.4, G_MAX * 1.4) } }
+    // The curve follows a change with the theme's spring (a preset, a slider, reset); under the finger it tracks
+    // directly. A change while it still moves starts from where it is.
+    var draggingPoint by remember { mutableStateOf(false) }
+    val still = animationsOff()
+    val spring = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val morph = remember { Animatable(1f) }
+    var from by remember { mutableStateOf(target) }
+    var to by remember { mutableStateOf(target) }
+    LaunchedEffect(target) {
+        val p = morph.value.toDouble()
+        from = from.zip(to) { a, b -> a + (b - a) * p }
+        to = target
+        if (draggingPoint || still || from.size != to.size) { from = target; morph.snapTo(1f) }
+        else { morph.snapTo(0f); morph.animateTo(1f, spring) }
+    }
     val latestBands by rememberUpdatedState(bands)
     val latestSelected by rememberUpdatedState(selected)
     val pad = 12f
@@ -98,10 +113,10 @@ fun EQGraph(
                     val b = latestBands[i]
                     hypot(x(b.frequency, w) - p.x, y(b.gain, h) - p.y)
                 } ?: -1
-                if (dragging >= 0) onSelect(dragging)
+                if (dragging >= 0) { onSelect(dragging); draggingPoint = true }
             },
-            onDragEnd = { dragging = -1 },
-            onDragCancel = { dragging = -1 },
+            onDragEnd = { dragging = -1; draggingPoint = false },
+            onDragCancel = { dragging = -1; draggingPoint = false },
         ) { change, _ ->
             val i = dragging.takeIf { it in latestBands.indices } ?: return@detectDragGestures
             change.consume()
@@ -122,6 +137,8 @@ fun EQGraph(
 
     Canvas(modifier.then(gestures).semantics { contentDescription = "EQ" }) {
         val w = size.width; val h = size.height
+        val p = morph.value.toDouble()
+        val response = if (p >= 1.0) to else List(to.size) { i -> from[i] + (to[i] - from[i]) * p }
         val grid = scheme.outlineVariant.copy(alpha = 0.6f)
         val labelStyle = TextStyle(fontSize = 9.sp, color = scheme.onSurfaceVariant)
         for (f in gridFreqs) {

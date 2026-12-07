@@ -544,4 +544,13 @@
     <string name="my_sound_n">Mein Klang %1$d</string>
     <string name="hearing_keep_find_sound">Behalten und Klang finden</string>
     <string name="hearing_find_sound_detail">Optionaler nächster Schritt mit deiner eigenen Musik: Vergleiche jeweils zwei Versionen und bekomme einen EQ nach deinem Geschmack, mit dem Ausgleich obendrauf.</string>
+    <string name="hearing_cancel_title">Hörtest abbrechen?</string>
+    <string name="hearing_cancel_test">Test abbrechen</string>
+    <string name="hearing_continue_test">Test fortsetzen</string>
+    <string name="answers_lost">Deine bisherigen Antworten gehen verloren.</string>
+    <string name="sound_finder_stop_title">Klang finden beenden?</string>
+    <string name="stop">Beenden</string>
+    <string name="sound_finder_save_title">Deinen Klang speichern?</string>
+    <string name="sound_finder_save_text">Sonst geht dein neuer Klang verloren.</string>
+    <string name="keep_editing">Weiter bearbeiten</string>
 </resources>

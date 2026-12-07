@@ -53,6 +53,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -211,13 +213,51 @@ fun SoundFinderScreen(model: AppModel, onBack: () -> Unit) {
     DisposableEffect(Unit) {
         onDispose { if (!closed && activity?.isChangingConfigurations != true) { finder.cancel(); holder.runner = null } }
     }
-    BackHandler { close(cancel = true) }
+    // Back (gesture or arrow): at the start it just closes. Later it asks first (stop the comparisons, or save the
+    // result); the gesture then shows no preview, the page stays.
+    var confirm by remember { mutableStateOf(false) }
+    fun requestClose() { if (finder.phase == SoundFinderRunner.Phase.INTRO) close(cancel = true) else confirm = true }
+    BackHandler(enabled = finder.phase != SoundFinderRunner.Phase.INTRO) { requestClose() }
+    if (confirm && finder.phase == SoundFinderRunner.Phase.RUNNING) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(stringResource(R.string.sound_finder_stop_title)) },
+            text = { Text(stringResource(R.string.answers_lost)) },
+            confirmButton = {
+                TextButton(onClick = { confirm = false; close(cancel = true) },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Text(stringResource(R.string.stop))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.hearing_continue)) } },
+        )
+    } else if (confirm && finder.phase == SoundFinderRunner.Phase.RESULT) {
+        val eqs by model.customEQs.collectAsStateWithLifecycle()
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(stringResource(R.string.sound_finder_save_title)) },
+            text = { Text(stringResource(R.string.sound_finder_save_text)) },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = { confirm = false; close(cancel = true) },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                        Text(stringResource(R.string.hearing_discard))
+                    }
+                    TextButton(onClick = { confirm = false; finder.save(); close(cancel = false) },
+                        enabled = eqs.size < AppModel.MAX_EQS) {
+                        Text(stringResource(R.string.sound_finder_save))
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.keep_editing)) } },
+        )
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(stringResource(R.string.sound_finder_title)) },
             navigationIcon = {
-                IconButton(onClick = { close(cancel = true) }) {
+                IconButton(onClick = ::requestClose) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cancel))
                 }
             },

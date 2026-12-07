@@ -22,6 +22,14 @@ import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
 import io.github.janhurn9400.flyeq.ui.share.IncomingSheets
 import io.github.janhurn9400.flyeq.ui.share.ScannerScreen
 import io.github.janhurn9400.flyeq.ui.share.ShareScreen
@@ -61,8 +69,6 @@ private enum class Tab(val title: Int) { OVERVIEW(R.string.tab_overview), EQUALI
 @Composable
 fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    /** Opened over the tabs: null, "log", or "eq:<id>" (the editor). */
-    var overlay by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val undoHost = remember { SnackbarHostState() }
     val error by model.error.collectAsStateWithLifecycle()
@@ -86,78 +92,123 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
     // Updates from the GitHub releases: at most once a day, while the automatic check is on.
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { if (!model.isDemo) context.flyEQUpdater.checkIfDue() }
-    // Predictive back: the open screen shrinks with the back gesture before it closes.
-    val back = rememberPredictiveBack(overlay, enabled = overlay != null) { overlay = null }
-    // The tabs leave the composition while a screen is open over them; this keeps their scroll position
-    // (and that of each tab when switching) instead of starting at the top again.
+    // The pages over the tabs, as a back stack: "home", "log", "eq:<id>" (the editor; "new:<id>" when the button for
+    // a new EQ opened it), "share:<id>", "hearing", "hearing:adjust", "sound", "scan", "scan:transfer".
+    val stack = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf(HOME) }
+    fun open(page: String) { stack.add(page) }
+    fun close() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    /** Replaces the open page (the hearing result opens Find my sound in its place). */
+    fun replace(page: String) { stack[stack.lastIndex] = page }
+    // The tabs keep their scroll position (and that of each tab when switching) while a page is open over them.
     val saved = rememberSaveableStateHolder()
+    val scheme = MaterialTheme.motionScheme
+    val distance = sharedAxisDistance()
 
     Box(Modifier.fillMaxSize()) {
         // Aura look: the colour blobs behind every page; the pages, bars and cards are see-through.
         val look = LocalAppLook.current
         look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
-        AnimatedContent(
-            targetState = overlay,
-            transitionSpec = {
-                if (targetState != null) (slideInHorizontally { it / 3 } + fadeIn()) togetherWith fadeOut()
-                else fadeIn() togetherWith (slideOutHorizontally { it / 3 } + fadeOut())
-            },
-            label = "overlay",
-        ) { current ->
-            Box(Modifier.fillMaxSize().predictiveBack(back, current)) { when {
-                current == "log" -> LogScreen(model, onBack = { overlay = null })
-                current?.startsWith("eq:") == true -> EQEditorScreen(model, current.removePrefix("eq:"), onBack = { overlay = null },
-                    onShare = { overlay = "share:$it" })
-                current?.startsWith("share:") == true -> ShareScreen(model, current.removePrefix("share:"), onBack = { overlay = null })
-                current == "hearing" || current == "hearing:adjust" ->
-                    HearingTestScreen(model, adjust = current == "hearing:adjust", onBack = { overlay = null },
-                        onFindSound = { overlay = "sound" })
-                current == "sound" -> SoundFinderScreen(model, onBack = { overlay = null })
-                current == "scan" || current == "scan:transfer" -> {
-                    val transfer = current == "scan:transfer"
-                    ScannerScreen(if (transfer) R.string.scan_hint_transfer else R.string.scan_hint,
-                        onFound = { overlay = null; model.openLink(it, transfer) }, onBack = { overlay = null })
-                }
-                else -> Scaffold(
-                    bottomBar = {
-                        ShortNavigationBar(containerColor = paneColor()) {
-                            Tab.entries.forEachIndexed { i, t ->
-                                ShortNavigationBarItem(
-                                    selected = tab == i,
-                                    onClick = { tab = i },
-                                    icon = {
-                                        Icon(
-                                            when (t) {
-                                                Tab.OVERVIEW -> Icons.Rounded.Earbuds
-                                                Tab.EQUALIZER -> Icons.Rounded.Equalizer
-                                                Tab.SETTINGS -> Icons.Rounded.Settings
-                                            },
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    label = { Text(stringResource(t.title)) },
-                                )
+        SharedTransitionLayout {
+            CompositionLocalProvider(LocalSharedTransition provides this) {
+                NavDisplay(
+                    backStack = stack,
+                    onBack = ::close,
+                    sharedTransitionScope = this,
+                    // Pages slide along the shared X axis; the back gesture shrinks the page (Material predictive back).
+                    transitionSpec = { sharedAxisX(scheme, distance, forward = true) },
+                    popTransitionSpec = { sharedAxisX(scheme, distance, forward = false) },
+                    predictivePopTransitionSpec = { edge -> predictiveBackPop(scheme, distance, edge) },
+                    entryProvider = { page ->
+                        // Pages that grow out of the element that opened them fade through while it morphs.
+                        val morphs = containerKey(page) != null || page.startsWith("scan")
+                        NavEntry(page, metadata = if (morphs) NavDisplay.transitionSpec { fadeThrough(scheme) } +
+                            NavDisplay.popTransitionSpec { fadeThrough(scheme) } else emptyMap()) {
+                            CompositionLocalProvider(LocalPageAnimation provides androidx.navigation3.ui.LocalNavAnimatedContentScope.current) {
+                            Box(Modifier.fillMaxSize().then(containerKey(page)?.let { Modifier.containerTransform(it) } ?: Modifier)) {
+                                Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, ::replace)
+                            }
                             }
                         }
                     },
-                ) { padding ->
-                    val showLog = { overlay = "log" }
-                    saved.SaveableStateProvider(Tab.entries[tab].name) { when (Tab.entries[tab]) {
-                        Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
-                        Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { overlay = "eq:$it" },
-                            onShare = { overlay = "share:$it" }, onScan = { overlay = "scan" }, onFindSound = { overlay = "sound" })
-                        Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { overlay = "scan:transfer" },
-                            onHearing = { overlay = if (it) "hearing:adjust" else "hearing" }, onFindSound = { overlay = "sound" })
-                    } }
-                }
-            } }
+                )
+            }
         }
         IncomingSheets(model)
         Column(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (overlay == null) 72.dp else 8.dp),
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (stack.size == 1) 72.dp else 8.dp),
         ) {
             SnackbarHost(undoHost)
             SnackbarHost(snackbar)
+        }
+    }
+}
+
+private const val HOME = "home"
+
+/** The element a page grows out of (container transform), by the page it opens; null: the page slides in. */
+private fun containerKey(page: String): String? = when {
+    page.startsWith("eq:") -> page
+    page.startsWith("new:") -> "new-eq"
+    page.startsWith("hearing") -> "hearing"
+    page == "sound" -> "sound"
+    else -> null
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun Page(
+    page: String, model: AppModel, onRequestPermission: () -> Unit, saved: SaveableStateHolder,
+    tab: Int, onTab: (Int) -> Unit, open: (String) -> Unit, close: () -> Unit, replace: (String) -> Unit,
+) {
+    when {
+        page == "log" -> LogScreen(model, onBack = close)
+        page.startsWith("eq:") || page.startsWith("new:") ->
+            EQEditorScreen(model, page.substringAfter(':'), onBack = close, onShare = { open("share:$it") })
+        page.startsWith("share:") -> ShareScreen(model, page.removePrefix("share:"), onBack = close)
+        page == "hearing" || page == "hearing:adjust" ->
+            HearingTestScreen(model, adjust = page == "hearing:adjust", onBack = close, onFindSound = { replace("sound") })
+        page == "sound" -> SoundFinderScreen(model, onBack = close)
+        page == "scan" || page == "scan:transfer" -> {
+            val transfer = page == "scan:transfer"
+            ScannerScreen(if (transfer) R.string.scan_hint_transfer else R.string.scan_hint,
+                onFound = { close(); model.openLink(it, transfer) }, onBack = close)
+        }
+        else -> Scaffold(
+            bottomBar = {
+                ShortNavigationBar(containerColor = paneColor()) {
+                    Tab.entries.forEachIndexed { i, t ->
+                        ShortNavigationBarItem(
+                            selected = tab == i,
+                            onClick = { onTab(i) },
+                            icon = {
+                                Icon(
+                                    when (t) {
+                                        Tab.OVERVIEW -> Icons.Rounded.Earbuds
+                                        Tab.EQUALIZER -> Icons.Rounded.Equalizer
+                                        Tab.SETTINGS -> Icons.Rounded.Settings
+                                    },
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(stringResource(t.title)) },
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            val showLog = { open("log") }
+            // Switching tabs fades through (Material: destinations of a navigation bar are not in a spatial order).
+            val scheme = MaterialTheme.motionScheme
+            AnimatedContent(tab, transitionSpec = { fadeThrough(scheme) }, label = "tab") { current ->
+                saved.SaveableStateProvider(Tab.entries[current].name) { when (Tab.entries[current]) {
+                    Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
+                    Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { open("eq:$it") },
+                        onNew = { open("new:$it") }, onShare = { open("share:$it") }, onScan = { open("scan") },
+                        onFindSound = { open("sound") })
+                    Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { open("scan:transfer") },
+                        onHearing = { open(if (it) "hearing:adjust" else "hearing") }, onFindSound = { open("sound") })
+                } }
+            }
         }
     }
 }

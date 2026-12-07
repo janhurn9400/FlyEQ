@@ -152,7 +152,11 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
                 if (target == eq.mode) return@ModePicker
                 if (eq.switchIsLossless(target)) model.updateCustom(eq.withMode(target)) else pendingMode = target
             }
-            AnimatedContent(targetState = eq.mode, label = "mode") { mode ->
+            // Simple, 10 bands and parametric are siblings: they fade through while the height follows with a spring.
+            val scheme = MaterialTheme.motionScheme
+            AnimatedContent(targetState = eq.mode, label = "mode", transitionSpec = {
+                fadeThrough(scheme) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> scheme.defaultSpatialSpec() }
+            }) { mode ->
                 when (mode) {
                     EQMode.BASIC -> BasicEditor(model, eq)
                     EQMode.GRAPHIC -> GraphicEditor(model, eq)

@@ -14,6 +14,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,7 +45,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,6 +60,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -213,7 +217,8 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     }
 
     /** Leaving the screen another way (back gesture) counts as cancel while the test runs, else keeps the result. */
-    fun leave() { if (!finished && phase == Phase.RUNNING) cancel() }
+    /** The page went away without Cancel or Done (back gesture): before the result nothing is kept, the result is. */
+    fun leave() { if (!finished && phase != Phase.RESULT) cancel() }
 
     private fun restoreSurroundings() {
         model.hearingSuspended = false
@@ -476,11 +481,43 @@ fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, onFi
         }
     }
 
+    // Back (gesture or arrow): at the start it just closes, the result is kept. While the test runs it pauses and
+    // asks first; the gesture then shows no preview, the page stays.
+    var confirmCancel by remember { mutableStateOf(false) }
+    var pausedForConfirm by remember { mutableStateOf(false) }
+    fun requestClose() {
+        when (test.phase) {
+            HearingTestRunner.Phase.INTRO -> { test.cancel(); onBack() }
+            HearingTestRunner.Phase.RUNNING -> {
+                pausedForConfirm = test.hold == HearingTestRunner.Hold.NONE
+                test.pause()
+                confirmCancel = true
+            }
+            HearingTestRunner.Phase.RESULT -> { test.close(); onBack() }
+        }
+    }
+    BackHandler(enabled = test.phase == HearingTestRunner.Phase.RUNNING) { requestClose() }
+    if (confirmCancel) {
+        val continueTest = { confirmCancel = false; if (pausedForConfirm) test.resume() }
+        AlertDialog(
+            onDismissRequest = continueTest,
+            title = { Text(stringResource(R.string.hearing_cancel_title)) },
+            text = { Text(stringResource(R.string.answers_lost)) },
+            confirmButton = {
+                TextButton(onClick = { confirmCancel = false; test.cancel(); onBack() },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Text(stringResource(R.string.hearing_cancel_test))
+                }
+            },
+            dismissButton = { TextButton(onClick = continueTest) { Text(stringResource(R.string.hearing_continue_test)) } },
+        )
+    }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(stringResource(R.string.hearing_title)) },
             navigationIcon = {
-                IconButton(onClick = { test.cancel(); onBack() }) {
+                IconButton(onClick = ::requestClose) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cancel))
                 }
             },
@@ -541,7 +578,8 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                     headlineContent = { Text(stringResource(R.string.hearing_test)) },
                     leadingContent = { Icon(Icons.Rounded.Hearing, null) },
                     colors = transparentItem(),
-                    modifier = Modifier.clickable(enabled = usable) { onHearing(false) }.alpha(if (usable) 1f else 0.5f),
+                    modifier = Modifier.containerTransform("hearing", RectangleShape).clickable(enabled = usable) { onHearing(false) }
+                        .alpha(if (usable) 1f else 0.5f),
                 )
             } else {
                 Column {
@@ -565,7 +603,7 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.hearing_adjust)) },
                         colors = transparentItem(),
-                        modifier = Modifier.clickable { onHearing(true) },
+                        modifier = Modifier.containerTransform("hearing", RectangleShape).clickable { onHearing(true) },
                     )
                 }
             }
@@ -574,7 +612,8 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                 supportingContent = { Text(stringResource(R.string.sound_finder_detail)) },
                 leadingContent = { Icon(Icons.Rounded.LibraryMusic, null) },
                 colors = transparentItem(),
-                modifier = Modifier.clickable(enabled = usable) { onFindSound() }.alpha(if (usable) 1f else 0.5f),
+                modifier = Modifier.containerTransform("sound", RectangleShape).clickable(enabled = usable) { onFindSound() }
+                    .alpha(if (usable) 1f else 0.5f),
             )
         }
         Text(stringResource(if (hearing == null) R.string.hearing_test_detail else R.string.hearing_compensation_detail),
@@ -746,11 +785,18 @@ private fun Note(icon: ImageVector, text: String) {
 
 @Composable
 private fun GainBars(gains: List<Double>, modifier: Modifier) {
+    // The bars grow one after another from low to high pitches when the result appears.
+    val spring = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val grow = remember { GraphicEQ.labels.map { Animatable(0f) } }
+    LaunchedEffect(Unit) {
+        grow.forEachIndexed { i, a -> launch { delay(i * 45L); a.animateTo(1f, spring) } }
+    }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
         GraphicEQ.labels.forEachIndexed { i, label ->
-            val g = gains.getOrNull(i) ?: 0.0
+            val g = (gains.getOrNull(i) ?: 0.0) * grow[i].value
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (g > 0) "+${g.toInt()}" else "0", style = MaterialTheme.typography.labelSmall,
+                val shown = gains.getOrNull(i) ?: 0.0
+                Text(if (shown > 0) "+${shown.toInt()}" else "0", style = MaterialTheme.typography.labelSmall,
                     color = if (g > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                     Box(Modifier.fillMaxWidth().fillMaxHeight((g / HearingProfile.MAX_BOOST).toFloat().coerceAtLeast(0.03f))
