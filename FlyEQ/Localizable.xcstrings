@@ -1898,7 +1898,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klang finden"
+            "value": "Meinen Klang finden"
           }
         }
       }
@@ -1908,7 +1908,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„Klang finden“ vergleicht jeweils zwei Versionen deiner Musik und macht aus dem, was dir gefällt, einen EQ."
+            "value": "„Meinen Klang finden“ vergleicht jeweils zwei Versionen deiner Musik und macht aus dem, was dir gefällt, einen EQ."
           }
         }
       }
@@ -1918,7 +1918,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klang finden …"
+            "value": "Meinen Klang finden …"
           }
         }
       }
@@ -2640,7 +2640,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Behalten und Klang finden"
+            "value": "Behalten und meinen Klang finden"
           }
         }
       }
@@ -4960,7 +4960,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klang finden beenden?"
+            "value": "„Meinen Klang finden“ beenden?"
           }
         }
       }
@@ -6324,7 +6324,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klang finden %lld"
+            "value": "Meinen Klang finden %lld"
           }
         }
       }
@@ -6334,7 +6334,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit „Klang finden“ am %1$@ gefunden, aufgebaut auf %2$@."
+            "value": "Mit „Meinen Klang finden“ am %1$@ gefunden, aufgebaut auf %2$@."
           }
         }
       }
