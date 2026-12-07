@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui.share
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.rounded.GridView
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -322,6 +324,13 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                             Icon(if (c) Icons.Rounded.Check else Icons.Rounded.Link, stringResource(R.string.share_copy_link))
                         }
                     }
+                }
+                var submitting by remember { mutableStateOf(false) }
+                if (submitting) valid?.let { GallerySubmitDialog(it) { submitting = false } }
+                TextButton(onClick = { submitting = true }, enabled = valid != null,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Icon(Icons.Rounded.GridView, null, Modifier.padding(end = 8.dp))
+                    Text(stringResource(R.string.gallery_submit))
                 }
             }
         }

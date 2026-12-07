@@ -277,6 +277,8 @@ struct EQPresetList: View {
     var onFind: (() -> Void)?
     /// Mac: "Import preset …" below "New EQ …" (the iPhone has its own import menu).
     var onImport: (() -> Void)?
+    /// Mac: "Preset Gallery …" (the iPhone has its own row).
+    var onGallery: (() -> Void)?
     /// The factory presets ("Stock Equalizer") or the user's own EQs ("Custom Equalizer").
     var custom = false
 
@@ -322,6 +324,12 @@ struct EQPresetList: View {
                 EQMenuRow(title: String(localized: "Find My Sound …"), symbol: "music.note.list", selected: false, action: onFind)
                     .disabled(model.customEQs.count >= 30 || !model.canUseHearing)
                     .help(String(localized: "Compares two versions of your music at a time and makes an EQ from what you like."))
+            }
+            if let onGallery {
+                EQMenuRow(title: String(localized: "Preset Gallery …"), symbol: "square.grid.2x2", selected: false,
+                          action: onGallery)
+                    .disabled(model.customEQs.count >= 30)
+                    .help(String(localized: "EQs shared by other FlyEQ users: listen, then add the ones you like."))
             }
             if let onImport {
                 EQMenuRow(title: String(localized: "Import Preset …"), symbol: "square.and.arrow.down", selected: false,

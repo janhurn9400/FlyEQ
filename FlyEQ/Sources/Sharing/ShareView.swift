@@ -39,6 +39,7 @@ struct ShareView: View {
             panel(eq: eq, preset: preset, link: link, theme: theme)
             themePicker(eq)
             shareButtons(preset: preset, link: link)
+            GallerySubmitButton(preset: preset)
         }
         #if os(macOS)
         stack

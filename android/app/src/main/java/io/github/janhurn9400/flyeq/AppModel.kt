@@ -504,6 +504,9 @@ class AppModel(private val app: Application) {
     val incomingLibrary: StateFlow<IncomingLibrary?> = _incomingLibrary.asStateFlow()
     fun dismissIncoming() { _incomingPreset.value = null; _incomingLibrary.value = null }
 
+    /** A preset from the gallery: the same import preview as a link or file. */
+    fun showIncoming(preset: SharedPreset) { _incomingPreset.value = preset }
+
     private val ui = app.getSharedPreferences("ui", 0)
 
     /**

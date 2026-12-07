@@ -1,0 +1,254 @@
+{
+ "_comment": "PresetGallery parsing: the index below and which entries survive, in display order (newest first, then as listed).",
+ "index": {
+  "format": "flyeq-gallery",
+  "version": 1,
+  "presets": [
+   {
+    "id": "old-one",
+    "added": "2026-11-01",
+    "github": "tester",
+    "description": "For testing.",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "Old One",
+     "author": "tester",
+     "base": null,
+     "mode": "basic",
+     "tone": [
+      1,
+      0,
+      0
+     ]
+    },
+    "official": true
+   },
+   {
+    "id": "new-one",
+    "added": "2026-12-05",
+    "github": "some-one",
+    "description": "Warm bass\nfor  rock",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "New One",
+     "author": "someone",
+     "base": null,
+     "mode": "basic",
+     "tone": [
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "id": "same-day",
+    "added": "2026-12-05",
+    "github": "tester",
+    "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "Same Day",
+     "author": "tester",
+     "base": null,
+     "mode": "basic",
+     "tone": [
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "id": "new-one",
+    "added": "2026-12-06",
+    "github": "tester",
+    "description": "For testing.",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "Duplicate id",
+     "author": "tester",
+     "base": null,
+     "mode": "basic",
+     "tone": [
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "id": "Bad ID",
+    "added": "2026-12-06",
+    "github": "tester",
+    "description": "For testing.",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "Bad id",
+     "author": "tester",
+     "base": null,
+     "mode": "basic",
+     "tone": [
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "id": "bad-date",
+    "added": "7.12.2026",
+    "github": "tester",
+    "description": "For testing.",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "Bad date",
+     "author": "tester",
+     "base": null,
+     "mode": "basic",
+     "tone": [
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "id": "no-github",
+    "added": "2026-12-06",
+    "description": "For testing.",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "No GitHub",
+     "author": "tester",
+     "base": null,
+     "mode": "basic",
+     "tone": [
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "id": "bad-github",
+    "added": "2026-12-06",
+    "github": "-nope",
+    "description": "For testing.",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "Bad GitHub",
+     "author": "tester",
+     "base": null,
+     "mode": "basic",
+     "tone": [
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "id": "not-a-preset",
+    "added": "2026-12-06",
+    "github": "tester",
+    "description": "For testing.",
+    "preset": {
+     "format": "something-else"
+    }
+   },
+   {
+    "id": "raw-bytes",
+    "added": "2026-12-06",
+    "github": "tester",
+    "description": "For testing.",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "Raw",
+     "author": "tester",
+     "base": null,
+     "mode": "race",
+     "tone": [
+      1,
+      0,
+      0
+     ],
+     "bytes": "05 5a 04 00"
+    }
+   },
+   {
+    "id": "clamped",
+    "added": "2026-12-04",
+    "github": "tester",
+    "description": "For testing.",
+    "preset": {
+     "format": "flyeq-preset",
+     "version": 1,
+     "chip": "AB157x",
+     "name": "Too Loud",
+     "author": "tester",
+     "base": null,
+     "mode": "basic",
+     "tone": [
+      40,
+      -40,
+      3
+     ]
+    }
+   },
+   {
+    "id": "no-preset",
+    "added": "2026-12-06",
+    "github": "tester"
+   },
+   "not an object"
+  ]
+ },
+ "expectIDs": [
+  "new-one",
+  "same-day",
+  "clamped",
+  "old-one"
+ ],
+ "expectOfficial": [
+  "old-one"
+ ],
+ "expectDescriptions": {
+  "new-one": "Warm bass for rock",
+  "same-day": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ },
+ "expectClampedTone": [
+  6,
+  -6,
+  3
+ ],
+ "search": {
+  "query": "SOME-ONE",
+  "ids": [
+   "new-one"
+  ]
+ },
+ "newerVersion": {
+  "format": "flyeq-gallery",
+  "version": 2,
+  "presets": []
+ }
+}

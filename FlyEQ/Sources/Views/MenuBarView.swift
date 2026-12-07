@@ -50,7 +50,8 @@ struct MenuBarView: View {
                 module(String(localized: "Custom Equalizer")) {
                     EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) },
                                  onFind: { MenuBarController.shared?.showSoundFinder() },
-                                 onImport: { MenuBarController.shared?.showImportMenu() }, custom: true)
+                                 onImport: { MenuBarController.shared?.showImportMenu() },
+                                 onGallery: { MenuBarController.shared?.showGallery() }, custom: true)
                 }
             }
         }
@@ -379,6 +380,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var hearingWindow: NSWindow?
     private var soundFinderWindow: NSWindow?
     private var batteryWindow: NSWindow?
+    private var galleryWindow: NSWindow?
     private var closeTask: Task<Void, Never>?
     private var shareCloseTask: Task<Void, Never>?
     private var lastClose = Date.distantPast
@@ -431,6 +433,12 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(2))
                 self?.showSettings()
+            }
+        }
+        if args.contains("-showGallery") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                self?.showGallery()
             }
         }
         if args.contains("-showBattery") {
@@ -840,8 +848,10 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         scan.image = NSImage(systemSymbolName: "qrcode.viewfinder", accessibilityDescription: nil)
         let file = NSMenuItem(title: String(localized: "From File or Image …"), action: #selector(importFromMenu), keyEquivalent: "")
         file.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
-        for item in [scan, file] { item.target = self }
-        menu.items = [scan, file]
+        let gallery = NSMenuItem(title: String(localized: "From the Gallery …"), action: #selector(showGallery), keyEquivalent: "")
+        gallery.image = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: nil)
+        for item in [gallery, scan, file] { item.target = self }
+        menu.items = [gallery, .separator(), scan, file]
         guard let view = panel.contentView, let event = NSApp.currentEvent else { return }
         menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
     }
@@ -989,6 +999,41 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         hearingWindow = window
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+    }
+
+    /// The preset gallery in its own window; a chosen preset opens as the import page in the menu bubble.
+    @objc func showGallery() {
+        close()
+        if let galleryWindow, galleryWindow.isVisible {
+            NSApp.activate()
+            galleryWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        let view = NavigationStack {
+            GalleryView { [weak self] preset in self?.importFromGallery(preset) }
+        }
+        .frame(minWidth: 380, idealWidth: 420, minHeight: 480, idealHeight: 620)
+        .environment(model)
+        let host = NSHostingController(rootView: view)
+        let window = NSWindow(contentViewController: host)
+        window.title = String(localized: "Preset Gallery")
+        window.animationBehavior = .documentWindow
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.isReleasedWhenClosed = false
+        window.setContentSize(NSSize(width: 420, height: 620))
+        window.center()
+        galleryWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func importFromGallery(_ preset: SharedPreset) {
+        model.incomingPreset = IncomingPreset(preset: preset)
+        if !state.isOpen { open() }
+        withAnimation(MenuPanelState.morph) {
+            state.scanning = false
+            state.importing = preset
+        }
     }
 
     /// The battery page (time left, history, full charge, cycles) in its own window.

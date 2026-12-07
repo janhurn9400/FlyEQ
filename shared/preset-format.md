@@ -80,3 +80,38 @@ All custom EQs at once (at most 30), for moving between Mac and iPhone.
 A QR code is only generated if the link has at most 1100 characters (error correction M, without logo), otherwise only the file.
 On import the same checks apply as for single presets. If a collection arrives through the normal preset import, the app warns first.
 The collection contains no slot mapping: the receiving device recognises EQs that are already on the buds by itself (recomputing the curve).
+
+## Gallery (`gallery/index.json`)
+
+The preset gallery lives in this repository and is read by the apps over HTTPS
+(`https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/gallery/index.json`, cached up to 5 minutes by GitHub).
+Implementation: `PresetGallery` in RaceKit and `android/race`, test vectors in `shared/fixtures/gallery.json`.
+
+```json
+{
+  "format": "flyeq-gallery",
+  "version": 1,
+  "presets": [
+    {
+      "id": "warm-vocals",
+      "added": "2026-12-08",
+      "github": "example-user",
+      "description": "Warm, forward vocals for singer-songwriter music.",
+      "official": false,
+      "preset": { "format": "flyeq-preset", "version": 1, "name": "Warm Vocals", "…": "…" }
+    }
+  ]
+}
+```
+- `id`: 1–60 of `a-z 0-9 -`, unique. `added`: `YYYY-MM-DD`; the apps show the newest first.
+- `github`: the GitHub account that submitted the preset (shown as `@name`). Required.
+- `description`: what the EQ is for, one line, at most 140 characters (longer text is cut).
+- `official`: `true` only for FlyEQ's own starter presets (badge "FlyEQ"); everything else shows "Community".
+- `preset`: an ordinary `.flyeq` object with the usual validation. An entry that fails any check is left out;
+  the file as a whole needs the right `format` and a `version` the app understands.
+
+**Submitting:** Share › "Submit to Gallery" asks for the description and opens a prefilled GitHub issue
+("Gallery: <name>") with a `**Description:**` line, the preset as a ```json block and its link. The app sends
+nothing itself. The maintainer reviews the issue and runs `tools/gallery_add.py --issue <number>`, which takes the
+author from the issue's GitHub account (so it can't be faked), checks every limit and appends the entry;
+`tools/gallery_add.py --check` validates the whole gallery.

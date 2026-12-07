@@ -9,6 +9,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var editing: UUID?
+    @State private var showGallery = false
     @State private var sharing: UUID?
     @State private var importRoute: PresetImportRoute?
     @State private var tab = HomeTab.overview
@@ -230,6 +231,20 @@ struct HomeView: View {
                 .auraRows()
                 }
 
+                Section {
+                    Button { showGallery = true } label: {
+                        HStack {
+                            Label("Preset Gallery", systemImage: "square.grid.2x2")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .foregroundStyle(.primary)
+                } footer: {
+                    Text("EQs shared by other FlyEQ users: listen, then add the ones you like.")
+                }
+                .auraRows()
             }
             .listStyle(.insetGrouped)
             .auraPage()
@@ -242,6 +257,7 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { addMenu }
             }
+            .navigationDestination(isPresented: $showGallery) { GalleryView() }
             .navigationDestination(item: $editing) { id in
                 EQEditorView(id: id)
                     .zoomed(from: id.uuidString)
@@ -260,6 +276,7 @@ struct HomeView: View {
             Button("Find My Sound", systemImage: "music.note.list") { SoundFinder.open(model, from: "sound.list") }
                 .disabled(!model.canUseHearing)
             Menu {
+                Button("From the Gallery", systemImage: "square.grid.2x2") { showGallery = true }
                 PresetImportItems(route: $importRoute)
             } label: {
                 Label("Import Preset", systemImage: "square.and.arrow.down")

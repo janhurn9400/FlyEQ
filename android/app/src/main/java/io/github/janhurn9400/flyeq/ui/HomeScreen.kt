@@ -193,6 +193,7 @@ private fun Page(
     when {
         page == "log" -> LogScreen(model, onBack = close)
         page == "battery" -> BatteryScreen(model, onBack = close)
+        page == "gallery" -> io.github.janhurn9400.flyeq.ui.share.GalleryScreen(model, onBack = close)
         page.startsWith("settings:") -> SettingsPageScreen(model, SettingsPage.valueOf(page.removePrefix("settings:")), onBack = close,
             onShowLog = { open("log") }, onScanTransfer = { open("scan:transfer") })
         page.startsWith("eq:") || page.startsWith("new:") ->
@@ -236,7 +237,7 @@ private fun Page(
                     Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog, onBattery = { open("battery") })
                     Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { open("eq:$it") },
                         onNew = { open("new:$it") }, onShare = { open("share:$it") }, onScan = { open("scan") },
-                        onFindSound = { openTask("sound") })
+                        onFindSound = { openTask("sound") }, onGallery = { open("gallery") })
                     Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onOpen = { open("settings:${it.name}") },
                         onHearing = { openTask(if (it) "hearing:adjust" else "hearing") }, onFindSound = { openTask("sound") })
                 } }

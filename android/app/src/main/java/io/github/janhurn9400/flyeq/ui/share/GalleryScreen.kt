@@ -1,0 +1,250 @@
+package io.github.janhurn9400.flyeq.ui.share
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.janhurn9400.flyeq.ui.paneColor
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.janhurn9400.flyeq.AppModel
+import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.race.AirohaPEQ
+import io.github.janhurn9400.flyeq.race.PresetGallery
+import io.github.janhurn9400.flyeq.race.SharedPreset
+import io.github.janhurn9400.flyeq.race.displayBands
+import io.github.janhurn9400.flyeq.ui.BackTopBar
+import io.github.janhurn9400.flyeq.ui.MiniCurve
+import io.github.janhurn9400.flyeq.ui.miniFreqs
+import io.github.janhurn9400.flyeq.ui.transparentItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Loads the gallery over HTTPS from GitHub and keeps the last copy for offline use. Mirror of GalleryLoader (iOS). */
+private object GalleryLoader {
+    sealed interface State {
+        data object Loading : State
+        data class Loaded(val gallery: PresetGallery, val offline: Boolean) : State
+        data object Failed : State
+    }
+
+    private fun cache(context: Context) = File(context.cacheDir, "gallery-index.json")
+
+    fun cached(context: Context): PresetGallery? =
+        runCatching { PresetGallery.parse(cache(context).readBytes()) }.getOrNull()
+
+    suspend fun load(context: Context): State = withContext(Dispatchers.IO) {
+        runCatching {
+            val c = URL(PresetGallery.URL).openConnection() as HttpURLConnection
+            c.connectTimeout = 15_000
+            c.readTimeout = 15_000
+            c.useCaches = false
+            c.setRequestProperty("User-Agent", "FlyEQ")
+            try {
+                check(c.responseCode == 200)
+                val data = c.inputStream.use { it.readNBytes(PresetGallery.MAX_FILE_SIZE + 1) }
+                val gallery = PresetGallery.parse(data)
+                runCatching { cache(context).writeBytes(data) }
+                State.Loaded(gallery, offline = false)
+            } finally {
+                c.disconnect()
+            }
+        }.getOrElse { cached(context)?.let { State.Loaded(it, offline = true) } ?: State.Failed }
+    }
+}
+
+/** Community EQs to browse, listen to and add. A tap opens the usual import preview, which asks before storing. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun GalleryScreen(model: AppModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val custom by model.customEQs.collectAsStateWithLifecycle()
+    var state by remember { mutableStateOf(GalleryLoader.cached(context)?.let { GalleryLoader.State.Loaded(it, false) } ?: GalleryLoader.State.Loading) }
+    var refreshing by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(Unit) { state = GalleryLoader.load(context) }
+
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection), containerColor = Color.Transparent,
+        topBar = { BackTopBar(stringResource(R.string.gallery_title), onBack, scroll) }) { padding ->
+        when (val s = state) {
+            GalleryLoader.State.Loading -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { LoadingIndicator() }
+            GalleryLoader.State.Failed -> Column(Modifier.fillMaxSize().padding(padding).padding(32.dp), Arrangement.Center,
+                Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.gallery_unavailable), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 12.dp))
+                Text(stringResource(R.string.gallery_unavailable_detail), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                TextButton({ state = GalleryLoader.State.Loading; scope.launch { state = GalleryLoader.load(context) } }) {
+                    Text(stringResource(R.string.try_again))
+                }
+            }
+            is GalleryLoader.State.Loaded -> PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = { refreshing = true; scope.launch { state = GalleryLoader.load(context); refreshing = false } },
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            ) {
+                val entries = remember(s.gallery, query) { s.gallery.search(query) }
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(160.dp),
+                    contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                            leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                            placeholder = { Text(stringResource(R.string.gallery_search)) })
+                    }
+                    if (s.offline) item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(R.string.gallery_offline), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (entries.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(R.string.gallery_no_match), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 32.dp), textAlign = TextAlign.Center)
+                    }
+                    items(entries, key = { it.id }) { e ->
+                        GalleryTile(e, enabled = custom.size < 30, modifier = Modifier.animateItem()) { model.showIncoming(e.preset) }
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(R.string.gallery_footer) + "\n\n" + stringResource(R.string.gallery_share_hint),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A tile: badge (community or FlyEQ), the curve, name, what it is for, and who shared it. */
+@Composable
+private fun GalleryTile(entry: PresetGallery.Entry, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val preset = entry.preset
+    val db = remember(preset) { AirohaPEQ.responseDB(preset.displayBands, miniFreqs).toList() }
+    Card(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = paneColor())) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val community = !entry.official
+                val tint = if (community) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                Surface(shape = CircleShape, color = tint.copy(alpha = 0.15f)) {
+                    Row(Modifier.padding(horizontal = 7.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (community) Icons.Rounded.Groups else Icons.Rounded.Verified, null, Modifier.size(12.dp), tint = tint)
+                        Text(if (community) stringResource(R.string.gallery_community) else "FlyEQ",
+                            style = MaterialTheme.typography.labelSmall, color = tint, modifier = Modifier.padding(start = 4.dp))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text(preset.posterBaseTitle, style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            MiniCurve(db, MaterialTheme.colorScheme.primary, centered = false, height = 40.dp, modifier = Modifier.fillMaxWidth())
+            Text(preset.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                minLines = 3, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text("@${entry.github}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The row on the Equalizer tab that opens the gallery. */
+@Composable
+fun GalleryEntryRow(onOpen: () -> Unit) {
+    ListItem(
+        onClick = onOpen,
+        leadingContent = { Icon(Icons.Rounded.GridView, null) },
+        supportingContent = { Text(stringResource(R.string.gallery_entry_detail)) },
+        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+        colors = transparentItem(),
+    ) { Text(stringResource(R.string.gallery_title)) }
+}
+
+/** "Submit to gallery": asks what the EQ is for, then opens a prefilled GitHub issue; the user creates it there. */
+@Composable
+fun GallerySubmitDialog(preset: SharedPreset, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var text by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.gallery_submit)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.gallery_submit_detail))
+                OutlinedTextField(text, { if (it.length <= PresetGallery.MAX_DESCRIPTION) text = it },
+                    placeholder = { Text(stringResource(R.string.gallery_submit_placeholder)) }, maxLines = 3)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = PresetGallery.cleanDescription(text).isNotEmpty(), onClick = {
+                runCatching { PresetGallery.submission(preset, text) }.getOrNull()?.let {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it.url))) }
+                }
+                onDismiss()
+            }) { Text(stringResource(R.string.gallery_submit_continue)) }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}

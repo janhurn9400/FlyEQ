@@ -124,7 +124,7 @@ fun EQPreset.icon(): ImageVector = when (this) {
 @Composable
 fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onNew: (String) -> Unit,
                     onShare: (String) -> Unit, onScan: () -> Unit,
-                    onFindSound: () -> Unit) {
+                    onFindSound: () -> Unit, onGallery: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val pending by model.pendingEQ.collectAsStateWithLifecycle()
     val curves by model.stockCurves.collectAsStateWithLifecycle()
@@ -147,7 +147,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
         MediumFlexibleTopAppBar(
             colors = barColors(),
             title = { Text(stringResource(R.string.tab_equalizer)) },
-            actions = { ImportButton(model, onScan); LogAction(onShowLog) },
+            actions = { ImportButton(model, onScan, onGallery = onGallery); LogAction(onShowLog) },
             scrollBehavior = scroll,
         )
         Box(Modifier.fillMaxSize()) {
@@ -257,6 +257,9 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                         Text(stringResource(R.string.sound_finder_title), Modifier.padding(start = 8.dp))
                     }
                 }
+                item(key = "gallery") {
+                    Section(null) { io.github.janhurn9400.flyeq.ui.share.GalleryEntryRow(onGallery) }
+                }
                 if (appOnly.isNotEmpty()) item {
                     Text(stringResource(R.string.custom_footer), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
@@ -336,7 +339,7 @@ private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState,
     }
 }
 
-private val miniFreqs = DoubleArray(48) { 20.0 * 1000.0.pow(it / 47.0) }
+internal val miniFreqs = DoubleArray(48) { 20.0 * 1000.0.pow(it / 47.0) }
 
 /** One of the user's EQs: tap plays it, the pencil opens the editor, swipe left deletes, long press for more. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
@@ -467,12 +470,12 @@ private fun PresetRow(
 
 /** A curve, 20 Hz–20 kHz on a log axis. Factory curves are centred on their mean; custom curves sit on 0 dB. ±10 dB. */
 @Composable
-private fun MiniCurve(response: List<Double>, color: Color, centered: Boolean, width: androidx.compose.ui.unit.Dp = 64.dp, height: androidx.compose.ui.unit.Dp = 28.dp) {
+internal fun MiniCurve(response: List<Double>, color: Color, centered: Boolean, width: androidx.compose.ui.unit.Dp = 64.dp, height: androidx.compose.ui.unit.Dp = 28.dp, modifier: Modifier = Modifier) {
     val db = remember(response, centered) {
         val mean = if (centered) response.average() else 0.0
         response.map { (it - mean).coerceIn(-10.0, 10.0) }
     }
-    Canvas(Modifier.width(width).height(height)) {
+    Canvas(modifier.width(width).height(height)) {
         val path = Path()
         db.forEachIndexed { i, v ->
             val p = Offset(size.width * i / db.lastIndex, (size.height / 2 - v / 10 * size.height / 2).toFloat())

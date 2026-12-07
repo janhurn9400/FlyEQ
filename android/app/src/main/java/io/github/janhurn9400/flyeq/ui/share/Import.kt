@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -96,7 +97,7 @@ fun linksInImage(context: Context, uri: Uri): List<String> = runCatching {
  * the import sheet still asks before anything is stored or sent.
  */
 @Composable
-fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false) {
+fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false, onGallery: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
@@ -119,7 +120,9 @@ fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false)
     val pasteLink = rememberPasteLink(model, transfer)
     Box {
         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.import_preset)) }
-        ExpressiveMenu(menu, { menu = false }, listOf(listOf(
+        ExpressiveMenu(menu, { menu = false }, listOfNotNull(onGallery?.let {
+            listOf(MenuAction(stringResource(R.string.gallery_from), Icons.Rounded.GridView, onClick = it))
+        }, listOf(
             MenuAction(stringResource(R.string.import_paste), Icons.Rounded.ContentPaste) { pasteLink() },
             MenuAction(stringResource(R.string.import_scan), Icons.Rounded.QrCodeScanner, onClick = onScan),
             MenuAction(stringResource(R.string.import_image), Icons.Rounded.Image) {

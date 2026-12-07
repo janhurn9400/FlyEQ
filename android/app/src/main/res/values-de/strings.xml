@@ -606,4 +606,22 @@
     <string name="duration_minutes">%1$d Min.</string>
     <string name="duration_hours">%1$d Std.</string>
     <string name="duration_hours_minutes">%1$d Std. %2$d Min.</string>
+
+    <!-- Preset gallery -->
+    <string name="gallery_title">Preset-Galerie</string>
+    <string name="gallery_from">Aus der Galerie</string>
+    <string name="gallery_entry_detail">EQs von anderen FlyEQ-Nutzern</string>
+    <string name="gallery_search">Name, Autor oder Beschreibung</string>
+    <string name="gallery_offline">Offline: die zuletzt geladene Galerie</string>
+    <string name="gallery_no_match">Kein EQ passt zur Suche.</string>
+    <string name="gallery_unavailable">Galerie nicht verfügbar</string>
+    <string name="gallery_unavailable_detail">FlyEQ konnte die Galerie nicht laden. Prüf die Internetverbindung und versuch es noch mal.</string>
+    <string name="try_again">Erneut versuchen</string>
+    <string name="gallery_footer">EQs, die FlyEQ-Nutzer geteilt haben. Eine Kurve baut auf ihrer Basis-Abstimmung auf und kann auf anderen Ohrhörern etwas anders klingen. Jedes Preset enthält nur EQ-Werte und wird vor der Nutzung geprüft.</string>
+    <string name="gallery_share_hint">Eigene teilen: einen deiner EQs öffnen › Teilen › In Galerie teilen.</string>
+    <string name="gallery_submit">In Galerie teilen</string>
+    <string name="gallery_community">Community</string>
+    <string name="gallery_submit_detail">In ein paar Worten: Wofür ist der EQ gedacht oder wie ist er abgestimmt? GitHub öffnet sich mit allem ausgefüllt; dein GitHub-Name wird als Autor angezeigt.</string>
+    <string name="gallery_submit_placeholder">z. B. kräftiger Bass für Hip-Hop</string>
+    <string name="gallery_submit_continue">Weiter auf GitHub</string>
 </resources>

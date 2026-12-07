@@ -6678,6 +6678,206 @@
           }
         }
       }
+    },
+    "Preset Gallery": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset-Galerie"
+          }
+        }
+      }
+    },
+    "Preset Gallery …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset-Galerie …"
+          }
+        }
+      }
+    },
+    "From the Gallery": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus der Galerie"
+          }
+        }
+      }
+    },
+    "From the Gallery …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus der Galerie …"
+          }
+        }
+      }
+    },
+    "Name, author or description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, Autor oder Beschreibung"
+          }
+        }
+      }
+    },
+    "Gallery not available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Galerie nicht verfügbar"
+          }
+        }
+      }
+    },
+    "FlyEQ could not load the gallery. Check the internet connection and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ konnte die Galerie nicht laden. Prüf die Internetverbindung und versuch es noch mal."
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Offline: the last loaded gallery": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline: die zuletzt geladene Galerie"
+          }
+        }
+      }
+    },
+    "No EQ matches your search.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein EQ passt zur Suche."
+          }
+        }
+      }
+    },
+    "EQs shared by FlyEQ users. A curve builds on its base tuning, so it may sound a little different on other earbuds. Every preset contains only EQ values and is checked before use.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQs, die FlyEQ-Nutzer geteilt haben. Eine Kurve baut auf ihrer Basis-Abstimmung auf und kann auf anderen Ohrhörern etwas anders klingen. Jedes Preset enthält nur EQ-Werte und wird vor der Nutzung geprüft."
+          }
+        }
+      }
+    },
+    "Share your own: open one of your EQs › Share › Submit to Gallery.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene teilen: einen deiner EQs öffnen › Teilen › In Galerie teilen."
+          }
+        }
+      }
+    },
+    "Community": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Community"
+          }
+        }
+      }
+    },
+    "Submit to Gallery": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Galerie teilen"
+          }
+        }
+      }
+    },
+    "Opens a prefilled post on GitHub (needs a free account). Once reviewed, the EQ appears in every FlyEQ's gallery.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet einen vorausgefüllten Beitrag auf GitHub (kostenloses Konto nötig). Nach der Prüfung erscheint der EQ in der Galerie jeder FlyEQ-App."
+          }
+        }
+      }
+    },
+    "e.g. punchy bass for hip-hop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z. B. kräftiger Bass für Hip-Hop"
+          }
+        }
+      }
+    },
+    "Continue on GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter auf GitHub"
+          }
+        }
+      }
+    },
+    "In a few words: what is this EQ for, or how is it tuned? GitHub opens with everything filled in; your GitHub name is shown as the author.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In ein paar Worten: Wofür ist der EQ gedacht oder wie ist er abgestimmt? GitHub öffnet sich mit allem ausgefüllt; dein GitHub-Name wird als Autor angezeigt."
+          }
+        }
+      }
+    },
+    "EQs shared by other FlyEQ users: listen, then add the ones you like.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQs von anderen FlyEQ-Nutzern: anhören und die passenden hinzufügen."
+          }
+        }
+      }
+    },
+    "@%@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@%@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

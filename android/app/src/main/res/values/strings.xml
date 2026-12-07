@@ -608,4 +608,22 @@
     <string name="duration_minutes">%1$d min</string>
     <string name="duration_hours">%1$d h</string>
     <string name="duration_hours_minutes">%1$d h %2$d min</string>
+
+    <!-- Preset gallery -->
+    <string name="gallery_title">Preset gallery</string>
+    <string name="gallery_from">From the gallery</string>
+    <string name="gallery_entry_detail">EQs shared by other FlyEQ users</string>
+    <string name="gallery_search">Name, author or description</string>
+    <string name="gallery_offline">Offline: the last loaded gallery</string>
+    <string name="gallery_no_match">No EQ matches your search.</string>
+    <string name="gallery_unavailable">Gallery not available</string>
+    <string name="gallery_unavailable_detail">FlyEQ could not load the gallery. Check the internet connection and try again.</string>
+    <string name="try_again">Try again</string>
+    <string name="gallery_footer">EQs shared by FlyEQ users. A curve builds on its base tuning, so it may sound a little different on other earbuds. Every preset contains only EQ values and is checked before use.</string>
+    <string name="gallery_share_hint">Share your own: open one of your EQs › Share › Submit to gallery.</string>
+    <string name="gallery_submit">Submit to gallery</string>
+    <string name="gallery_community">Community</string>
+    <string name="gallery_submit_detail">In a few words: what is this EQ for, or how is it tuned? GitHub opens with everything filled in; your GitHub name is shown as the author.</string>
+    <string name="gallery_submit_placeholder">e.g. punchy bass for hip-hop</string>
+    <string name="gallery_submit_continue">Continue on GitHub</string>
 </resources>
