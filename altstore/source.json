@@ -3,7 +3,7 @@
   "identifier": "io.github.flyeq.source",
   "subtitle": "Controller for Airoha earbuds",
   "description": "FlyEQ controls earbuds with an Airoha AB157x chip: battery, noise control and a real equalizer.",
-  "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/FlyEQ/Assets.xcassets/AppIcon.appiconset/ios-1024.png",
+  "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/altstore/icon.png",
   "headerURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/banner.png",
   "website": "https://github.com/janhurn9400/FlyEQ",
   "tintColor": "#7B6CFF",
@@ -15,7 +15,7 @@
       "developerName": "janhurn9400",
       "subtitle": "Battery, noise control and a real EQ for Airoha earbuds",
       "localizedDescription": "FlyEQ controls earbuds with an Airoha AB157x chip. Battery for both buds and the case, noise control, the factory EQ presets and your own EQs (simple, 10 bands or fully parametric). Personal Tuning adapts the sound to your ears after a short hearing test, and Find my sound builds an EQ from A/B comparisons with your own music. Share EQs as a QR code, card or file, and switch them from the widgets or the Dynamic Island. Native on iOS 26 with Liquid Glass. Open source (GPL-3.0).",
-      "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/FlyEQ/Assets.xcassets/AppIcon.appiconset/ios-1024.png",
+      "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/altstore/icon.png",
       "tintColor": "#7B6CFF",
       "category": "utilities",
       "screenshots": [

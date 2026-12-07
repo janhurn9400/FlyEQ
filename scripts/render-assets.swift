@@ -1,63 +1,22 @@
-// Renders the app icon and the DMG background from SwiftUI, so both match the app's look.
+// Renders the DMG background from SwiftUI, so it matches the app's look.
 // Usage (from the repo root):  swift scripts/render-assets.swift
-// Writes FlyEQ/Assets.xcassets/AppIcon.appiconset/*, scripts/dmg/background{,@2x}.png.
+// Writes scripts/dmg/background{,@2x}.png.
+//
+// The app icon is FlyEQ/AppIcon.icon (Icon Composer, light and dark). Its two layers are the simple EQ's blob
+// as the app renders it (real Liquid Glass): demo mode, all three axes at +3 dB, screenshot of the editor on an
+// iPhone simulator (dark: rails drawn brighter for the shot), axis labels removed, moved 40 px up, a soft glow
+// in the blob's colours behind it.
 // The README banner and cards: scripts/render-readme-cards.swift.
 import AppKit
 import SwiftUI
 
 // MARK: - Shared pieces
 
-let blue = Color(red: 0.25, green: 0.55, blue: 1), violet = Color(red: 0.55, green: 0.32, blue: 1)
 let aurora: [Color] = [Color(hex: 0x3A7BFF), Color(hex: 0x9B5CFF), Color(hex: 0x2EC5FF), Color(hex: 0xC55CFF), Color(hex: 0xFF6FD8)]
 
 extension Color {
     init(hex: UInt32) {
         self.init(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
-    }
-}
-
-/// The five EQ bars of the FlyEQ mark, white with a soft glow.
-struct Bars: View {
-    var glow: Double = 1
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width, h = size.height
-            let heights: [CGFloat] = [0.34, 0.56, 0.42, 0.66, 0.48]
-            let bar = w * 0.085, gap = (w * 0.6 - bar * 5) / 4, x0 = w * 0.2
-            var path = Path()
-            for (i, hh) in heights.enumerated() {
-                let x = x0 + CGFloat(i) * (bar + gap)
-                path.addRoundedRect(in: CGRect(x: x, y: h * 0.8 - h * hh, width: bar, height: h * hh),
-                                    cornerSize: CGSize(width: bar / 2, height: bar / 2))
-            }
-            if glow > 0 {
-                var g = ctx
-                g.addFilter(.blur(radius: w * 0.05))
-                g.fill(path, with: .color(.white.opacity(0.55 * glow)))
-            }
-            ctx.fill(path, with: .color(.white))
-        }
-    }
-}
-
-/// The icon tile: blue-violet gradient (as AppMark in the app) with aurora light inside and glowing bars.
-struct IconTile: View {
-    let side: CGFloat
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: [blue, violet], startPoint: .topLeading, endPoint: .bottomTrailing)
-            Circle().fill(Color(hex: 0x2EC5FF)).frame(width: side * 0.8).blur(radius: side * 0.16)
-                .offset(x: -side * 0.38, y: -side * 0.36).opacity(0.75)
-            Circle().fill(Color(hex: 0xFF6FD8)).frame(width: side * 0.75).blur(radius: side * 0.18)
-                .offset(x: side * 0.42, y: side * 0.42).opacity(0.6)
-            Circle().fill(Color(hex: 0x1B2A6B)).frame(width: side * 0.7).blur(radius: side * 0.2)
-                .offset(x: side * 0.1, y: side * 0.55).opacity(0.35)
-            // Light from the top edge, like glass.
-            LinearGradient(colors: [.white.opacity(0.22), .clear], startPoint: .top, endPoint: .center)
-            Bars().frame(width: side, height: side)
-        }
-        .frame(width: side, height: side)
-        .compositingGroup()
     }
 }
 
@@ -72,24 +31,6 @@ struct IconTile: View {
     try! FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
     try! data.write(to: URL(fileURLWithPath: path))
     print("wrote", path)
-}
-
-// MARK: - App icon
-
-/// iOS: full square, the system rounds it. No transparency.
-struct IOSIcon: View {
-    var body: some View { IconTile(side: 1024) }
-}
-
-/// macOS: the rounded tile on the 1024 grid (824 px, 100 px margin) with a drop shadow.
-struct MacIcon: View {
-    var body: some View {
-        IconTile(side: 824)
-            .clipShape(RoundedRectangle(cornerRadius: 185, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 185, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 2))
-            .shadow(color: .black.opacity(0.35), radius: 14, y: 10)
-            .frame(width: 1024, height: 1024)
-    }
 }
 
 // MARK: - DMG background
@@ -159,30 +100,6 @@ struct Arrow: Shape {
 
 MainActor.assumeIsolated {
     let root = FileManager.default.currentDirectoryPath
-    let iconset = root + "/FlyEQ/Assets.xcassets/AppIcon.appiconset"
-
-    write(png(IOSIcon()), iconset + "/ios-1024.png")
-    var images: [[String: String]] = [["idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": "ios-1024.png"]]
-    let mac1024 = NSImage(data: png(MacIcon()))!
-    for pt in [16, 32, 128, 256, 512] {
-        for scale in [1, 2] {
-            let px = pt * scale
-            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4,
-                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-            NSGraphicsContext.saveGraphicsState()
-            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-            NSGraphicsContext.current?.imageInterpolation = .high
-            mac1024.draw(in: NSRect(x: 0, y: 0, width: px, height: px))
-            NSGraphicsContext.restoreGraphicsState()
-            let name = "mac-\(pt)@\(scale)x.png"
-            write(rep.representation(using: .png, properties: [:])!, iconset + "/" + name)
-            images.append(["idiom": "mac", "size": "\(pt)x\(pt)", "scale": "\(scale)x", "filename": name])
-        }
-    }
-    let contents: [String: Any] = ["images": images, "info": ["author": "xcode", "version": 1]]
-    write(try! JSONSerialization.data(withJSONObject: contents, options: [.prettyPrinted, .sortedKeys]), iconset + "/Contents.json")
-    write(Data(#"{"info":{"author":"xcode","version":1}}"#.utf8), root + "/FlyEQ/Assets.xcassets/Contents.json")
-
     write(png(DMGBackground()), root + "/scripts/dmg/background.png")
     write(png(DMGBackground(), scale: 2), root + "/scripts/dmg/background@2x.png")
 }

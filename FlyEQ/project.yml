@@ -31,6 +31,9 @@ targets:
       - path: Sources
       - path: Shared
       - path: Assets.xcassets
+      # App icon (Icon Composer): the blob as the app draws it, light and dark. See scripts/render-assets.swift.
+      - path: AppIcon.icon
+        type: file
       - path: Localizable.xcstrings
       - path: InfoPlist.xcstrings
     dependencies:
