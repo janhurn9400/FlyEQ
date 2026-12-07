@@ -26,7 +26,7 @@ RATES = (48000.0, 44100.0)     # Flycc's order
 
 def keys(slot: int) -> tuple[int, int, int]:
     if not 0 <= slot < SLOTS:
-        raise ValueError(f"Platz {slot + 1} nicht erlaubt (nur 1–{SLOTS})")
+        raise ValueError(f"Slot {slot + 1} not allowed (only 1–{SLOTS})")
     return UI_BASE + slot, EXTRA_BASE + slot, COEF_BASE + slot
 
 
@@ -79,7 +79,7 @@ def parse_group_list(data: bytes) -> list[list[tuple[int, int]]]:
         off += 4 * n
         groups.append(entries)
     if off != len(data):
-        raise ValueError("Gruppenliste: Länge passt nicht")
+        raise ValueError("Group list: length does not match")
     return groups
 
 

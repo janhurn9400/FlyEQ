@@ -4,5 +4,5 @@
 cd ${0:A:h}
 for t in "press-left 50" "press-right 50" "press-timing 17" "wind-sensitivity 1" "end-call 1"; do
   echo "==== $t"
-  .venv/bin/python race_cli.py set-option ${=t} --hold 4 --yes 2>&1 | grep -E "Index|Geänderte|Backup|Test |Abgelehnt|ERR"
+  .venv/bin/python race_cli.py set-option ${=t} --hold 4 --yes 2>&1 | grep -E "Index|Changed|Backed up|Test |Refused|ERR"
 done

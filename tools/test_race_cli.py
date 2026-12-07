@@ -62,9 +62,9 @@ class TestRaceCli(unittest.TestCase):
         # live 2026-12-03: index 10 = 0x54 (Ultra Bass), 0x51 after setting Pure Voice
         live = "055b290000210a0100000201020201025400010101010164642001000100000000ffffff01ffff0100ffff00ff"
         summary, _ = rc.describe(decode_race(bytes.fromhex(live)))
-        self.assertIn("EQ-Preset = Ultra Bass", summary)
+        self.assertIn("EQ preset = Ultra Bass", summary)
         summary, _ = rc.describe(decode_race(bytes.fromhex(live.replace("0254000101", "0251000101"))))
-        self.assertIn("EQ-Preset = Pure Voice", summary)
+        self.assertIn("EQ preset = Pure Voice", summary)
 
     def test_guard_blocks_writes(self):
         self.assertFalse(rc.check_outgoing(rc.encode(rc.CMD, 0x0A01, b"\x03\xf2A"))[0])  # NVKEY write

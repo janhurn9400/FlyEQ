@@ -59,16 +59,16 @@ class Band:
 def validate(bands: list[Band], master_db: float = 0.0) -> None:
     """Reject anything outside what the SDK's own screen allows."""
     if not 1 <= len(bands) <= MAX_BANDS:
-        raise ValueError(f"1 bis {MAX_BANDS} Bänder erlaubt, nicht {len(bands)}")
+        raise ValueError(f"1 to {MAX_BANDS} bands allowed, not {len(bands)}")
     for b in bands:
         if not FREQ_MIN <= b.hz <= FREQ_MAX:
-            raise ValueError(f"Frequenz {b.hz} Hz außerhalb {FREQ_MIN:.0f}–{FREQ_MAX:.0f} Hz")
+            raise ValueError(f"Frequency {b.hz} Hz outside {FREQ_MIN:.0f}–{FREQ_MAX:.0f} Hz")
         if not GAIN_MIN <= b.gain_db <= GAIN_MAX:
-            raise ValueError(f"Gain {b.gain_db} dB außerhalb {GAIN_MIN}–{GAIN_MAX} dB")
+            raise ValueError(f"Gain {b.gain_db} dB outside {GAIN_MIN}–{GAIN_MAX} dB")
         if not Q_MIN <= b.q <= Q_MAX:
-            raise ValueError(f"Q {b.q} außerhalb {Q_MIN}–{Q_MAX}")
+            raise ValueError(f"Q {b.q} outside {Q_MIN}–{Q_MAX}")
     if not GAIN_MIN <= master_db <= 0.0:
-        raise ValueError(f"Master-Gain {master_db} dB außerhalb {GAIN_MIN}–0 dB")
+        raise ValueError(f"Master gain {master_db} dB outside {GAIN_MIN}–0 dB")
 
 
 # --- library port ---------------------------------------------------------------------------------------------------
@@ -399,7 +399,7 @@ def coef_block(fs: float, bands: list[Band], master_db: float = 0.0) -> bytes:
     """CoefParamStruct: rate id | short count | shorts, all little endian."""
     code, shorts = coefficients_raw(fs, [(b.hz, b.gain_db, b.bandwidth) for b in bands], master_db)
     if code != 0 or shorts is None:
-        raise ValueError(f"PEQ-Bibliothek lehnt die Kurve ab (Code {code})")
+        raise ValueError(f"PEQ library rejects the curve (code {code})")
     return struct.pack("<HH", RATE_IDS[fs], len(shorts)) + struct.pack(f"<{len(shorts)}h", *shorts)
 
 
@@ -413,7 +413,7 @@ def realtime_payload(bands: list[Band], master_db: float = 0.0, rates=DEFAULT_RA
 def parse_realtime_payload(payload: bytes) -> list[tuple[int, list[int]]]:
     """Inverse of realtime_payload (for the outgoing guard and tests): [(rate id, shorts)]. Raises on anything malformed."""
     if len(payload) < 5 or payload[0] != 0 or payload[3:5] != b"\x00\x00":
-        raise ValueError("Kopf ungültig")
+        raise ValueError("Invalid header")
     (count,) = struct.unpack_from("<H", payload, 1)
     off = 5
     blocks = []
@@ -428,5 +428,5 @@ def parse_realtime_payload(payload: bytes) -> list[tuple[int, list[int]]]:
         off += 2 * n
         blocks.append((rate_id, shorts))
     if off != len(payload):
-        raise ValueError("Überzählige Bytes")
+        raise ValueError("Trailing bytes")
     return blocks

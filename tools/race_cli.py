@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""RACE over BLE from the Mac via CoreBluetooth (bleak). READ-ONLY for now.
+"""RACE over BLE from the Mac via CoreBluetooth (bleak): test tool for the real buds.
 
-Fallback for when Web Bluetooth in Chrome refuses the buds (macOS treats a
-paired headset as a classic device). CoreBluetooth is what Flycc and our
-later iOS app use, so this tests the same path.
-
+Every new write command is tried here first, before it goes into RaceKit (CLAUDE.md,
+hard rules). CoreBluetooth is what Flycc and the FlyEQ apps use, so this tests the same path.
 Setup (once):
     python3 -m venv tools/.venv
     tools/.venv/bin/pip install -r tools/requirements.txt
@@ -16,9 +14,9 @@ Usage:
     tools/.venv/bin/python tools/race_cli.py listen --status --poll 30 --duration 180
 
 Close Flycc on the iPhone first: the control channel is exclusive.
-Safety: every outgoing frame passes check_outgoing(), a mirror of
-web/src/race/guard.ts. Only read requests are allowed.
-"""
+Safety: every outgoing frame passes check_outgoing(), mirrored by
+RaceKit/Sources/RaceKit/OutgoingGuard.swift. Only read requests and approved
+writes (docs/protocol.md "Approved write commands") are allowed."""
 
 from __future__ import annotations
 
@@ -65,26 +63,26 @@ SUB_INFO, SUB_SETTINGS, SUB_STATUS, SUB_CHALLENGE, SUB_SET = 0x09, 0x0A, 0x0D, 0
 ID_MMI_CONFIG_GET = 0x2C83
 MMI_READ_MODULES = {0, 1, 2, 12}
 
-ON_OFF = {0: "aus", 1: "an"}
+ON_OFF = {0: "off", 1: "on"}
 # Flycc Android capture 2026-12-05: percent as one byte (75 = default, "Reset"). Only the range Flycc was seen using.
 PRESS_SENSITIVITY = {v: f"{v} %" for v in range(50, 101)}
 # Low nibble press speed (0 faster, 1 medium, 2 slower), high nibble long press (0 shorter, 1 medium, 2 longer).
-_SPEED, _LONG = ("schneller", "mittel", "langsamer"), ("kürzer", "mittel", "länger")
-PRESS_TIMING = {(lp << 4) | sp: f"Tempo {_SPEED[sp]}, lang {_LONG[lp]}" for sp in range(3) for lp in range(3)}
+_SPEED, _LONG = ("faster", "medium", "slower"), ("shorter", "medium", "longer")
+PRESS_TIMING = {(lp << 4) | sp: f"speed {_SPEED[sp]}, long press {_LONG[lp]}" for sp in range(3) for lp in range(3)}
 SETTINGS = {
-    0x01: ("Ohrerkennung", ON_OFF),
+    0x01: ("Ear detection", ON_OFF),
     0x08: ("ANC-Filter", {1: "Traffic", 2: "Indoor", 3: "Meditation"}),
-    0x09: ("Noise Control", {1: "Aus", 2: "ANC", 3: "Transparenz", 4: "Adaptiv"}),
-    0x0A: ("EQ-Preset", {0: "SL EQ", 1: "Pure Voice", 2: "Electric Sound", 3: "HiFi", 4: "Ultra Bass"}),
-    0x0B: ("Gaming-Modus", ON_OFF),
-    0x10: ("Windgeräusch-Reduktion", ON_OFF),
-    0x14: ("Head Tracking", {1: "aus", 2: "getrackt", 3: "fix"}),
-    0x21: ("Conversation Awareness", {1: "an", 2: "aus (unbestätigt)"}),
-    0x11: ("Tastenempfindlichkeit links", PRESS_SENSITIVITY),
-    0x12: ("Tastenempfindlichkeit rechts", PRESS_SENSITIVITY),
-    0x13: ("Druck-Timing", PRESS_TIMING),
-    0x16: ("Windgeräusch-Empfindlichkeit", {0: "niedrig", 1: "mittel", 2: "hoch"}),
-    0x1A: ("Anruf beenden", {0: "Klick", 1: "Doppelklick"}),
+    0x09: ("Noise control", {1: "Off", 2: "ANC", 3: "Transparency", 4: "Adaptive"}),
+    0x0A: ("EQ preset", {0: "SL EQ", 1: "Pure Voice", 2: "Electric Sound", 3: "HiFi", 4: "Ultra Bass"}),
+    0x0B: ("Gaming mode", ON_OFF),
+    0x10: ("Wind noise reduction", ON_OFF),
+    0x14: ("Head tracking", {1: "off", 2: "tracked", 3: "fixed"}),
+    0x21: ("Conversation awareness", {1: "on", 2: "off (unconfirmed)"}),
+    0x11: ("Press sensitivity left", PRESS_SENSITIVITY),
+    0x12: ("Press sensitivity right", PRESS_SENSITIVITY),
+    0x13: ("Press timing", PRESS_TIMING),
+    0x16: ("Wind noise sensitivity", {0: "low", 1: "medium", 2: "high"}),
+    0x1A: ("End call", {0: "click", 1: "double click"}),
 }
 
 
@@ -119,24 +117,24 @@ EQ_BY_NAME = {v: k for k, v in EQ_VALUES.items()}
 #   0x01 0x08 0x0B 0x10 0x14 0x21  approved 2026-12-04 by the user without a prior CLI test
 #        (from Flycc capture / sonabud; the app reads back after every write)
 APPROVED_SETTINGS = {SETTING_NOISE: NOISE_VALUES, SETTING_EQ: EQ_VALUES,
-                     0x01: {0: "aus", 1: "an"}, 0x08: {1: "Traffic", 2: "Indoor", 3: "Meditation"},
-                     0x0B: {0: "aus", 1: "an"}, 0x10: {0: "aus", 1: "an"},
-                     0x14: {1: "aus", 2: "getrackt", 3: "fix"}, 0x21: {1: "an", 2: "aus (unbestätigt)"},
+                     0x01: ON_OFF, 0x08: {1: "Traffic", 2: "Indoor", 3: "Meditation"},
+                     0x0B: ON_OFF, 0x10: ON_OFF,
+                     0x14: {1: "off", 2: "tracked", 3: "fixed"}, 0x21: {1: "on", 2: "off (unconfirmed)"},
                      # approved 2026-12-05 for the CLI test (Flycc Android capture, docs/protocol.md)
                      0x11: PRESS_SENSITIVITY, 0x12: PRESS_SENSITIVITY, 0x13: PRESS_TIMING,
-                     0x16: {0: "niedrig", 1: "mittel", 2: "hoch"}, 0x1A: {0: "Klick", 1: "Doppelklick"}}
+                     0x16: {0: "low", 1: "medium", 2: "high"}, 0x1A: {0: "click", 1: "double click"}}
 
 
 def build_set(setting: int, value: int) -> bytes:
     """0x2100 / 0F <setting> 00 00 <value>, exactly as Flycc on iOS sends it."""
     if setting not in APPROVED_SETTINGS or value not in APPROVED_SETTINGS[setting]:
-        raise ValueError(f"nicht freigegeben: Setting 0x{setting:02X} = {value}")
+        raise ValueError(f"not approved: setting 0x{setting:02X} = {value}")
     return encode(CMD, ID_VENDOR, bytes([SUB_SET, setting, 0x00, 0x00, value]))
 
 
 def build_set_noise(value: int) -> bytes:
     if value not in NOISE_VALUES:
-        raise ValueError(f"ungültiger Noise-Control-Wert {value}")
+        raise ValueError(f"invalid noise control value {value}")
     return build_set(SETTING_NOISE, value)
 
 
@@ -163,14 +161,14 @@ def check_peq_realtime(payload: bytes) -> str | None:
     except ValueError as e:
         return str(e)
     if not 1 <= len(blocks) <= len(PEQ_RATE_IDS):
-        return f"{len(blocks)} Blöcke"
+        return f"{len(blocks)} blocks"
     rates = [r for r, _ in blocks]
     if len(set(rates)) != len(rates) or not set(rates) <= PEQ_RATE_IDS:
-        return f"Raten {rates}"
+        return f"rates {rates}"
     for _, shorts in blocks:
         n = shorts[0] if shorts else 0
         if not 1 <= n <= airoha_peq.MAX_BANDS or len(shorts) != 3 + 10 * n:
-            return f"Bandzahl {n} / {len(shorts)} Shorts"
+            return f"band count {n} / {len(shorts)} shorts"
     return None
 
 
@@ -181,39 +179,39 @@ def build_peq_realtime(bands, master_db: float = 0.0) -> bytes:
 def check_outgoing(frame: bytes) -> tuple[bool, str]:
     """Allowlist of frames that may be sent. Mirror of RaceKit/Sources/RaceKit/OutgoingGuard.swift."""
     if not looks_like_race(frame):
-        return False, f"kein RACE-Frame: {hexs(frame)}"
+        return False, f"not a RACE frame: {hexs(frame)}"
     length = struct.unpack_from("<H", frame, 2)[0]
     if len(frame) != 4 + length:
-        return False, "Längenfeld passt nicht"
+        return False, "length field does not match"
     p = decode_race(frame)
     if p.rtype != CMD:
-        return False, "nur CMD (0x5A) erlaubt"
+        return False, "only CMD (0x5A) allowed"
     if p.cmd_id == ID_TARGETS and not p.payload:
-        return True, "Ziele lesen"
+        return True, "read targets"
     if p.cmd_id == ID_NVKEY_READ and len(p.payload) == 4:
-        return True, "NVKEY lesen"
+        return True, "read NVKEY"
     if p.cmd_id == ID_MMI_CONFIG_GET and len(p.payload) == 2 \
             and struct.unpack_from("<H", bytes(p.payload))[0] in MMI_READ_MODULES:
-        return True, "MMI-Konfiguration lesen"
+        return True, "read MMI configuration"
     if p.cmd_id == ID_PEQ_REALTIME:
         if not PEQ_REALTIME_APPROVED:
-            return False, "Custom EQ (0x0E03) noch nicht freigegeben"
+            return False, "custom EQ (0x0E03) not approved yet"
         why = check_peq_realtime(bytes(p.payload))
-        return (True, "Custom EQ live (freigegeben)") if why is None else (False, f"Custom EQ ungültig: {why}")
+        return (True, "custom EQ live (approved)") if why is None else (False, f"custom EQ invalid: {why}")
     if p.cmd_id in (ID_NVKEY_WRITE, ID_NVKEY_PREPARE, ID_RELAY, ID_PEQ_GROUP_APPLY, ID_EQ_SELECT, ID_EQ_CURRENT):
         why = check_slot_frame(p.cmd_id, bytes(p.payload))
-        return (True, f"Custom-Platz: 0x{p.cmd_id:04X} (freigegeben)") if why is None else (False, f"Custom-Platz: {why}")
+        return (True, f"custom slot: 0x{p.cmd_id:04X} (approved)") if why is None else (False, f"custom slot: {why}")
     if p.cmd_id == ID_VENDOR and p.payload:
         if p.payload[0] == SUB_SETTINGS and len(p.payload) == 1:
-            return True, "Einstellungen lesen"
+            return True, "read settings"
         if p.payload[0] == SUB_INFO and len(p.payload) == 7:
-            return True, "Geräteinfo lesen"
+            return True, "read device info"
         # WRITE: only approved settings/values, byte layout exactly as Flycc.
         d = p.payload
         if len(d) == 5 and d[0] == SUB_SET and d[2:4] == b"\x00\x00" \
                 and d[1] in APPROVED_SETTINGS and d[4] in APPROVED_SETTINGS[d[1]]:
-            return True, f"{setting_label(d[1])} setzen (freigegeben)"
-    return False, f"nicht freigegeben: {hexs(frame)}"
+            return True, f"set {setting_label(d[1])} (approved)"
+    return False, f"not approved: {hexs(frame)}"
 
 
 SLOT_UI_KEYS = {peq_slots.UI_BASE + i: i for i in range(peq_slots.SLOTS)}
@@ -225,58 +223,58 @@ GROUP_KEYS = {0xE410 + i for i in range(5)} | {0xE42A, 0xE42B} | set(SLOT_COEF_K
 def check_slot_frame(cmd_id: int, d: bytes, relayed: bool = False) -> str | None:
     """None if this frame is one of the custom-slot frames Flycc sends, with exactly that structure."""
     if not PEQ_SLOTS_APPROVED:
-        return "nicht freigegeben"
+        return "not approved"
     if cmd_id == ID_NVKEY_PREPARE:
-        return None if len(d) == 2 and 0 < struct.unpack("<H", d)[0] <= 1024 else "Länge ungültig"
+        return None if len(d) == 2 and 0 < struct.unpack("<H", d)[0] <= 1024 else "invalid length"
     if cmd_id == ID_EQ_CURRENT:
-        return None if d == b"\x00\x00" else "ungültig"
+        return None if d == b"\x00\x00" else "invalid"
     if cmd_id == ID_EQ_SELECT:
-        return None if not relayed and len(d) == 3 and d[:2] == b"\x00\x00" and 1 <= d[2] <= 9 else "ungültig"
+        return None if not relayed and len(d) == 3 and d[:2] == b"\x00\x00" and 1 <= d[2] <= 9 else "invalid"
     if cmd_id == ID_PEQ_GROUP_APPLY:
-        return None if len(d) == 3 and d[0] == 0 and struct.unpack_from("<H", d, 1)[0] in SLOT_COEF_KEYS else "ungültig"
+        return None if len(d) == 3 and d[0] == 0 and struct.unpack_from("<H", d, 1)[0] in SLOT_COEF_KEYS else "invalid"
     if cmd_id == ID_RELAY:
         if relayed or len(d) < 8:
-            return "Relay ungültig"
+            return "invalid relay"
         inner = d[2:]
         if not looks_like_race(inner) or struct.unpack_from("<H", inner, 2)[0] != len(inner) - 4:
-            return "Relay: kein vollständiger RACE-Frame"
+            return "relay: not a complete RACE frame"
         q = decode_race(inner)
         if q.rtype != CMD:
-            return "Relay: nur CMD"
+            return "relay: only CMD"
         if q.cmd_id == ID_NVKEY_READ and len(q.payload) == 4:
             return None
         if q.cmd_id in (ID_NVKEY_WRITE, ID_NVKEY_PREPARE, ID_PEQ_GROUP_APPLY):
             return check_slot_frame(q.cmd_id, bytes(q.payload), relayed=True)
-        return "Relay: Befehl nicht erlaubt"
+        return "relay: command not allowed"
     if cmd_id == ID_NVKEY_WRITE:
         if len(d) < 3:
-            return "zu kurz"
+            return "too short"
         key, data = struct.unpack_from("<H", d)[0], d[2:]
         if key in SLOT_UI_KEYS:
             bands = peq_slots.decode_ui(data)
             if bands is None or not bands or peq_slots.ui_data(bands) != data:
-                return "UI-Daten ungültig"
+                return "invalid UI data"
             try:
                 airoha_peq.validate(bands)
             except ValueError as e:
-                return f"Bänder ungültig: {e}"
+                return f"invalid bands: {e}"
             return None
         if key in SLOT_EXTRA_KEYS:
             ok = any(data == peq_slots.extra_data(SLOT_EXTRA_KEYS[key], n) for n in range(1, airoha_peq.MAX_BANDS + 1))
-            return None if ok else "Extra-Daten ungültig"
+            return None if ok else "invalid extra data"
         if key in SLOT_COEF_KEYS:
             why = check_peq_realtime(b"\x00" + data)
-            return None if why is None else f"Koeffizienten ungültig: {why}"
+            return None if why is None else f"invalid coefficients: {why}"
         if key == peq_slots.GROUP_LIST:
             try:
                 groups = peq_slots.parse_group_list(data)
             except (ValueError, struct.error):
-                return "Gruppenliste ungültig"
+                return "invalid group list"
             if not 5 <= len(groups) <= 9 or any(k not in GROUP_KEYS for g in groups for _, k in g):
-                return "Gruppenliste: unerwartete Schlüssel"
+                return "group list: unexpected keys"
             return None
-        return f"NVKEY 0x{key:04X} nicht erlaubt"
-    return "unbekannt"
+        return f"NVKEY 0x{key:04X} not allowed"
+    return "unknown"
 
 
 def setting_label(sid: int, value: int | None = None) -> str:
@@ -300,52 +298,52 @@ def describe(p) -> tuple[str, dict | None]:
                     "left": d[3] & 0x7F, "leftCharging": bool(d[3] & 0x80),
                     "case": d[4] & 0x7F, "caseCharging": bool(d[4] & 0x80), "lidOpen": bool(d[5] & 0x80),
                 }
-                ch = lambda c: " (lädt)" if c else ""  # noqa: E731
-                return (f"Akku: L {bat['left']} %{ch(bat['leftCharging'])}, "
+                ch = lambda c: " (charging)" if c else ""  # noqa: E731
+                return (f"Battery: L {bat['left']} %{ch(bat['leftCharging'])}, "
                         f"R {bat['right']} %{ch(bat['rightCharging'])}, Case {bat['case']} %{ch(bat['caseCharging'])}, "
-                        f"Deckel {'offen' if bat['lidOpen'] else 'zu'}"), bat
+                        f"lid {'open' if bat['lidOpen'] else 'closed'}"), bat
             if ev == 0x08 and len(d) >= 3:
                 return f"Status: {setting_label(0x09, d[2])}", None
             if ev == 0x07 and len(d) >= 3:
                 return f"Status: {setting_label(0x0B, d[2])}", None
-            return f"Status-Event 0x{ev & 0xFF:02X}", None
+            return f"Status event 0x{ev & 0xFF:02X}", None
         if sub == SUB_SET:
             if is_cmd and len(d) >= 5:
-                return f"Setzen: {setting_label(d[1], d[4])}", None
+                return f"Set: {setting_label(d[1], d[4])}", None
             ok = len(d) >= 3 and d[2] == 0x01
-            return f"Setzen {setting_label(d[1])}: {'OK' if ok else 'Status ' + hexs(d[2:])}", None
+            return f"Set {setting_label(d[1])}: {'OK' if ok else 'Status ' + hexs(d[2:])}", None
         if sub == SUB_SETTINGS:
             if is_cmd:
-                return "Einstellungen lesen", None
-            parts = [f"{len(d) - 1} Byte"]
+                return "Read settings", None
+            parts = [f"{len(d) - 1} bytes"]
             if len(d) > 10:
                 parts += [setting_label(0x09, d[9]), setting_label(0x08, d[8])]
                 if d[10] & 0x0F < 5:
                     parts.append(setting_label(0x0A, d[10] & 0x0F))
                 else:
                     parts.append(f"EQ Custom {(d[10] & 0x0F) - 4}")
-            return "Einstellungen: " + ", ".join(parts), None
+            return "Settings: " + ", ".join(parts), None
         if sub == SUB_INFO:
-            return ("Geräteinfo abfragen" if is_cmd else "Geräteinfo"), None
+            return ("Request device info" if is_cmd else "Device info"), None
         if sub == SUB_CHALLENGE:
-            return ("Challenge" if is_cmd else "Challenge-Antwort"), None
+            return ("Challenge" if is_cmd else "Challenge response"), None
         return f"Flycc-Sub 0x{sub:02X}", None
     if p.cmd_id == ID_NVKEY_READ:
         if is_cmd and len(d) >= 2:
-            return f"NVKEY 0x{struct.unpack_from('<H', d)[0]:04X} lesen", None
+            return f"Read NVKEY 0x{struct.unpack_from('<H', d)[0]:04X}", None
         val = bytes(d[2:])
         text = val.decode("ascii") if val and all(0x20 <= c < 0x7F for c in val) else None
-        return f"NVKEY-Wert ({len(val)} Byte)" + (f': "{text}"' if text else ""), None
+        return f"NVKEY value ({len(val)} bytes)" + (f': "{text}"' if text else ""), None
     if p.cmd_id == ID_PEQ_REALTIME:
         if is_cmd:
             try:
                 blocks = airoha_peq.parse_realtime_payload(bytes(d))
-                return f"Custom EQ live: {blocks[0][1][0] if blocks else 0} Band/Bänder, Raten {[r for r, _ in blocks]}", None
+                return f"Custom EQ live: {blocks[0][1][0] if blocks else 0} band(s), rates {[r for r, _ in blocks]}", None
             except ValueError:
-                return "Custom EQ live (ungültig)", None
-        return f"Custom-EQ-Antwort, Status {d[0]:02X}" if d else "Custom-EQ-Antwort", None
+                return "Custom EQ live (invalid)", None
+        return f"Custom EQ response, status {d[0]:02X}" if d else "Custom EQ response", None
     if p.cmd_id == ID_TARGETS:
-        return f"Ziele {TYPE_NAMES.get(p.rtype, '?')}", None
+        return f"Targets {TYPE_NAMES.get(p.rtype, '?')}", None
     return f"0x{p.cmd_id:04X} {TYPE_NAMES.get(p.rtype, '?')}", None
 
 
@@ -398,13 +396,13 @@ async def cmd_scan(args) -> int:
     from bleak import BleakScanner
 
     connected = await connected_race_devices()
-    print("Bereits verbundene Geräte mit RACE-Service:")
+    print("Already connected devices with the RACE service:")
     for d in connected:
-        print(f"  RACE  {d.address}  {d.name or '(ohne Namen)'}")
+        print(f"  RACE  {d.address}  {d.name or '(no name)'}")
     if not connected:
-        print("  keine")
+        print("  none")
 
-    print(f"\nSuche {args.timeout:.0f} s nach werbenden BLE-Geräten …", flush=True)
+    print(f"\nScanning {args.timeout:.0f} s for advertising BLE devices …", flush=True)
     found = await BleakScanner.discover(timeout=args.timeout, return_adv=True)
     rows = []
     for dev, adv in found.values():
@@ -418,9 +416,9 @@ async def cmd_scan(args) -> int:
             if adv.service_uuids:
                 print(f"{'':>9}Services: {', '.join(adv.service_uuids)}")
             for cid, data in (adv.manufacturer_data or {}).items():
-                print(f"{'':>9}Hersteller 0x{cid:04X}: {data.hex(' ')}")
+                print(f"{'':>9}Manufacturer 0x{cid:04X}: {data.hex(' ')}")
     if not rows:
-        print("  keine" + ("" if args.all else " (--all zeigt alle Geräte)"))
+        print("  none" + ("" if args.all else " (--all shows every device)"))
     return 0 if connected or any(r[-1] for r in rows) else 1
 
 
@@ -447,34 +445,34 @@ class Session:
         elif connected:
             device = connected[0]
             if len(connected) > 1:
-                log("INFO", f"{len(connected)} verbundene RACE-Geräte, nehme das erste (sonst --address).")
+                log("INFO", f"{len(connected)} connected RACE devices, taking the first (or use --address).")
         if device is not None:
-            log("INFO", "Gerät ist bereits mit dem System verbunden (Audio), nutze diese Verbindung.")
+            log("INFO", "Device is already connected to the system (audio), using that connection.")
         elif args.address:
             device = await BleakScanner.find_device_by_address(args.address, timeout=args.timeout)
         else:
-            log("INFO", f"Suche werbendes Gerät mit RACE-Service ({args.timeout:.0f} s) …")
+            log("INFO", f"Scanning for an advertising device with the RACE service ({args.timeout:.0f} s) …")
             device = await BleakScanner.find_device_by_filter(
                 lambda d, adv: RACE_SERVICE_UUID in _uuids(adv), timeout=args.timeout)
         if device is None:
-            raise RuntimeError("Kein Gerät gefunden. Flycc beendet? Buds aus dem Case genommen?")
-        log("INFO", f"Gefunden: {device.name or '(ohne Namen)'} {device.address}. Verbinde …")
+            raise RuntimeError("No device found. Is Flycc closed? Are the buds out of the case?")
+        log("INFO", f"Found: {device.name or '(no name)'} {device.address}. Connecting …")
 
         self.client = BleakClient(device, disconnected_callback=self._on_disconnect, timeout=args.timeout)
         await self.client.connect()
         svc = self.client.services.get_service(RACE_SERVICE_UUID)
         if svc is None:
-            raise RuntimeError("RACE-Service nicht gefunden.")
+            raise RuntimeError("RACE service not found.")
         for ch in svc.characteristics:
             log("INFO", f"Characteristic {ch.uuid} [{', '.join(ch.properties)}] handle {ch.handle}")
         self.rx = next((c for c in svc.characteristics if {"notify", "indicate"} & set(c.properties)), None)
         self.tx = next((c for c in svc.characteristics
                         if {"write-without-response", "write"} & set(c.properties)), None)
         if self.rx is None or self.tx is None:
-            raise RuntimeError("RX- oder TX-Characteristic fehlt.")
+            raise RuntimeError("RX or TX characteristic missing.")
         log("INFO", f"RX = {self.rx.uuid}, TX = {self.tx.uuid}, MTU {self.client.mtu_size}")
         await self.client.start_notify(self.rx, self._on_notify)
-        log("INFO", "Notifications aktiv.")
+        log("INFO", "Notifications on.")
         return self
 
     async def __aexit__(self, *exc):
@@ -485,16 +483,16 @@ class Session:
                 await self.client.disconnect()
 
     def _on_disconnect(self, _client) -> None:
-        self.log("INFO", "Verbindung getrennt.")
+        self.log("INFO", "Disconnected.")
         self.disconnected.set()
         for _, fut in self.waiters:
             if not fut.done():
-                fut.set_exception(RuntimeError("Verbindung getrennt"))
+                fut.set_exception(RuntimeError("Disconnected"))
 
     def _on_notify(self, _char, data: bytearray) -> None:
         for kind, obj in self.stream.feed(bytes(data)):
             if kind != "race":
-                self.log("RX", "Unvollständiger Frame" if kind == "incomplete" else "Kein RACE-Frame", obj)
+                self.log("RX", "Incomplete frame" if kind == "incomplete" else "Not a RACE frame", obj)
                 continue
             summary, bat = describe(obj)
             self.log("RX", f"{TYPE_NAMES.get(obj.rtype, '?'):<4} 0x{obj.cmd_id:04X}  {summary}", obj.raw,
@@ -508,7 +506,7 @@ class Session:
     async def send(self, frame: bytes) -> None:
         ok, reason = check_outgoing(frame)
         if not ok:
-            raise RuntimeError(f"Blockiert: {reason}")
+            raise RuntimeError(f"Blocked: {reason}")
         no_resp = "write-without-response" in self.tx.properties
         await self.client.write_gatt_char(self.tx, frame, response=not no_resp)
         p = decode_race(frame)
@@ -556,7 +554,7 @@ async def cmd_listen(args) -> int:
     log = _open_log(args)
     try:
         async with Session(args, log) as s:
-            log("INFO", "Höre zu … (Strg+C zum Beenden)")
+            log("INFO", "Listening … (Ctrl+C to stop)")
             if args.status:
                 await s.read_info()
                 await s.read_settings()
@@ -566,7 +564,7 @@ async def cmd_listen(args) -> int:
             while not s.disconnected.is_set():
                 now = loop.time()
                 if end and now >= end:
-                    log("INFO", f"{args.duration:.0f} s vorbei, beende.")
+                    log("INFO", f"{args.duration:.0f} s over, stopping.")
                     break
                 if next_poll and now >= next_poll:
                     await s.send(request_settings())
@@ -579,7 +577,7 @@ async def cmd_listen(args) -> int:
         return 1
     finally:
         log.close()
-        print(f"\nLog gespeichert: {log.path}")
+        print(f"\nLog saved: {log.path}")
     return 0
 
 
@@ -591,13 +589,13 @@ async def _set_ok(s: Session, setting: int, value: int) -> bool:
     rsp = await s.request(build_set(setting, value), lambda p: p.cmd_id == ID_VENDOR and p.rtype == RSP
                           and p.payload[:2] == bytes([SUB_SET, setting]))
     ok = bytes(rsp.payload[2:5]) == b"\x01\x00\x00"
-    extra = f", Zusatz {hexs(rsp.payload[5:])}" if len(rsp.payload) > 5 else ""
-    s.log("INFO" if ok else "ERR", f"Antwort auf Setzen: {'OK' if ok else 'unerwartet ' + hexs(rsp.payload)}{extra}")
+    extra = f", extra {hexs(rsp.payload[5:])}" if len(rsp.payload) > 5 else ""
+    s.log("INFO" if ok else "ERR", f"Response to set: {'OK' if ok else 'unexpected ' + hexs(rsp.payload)}{extra}")
     return ok
 
 
 def _fmt_diff(diff) -> str:
-    return ", ".join(f"[{i}] {a:02X}→{b:02X}" for i, a, b in diff) or "keine"
+    return ", ".join(f"[{i}] {a:02X}→{b:02X}" for i, a, b in diff) or "none"
 
 
 async def _set_and_verify(s: Session, value: int, before: bytes) -> tuple[bool, bytes]:
@@ -605,32 +603,32 @@ async def _set_and_verify(s: Session, value: int, before: bytes) -> tuple[bool, 
     rsp = await s.request(build_set_noise(value), lambda p: p.cmd_id == ID_VENDOR and p.rtype == RSP
                           and p.payload[:2] == bytes([SUB_SET, SETTING_NOISE]))
     ok = bytes(rsp.payload[2:5]) == b"\x01\x00\x00"
-    log("INFO" if ok else "ERR", f"Antwort auf Setzen: {'OK' if ok else 'unerwartet ' + hexs(rsp.payload)}")
+    log("INFO" if ok else "ERR", f"Response to set: {'OK' if ok else 'unexpected ' + hexs(rsp.payload)}")
     await s.wait(1.0)
     after = await s.read_settings()
     diff = settings_diff(before, after)
     got = after[SETTINGS_IDX_NOISE] if len(after) > SETTINGS_IDX_NOISE else None
     match = got == value
     log("INFO" if match else "ERR",
-        f"Zurückgelesen: Index {SETTINGS_IDX_NOISE} = {got} ({_noise_name(got) if got else '?'}), "
-        f"erwartet {value} ({_noise_name(value)}) → {'stimmt' if match else 'WEICHT AB'}")
+        f"Read back: index {SETTINGS_IDX_NOISE} = {got} ({_noise_name(got) if got else '?'}), "
+        f"expected {value} ({_noise_name(value)}) → {'matches' if match else 'DIFFERS'}")
     other = [d for d in diff if d[0] != SETTINGS_IDX_NOISE]
     if other:
-        log("WARN", "Weitere geänderte Bytes in den Einstellungen: "
+        log("WARN", "Further changed bytes in the settings: "
             + ", ".join(f"[{i}] {a:02X}→{b:02X}" for i, a, b in other))
     else:
-        log("INFO", "Sonst keine Änderungen in den Einstellungen.")
+        log("INFO", "No other changes in the settings.")
     return ok and match, after
 
 
 async def cmd_set_noise(args) -> int:
     target = NOISE_BY_NAME[args.mode]
-    print(f"Schreib-Test: Noise Control → {_noise_name(target)}")
+    print(f"Write test: noise control → {_noise_name(target)}")
     print(f"  Frame: {hexs(build_set_noise(target))}")
-    print(f"  Ablauf: Einstellungen lesen + sichern → setzen → zurücklesen → "
-          + (f"nach {args.hold:.0f} s auf Ausgangswert zurückstellen" if not args.keep else "Wert behalten"))
-    if not args.yes and input("Fortfahren? [j/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
-        print("Abgebrochen, nichts gesendet.")
+    print(f"  Steps: read + back up settings → set → read back → "
+          + (f"restore the original value after {args.hold:.0f} s" if not args.keep else "keep the value"))
+    if not args.yes and input("Continue? [y/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
+        print("Cancelled, nothing sent.")
         return 1
 
     log = _open_log(args)
@@ -641,28 +639,28 @@ async def cmd_set_noise(args) -> int:
             backup = ROOT / "captures" / f"settings-backup-{datetime.now():%Y%m%d-%H%M%S}.hex"
             backup.write_text(before.hex() + "\n")
             original = before[SETTINGS_IDX_NOISE]
-            log("INFO", f"Gesichert: {backup.name}. Aktuell: {_noise_name(original)} ({original})")
+            log("INFO", f"Backed up: {backup.name}. Current: {_noise_name(original)} ({original})")
             if original not in NOISE_VALUES:
-                log("ERR", f"Unerwarteter Ausgangswert {original}, breche ab.")
+                log("ERR", f"Unexpected original value {original}, aborting.")
                 return 1
             if original == target:
-                log("INFO", "Ist bereits gesetzt, setze trotzdem (Test).")
+                log("INFO", "Already set, setting it anyway (test).")
 
             ok, after = await _set_and_verify(s, target, before)
             if not args.keep and original != target:
-                log("INFO", f"Jetzt sollte {_noise_name(target)} hörbar sein. Warte {args.hold:.0f} s …")
+                log("INFO", f"{_noise_name(target)} should be audible now. Waiting {args.hold:.0f} s …")
                 await s.wait(args.hold)
-                log("INFO", f"Stelle zurück auf {_noise_name(original)} …")
+                log("INFO", f"Restoring {_noise_name(original)} …")
                 ok2, _ = await _set_and_verify(s, original, after)
                 ok = ok and ok2
-            log("INFO" if ok else "ERR", "Test erfolgreich." if ok else "Test mit Abweichungen, siehe oben.")
+            log("INFO" if ok else "ERR", "Test passed." if ok else "Test with deviations, see above.")
             return 0 if ok else 1
     except Exception as e:  # noqa: BLE001
         log("ERR", f"{type(e).__name__}: {e}")
         return 1
     finally:
         log.close()
-        print(f"\nLog gespeichert: {log.path}")
+        print(f"\nLog saved: {log.path}")
 
 
 # Further settings, tested one by one with set-option (index in the 0A array = setting id, hypothesis).
@@ -680,14 +678,14 @@ async def cmd_set_option(args) -> int:
     try:
         frame = build_set(sid, target)
     except ValueError as e:
-        print(f"Abgelehnt: {e}. Erst nach Freigabe in APPROVED_SETTINGS eintragen.")
+        print(f"Refused: {e}. Add it to APPROVED_SETTINGS only after approval.")
         return 1
-    print(f"Schreib-Test: {name} → {setting_label(sid, target)}")
+    print(f"Write test: {name} → {setting_label(sid, target)}")
     print(f"  Frame: {hexs(frame)}")
-    print("  Ablauf: Einstellungen lesen + sichern → setzen → zurücklesen (alle geänderten Bytes) → "
-          + (f"nach {args.hold:.0f} s zurückstellen" if not args.keep else "Wert behalten"))
-    if not args.yes and input("Fortfahren? [j/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
-        print("Abgebrochen, nichts gesendet.")
+    print("  Steps: read + back up settings → set → read back (every changed byte) → "
+          + (f"restore after {args.hold:.0f} s" if not args.keep else "keep the value"))
+    if not args.yes and input("Continue? [y/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
+        print("Cancelled, nothing sent.")
         return 1
 
     log = _open_log(args)
@@ -698,9 +696,9 @@ async def cmd_set_option(args) -> int:
             backup = ROOT / "captures" / f"settings-backup-{datetime.now():%Y%m%d-%H%M%S}.hex"
             backup.write_text(before.hex() + "\n")
             original = before[sid] if len(before) > sid else None
-            log("INFO", f"Gesichert: {backup.name}. Index {sid} (Hypothese) = {original}")
+            log("INFO", f"Backed up: {backup.name}. Index {sid} (hypothesis) = {original}")
             if original not in values:
-                log("ERR", f"Unerwarteter Ausgangswert {original} an Index {sid}, breche ab.")
+                log("ERR", f"Unexpected original value {original} at index {sid}, aborting.")
                 return 1
 
             async def step(value: int, ref: bytes) -> tuple[bool, bytes]:
@@ -708,30 +706,30 @@ async def cmd_set_option(args) -> int:
                 await s.wait(1.0)
                 after = await s.read_settings()
                 diff = settings_diff(ref, after)
-                log("INFO", f"Geänderte Bytes: {_fmt_diff(diff)}")
+                log("INFO", f"Changed bytes: {_fmt_diff(diff)}")
                 got = after[sid] if len(after) > sid else None
                 match = got == value
                 log("INFO" if match else "WARN",
-                    f"Index {sid} = {got}, erwartet {value} → {'Hypothese bestätigt' if match else 'WEICHT AB'}")
+                    f"Index {sid} = {got}, expected {value} → {'hypothesis confirmed' if match else 'DIFFERS'}")
                 return ok and match, after
 
             ok, after = await step(target, before)
             if not args.keep and original != target:
-                log("INFO", f"Warte {args.hold:.0f} s …")
+                log("INFO", f"Waiting {args.hold:.0f} s …")
                 await s.wait(args.hold)
-                log("INFO", f"Stelle zurück auf {setting_label(sid, original)} …")
+                log("INFO", f"Restoring {setting_label(sid, original)} …")
                 ok2, after2 = await step(original, after)
                 rest = settings_diff(before, after2)
-                log("INFO" if not rest else "WARN", f"Gegenüber dem Backup: {_fmt_diff(rest)}")
+                log("INFO" if not rest else "WARN", f"Compared with the backup: {_fmt_diff(rest)}")
                 ok = ok and ok2 and not rest
-            log("INFO" if ok else "ERR", "Test erfolgreich." if ok else "Test mit Abweichungen, siehe oben.")
+            log("INFO" if ok else "ERR", "Test passed." if ok else "Test with deviations, see above.")
             return 0 if ok else 1
     except Exception as e:  # noqa: BLE001
         log("ERR", f"{type(e).__name__}: {e}")
         return 1
     finally:
         log.close()
-        print(f"\nLog gespeichert: {log.path}")
+        print(f"\nLog saved: {log.path}")
 
 
 def _eq_name(v: int) -> str:
@@ -744,14 +742,14 @@ async def cmd_set_eq(args) -> int:
     (index 10 included) is reported to locate it."""
     target = EQ_BY_NAME[args.preset]
     back = EQ_BY_NAME[args.back] if args.back else None  # default: current preset, read from index 10
-    print(f"Schreib-Test: EQ-Preset → {_eq_name(target)}")
+    print(f"Write test: EQ preset → {_eq_name(target)}")
     print(f"  Frame: {hexs(build_set(SETTING_EQ, target))}")
-    print("  Ablauf: Einstellungen lesen + sichern → setzen → zurücklesen (alle Änderungen melden) → "
-          + ("Wert behalten" if args.keep else f"nach {args.hold:.0f} s auf "
-             + (_eq_name(back) if back is not None else "das aktuelle Preset") + " zurückstellen"))
-    print("  Tipp: Musik laufen lassen, um den Unterschied zu hören.")
-    if not args.yes and input("Fortfahren? [j/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
-        print("Abgebrochen, nichts gesendet.")
+    print("  Steps: read + back up settings → set → read back (report every change) → "
+          + ("keep the value" if args.keep else f"after {args.hold:.0f} s restore "
+             + (_eq_name(back) if back is not None else "the current preset")))
+    print("  Tip: play music to hear the difference.")
+    if not args.yes and input("Continue? [y/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
+        print("Cancelled, nothing sent.")
         return 1
 
     log = _open_log(args)
@@ -762,10 +760,10 @@ async def cmd_set_eq(args) -> int:
             backup = ROOT / "captures" / f"settings-backup-{datetime.now():%Y%m%d-%H%M%S}.hex"
             backup.write_text(before.hex() + "\n")
             cur = before[SETTINGS_IDX_EQ] & 0x0F if len(before) > SETTINGS_IDX_EQ else -1
-            log("INFO", f"Gesichert: {backup.name}. Aktuell: {_eq_name(cur) if cur in EQ_VALUES else '?'}")
+            log("INFO", f"Backed up: {backup.name}. Current: {_eq_name(cur) if cur in EQ_VALUES else '?'}")
             if back is None:
                 if cur not in EQ_VALUES:
-                    log("ERR", f"Aktuelles Preset unbekannt (Index 10 = {before[SETTINGS_IDX_EQ]:02X}), bitte --back angeben.")
+                    log("ERR", f"Current preset unknown (index 10 = {before[SETTINGS_IDX_EQ]:02X}), please pass --back.")
                     return 1
                 back = cur
 
@@ -773,34 +771,34 @@ async def cmd_set_eq(args) -> int:
             await s.wait(1.0)
             after = await s.read_settings()
             changed = settings_diff(before, after, ignore=set())
-            log("INFO", f"Geänderte Bytes nach Setzen auf {_eq_name(target)}: {_fmt_diff(changed)}")
+            log("INFO", f"Changed bytes after setting {_eq_name(target)}: {_fmt_diff(changed)}")
             got = after[SETTINGS_IDX_EQ] if len(after) > SETTINGS_IDX_EQ else None
             match = got is not None and got & 0x0F == target
-            log("INFO" if match else "ERR", f"Zurückgelesen: Index {SETTINGS_IDX_EQ} = "
-                f"{got:02X}, erwartet x{target:X} → {'stimmt' if match else 'WEICHT AB'}")
+            log("INFO" if match else "ERR", f"Read back: index {SETTINGS_IDX_EQ} = "
+                f"{got:02X}, expected x{target:X} → {'matches' if match else 'DIFFERS'}")
             ok = ok and match
 
             if not args.keep:
-                log("INFO", f"Jetzt sollte {_eq_name(target)} hörbar sein. Warte {args.hold:.0f} s …")
+                log("INFO", f"{_eq_name(target)} should be audible now. Waiting {args.hold:.0f} s …")
                 await s.wait(args.hold)
-                log("INFO", f"Stelle zurück auf {_eq_name(back)} …")
+                log("INFO", f"Restoring {_eq_name(back)} …")
                 ok = await _set_ok(s, SETTING_EQ, back) and ok
                 await s.wait(1.0)
                 restored = await s.read_settings()
-                log("INFO", f"Geänderte Bytes nach Zurückstellen: {_fmt_diff(settings_diff(after, restored, ignore=set()))}")
+                log("INFO", f"Changed bytes after restoring: {_fmt_diff(settings_diff(after, restored, ignore=set()))}")
                 left = settings_diff(before, restored, ignore=set())
                 log("INFO" if not left else "WARN", f"Unterschied zum Ausgangszustand: {_fmt_diff(left)}")
                 toggled = [i for i, a, b in changed if i not in {j for j, *_ in left}]
                 if toggled:
-                    log("INFO", f"Kandidat(en) für das EQ-Preset im Settings-Array: Index {toggled}")
-            log("INFO" if ok else "ERR", "Test erfolgreich (Antworten OK)." if ok else "Test mit Fehlern, siehe oben.")
+                    log("INFO", f"Candidate(s) for the EQ preset in the settings array: index {toggled}")
+            log("INFO" if ok else "ERR", "Test passed (responses OK)." if ok else "Test with errors, see above.")
             return 0 if ok else 1
     except Exception as e:  # noqa: BLE001
         log("ERR", f"{type(e).__name__}: {e}")
         return 1
     finally:
         log.close()
-        print(f"\nLog gespeichert: {log.path}")
+        print(f"\nLog saved: {log.path}")
 
 
 async def cmd_peq_realtime(args) -> int:
@@ -810,20 +808,20 @@ async def cmd_peq_realtime(args) -> int:
     try:
         frame = build_peq_realtime([band], args.master)
     except ValueError as e:
-        print(f"Ungültig: {e}")
+        print(f"Invalid: {e}")
         return 1
-    print(f"Schreib-Test: Custom EQ live (0x0E03), 1 Band: {band.hz:g} Hz, {band.gain_db:+g} dB, Q {band.q:g}, "
-          f"Master {args.master:g} dB, Raten 44,1k + 48k")
-    print(f"  Frame ({len(frame)} Byte): {hexs(frame)}")
-    print("  Ablauf: Einstellungen lesen + sichern → Custom EQ senden → Antwort prüfen → Einstellungen vergleichen → "
-          + ("Wert behalten" if args.keep else f"nach {args.hold:.0f} s Preset neu wählen (Rückstellung) → vergleichen"))
-    print("  Musik laufen lassen, beide Buds im Ohr. Achte auf: Bass deutlich lauter? Auf beiden Seiten?")
+    print(f"Write test: custom EQ live (0x0E03), 1 band: {band.hz:g} Hz, {band.gain_db:+g} dB, Q {band.q:g}, "
+          f"master {args.master:g} dB, rates 44.1k + 48k")
+    print(f"  Frame ({len(frame)} bytes): {hexs(frame)}")
+    print("  Steps: read + back up settings → send custom EQ → check the response → compare settings → "
+          + ("keep the value" if args.keep else f"after {args.hold:.0f} s select the preset again (restore) → compare"))
+    print("  Play music, both buds in. Listen for: clearly louder bass? On both sides?")
     ok, why = check_outgoing(frame)
     if not ok:
-        print(f"Blockiert: {why}. Nichts gesendet.")
+        print(f"Blocked: {why}. Nothing sent.")
         return 1
-    if not args.yes and input("Fortfahren? [j/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
-        print("Abgebrochen, nichts gesendet.")
+    if not args.yes and input("Continue? [y/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
+        print("Cancelled, nothing sent.")
         return 1
 
     log = _open_log(args)
@@ -835,24 +833,24 @@ async def cmd_peq_realtime(args) -> int:
             backup.write_text(before.hex() + "\n")
             cur = before[SETTINGS_IDX_EQ] & 0x0F if len(before) > SETTINGS_IDX_EQ else -1
             if cur not in EQ_VALUES:
-                log("ERR", f"Aktuelles Preset unbekannt (Index 10 = {before[SETTINGS_IDX_EQ]:02X}), breche ab.")
+                log("ERR", f"Current preset unknown (index 10 = {before[SETTINGS_IDX_EQ]:02X}), aborting.")
                 return 1
-            log("INFO", f"Gesichert: {backup.name}. Aktuelles Preset: {_eq_name(cur)}")
+            log("INFO", f"Backed up: {backup.name}. Current preset: {_eq_name(cur)}")
 
             rsp = await s.request(frame, lambda p: p.cmd_id == ID_PEQ_REALTIME and p.rtype == RSP, timeout=4)
             status = rsp.payload[0] if rsp.payload else None
             ok = status == 0
-            log("INFO" if ok else "ERR", f"Antwort auf Custom EQ: Status {status if status is not None else '?'} "
-                f"({'OK' if ok else 'abgelehnt'}), Payload {hexs(rsp.payload)}")
+            log("INFO" if ok else "ERR", f"Response to custom EQ: status {status if status is not None else '?'} "
+                f"({'OK' if ok else 'refused'}), payload {hexs(rsp.payload)}")
             await s.wait(1.0)
             after = await s.read_settings()
-            log("INFO", f"Geänderte Bytes in den Einstellungen: {_fmt_diff(settings_diff(before, after, ignore=set()))}")
+            log("INFO", f"Changed bytes in the settings: {_fmt_diff(settings_diff(before, after, ignore=set()))}")
 
             if not args.keep:
-                log("INFO", f"Jetzt sollte der Custom EQ hörbar sein. Warte {args.hold:.0f} s …")
+                log("INFO", f"The custom EQ should be audible now. Waiting {args.hold:.0f} s …")
                 await s.wait(args.hold)
                 other = (cur + 1) % len(EQ_VALUES)
-                log("INFO", f"Rückstellung: kurz {_eq_name(other)}, dann wieder {_eq_name(cur)} …")
+                log("INFO", f"Restoring: briefly {_eq_name(other)}, then {_eq_name(cur)} again …")
                 ok = await _set_ok(s, SETTING_EQ, other) and ok
                 await s.wait(1.0)
                 ok = await _set_ok(s, SETTING_EQ, cur) and ok
@@ -860,39 +858,39 @@ async def cmd_peq_realtime(args) -> int:
                 restored = await s.read_settings()
                 left = settings_diff(before, restored, ignore=set())
                 log("INFO" if not left else "WARN", f"Unterschied zum Ausgangszustand: {_fmt_diff(left)}")
-                log("INFO", "Klingt es wieder wie vorher? Falls nicht: Buds kurz ins Case legen (Echtzeit-EQ liegt nur im RAM).")
-            log("INFO" if ok else "ERR", "Test erfolgreich (Antworten OK)." if ok else "Test mit Fehlern, siehe oben.")
+                log("INFO", "Does it sound like before again? If not: put the buds in the case briefly (the realtime EQ lives only in RAM).")
+            log("INFO" if ok else "ERR", "Test passed (responses OK)." if ok else "Test with errors, see above.")
             return 0 if ok else 1
     except asyncio.TimeoutError:
-        log("ERR", "Keine Antwort auf 0x0E03.")
+        log("ERR", "No response to 0x0E03.")
         return 1
     except Exception as e:  # noqa: BLE001
         log("ERR", f"{type(e).__name__}: {e}")
         return 1
     finally:
         log.close()
-        print(f"\nLog gespeichert: {log.path}")
+        print(f"\nLog saved: {log.path}")
 
 
-# PEQ-NVKEYs laut PairFree (docs/jbl/PROTOCOL.md §11.2), ungeprüft für AB1571AM.
-# Nur LESEN (0x0A00): klärt, welche Schlüssel es auf den Buds gibt, bevor irgendein Schreib-Test geplant wird.
+# PEQ NVKEYs according to PairFree (docs/jbl/PROTOCOL.md §11.2), unchecked for AB1571AM.
+# READ only (0x0A00): finds out which keys exist on the buds before any write test is planned.
 PEQ_NVKEYS = {
-    0xF233: "Audio-Pfad (alt)",
-    0xE401: "Audio-Pfad (v3, AB158x/157x)",
-    0xF234: "PEQ-Gruppen-Basis (alt)",
-    0xE402: "PEQ-Gruppen-Basis (v3)",
-    0xF260: "Koeffizienten-Basis (alt)",
-    0xE410: "Koeffizienten-Basis (v3)",
-    **{0xF260 + i: f"Koeffizienten Preset {i} (alt, vermutet)" for i in range(1, 10)},
-    **{0xE410 + i: f"Koeffizienten Preset {i} (v3, vermutet)" for i in range(1, 10)},
-    0xF260 + 28: "Custom-Koeffizienten Slot 0 (alt)",
-    0xE42A: "Koeffizienten Pfad 1, Gruppe 0 (SL EQ)",
-    0xE42B: "Koeffizienten Pfad 1, Gruppe 1 (Pure Voice)",
-    0xEF20: "Custom-Peak Slot 0",
-    # Custom-Plätze 1–5 (Flycc „Customize 1–5“, Mitschnitt Flycc Android 2026-12-05, docs/protocol.md).
-    **{0xEF00 + i: f"Custom-UI-Daten Platz {i + 1}" for i in range(5)},
-    **{0xEF10 + i: f"Custom-Extra Platz {i + 1}" for i in range(5)},
-    **{0xE42C + i: f"Custom-Koeffizienten Platz {i + 1}" for i in range(5)},
+    0xF233: "Audio path (old)",
+    0xE401: "Audio path (v3, AB158x/157x)",
+    0xF234: "PEQ group base (old)",
+    0xE402: "PEQ group base (v3)",
+    0xF260: "Coefficient base (old)",
+    0xE410: "Coefficient base (v3)",
+    **{0xF260 + i: f"Coefficients preset {i} (old, assumed)" for i in range(1, 10)},
+    **{0xE410 + i: f"Coefficients preset {i} (v3, assumed)" for i in range(1, 10)},
+    0xF260 + 28: "Custom coefficients slot 0 (old)",
+    0xE42A: "Coefficients path 1, group 0 (SL EQ)",
+    0xE42B: "Coefficients path 1, group 1 (Pure Voice)",
+    0xEF20: "Custom peak slot 0",
+    # Custom slots 1–5 (Flycc "Customize 1–5", Flycc Android capture 2026-12-05, docs/protocol.md).
+    **{0xEF00 + i: f"Custom UI data slot {i + 1}" for i in range(5)},
+    **{0xEF10 + i: f"Custom extra slot {i + 1}" for i in range(5)},
+    **{0xE42C + i: f"Custom coefficients slot {i + 1}" for i in range(5)},
 }
 
 
@@ -917,10 +915,10 @@ async def cmd_peq_read(args) -> int:
                                               lambda p: p.cmd_id == ID_NVKEY_READ and p.rtype == RSP, timeout=3)
                         d = bytes(rsp.payload)
                     results[f"0x{key:04X}"] = {"name": name, "payload": d.hex()}
-                    print(f"0x{key:04X} {name:36} {len(d):4} Byte  {d[:24].hex(' ')}{' …' if len(d) > 24 else ''}")
+                    print(f"0x{key:04X} {name:36} {len(d):4} bytes {d[:24].hex(' ')}{' …' if len(d) > 24 else ''}")
                 except asyncio.TimeoutError:
                     results[f"0x{key:04X}"] = {"name": name, "payload": None}
-                    print(f"0x{key:04X} {name:36} keine Antwort")
+                    print(f"0x{key:04X} {name:36} no response")
     except Exception as e:  # noqa: BLE001
         log("ERR", f"{type(e).__name__}: {e}")
         return 1
@@ -928,7 +926,7 @@ async def cmd_peq_read(args) -> int:
         log.close()
     out = ROOT / "captures" / f"peq-nvkeys-{datetime.now():%Y%m%d-%H%M%S}{'-partner' if args.partner else ''}.json"
     out.write_text(json.dumps(results, indent=2))
-    print(f"\nGesichert: {out}\nLog: {log.path}")
+    print(f"\nBacked up: {out}\nLog: {log.path}")
     return 0
 
 
@@ -954,7 +952,7 @@ class SlotWriter:
     async def find_partner(self) -> None:
         rsp = await self.s.request(encode(CMD, ID_TARGETS), lambda p: p.cmd_id == ID_TARGETS and p.rtype == RSP)
         self.partner = bytes(rsp.payload[:2]) if len(rsp.payload) >= 2 else None
-        self.log("INFO", f"Partner-Bud: {hexs(self.partner) if self.partner else 'keiner'}")
+        self.log("INFO", f"Partner bud: {hexs(self.partner) if self.partner else 'none'}")
 
     async def _relay(self, inner: bytes, inner_id: int) -> bytes:
         """Inner answer from the partner (arrives as 0x0D01 indication: address + inner response frame)."""
@@ -979,7 +977,7 @@ class SlotWriter:
             ok &= await self._relay(write, ID_NVKEY_WRITE) == b"\x00"
         ok &= await self._local(prep, ID_NVKEY_PREPARE) == b"\x01"
         ok &= await self._local(write, ID_NVKEY_WRITE) == b"\x00"
-        self.log("INFO" if ok else "ERR", f"NVKEY 0x{key:04X} geschrieben ({len(data)} Byte): {'OK' if ok else 'FEHLER'}")
+        self.log("INFO" if ok else "ERR", f"NVKEY 0x{key:04X} written ({len(data)} bytes): {'OK' if ok else 'ERROR'}")
         return ok
 
     async def apply(self, slot: int, index: int) -> bool:
@@ -996,7 +994,7 @@ class SlotWriter:
     async def select(self, index: int) -> bool:
         await self._local(encode(CMD, ID_EQ_SELECT, bytes([0, 0, index])), ID_EQ_SELECT)
         cur = await self.current()
-        self.log("INFO" if cur == index else "WARN", f"EQ-Auswahl {index}, zurückgelesen {cur}")
+        self.log("INFO" if cur == index else "WARN", f"EQ selection {index}, read back {cur}")
         return cur == index
 
     async def current(self) -> int | None:
@@ -1012,15 +1010,15 @@ async def cmd_peq_save(args) -> int:
     bands = [airoha_peq.Band(f, args.gain if f == args.hz else 0.0, args.q if f == args.hz else 2.0)
              for f in (32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)]
     if args.hz not in [b.hz for b in bands]:
-        print("--hz muss eine der 10 Flycc-Frequenzen sein")
+        print("--hz must be one of the 10 Flycc frequencies")
         return 1
     new = {ui_key: peq_slots.ui_data(bands), extra_key: peq_slots.extra_data(slot, len(bands)),
            coef_key: peq_slots.coef_data(bands)}
-    print(f"Schreib-Test Custom-Platz {args.slot}: {args.hz:.0f} Hz {args.gain:+.1f} dB Q {args.q}, Rest flach")
-    print("  Ablauf: aktuelle Auswahl + Platz sichern → schreiben (Partner, dann Agent) → aktivieren → "
-          "auf beiden Buds zurücklesen → hören → Sicherung zurückschreiben → zurücklesen")
-    if not args.yes and input("Fortfahren? [j/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
-        print("Abgebrochen, nichts gesendet.")
+    print(f"Write test custom slot {args.slot}: {args.hz:.0f} Hz {args.gain:+.1f} dB Q {args.q}, rest flat")
+    print("  Steps: back up current selection + slot → write (partner, then agent) → activate → "
+          "read back on both buds → listen → write the backup back → read back")
+    if not args.yes and input("Continue? [y/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
+        print("Cancelled, nothing sent.")
         return 1
     log = _open_log(args)
     try:
@@ -1031,14 +1029,14 @@ async def cmd_peq_save(args) -> int:
             index = peq_slots.group_index(groups, slot)
             fresh = index is None
             if fresh and not args.new:
-                log("ERR", f"Platz {args.slot} ist frei (nicht in der Gruppenliste). Zum Anlegen --new angeben.")
+                log("ERR", f"Slot {args.slot} is free (not in the group list). Pass --new to create it.")
                 return 1
             before_index = await w.current()
             backup = {k: await w.nvkey(k) for k in new}
             if fresh:
                 # Free slot: nothing to back up; afterwards the slot gets a flat curve (FlyEQ shows that as free).
                 if backup[ui_key] or backup[coef_key]:  # the extra key has factory defaults on free slots
-                    log("ERR", "Platz steht nicht in der Gruppenliste, hat aber Daten. Breche ab.")
+                    log("ERR", "Slot is not in the group list but has data. Aborting.")
                     return 1
                 flat = [airoha_peq.Band(b.hz, 0.0, 2.0) for b in bands]
                 backup = {ui_key: peq_slots.ui_data(flat), extra_key: peq_slots.extra_data(slot, len(flat)),
@@ -1046,9 +1044,9 @@ async def cmd_peq_save(args) -> int:
             out = ROOT / "captures" / f"slot{args.slot}-backup-{datetime.now():%Y%m%d-%H%M%S}.json"
             out.write_text(json.dumps({"slot": args.slot, "eqIndex": before_index, "groupList": groups.hex(),
                                        **{f"0x{k:04X}": v.hex() for k, v in backup.items()}}, indent=2))
-            log("INFO", f"Gesichert: {out.name} (aktuelle Auswahl {before_index}, Gruppe des Platzes {index})")
+            log("INFO", f"Backed up: {out.name} (current selection {before_index}, slot's group {index})")
             if any(not v for v in backup.values()):
-                log("ERR", "Sicherung unvollständig, breche ab.")
+                log("ERR", "Backup incomplete, aborting.")
                 return 1
 
             async def write_all(data: dict[int, bytes], what: str) -> bool:
@@ -1064,8 +1062,8 @@ async def cmd_peq_save(args) -> int:
                     index = peq_slots.group_index(after, slot)
                     same = after == extended and partner == extended
                     ok &= same and index is not None
-                    log("INFO" if same else "ERR", f"Gruppenliste erweitert: {len(peq_slots.parse_group_list(after))} "
-                                                   f"Gruppen, Platz {args.slot} = Auswahl {index}")
+                    log("INFO" if same else "ERR", f"Group list extended: {len(peq_slots.parse_group_list(after))} "
+                                                   f"groups, slot {args.slot} = selection {index}")
                     if index is None:
                         return False
                 ok &= await w.apply(slot, index)
@@ -1079,100 +1077,100 @@ async def cmd_peq_save(args) -> int:
                 return ok
 
             ok = await write_all(new, "Test")
-            log("INFO" if ok else "ERR", f"Testkurve aktiv auf Platz {args.slot}. Hör rein, {args.hold:.0f} s …")
+            log("INFO" if ok else "ERR", f"Test curve active on slot {args.slot}. Listen, {args.hold:.0f} s …")
             await s.wait(args.hold)
-            ok2 = await write_all(backup, "Wiederhergestellt")
+            ok2 = await write_all(backup, "Restored")
             if before_index:
                 ok2 &= await w.select(before_index)
             if fresh:
-                log("INFO", f"Platz {args.slot} bleibt mit flacher Kurve in der Gruppenliste (FlyEQ zeigt ihn als frei).")
-            log("INFO" if ok and ok2 else "ERR", "Test erfolgreich." if ok and ok2 else "Test mit Fehlern, siehe oben.")
+                log("INFO", f"Slot {args.slot} stays in the group list with a flat curve (FlyEQ shows it as free).")
+            log("INFO" if ok and ok2 else "ERR", "Test passed." if ok and ok2 else "Test with errors, see above.")
             return 0 if ok and ok2 else 1
     except asyncio.TimeoutError:
-        log("ERR", "Keine Antwort.")
+        log("ERR", "No response.")
         return 1
     except Exception as e:  # noqa: BLE001
         log("ERR", f"{type(e).__name__}: {e}")
         return 1
     finally:
         log.close()
-        print(f"\nLog gespeichert: {log.path}")
+        print(f"\nLog saved: {log.path}")
 
 
 def _add_conn_args(p) -> None:
-    p.add_argument("--address", help="Geräte-ID aus 'scan' (macOS: UUID)")
+    p.add_argument("--address", help="device ID from 'scan' (macOS: UUID)")
     p.add_argument("--timeout", type=float, default=15)
-    p.add_argument("--log", help="JSONL-Logdatei (Standard: captures/live-<zeit>.jsonl)")
+    p.add_argument("--log", help="JSONL log file (default: captures/live-<time>.jsonl)")
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="RACE über BLE (CoreBluetooth). Nur freigegebene Befehle.")
+    ap = argparse.ArgumentParser(description="RACE over BLE (CoreBluetooth). Approved commands only.")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("scan", help="BLE-Geräte mit RACE-Service suchen")
+    s = sub.add_parser("scan", help="find BLE devices with the RACE service")
     s.add_argument("--timeout", type=float, default=8)
-    s.add_argument("--all", action="store_true", help="alle BLE-Geräte zeigen")
-    s.add_argument("-v", "--verbose", action="store_true", help="beworbene Services/Herstellerdaten zeigen")
+    s.add_argument("--all", action="store_true", help="show every BLE device")
+    s.add_argument("-v", "--verbose", action="store_true", help="show advertised services/manufacturer data")
 
-    l = sub.add_parser("listen", help="verbinden, zuhören, optional Status lesen")  # noqa: E741
+    l = sub.add_parser("listen", help="connect, listen, optionally read the status")  # noqa: E741
     _add_conn_args(l)
     l.add_argument("--status", action="store_true",
-                   help="Lese-Sequenz wie Flycc senden (Geräteinfo + Einstellungen)")
+                   help="send Flycc's read sequence (device info + settings)")
     l.add_argument("--poll", type=float, default=0,
-                   help="Einstellungen alle N Sekunden erneut lesen (hält die Verbindung aktiv)")
-    l.add_argument("--duration", type=float, default=0, help="nach N Sekunden beenden (0 = bis Strg+C)")
+                   help="read the settings again every N seconds (keeps the connection active)")
+    l.add_argument("--duration", type=float, default=0, help="stop after N seconds (0 = until Ctrl+C)")
 
-    n = sub.add_parser("set-noise", help="SCHREIB-TEST: Noise Control setzen, prüfen, zurückstellen")
+    n = sub.add_parser("set-noise", help="WRITE TEST: set noise control, check, restore")
     _add_conn_args(n)
     n.add_argument("mode", choices=list(NOISE_BY_NAME))
-    n.add_argument("--hold", type=float, default=10, help="Sekunden bis zum Zurückstellen (Standard 10)")
-    n.add_argument("--keep", action="store_true", help="nicht zurückstellen")
-    n.add_argument("--yes", action="store_true", help="ohne Rückfrage")
+    n.add_argument("--hold", type=float, default=10, help="seconds until restoring (default 10)")
+    n.add_argument("--keep", action="store_true", help="do not restore")
+    n.add_argument("--yes", action="store_true", help="do not ask")
 
-    e = sub.add_parser("set-eq", help="SCHREIB-TEST: EQ-Preset setzen, Änderungen melden, zurückstellen")
+    e = sub.add_parser("set-eq", help="WRITE TEST: set an EQ preset, report changes, restore")
     _add_conn_args(e)
     e.add_argument("preset", choices=list(EQ_BY_NAME))
     e.add_argument("--back", choices=list(EQ_BY_NAME),
-                   help="Preset, auf das danach zurückgestellt wird (Standard: aktuelles Preset)")
-    e.add_argument("--hold", type=float, default=15, help="Sekunden bis zum Zurückstellen (Standard 15)")
-    e.add_argument("--keep", action="store_true", help="nicht zurückstellen")
-    e.add_argument("--yes", action="store_true", help="ohne Rückfrage")
+                   help="preset to restore afterwards (default: current preset)")
+    e.add_argument("--hold", type=float, default=15, help="seconds until restoring (default 15)")
+    e.add_argument("--keep", action="store_true", help="do not restore")
+    e.add_argument("--yes", action="store_true", help="do not ask")
 
-    o = sub.add_parser("set-option", help="SCHREIB-TEST: weitere Einstellung setzen, prüfen, zurückstellen "
-                                          "(nur freigegebene)")
+    o = sub.add_parser("set-option", help="WRITE TEST: set a further setting, check, restore "
+                                          "(approved ones only)")
     _add_conn_args(o)
     o.add_argument("option", choices=list(OPTION_IDS))
-    o.add_argument("value", type=int, help="Wert, z. B. 0/1 oder 1–3")
-    o.add_argument("--hold", type=float, default=10, help="Sekunden bis zum Zurückstellen (Standard 10)")
-    o.add_argument("--keep", action="store_true", help="nicht zurückstellen")
-    o.add_argument("--yes", action="store_true", help="ohne Rückfrage")
+    o.add_argument("value", type=int, help="value, e.g. 0/1 or 1–3")
+    o.add_argument("--hold", type=float, default=10, help="seconds until restoring (default 10)")
+    o.add_argument("--keep", action="store_true", help="do not restore")
+    o.add_argument("--yes", action="store_true", help="do not ask")
 
-    c = sub.add_parser("peq-realtime", help="SCHREIB-TEST: Custom EQ live (0x0E03), 1 Band, danach zurückstellen")
+    c = sub.add_parser("peq-realtime", help="WRITE TEST: custom EQ live (0x0E03), 1 band, restore afterwards")
     _add_conn_args(c)
-    c.add_argument("--hz", type=float, default=100, help="Frequenz in Hz (Standard 100)")
-    c.add_argument("--gain", type=float, default=9, help="Gain in dB, -12..12 (Standard +9)")
-    c.add_argument("--q", type=float, default=0.7, help="Güte Q, 0.1..10 (Standard 0.7)")
-    c.add_argument("--master", type=float, default=0, help="Master-Gain in dB, -12..0 (Standard 0)")
-    c.add_argument("--hold", type=float, default=15, help="Sekunden bis zum Zurückstellen (Standard 15)")
-    c.add_argument("--keep", action="store_true", help="nicht zurückstellen")
-    c.add_argument("--yes", action="store_true", help="ohne Rückfrage")
+    c.add_argument("--hz", type=float, default=100, help="frequency in Hz (default 100)")
+    c.add_argument("--gain", type=float, default=9, help="gain in dB, -12..12 (default +9)")
+    c.add_argument("--q", type=float, default=0.7, help="Q, 0.1..10 (default 0.7)")
+    c.add_argument("--master", type=float, default=0, help="master gain in dB, -12..0 (default 0)")
+    c.add_argument("--hold", type=float, default=15, help="seconds until restoring (default 15)")
+    c.add_argument("--keep", action="store_true", help="do not restore")
+    c.add_argument("--yes", action="store_true", help="do not ask")
 
-    r = sub.add_parser("peq-read", help="NUR LESEN: PEQ-NVKEYs abfragen und sichern (Custom-EQ-Vorbereitung)")
+    r = sub.add_parser("peq-read", help="READ ONLY: query and back up the PEQ NVKEYs (custom EQ groundwork)")
     _add_conn_args(r)
     r.add_argument("--keys", nargs="+", metavar="HEX",
-                   help="nur diese Schlüssel aus der Liste lesen, z. B. E42A E42B")
-    r.add_argument("--partner", action="store_true", help="vom Partner-Bud lesen (über 0x0D01)")
+                   help="read only these keys from the list, e.g. E42A E42B")
+    r.add_argument("--partner", action="store_true", help="read from the partner bud (via 0x0D01)")
 
-    ps = sub.add_parser("peq-save", help="SCHREIB-TEST: Testkurve auf Custom-Platz 1–4 speichern, zurücklesen, "
-                                         "Sicherung (bzw. flache Kurve) zurückschreiben")
+    ps = sub.add_parser("peq-save", help="WRITE TEST: save a test curve to custom slot 1–4, read back, "
+                                         "write the backup (or a flat curve) back")
     _add_conn_args(ps)
     ps.add_argument("--slot", type=int, required=True, choices=range(1, peq_slots.SLOTS + 1))
     ps.add_argument("--hz", type=float, default=1000)
     ps.add_argument("--gain", type=float, default=8)
     ps.add_argument("--q", type=float, default=1.4)
-    ps.add_argument("--hold", type=float, default=20, help="Sekunden zum Hören (Standard 20)")
-    ps.add_argument("--new", action="store_true", help="freien Platz anlegen (Gruppenliste erweitern, wie Flycc)")
-    ps.add_argument("--yes", action="store_true", help="ohne Rückfrage")
+    ps.add_argument("--hold", type=float, default=20, help="seconds to listen (default 20)")
+    ps.add_argument("--new", action="store_true", help="create a free slot (extend the group list, like Flycc)")
+    ps.add_argument("--yes", action="store_true", help="do not ask")
 
     args = ap.parse_args(argv)
     fn = {"scan": cmd_scan, "listen": cmd_listen, "set-noise": cmd_set_noise, "set-eq": cmd_set_eq, "set-option": cmd_set_option,
@@ -1181,7 +1179,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return asyncio.run(fn(args))
     except KeyboardInterrupt:
-        print("\nBeendet.")
+        print("\nStopped.")
         return 0
 
 
