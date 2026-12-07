@@ -13,6 +13,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -157,9 +166,22 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 // The lens bends everything under the drop, the glow included, as Kyant's backdrop does.
-                if (shader != null) renderEffect = shader.effect(m, reach(), this)
+                if (shader != null) renderEffect = shader.effect(m, reach(), dark, this)
             },
         ) {
+            // Kyant's drop shadow: the outline blurred and moved down, only outside the glass.
+            if (shader != null && Glass.shadowAlpha.value > 0f) {
+                Box(Modifier.fillMaxSize().drawWithContent { clipPath(blob, ClipOp.Difference) { this@drawWithContent.drawContent() } }) {
+                    Canvas(Modifier.fillMaxSize().graphicsLayer {
+                        val r = Glass.shadowRadius.value.dp.toPx()
+                        if (r > 0f) renderEffect = BlurEffect(r, r, TileMode.Decal)
+                    }) {
+                        translate(top = Glass.shadowOffset.value.dp.toPx()) {
+                            drawPath(blob, Color.Black.copy(alpha = Glass.shadowAlpha.value))
+                        }
+                    }
+                }
+            }
             // On a plain page clear glass has nothing to bend; a soft colour glow under the drop gives it light,
             // like the aura does. With the aura on, the aura is the light.
             if (look.aura == null) {
@@ -202,6 +224,50 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
                 drawText(name, topLeft = Offset(c.x - name.size.width / 2f, c.y - total / 2f))
                 drawText(value, topLeft = Offset(c.x - value.size.width / 2f, c.y - total / 2f + name.size.height))
             }
+        }
+    }
+}
+
+/**
+ * The glass's knobs: Kyant's parameters for the lens, vibrancy, inner shadow, highlight and drop shadow. Debug
+ * builds can turn them live (GlassTuningPanel); release builds use the defaults.
+ */
+object Glass {
+    class Knob(val name: String, val default: Float, val range: ClosedFloatingPointRange<Float>, val unit: String) {
+        var value by mutableFloatStateOf(default)
+    }
+    val zone = Knob("Lens zone", 28f, 4f..60f, "dp")
+    val amount = Knob("Lens amount", 1.2f, 0f..2f, "× zone")
+    val depth = Knob("Depth effect", 1f, 0f..3f, "")
+    val vibrancy = Knob("Vibrancy", 1.5f, 1f..2.5f, "×")
+    val innerRadius = Knob("Inner shadow radius", 32f, 0f..80f, "dp")
+    val innerAlpha = Knob("Inner shadow", 0f, 0f..0.6f, "")
+    // Measured on the iPhone: just inside the edge the glass is as bright as the page, fading inwards over ~15–30 pt.
+    val glowRadius = Knob("Inner glow radius", 30f, 0f..60f, "dp")
+    val glowAlpha = Knob("Inner glow", 0.6f, 0f..1f, "")
+    val glowAlphaDark = Knob("Inner glow (dark)", 0.2f, 0f..1f, "")
+    val highlightWidth = Knob("Highlight width", 0.75f, 0f..4f, "dp")
+    val highlightAlpha = Knob("Highlight", 0.5f, 0f..1f, "")
+    val lightAngle = Knob("Light angle", 45f, 0f..180f, "°")
+    val shadowRadius = Knob("Drop shadow radius", 24f, 0f..60f, "dp")
+    val shadowOffset = Knob("Drop shadow offset", 6f, 0f..24f, "dp")
+    val shadowAlpha = Knob("Drop shadow", 0f, 0f..0.4f, "")
+    val all = listOf(zone, amount, depth, vibrancy, glowRadius, glowAlpha, glowAlphaDark, innerRadius, innerAlpha, highlightWidth, highlightAlpha, lightAngle,
+        shadowRadius, shadowOffset, shadowAlpha)
+}
+
+/** Debug builds: sliders for every glass knob, live on the blob above. */
+@Composable
+fun GlassTuningPanel(modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Row {
+            TextButton(onClick = { open = !open }) { Text(if (open) "Hide glass tuning" else "Glass tuning") }
+            if (open) TextButton(onClick = { Glass.all.forEach { it.value = it.default } }) { Text("Reset") }
+        }
+        if (open) for (k in Glass.all) {
+            Text("${k.name}: ${"%.2f".format(k.value)} ${k.unit}", style = MaterialTheme.typography.labelMedium)
+            Slider(value = k.value, onValueChange = { k.value = it }, valueRange = k.range)
         }
     }
 }
@@ -312,7 +378,7 @@ private class BlobMetrics(w: Float, h: Float, d: Density) {
 private class LensShader {
     private val shader = RuntimeShader(SOURCE)
 
-    fun effect(m: BlobMetrics, reach: List<Float>, d: Density): androidx.compose.ui.graphics.RenderEffect {
+    fun effect(m: BlobMetrics, reach: List<Float>, dark: Boolean, d: Density): androidx.compose.ui.graphics.RenderEffect {
         val balls = m.balls(reach)
         shader.setFloatUniform("center", m.center.x, m.center.y)
         shader.setFloatUniform("ballsX", balls[0].first, balls[1].first, balls[2].first, balls[3].first)
@@ -322,22 +388,27 @@ private class LensShader {
         shader.setFloatUniform("sag", SAG)
         shader.setFloatUniform("limit", m.railEnd * 1.4f)
         shader.setFloatUniform("core", m.core)
-        // Kyant's glass, turned up for a thicker drop: lens (a 28 dp zone, amount 1.2 × the zone, read inwards,
-        // depth effect on), vibrancy, an inner shadow (32 dp, black at 24 %; Kyant's default is 24 dp at 15 %) and
-        // the highlight (0.75 dp, blurred by 0.25 dp, white at 50 %, light at 45°, falloff 1). Light and dark use the same glass, as in Kyant's library.
+        // Kyant's glass with the knobs in Glass: lens (zone, amount × the zone, read inwards, depth effect),
+        // vibrancy, inner shadow and highlight (blurred by 0.25 dp, light angle, falloff 1).
         with(d) {
-            shader.setFloatUniform("refractionHeight", 28.dp.toPx())
-            shader.setFloatUniform("refractionAmount", -28.dp.toPx() * 1.2f)
-            shader.setFloatUniform("highlightWidth", 0.75.dp.toPx())
+            val zone = Glass.zone.value.dp.toPx()
+            shader.setFloatUniform("refractionHeight", zone)
+            shader.setFloatUniform("refractionAmount", -zone * Glass.amount.value)
+            shader.setFloatUniform("highlightWidth", Glass.highlightWidth.value.dp.toPx())
             shader.setFloatUniform("highlightBlur", 0.25.dp.toPx())
             // Compose turns a blur radius into a Gaussian sigma of radius / sqrt(3) + 0.5 (Skia's convention).
-            val sigma = 32.dp.toPx() * 0.57735f + 0.5f
+            val sigma = Glass.innerRadius.value.dp.toPx() * 0.57735f + 0.5f
             shader.setFloatUniform("shadowSigma", sigma)
-            shader.setFloatUniform("reach", maxOf(28.dp.toPx(), sigma * 3f))
+            val glowSigma = Glass.glowRadius.value.dp.toPx() * 0.57735f + 0.5f
+            shader.setFloatUniform("glowSigma", glowSigma)
+            shader.setFloatUniform("reach", maxOf(zone, sigma * 3f, glowSigma * 3f))
         }
-        shader.setFloatUniform("shadowAlpha", 0.24f)
-        shader.setFloatUniform("depthEffect", 1f)
-        shader.setFloatUniform("lightAngle", (PI / 4).toFloat())
+        shader.setFloatUniform("shadowAlpha", Glass.innerAlpha.value)
+        shader.setFloatUniform("glowAlpha", (if (dark) Glass.glowAlphaDark else Glass.glowAlpha).value)
+        shader.setFloatUniform("highlightAlpha", Glass.highlightAlpha.value)
+        shader.setFloatUniform("saturation", Glass.vibrancy.value)
+        shader.setFloatUniform("depthEffect", Glass.depth.value)
+        shader.setFloatUniform("lightAngle", Glass.lightAngle.value * (PI / 180).toFloat())
         shader.setFloatUniform("lightFalloff", 1f)
         return android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     }
@@ -360,6 +431,10 @@ uniform float highlightBlur;
 uniform float shadowSigma;
 uniform float shadowAlpha;
 uniform float reach;
+uniform float highlightAlpha;
+uniform float saturation;
+uniform float glowSigma;
+uniform float glowAlpha;
 uniform float depthEffect;
 uniform float lightAngle;
 uniform float lightFalloff;
@@ -408,7 +483,7 @@ float circleMap(float x) {
 half4 vibrancy(half4 c) {
     half3 rgb = c.rgb / max(c.a, 0.001);
     half lum = dot(rgb, half3(0.213, 0.715, 0.072));
-    return half4(clamp(mix(half3(lum), rgb, 1.5), half3(0.0), half3(1.0)) * c.a, c.a);
+    return half4(clamp(mix(half3(lum), rgb, half(saturation)), half3(0.0), half3(1.0)) * c.a, c.a);
 }
 
 // Kyant's highlight intensity: |cos| of the angle between the normal and the light, to the power of the falloff.
@@ -434,7 +509,7 @@ half4 main(float2 coord) {
     half4 color = content.eval(coord);
     if (sd >= 0.0) {
         // Outside: only the antialiased half of the highlight stroke.
-        half h = half((1.0 - smoothstep(0.0, highlightBlur + 0.5, sd)) * highlightStrength(normal) * 0.5);
+        half h = half((1.0 - smoothstep(0.0, highlightBlur + 0.5, sd)) * highlightStrength(normal) * highlightAlpha);
         return half4(min(color.rgb + h, half3(1.0)), color.a);
     }
 
@@ -453,10 +528,16 @@ half4 main(float2 coord) {
     float erf = 1.0 - 2.0 / (exp(min(u, 40.0)) + 1.0);  // tanh, which AGSL lacks
     half shadow = half(0.5 * (1.0 - erf) * shadowAlpha);
     color.rgb *= 1.0 - shadow;
+    // 3b. The inner glow seen on the iPhone: white light coming in from the edge, full at the edge and fading
+    //     inwards like a blurred edge (erfc), which makes the drop read as thick, curved glass.
+    float zg = -sd / (glowSigma * 1.4142);
+    float ug = 2.0 * (1.1284 * zg + 0.1009 * zg * zg * zg);
+    half glow = half((2.0 / (exp(min(ug, 40.0)) + 1.0)) * glowAlpha);
+    color.rgb = color.rgb * (1.0 - glow) + half3(glow) * color.a;
     // 4. Kyant's default highlight: a 0.5 dp stroke inside the edge, white at 50 %, added (Plus), its strength
     //    |cos| of the angle between the normal and the light at 45°.
     half h = half((1.0 - smoothstep(highlightWidth, highlightWidth + highlightBlur + 0.5, -sd))
-        * highlightStrength(normal) * 0.5);
+        * highlightStrength(normal) * highlightAlpha);
     color.rgb = min(color.rgb + h, half3(1.0));
     return color;
 }

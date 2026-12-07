@@ -308,6 +308,7 @@ private fun BasicEditor(model: AppModel, eq: CustomEQ) {
                 gains.forEachIndexed { i, g -> c = c.withTone(i, g) }
                 model.updateCustom(c)
             }, onFocus = { focused = it }, modifier = Modifier.padding(vertical = 4.dp))
+            if (io.github.janhurn9400.flyeq.BuildConfig.DEBUG) GlassTuningPanel()
         } else {
             EditorCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
