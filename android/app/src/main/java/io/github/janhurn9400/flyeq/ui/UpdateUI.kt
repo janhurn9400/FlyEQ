@@ -141,12 +141,12 @@ fun UpdateCard(updater: Updater, allowDismiss: Boolean = true) {
 
 /** Settings: automatic check on/off, check now (with the result), and the offer itself. */
 @Composable
-fun UpdateSection() {
+fun UpdateSection(title: Boolean = true) {
     val updater = LocalContext.current.flyEQUpdater
     val auto by updater.autoCheck.collectAsStateWithLifecycle()
     val state by updater.state.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Section(stringResource(R.string.section_updates)) {
+        Section(if (title) stringResource(R.string.section_updates) else null) {
             Column {
                 ListItem(
                     supportingContent = { Text(stringResource(R.string.update_auto_detail)) },

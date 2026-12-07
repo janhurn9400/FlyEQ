@@ -94,7 +94,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { if (!model.isDemo) context.flyEQUpdater.checkIfDue() }
     // The pages over the tabs, as a back stack: "home", "log", "eq:<id>" (the editor; "new:<id>" when the button for
-    // a new EQ opened it), "share:<id>", "hearing", "hearing:adjust", "sound", "scan", "scan:transfer".
+    // a new EQ opened it), "share:<id>", "settings:<SettingsPage>", "hearing", "hearing:adjust", "sound", "scan", "scan:transfer".
     val stack = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf(HOME) }
     fun open(page: String) { stack.add(page) }
     fun close() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
@@ -176,6 +176,8 @@ private fun Page(
 ) {
     when {
         page == "log" -> LogScreen(model, onBack = close)
+        page.startsWith("settings:") -> SettingsPageScreen(model, SettingsPage.valueOf(page.removePrefix("settings:")), onBack = close,
+            onShowLog = { open("log") }, onScanTransfer = { open("scan:transfer") })
         page.startsWith("eq:") || page.startsWith("new:") ->
             EQEditorScreen(model, page.substringAfter(':'), onBack = close, onShare = { open("share:$it") })
         page.startsWith("share:") -> ShareScreen(model, page.removePrefix("share:"), onBack = close)
@@ -218,7 +220,7 @@ private fun Page(
                     Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { open("eq:$it") },
                         onNew = { open("new:$it") }, onShare = { open("share:$it") }, onScan = { open("scan") },
                         onFindSound = { openTask("sound") })
-                    Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { open("scan:transfer") },
+                    Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onOpen = { open("settings:${it.name}") },
                         onHearing = { openTask(if (it) "hearing:adjust" else "hearing") }, onFindSound = { openTask("sound") })
                 } }
             }

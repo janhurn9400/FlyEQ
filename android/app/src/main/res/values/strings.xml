@@ -556,4 +556,7 @@
     <string name="sound_finder_save_text">Otherwise your new sound is lost.</string>
     <string name="keep_editing">Keep editing</string>
     <string name="close">Close</string>
+    <string name="section_earbuds">Earbuds</string>
+    <string name="section_app">App</string>
+    <string name="about_buds">About these earbuds</string>
 </resources>

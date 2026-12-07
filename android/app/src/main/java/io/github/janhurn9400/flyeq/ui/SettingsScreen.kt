@@ -4,6 +4,17 @@ import android.content.Intent
 import android.os.Build
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.SpatialAudio
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.Scaffold
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.janhurn9400.flyeq.BuildConfig
 import io.github.janhurn9400.flyeq.ui.share.shareFile
@@ -72,20 +83,43 @@ import io.github.janhurn9400.flyeq.race.OutgoingGuard
 import io.github.janhurn9400.flyeq.race.WriteAccess
 import kotlin.math.roundToInt
 
-/** Rarely changed settings plus device info, as the iPhone "Einstellungen". */
+/** Shown while not connected (as placeholders); once connected only if the buds report a known value. */
+private fun BudsState.shows(vararg options: BudsOption) = options.any { o ->
+    !isReady || settings?.value(o)?.let { it in o.values } == true
+}
+
+/** The settings' sub-pages (back stack entries "settings:<name>"), as on the iPhone. */
+enum class SettingsPage(val title: Int, val icon: ImageVector) {
+    NOISE(R.string.section_noise, Icons.Rounded.GraphicEq),
+    PLAYBACK(R.string.section_playback, Icons.Rounded.PlayArrow),
+    CONTROLS(R.string.section_controls, Icons.Rounded.TouchApp),
+    SPATIAL(R.string.section_spatial, Icons.Rounded.SpatialAudio),
+    APPEARANCE(R.string.appearance, Icons.Rounded.Palette),
+    TRANSFER(R.string.transfer_title, Icons.Rounded.SwapHoriz),
+    UPDATES(R.string.section_updates, Icons.Rounded.SystemUpdate),
+    ABOUT(R.string.about_buds, Icons.Rounded.Info);
+
+    /** The page has something to show for these buds (the buds' groups hide while they report none of their options). */
+    fun shows(buds: BudsState) = when (this) {
+        NOISE -> buds.shows(BudsOption.ANC_FILTER, BudsOption.CONVERSATION_AWARENESS, BudsOption.WIND_NOISE, BudsOption.WIND_SENSITIVITY)
+        PLAYBACK -> buds.shows(BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE)
+        CONTROLS -> buds.shows(BudsOption.PRESS_SENSITIVITY_LEFT, BudsOption.PRESS_SENSITIVITY_RIGHT, BudsOption.PRESS_TIMING, BudsOption.END_CALL)
+        SPATIAL -> buds.shows(BudsOption.HEAD_TRACKING)
+        else -> true
+    }
+}
+
+/**
+ * Settings, like the system Settings app (and FlyEQ on the iPhone): sound on top (used most), the earbuds' options
+ * and the app's own settings one level down, each on its own page.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onScanTransfer: () -> Unit,
+fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onOpen: (SettingsPage) -> Unit,
                    onHearing: (adjust: Boolean) -> Unit, onFindSound: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
-    val connection by model.connection.collectAsStateWithLifecycle()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val context = LocalContext.current
-
-    /** Shown while not connected (as placeholders); once connected only if the buds report a known value. */
-    fun shows(vararg options: BudsOption) = options.any { o ->
-        !buds.isReady || buds.settings?.value(o)?.let { it in o.values } == true
-    }
 
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
@@ -102,59 +136,19 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             if (!buds.isReady) item { Footer(stringResource(R.string.not_connected_footer)) }
             // Not an EQ: the result is worked into every EQ automatically, so it lives here.
             item { HearingSection(model, buds, onHearing, onFindSound) }
-            if (shows(BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE)) item {
-                Section(stringResource(R.string.section_playback)) {
-                    Column {
-                        OptionSwitch(model, buds, BudsOption.WEAR_DETECTION, R.string.option_wear_detection, R.string.option_wear_detection_detail)
-                        OptionSwitch(model, buds, BudsOption.GAME_MODE, R.string.option_game_mode, R.string.option_game_mode_detail)
-                    }
+            val budsPages = listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.SPATIAL)
+                .filter { it.shows(buds) }
+            if (budsPages.isNotEmpty()) item {
+                Section(stringResource(R.string.section_earbuds)) {
+                    Column { budsPages.forEach { PageRow(it, onOpen) } }
                 }
             }
-            if (shows(BudsOption.ANC_FILTER, BudsOption.CONVERSATION_AWARENESS, BudsOption.WIND_NOISE, BudsOption.WIND_SENSITIVITY)) item {
-                Section(stringResource(R.string.section_mics)) {
-                    Column {
-                        if (shows(BudsOption.ANC_FILTER)) {
-                            ChoiceRow(model, buds, BudsOption.ANC_FILTER, R.string.option_anc_filter, R.string.option_anc_filter_detail,
-                                ANCFilter.entries.map { it.raw to it.title() })
-                        }
-                        OptionSwitch(model, buds, BudsOption.CONVERSATION_AWARENESS, R.string.option_conversation, R.string.option_conversation_detail)
-                        OptionSwitch(model, buds, BudsOption.WIND_NOISE, R.string.option_wind_noise, R.string.option_wind_noise_detail)
-                        if (shows(BudsOption.WIND_SENSITIVITY)) {
-                            ChoiceRow(model, buds, BudsOption.WIND_SENSITIVITY, R.string.option_wind_sensitivity, R.string.option_wind_sensitivity_detail,
-                                listOf(0 to R.string.wind_low, 1 to R.string.wind_medium, 2 to R.string.wind_high))
-                        }
-                    }
-                }
-            }
-            if (shows(BudsOption.PRESS_SENSITIVITY_LEFT, BudsOption.PRESS_SENSITIVITY_RIGHT, BudsOption.PRESS_TIMING, BudsOption.END_CALL)) item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Section(stringResource(R.string.section_controls)) {
-                        Column {
-                            if (shows(BudsOption.PRESS_SENSITIVITY_LEFT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_LEFT, R.string.option_press_left)
-                            if (shows(BudsOption.PRESS_SENSITIVITY_RIGHT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_RIGHT, R.string.option_press_right)
-                            if (shows(BudsOption.PRESS_TIMING)) PressTiming(model, buds)
-                            if (shows(BudsOption.END_CALL)) {
-                                ChoiceRow(model, buds, BudsOption.END_CALL, R.string.option_end_call, R.string.option_end_call_detail,
-                                    listOf(0 to R.string.end_call_once, 1 to R.string.end_call_twice))
-                            }
-                        }
-                    }
-                    Footer(stringResource(R.string.controls_footer))
-                }
-            }
-            if (shows(BudsOption.HEAD_TRACKING)) item {
-                Section(stringResource(R.string.section_spatial)) {
-                    ChoiceRow(model, buds, BudsOption.HEAD_TRACKING, R.string.option_head_tracking, R.string.option_head_tracking_detail,
-                        listOf(1 to R.string.head_off, 2 to R.string.head_dynamic, 3 to R.string.head_fixed))
-                }
-            }
-            item { AppearanceSection() }
-            item { TransferSection(model, onScanTransfer) }
-            item { Footer(stringResource(R.string.transfer_footer)) }
-            item { UpdateSection() }
             item {
-                Section(stringResource(R.string.section_general)) {
+                Section(stringResource(R.string.section_app)) {
                     Column {
+                        PageRow(SettingsPage.APPEARANCE, onOpen)
+                        PageRow(SettingsPage.TRANSFER, onOpen)
+                        PageRow(SettingsPage.UPDATES, onOpen)
                         // Per-app language is a system page from Android 13 on; Android 12 follows the system language.
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ListItem(
                             onClick = { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
@@ -174,34 +168,124 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Section(stringResource(R.string.section_info)) {
+                    Section(null) { PageRow(SettingsPage.ABOUT, onOpen) }
+                    if (BudsOption.entries.any { !OutgoingGuard.isApproved(it) }) Footer(stringResource(R.string.locked_footer))
+                }
+            }
+        }
+    }
+}
+
+/** A row that opens a settings page: icon, title, chevron (Material 3 list). */
+@Composable
+private fun PageRow(page: SettingsPage, onOpen: (SettingsPage) -> Unit) {
+    ListItem(
+        onClick = { onOpen(page) },
+        leadingContent = { Icon(page.icon, null) },
+        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+        colors = transparentItem(),
+    ) { Text(stringResource(page.title)) }
+}
+
+/** One settings page over the tabs, with the lifting top bar of the other pages. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, onShowLog: () -> Unit, onScanTransfer: () -> Unit) {
+    val buds by model.buds.collectAsStateWithLifecycle()
+    val connection by model.connection.collectAsStateWithLifecycle()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection), containerColor = Color.Transparent,
+        topBar = { BackTopBar(stringResource(page.title), onBack, scroll) }) { padding ->
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            if (!buds.isReady && page.ordinal <= SettingsPage.SPATIAL.ordinal) item { Footer(stringResource(R.string.not_connected_footer)) }
+            when (page) {
+                SettingsPage.PLAYBACK -> item {
+                    Section(null) {
                         Column {
-                            val device = when (val c = connection) {
-                                is Connection.Ready -> c.name
-                                is Connection.Connecting -> c.name
-                                is Connection.Reconnecting -> c.name
-                                else -> null
-                            }
-                            InfoRow(R.string.info_device, device)
-                            InfoRow(R.string.info_chip, buds.chip?.name)
-                            InfoRow(R.string.info_firmware, buds.chip?.firmware)
-                            InfoRow(R.string.info_app_version, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-                            InfoRow(R.string.info_access, if (!buds.isReady) null else stringResource(when (buds.writeAccess) {
-                                WriteAccess.VERIFIED -> R.string.access_verified
-                                WriteAccess.EXPERIMENTAL -> R.string.access_experimental
-                                WriteAccess.READ_ONLY -> R.string.access_read_only
-                            }))
-                            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                            if (buds.isReady || model.isDemo) DiagnosticsRow(model, enabled = buds.isReady)
-                            else UnknownDevicesRow(model)
-                            ListItem(
-                                onClick = onShowLog,
-                                leadingContent = { Icon(Icons.Rounded.Terminal, null) },
-                                colors = transparentItem(),
-                            ) { Text(stringResource(R.string.debug_log)) }
+                            OptionSwitch(model, buds, BudsOption.WEAR_DETECTION, R.string.option_wear_detection, R.string.option_wear_detection_detail)
+                            OptionSwitch(model, buds, BudsOption.GAME_MODE, R.string.option_game_mode, R.string.option_game_mode_detail)
                         }
                     }
-                    if (BudsOption.entries.any { !OutgoingGuard.isApproved(it) }) Footer(stringResource(R.string.locked_footer))
+                }
+                SettingsPage.NOISE -> item {
+                    Section(stringResource(R.string.section_mics)) {
+                        Column {
+                            if (buds.shows(BudsOption.ANC_FILTER)) {
+                                ChoiceRow(model, buds, BudsOption.ANC_FILTER, R.string.option_anc_filter, R.string.option_anc_filter_detail,
+                                    ANCFilter.entries.map { it.raw to it.title() })
+                            }
+                            OptionSwitch(model, buds, BudsOption.CONVERSATION_AWARENESS, R.string.option_conversation, R.string.option_conversation_detail)
+                            OptionSwitch(model, buds, BudsOption.WIND_NOISE, R.string.option_wind_noise, R.string.option_wind_noise_detail)
+                            if (buds.shows(BudsOption.WIND_SENSITIVITY)) {
+                                ChoiceRow(model, buds, BudsOption.WIND_SENSITIVITY, R.string.option_wind_sensitivity, R.string.option_wind_sensitivity_detail,
+                                    listOf(0 to R.string.wind_low, 1 to R.string.wind_medium, 2 to R.string.wind_high))
+                            }
+                        }
+                    }
+                }
+                SettingsPage.CONTROLS -> item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Section(null) {
+                            Column {
+                                if (buds.shows(BudsOption.PRESS_SENSITIVITY_LEFT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_LEFT, R.string.option_press_left)
+                                if (buds.shows(BudsOption.PRESS_SENSITIVITY_RIGHT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_RIGHT, R.string.option_press_right)
+                                if (buds.shows(BudsOption.PRESS_TIMING)) PressTiming(model, buds)
+                                if (buds.shows(BudsOption.END_CALL)) {
+                                    ChoiceRow(model, buds, BudsOption.END_CALL, R.string.option_end_call, R.string.option_end_call_detail,
+                                        listOf(0 to R.string.end_call_once, 1 to R.string.end_call_twice))
+                                }
+                            }
+                        }
+                        Footer(stringResource(R.string.controls_footer))
+                    }
+                }
+                SettingsPage.SPATIAL -> item {
+                    Section(null) {
+                        ChoiceRow(model, buds, BudsOption.HEAD_TRACKING, R.string.option_head_tracking, R.string.option_head_tracking_detail,
+                            listOf(1 to R.string.head_off, 2 to R.string.head_dynamic, 3 to R.string.head_fixed))
+                    }
+                }
+                SettingsPage.APPEARANCE -> item { AppearanceSection(title = false) }
+                SettingsPage.TRANSFER -> {
+                    item { TransferSection(model, onScanTransfer) }
+                    item { Footer(stringResource(R.string.transfer_footer)) }
+                }
+                SettingsPage.UPDATES -> item { UpdateSection(title = false) }
+                SettingsPage.ABOUT -> item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Section(null) {
+                            Column {
+                                val device = when (val c = connection) {
+                                    is Connection.Ready -> c.name
+                                    is Connection.Connecting -> c.name
+                                    is Connection.Reconnecting -> c.name
+                                    else -> null
+                                }
+                                InfoRow(R.string.info_device, device)
+                                InfoRow(R.string.info_chip, buds.chip?.name)
+                                InfoRow(R.string.info_firmware, buds.chip?.firmware)
+                                InfoRow(R.string.info_app_version, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                                InfoRow(R.string.info_access, if (!buds.isReady) null else stringResource(when (buds.writeAccess) {
+                                    WriteAccess.VERIFIED -> R.string.access_verified
+                                    WriteAccess.EXPERIMENTAL -> R.string.access_experimental
+                                    WriteAccess.READ_ONLY -> R.string.access_read_only
+                                }))
+                                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                                if (buds.isReady || model.isDemo) DiagnosticsRow(model, enabled = buds.isReady)
+                                else UnknownDevicesRow(model)
+                                ListItem(
+                                    onClick = onShowLog,
+                                    leadingContent = { Icon(Icons.Rounded.Terminal, null) },
+                                    colors = transparentItem(),
+                                ) { Text(stringResource(R.string.debug_log)) }
+                            }
+                        }
+                        if (BudsOption.entries.any { !OutgoingGuard.isApproved(it) }) Footer(stringResource(R.string.locked_footer))
+                    }
                 }
             }
         }

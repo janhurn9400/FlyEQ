@@ -175,7 +175,7 @@ fun AppAuraBackground(theme: PresetTheme, dark: Boolean, glow: Float, modifier: 
 /** Settings section "Appearance" (iOS: AppearanceSection): Standard or Aura, light/dark mode, aura colour and see-through. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AppearanceSection() {
+fun AppearanceSection(title: Boolean = true) {
     val style by Appearance.style.collectAsState()
     val mode by Appearance.mode.collectAsState()
     val theme by Appearance.theme.collectAsState()
@@ -184,7 +184,7 @@ fun AppearanceSection() {
     var editing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
 
     androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        Section(androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.appearance)) {
+        Section(if (title) androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.appearance) else null) {
             androidx.compose.foundation.layout.Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)) {
                 Choice(listOf(AppStyle.STANDARD to io.github.janhurn9400.flyeq.R.string.style_standard, AppStyle.AURA to io.github.janhurn9400.flyeq.R.string.style_aura),
                     style, Appearance::setStyle)

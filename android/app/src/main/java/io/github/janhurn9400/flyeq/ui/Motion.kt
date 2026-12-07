@@ -84,19 +84,22 @@ fun collapseOut(): ExitTransition = MaterialTheme.motionScheme.let { shrinkVerti
 
 /**
  * Predictive back for a full page (Material): while the gesture runs the page shrinks towards the middle and moves
- * away from the swiped edge, the page below fades in under it; letting go finishes, cancelling springs back.
- * [NavDisplay] drives the progress from the system gesture.
+ * away from the swiped edge, opaque over the page below; letting go finishes (the page fades out at the end),
+ * cancelling springs back. [NavDisplay] seeks through these timed specs with the gesture's progress, so the fade sits
+ * in the last part, which the finger does not reach.
  */
 fun <S> AnimatedContentTransitionScope<S>.predictiveBackPop(scheme: MotionScheme, distancePx: Int, swipeEdge: Int): ContentTransform {
     val fromLeft = swipeEdge == NavigationEvent.EDGE_LEFT
     return ContentTransform(
-        fadeIn(scheme.defaultEffectsSpec()),
-        scaleOut(scheme.defaultSpatialSpec(), targetScale = 0.9f) +
-            slideOutHorizontally(scheme.defaultSpatialSpec()) { if (fromLeft) distancePx else -distancePx } +
-            fadeOut(scheme.defaultEffectsSpec()),
+        EnterTransition.None,
+        scaleOut(tween(BACK_MS, easing = FastOutSlowInEasing), targetScale = 0.9f) +
+            slideOutHorizontally(tween(BACK_MS, easing = FastOutSlowInEasing)) { if (fromLeft) distancePx else -distancePx } +
+            fadeOut(tween(BACK_MS / 4, delayMillis = BACK_MS * 3 / 4)),
         targetContentZIndex = -1f,
     )
 }
+
+private const val BACK_MS = 400
 
 /** The distance of [sharedAxisX] (Material: 30 dp). */
 @Composable

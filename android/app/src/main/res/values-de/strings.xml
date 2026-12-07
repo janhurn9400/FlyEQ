@@ -554,4 +554,7 @@
     <string name="sound_finder_save_text">Sonst geht dein neuer Klang verloren.</string>
     <string name="keep_editing">Weiter bearbeiten</string>
     <string name="close">Schließen</string>
+    <string name="section_earbuds">Earbuds</string>
+    <string name="section_app">App</string>
+    <string name="about_buds">Über diese Earbuds</string>
 </resources>
