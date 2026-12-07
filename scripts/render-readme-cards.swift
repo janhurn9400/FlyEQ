@@ -1,10 +1,17 @@
 // Renders the README banner in the mood of the app's simple EQ: white and airy, with the Liquid Glass blob at rest
-// and the pastel light it throws (pink, violet, sky). Helvetica Neue (Apple-like, but not the system font).
+// and the pastel light it throws (pink, violet, sky). Inter (rsms.me/inter, SIL OFL, bundled in scripts/assets/fonts),
+// which sits close to the apps' system font without being it.
 // Usage (from the repo root):  swift scripts/render-readme-cards.swift
 // Writes docs/images/banner.png (rounded, for the README), docs/images/social-preview.png (square corners,
 // for GitHub's Settings › General › Social preview) and the section cards docs/images/card-*.png.
 import AppKit
 import SwiftUI
+import CoreText
+
+for name in ["InterDisplay-Bold", "Inter-Medium", "Inter-Bold"] {
+    let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath + "/scripts/assets/fonts/\(name).ttf")
+    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+}
 
 extension Color {
     init(hex: UInt32) {
@@ -64,15 +71,15 @@ struct Banner: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 22) {
                     Mark(side: 84)
-                    Text("FlyEQ").font(.custom("HelveticaNeue-Bold", size: 104)).tracking(-3).foregroundStyle(ink)
+                    Text("FlyEQ").font(.custom("InterDisplay-Bold", size: 100)).tracking(-2.5).foregroundStyle(ink)
                 }
                 Text("A real EQ, tuned to your ears,\nfor Airoha AB157x earbuds")
-                    .font(.custom("HelveticaNeue-Medium", size: 31))
+                    .font(.custom("Inter-Medium", size: 30))
                     .foregroundStyle(muted)
                     .lineSpacing(4)
                     .padding(.top, 18)
                 Text("iPhone · Mac · Android")
-                    .font(.custom("HelveticaNeue-Bold", size: 19))
+                    .font(.custom("Inter-Bold", size: 18))
                     .tracking(2)
                     .foregroundStyle(LinearGradient(colors: curveColors, startPoint: .leading, endPoint: .trailing))
                     .padding(.top, 30)
@@ -147,11 +154,11 @@ struct Card: View {
                 .position(x: 1020, y: 160)
             VStack(alignment: .leading, spacing: 0) {
                 Text(eyebrow.uppercased())
-                    .font(.custom("HelveticaNeue-Bold", size: 19)).tracking(3)
+                    .font(.custom("Inter-Bold", size: 18)).tracking(3)
                     .foregroundStyle(LinearGradient(colors: curveColors, startPoint: .leading, endPoint: .trailing))
-                Text(title).font(.custom("HelveticaNeue-Bold", size: 68)).tracking(-2).foregroundStyle(ink)
+                Text(title).font(.custom("InterDisplay-Bold", size: 66)).tracking(-1.5).foregroundStyle(ink)
                     .padding(.top, 10)
-                Text(line).font(.custom("HelveticaNeue-Medium", size: 28)).foregroundStyle(muted)
+                Text(line).font(.custom("Inter-Medium", size: 27)).foregroundStyle(muted)
                     .padding(.top, 8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
