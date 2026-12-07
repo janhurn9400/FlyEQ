@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.activity.compose.BackHandler
@@ -201,7 +202,7 @@ class SoundFinderHolder : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SoundFinderScreen(model: AppModel, onBack: () -> Unit) {
+fun SoundFinderScreen(model: AppModel, sheet: SheetClose = SheetClose(), onBack: () -> Unit) {
     val activity = LocalActivity.current
     val holder: SoundFinderHolder = viewModel()
     val finder = holder.runner ?: SoundFinderRunner(model).also { holder.runner = it }
@@ -220,6 +221,9 @@ fun SoundFinderScreen(model: AppModel, onBack: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     fun requestClose() { if (finder.phase == SoundFinderRunner.Phase.INTRO) close(cancel = true) else confirm = true }
     BackHandler(enabled = finder.phase != SoundFinderRunner.Phase.INTRO) { requestClose() }
+    // The sheet closes on a swipe at the start; later it springs back and asks (stop, or save the result).
+    sheet.allowed = finder.phase == SoundFinderRunner.Phase.INTRO
+    sheet.onAttempt = { confirm = true }
     if (confirm && finder.phase == SoundFinderRunner.Phase.RUNNING) {
         AlertDialog(
             onDismissRequest = { confirm = false },
@@ -257,14 +261,17 @@ fun SoundFinderScreen(model: AppModel, onBack: () -> Unit) {
 
     // The bar lifts (takes the pane colour) once the page scrolls under it.
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    // The sheet's own colour, so page and drag handle read as one pane.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
         TopAppBar(
             scrollBehavior = scroll,
+            windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             title = { Text(stringResource(R.string.sound_finder_title)) },
             navigationIcon = {
                 IconButton(onClick = ::requestClose) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cancel))
+                    Icon(Icons.Rounded.Close, stringResource(R.string.close))
                 }
             },
         )

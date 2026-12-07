@@ -553,4 +553,5 @@
     <string name="sound_finder_save_title">Deinen Klang speichern?</string>
     <string name="sound_finder_save_text">Sonst geht dein neuer Klang verloren.</string>
     <string name="keep_editing">Weiter bearbeiten</string>
+    <string name="close">Schließen</string>
 </resources>

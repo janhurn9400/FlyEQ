@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.LoadingIndicator
@@ -468,7 +469,8 @@ class HearingTestHolder : ViewModel() {
 }
 
 @Composable
-fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, onFindSound: () -> Unit = {}, sample: Boolean = false) {
+fun HearingTestScreen(model: AppModel, adjust: Boolean, sheet: SheetClose = SheetClose(), onBack: () -> Unit,
+                      onFindSound: () -> Unit = {}, sample: Boolean = false) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     // The runner lives in a ViewModel: turning the phone recreates the activity, and the test (or its result
@@ -491,6 +493,7 @@ fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, onFi
         when (test.phase) {
             HearingTestRunner.Phase.INTRO -> { test.cancel(); onBack() }
             HearingTestRunner.Phase.RUNNING -> {
+                if (confirmCancel) return  // already asking (a swipe reports several attempts)
                 pausedForConfirm = test.hold == HearingTestRunner.Hold.NONE
                 test.pause()
                 confirmCancel = true
@@ -499,6 +502,10 @@ fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, onFi
         }
     }
     BackHandler(enabled = test.phase == HearingTestRunner.Phase.RUNNING) { requestClose() }
+    // The sheet closes on a swipe at the start (nothing is lost) and on the result (it is kept); while the test runs
+    // it springs back and asks.
+    sheet.allowed = test.phase != HearingTestRunner.Phase.RUNNING
+    sheet.onAttempt = ::requestClose
     if (confirmCancel) {
         val continueTest = { confirmCancel = false; if (pausedForConfirm) test.resume() }
         AlertDialog(
@@ -517,14 +524,17 @@ fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, onFi
 
     // The bar lifts (takes the pane colour) once the page scrolls under it.
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    // The sheet's own colour, so page and drag handle read as one pane.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
         TopAppBar(
             scrollBehavior = scroll,
+            windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             title = { Text(stringResource(R.string.hearing_title)) },
             navigationIcon = {
                 IconButton(onClick = ::requestClose) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cancel))
+                    Icon(Icons.Rounded.Close, stringResource(R.string.close))
                 }
             },
         )

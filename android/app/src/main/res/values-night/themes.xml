@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark window behind the app in the system's dark mode, so nothing flashes white before or between pages. -->
+    <style name="Theme.FlyEQ" parent="android:Theme.Material.NoActionBar" />
+</resources>

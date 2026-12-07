@@ -26,7 +26,12 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -139,5 +144,40 @@ fun animationsOff(): Boolean {
     val context = LocalContext.current
     return remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+}
+
+/**
+ * What a task sheet's content says about closing it: [allowed] lets a swipe down (or back) close the sheet as
+ * usual; otherwise the sheet springs back and [onAttempt] runs, to ask what should happen.
+ */
+class SheetClose {
+    var allowed by androidx.compose.runtime.mutableStateOf(true)
+    var onAttempt: () -> Unit = {}
+}
+
+/**
+ * A task over the app (the hearing test, Find my sound) in Material 3's modal bottom sheet at full height: the app
+ * stays visible, dimmed, behind it; dragging down or the back gesture (with its predictive preview) closes it.
+ * [content] gets a [SheetClose] to hold the sheet while work is in progress, and `close()` to close it animated.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun TaskSheet(onDismiss: () -> Unit, content: @Composable (SheetClose, close: () -> Unit) -> Unit) {
+    val guard = remember { SheetClose() }
+    val state = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { value ->
+        if (value == androidx.compose.material3.SheetValue.Hidden && !guard.allowed) { guard.onAttempt(); false } else true
+    })
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = state,
+        // Below the status bar, so the dimmed app stays in sight above the sheet (as in Google's own apps).
+        modifier = Modifier.statusBarsPadding().padding(top = 8.dp),
+        // While the sheet is held, back goes to the content (which asks) instead of closing the sheet.
+        properties = androidx.compose.material3.ModalBottomSheetProperties(shouldDismissOnBackPress = guard.allowed),
+    ) {
+        content(guard, close)
     }
 }

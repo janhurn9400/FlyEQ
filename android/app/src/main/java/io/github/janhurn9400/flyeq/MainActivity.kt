@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -54,7 +56,9 @@ class MainActivity : ComponentActivity() {
             }
             var setup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(showSetup) }
             FlyEQTheme(look) {
-                androidx.compose.animation.Crossfade(setup, label = "setup") { s ->
+                androidx.compose.animation.Crossfade(setup,
+                    androidx.compose.ui.Modifier.fillMaxSize().background(io.github.janhurn9400.flyeq.ui.LocalPageColor.current),
+                    label = "setup") { s ->
                     if (s) SetupScreen(model, onRequestPermission = ::requestPermission) {
                         Setup.finish(this@MainActivity); setup = false
                     } else HomeScreen(model, onRequestPermission = ::requestPermission)

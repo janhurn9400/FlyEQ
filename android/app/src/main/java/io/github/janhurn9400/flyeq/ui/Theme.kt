@@ -19,6 +19,12 @@ object AppColor {
 }
 
 /**
+ * The opaque surface colour (also in the Aura look, where `surface` is transparent): what every page stands on, so
+ * a page moves as a whole in transitions and the window behind never shows through.
+ */
+val LocalPageColor = androidx.compose.runtime.staticCompositionLocalOf { Color.Unspecified }
+
+/**
  * Material You colours in the app's light or dark mode. In the Aura look pages and bars are transparent, so the
  * aura behind them (drawn by [HomeScreen]) shows; cards use [paneColor].
  */
@@ -29,7 +35,7 @@ fun FlyEQTheme(look: AppLook = rememberAppLook(), content: @Composable () -> Uni
     // Dynamic colour (Material You) on every supported version (minSdk 31).
     val base = if (look.dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     val colors = if (look.aura != null) base.copy(background = Color.Transparent, surface = Color.Transparent) else base
-    CompositionLocalProvider(LocalAppLook provides look) {
+    CompositionLocalProvider(LocalAppLook provides look, LocalPageColor provides base.surface) {
         MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
     }
 }

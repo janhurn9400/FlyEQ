@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
@@ -97,17 +98,15 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
     val stack = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf(HOME) }
     fun open(page: String) { stack.add(page) }
     fun close() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    /** Replaces the open page (the hearing result opens Find my sound in its place). */
-    fun replace(page: String) { stack[stack.lastIndex] = page }
     // The tabs keep their scroll position (and that of each tab when switching) while a page is open over them.
     val saved = rememberSaveableStateHolder()
+    // The hearing test and Find my sound open as a sheet over the app: "hearing", "hearing:adjust" or "sound".
+    var task by rememberSaveable { mutableStateOf<String?>(null) }
     val scheme = MaterialTheme.motionScheme
     val distance = sharedAxisDistance()
 
     Box(Modifier.fillMaxSize()) {
-        // Aura look: the colour blobs behind every page; the pages, bars and cards are see-through.
         val look = LocalAppLook.current
-        look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
         SharedTransitionLayout {
             CompositionLocalProvider(LocalSharedTransition provides this) {
                 NavDisplay(
@@ -119,18 +118,35 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                     popTransitionSpec = { sharedAxisX(scheme, distance, forward = false) },
                     predictivePopTransitionSpec = { edge -> predictiveBackPop(scheme, distance, edge) },
                     entryProvider = { page ->
-                        // Pages that grow out of the element that opened them fade through while it morphs.
-                        val morphs = containerKey(page) != null || page.startsWith("scan")
-                        NavEntry(page, metadata = if (morphs) NavDisplay.transitionSpec { fadeThrough(scheme) } +
-                            NavDisplay.popTransitionSpec { fadeThrough(scheme) } else emptyMap()) {
+                        val metadata = when {
+                            // Pages that grow out of the element that opened them, and the camera, fade through.
+                            containerKey(page) != null || page.startsWith("scan") ->
+                                NavDisplay.transitionSpec { fadeThrough(scheme) } + NavDisplay.popTransitionSpec { fadeThrough(scheme) }
+                            else -> emptyMap()
+                        }
+                        NavEntry(page, metadata = metadata) {
                             CompositionLocalProvider(LocalPageAnimation provides androidx.navigation3.ui.LocalNavAnimatedContentScope.current) {
-                            Box(Modifier.fillMaxSize().then(containerKey(page)?.let { Modifier.containerTransform(it) } ?: Modifier)) {
-                                Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, ::replace)
+                            // Every page stands on its own background (in the Aura look its own aura), so it moves as a
+                            // whole in transitions and along the back gesture.
+                            Box(Modifier.fillMaxSize().then(containerKey(page)?.let { Modifier.containerTransform(it) } ?: Modifier)
+                                .background(LocalPageColor.current)) {
+                                look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
+                                Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, { task = it })
                             }
                             }
                         }
                     },
                 )
+            }
+        }
+        task?.let { t ->
+            // key: the hearing result opens Find my sound as a new sheet in its place.
+            androidx.compose.runtime.key(t) {
+                TaskSheet(onDismiss = { task = null }) { guard, closeSheet ->
+                    if (t == "sound") SoundFinderScreen(model, guard, onBack = closeSheet)
+                    else HearingTestScreen(model, adjust = t == "hearing:adjust", guard, onBack = closeSheet,
+                        onFindSound = { task = "sound" })
+                }
             }
         }
         IncomingSheets(model)
@@ -156,16 +172,13 @@ private fun containerKey(page: String): String? = if (page.startsWith("new:")) "
 @Composable
 private fun Page(
     page: String, model: AppModel, onRequestPermission: () -> Unit, saved: SaveableStateHolder,
-    tab: Int, onTab: (Int) -> Unit, open: (String) -> Unit, close: () -> Unit, replace: (String) -> Unit,
+    tab: Int, onTab: (Int) -> Unit, open: (String) -> Unit, close: () -> Unit, openTask: (String) -> Unit,
 ) {
     when {
         page == "log" -> LogScreen(model, onBack = close)
         page.startsWith("eq:") || page.startsWith("new:") ->
             EQEditorScreen(model, page.substringAfter(':'), onBack = close, onShare = { open("share:$it") })
         page.startsWith("share:") -> ShareScreen(model, page.removePrefix("share:"), onBack = close)
-        page == "hearing" || page == "hearing:adjust" ->
-            HearingTestScreen(model, adjust = page == "hearing:adjust", onBack = close, onFindSound = { replace("sound") })
-        page == "sound" -> SoundFinderScreen(model, onBack = close)
         page == "scan" || page == "scan:transfer" -> {
             val transfer = page == "scan:transfer"
             ScannerScreen(if (transfer) R.string.scan_hint_transfer else R.string.scan_hint,
@@ -204,9 +217,9 @@ private fun Page(
                     Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
                     Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { open("eq:$it") },
                         onNew = { open("new:$it") }, onShare = { open("share:$it") }, onScan = { open("scan") },
-                        onFindSound = { open("sound") })
+                        onFindSound = { openTask("sound") })
                     Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onScanTransfer = { open("scan:transfer") },
-                        onHearing = { open(if (it) "hearing:adjust" else "hearing") }, onFindSound = { open("sound") })
+                        onHearing = { openTask(if (it) "hearing:adjust" else "hearing") }, onFindSound = { openTask("sound") })
                 } }
             }
         }
