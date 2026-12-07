@@ -725,7 +725,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         if settingsWindow == nil {
             // Toolbar tabs like the system's own settings windows: the content cross-fades and the window resizes
             // to each pane with AppKit's animation.
-            let tabs = NSTabViewController()
+            let tabs = SettingsTabsController()
             tabs.tabStyle = .toolbar
             tabs.transitionOptions = [.crossfade, .allowUserInteraction]
             for pane in BudsSettingsView.Pane.allCases {
@@ -1020,6 +1020,47 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         NSApp.activate()
         logWindow?.makeKeyAndOrderFront(nil)
     }
+}
+
+/// Settings tabs that glide the window to each pane's height (keeping its top edge), as the system's own
+/// settings windows do, instead of letting it jump.
+private final class SettingsTabsController: NSTabViewController {
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        if let item = tabViewItems[safe: selectedTabViewItemIndex] { fit(to: item, animate: false) }
+    }
+
+    override func tabView(_ tabView: NSTabView, willSelect item: NSTabViewItem?) {
+        super.tabView(tabView, willSelect: item)
+        if let item { fit(to: item, animate: true) }
+    }
+
+    /// A pane grows once the settings have loaded: glide to its new size too.
+    override func preferredContentSizeDidChange(for viewController: NSViewController) {
+        guard let item = tabViewItems[safe: selectedTabViewItemIndex], item.viewController === viewController else { return }
+        fit(to: item, animate: view.window?.isVisible == true)
+    }
+
+    private func fit(to item: NSTabViewItem, animate: Bool) {
+        guard let window = view.window, let pane = item.viewController else { return }
+        pane.view.layoutSubtreeIfNeeded()
+        let size = pane.preferredContentSize.height > 0 ? pane.preferredContentSize : pane.view.fittingSize
+        let visible = (window.screen ?? NSScreen.main)?.visibleFrame
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: NSSize(width: max(size.width, 460), height: size.height)))
+        if let visible {
+            // Never taller than the screen (the pane scrolls), and the top edge stays where it is when it can.
+            frame.size.height = min(frame.height, visible.height - 40)
+            frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+            if frame.minY < visible.minY { frame.origin.y = visible.minY + 20 }
+        } else {
+            frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+        }
+        window.setFrame(frame, display: true, animate: animate)
+    }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }
 
 /// Transparent layer over the status item button that takes file drops. Clicks pass through to the button.

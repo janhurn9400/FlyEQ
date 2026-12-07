@@ -102,7 +102,7 @@ struct ToneBlob: View {
                         if drag == nil { onFocus(index) }
                         // The drop trails the finger on a loose spring, so it sways while dragged and wobbles
                         // into place; the rails and dots (drawn in a canvas) follow the finger directly.
-                        withAnimation(reduceMotion ? nil : .interactiveSpring(response: 0.32, dampingFraction: 0.5)) {
+                        withAnimation(reduceMotion ? nil : .interactiveSpring(response: 0.42, dampingFraction: 0.38)) {
                             drag = (index, g)
                         }
                         let stepped = min(max(g.rounded(), -Self.maxGain), Self.maxGain)
@@ -113,7 +113,7 @@ struct ToneBlob: View {
                         }
                     }
                     .onEnded { _ in
-                        withAnimation(.spring(duration: 0.55, bounce: 0.45)) { drag = nil }
+                        withAnimation(.spring(duration: 0.7, bounce: 0.6)) { drag = nil }
                     }
             )
             .simultaneousGesture(
