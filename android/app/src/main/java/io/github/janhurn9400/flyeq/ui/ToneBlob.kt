@@ -3,7 +3,6 @@ package io.github.janhurn9400.flyeq.ui
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.drag as followPointer
@@ -31,7 +30,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -77,6 +77,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Simple mode as one control, the same as on the iPhone: three rails (bass lower left, mids up, treble lower right)
@@ -102,25 +103,48 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
     val latestTone by rememberUpdatedState(tone)
     fun gain(i: Int) = (latestTone.getOrNull(i) ?: 0.0).roundToInt().toDouble()
 
-    // The drop's reach per rail, in dB. It springs after the finger (snappy while dragged, bouncy on release).
-    // One collector per rail retargets the running spring as soon as the finger moves, without waiting for a
-    // recomposition, so the drop keeps up with the finger and keeps its velocity.
-    val anim = remember { List(3) { Animatable(tone.getOrNull(it)?.toFloat() ?: 0f) } }
+    // The drop's reach per rail, in dB, on a spring that trails the finger (loose while dragged, bouncy on
+    // release). One loop steps all three springs every frame towards the current target and is never restarted:
+    // restarting an animation on each finger move froze the drop until the finger stopped, as it never got
+    // past its first frame.
+    val reachDB = remember { List(3) { mutableFloatStateOf(tone.getOrNull(it)?.toFloat() ?: 0f) } }
     var released by remember { mutableStateOf(false) }
-    for (i in 0 until 3) {
-        LaunchedEffect(i) {
-            snapshotFlow {
-                val d = drag
-                val dragging = d?.first == i
-                Triple((if (dragging) d!!.second else latestTone.getOrNull(i) ?: 0.0).toFloat(), dragging, released)
-            }.collectLatest { (target, dragging, wasReleased) ->
-                val spec = when {
-                    dragging -> spring<Float>(dampingRatio = 0.55f, stiffness = 900f)
-                    wasReleased -> spring(dampingRatio = 0.4f, stiffness = 80f)
-                    else -> spring(dampingRatio = 0.65f, stiffness = 195f)
+    LaunchedEffect(Unit) {
+        val velocity = FloatArray(3)
+        fun target(i: Int): Float {
+            val d = drag
+            return (if (d?.first == i) d.second else latestTone.getOrNull(i) ?: 0.0).toFloat()
+        }
+        while (true) {
+            // Rest until a rail is off its target, then step the springs frame by frame until all settle.
+            snapshotFlow { (0 until 3).any { abs(reachDB[it].floatValue - target(it)) > 1e-3f } }.first { it }
+            var last = withFrameNanos { it }
+            do {
+                val now = withFrameNanos { it }
+                val dt = ((now - last) / 1e9f).coerceIn(0f, 1f / 30)
+                last = now
+                var moving = false
+                for (i in 0 until 3) {
+                    // The iPhone's springs: interactiveSpring(response 0.42, damping 0.38) while dragged,
+                    // spring(duration 0.7, bounce 0.6) on release, a calmer one otherwise.
+                    val (k, z) = when {
+                        drag?.first == i -> 224f to 0.38f
+                        released -> 80f to 0.4f
+                        else -> 195f to 0.65f
+                    }
+                    val t = target(i)
+                    var x = reachDB[i].floatValue
+                    var v = velocity[i]
+                    val h = dt / 4
+                    repeat(4) {
+                        v += (-k * (x - t) - 2 * z * sqrt(k) * v) * h
+                        x += v * h
+                    }
+                    if (abs(x - t) < 1e-3f && abs(v) < 1e-2f) { x = t; v = 0f } else moving = true
+                    reachDB[i].floatValue = x
+                    velocity[i] = v
                 }
-                anim[i].animateTo(target, spec)
-            }
+            } while (moving)
         }
     }
 
@@ -171,7 +195,7 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
         val w = constraints.maxWidth.toFloat()
         val h = w / 1.25f
         val m = remember(w, h, density) { BlobMetrics(w, h, density) }
-        fun reach() = List(3) { m.reach(anim[it].value.toDouble()) }
+        fun reach() = List(3) { m.reach(reachDB[it].floatValue.toDouble()) }
         // Traced once per frame (the drop's reach changes), shared by the glow, the lens and the overlay.
         val blob by remember(m) { derivedStateOf { m.blobPath(reach()) } }
 
