@@ -70,10 +70,11 @@ import kotlin.math.sin
  * rail you grabbed; the drop trails the finger on a loose spring. Double-tap resets.
  *
  * The drop is a lens: inside it the rails are magnified, and at its rim a shader bends them like thick glass. The
- * refraction follows Kyant's backdrop lens (github.com/Kyant0/AndroidLiquidGlass, Apache-2.0): a circular profile
- * over the distance to the edge decides how far each pixel is read from outwards, plus a little colour dispersion
- * and a rim light. Kyant's lens only knows rounded rectangles, so here the distance comes from the drop's own
- * metaball field. The shader needs Android 13; on Android 12 the drop keeps the magnification and a drawn rim.
+ * shader is Kyant's backdrop lens and highlight (github.com/Kyant0/AndroidLiquidGlass, Apache-2.0, Copyright
+ * Kyant): a circular profile over the edge zone reads each pixel from further in, with his depth effect, and a thin
+ * rim lit by its angle to the light. Kyant's lens only knows rounded rectangles, so here the signed distance and
+ * the normal come from the drop's own metaball outline. Needs Android 13; Android 12 gets the magnification and a
+ * drawn rim.
  * Colours are FlyEQ's own on both platforms (the glow and the accent), not the wallpaper's.
  */
 @Composable
@@ -153,23 +154,23 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
         // Traced once per frame (the drop's reach changes), shared by the glow, the lens and the overlay.
         val blob by remember(m) { derivedStateOf { m.blobPath(reach()) } }
 
-        // On a plain page clear glass has nothing to bend; a soft colour glow under the drop gives it light,
-        // like the aura does. With the aura on, the aura is the light.
-        if (look.aura == null) {
-            Canvas(Modifier.fillMaxSize().graphicsLayer {
-                renderEffect = BlurEffect(22.dp.toPx(), 22.dp.toPx(), TileMode.Decal)
-                alpha = if (dark) 0.3f else 0.45f
-            }) {
-                val path = blob
-                scale(1.08f, pivot = m.center) { drawPath(path, Brush.sweepGradient(GLOW, m.center)) }
-            }
-        }
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                // The rim refraction bends the rails only: bending the glow would pull its pale outside in as a white band.
+                // The lens bends everything under the drop, the glow included, as Kyant's backdrop does.
                 if (shader != null) renderEffect = shader.effect(m, reach(), dark, this)
             },
         ) {
+            // On a plain page clear glass has nothing to bend; a soft colour glow under the drop gives it light,
+            // like the aura does. With the aura on, the aura is the light.
+            if (look.aura == null) {
+                Canvas(Modifier.fillMaxSize().graphicsLayer {
+                    renderEffect = BlurEffect(22.dp.toPx(), 22.dp.toPx(), TileMode.Decal)
+                    alpha = if (dark) 0.3f else 0.45f
+                }) {
+                    val path = blob
+                    scale(1.08f, pivot = m.center) { drawPath(path, Brush.sweepGradient(GLOW, m.center)) }
+                }
+            }
             Canvas(Modifier.fillMaxSize()) {
                 val path = blob
                 val active = drag?.first
@@ -321,11 +322,18 @@ private class LensShader {
         shader.setFloatUniform("sag", SAG)
         shader.setFloatUniform("limit", m.railEnd * 1.4f)
         shader.setFloatUniform("core", m.core)
+        // Kyant's lens and highlight with the values tuned against a real iPhone in the launcher: edge zone 16 dp,
+        // amount 1.05 × the zone (negative: read inwards), depth effect on, no colour dispersion (Apple has none),
+        // a 1.33 dp rim lit from top and bottom.
         with(d) {
-            shader.setFloatUniform("refractionHeight", 18.dp.toPx())
-            shader.setFloatUniform("refractionAmount", 16.dp.toPx())
-            shader.setFloatUniform("rimWidth", 1.dp.toPx())
+            shader.setFloatUniform("refractionHeight", 16.dp.toPx())
+            shader.setFloatUniform("refractionAmount", -16.dp.toPx() * 1.05f)
+            shader.setFloatUniform("rimWidth", 1.33.dp.toPx())
         }
+        shader.setFloatUniform("depthEffect", 1f)
+        shader.setFloatUniform("rimAlpha", if (dark) 0.45f else 0.6f)
+        shader.setFloatUniform("lightAngle", (PI / 2).toFloat())
+        shader.setFloatUniform("lightFalloff", 1f)
         shader.setFloatUniform("dark", if (dark) 1f else 0f)
         return android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     }
@@ -344,6 +352,10 @@ uniform float core;
 uniform float refractionHeight;
 uniform float refractionAmount;
 uniform float rimWidth;
+uniform float rimAlpha;
+uniform float depthEffect;
+uniform float lightAngle;
+uniform float lightFalloff;
 uniform float dark;
 
 float ball(float2 q, float x, float y, float r) {
@@ -390,53 +402,33 @@ half4 main(float2 coord) {
     float r = length(q);
     if (r < core * 0.7 || r > limit + 4.0) return content.eval(coord);
     float t = atan(q.y, q.x);
-    float b = boundary(t);
-    // Distance to the edge, positive inside (measured along the ray from the centre).
-    float inside = b - r;
-    if (inside <= -1.5 || inside >= refractionHeight) return content.eval(coord);
+    // Signed distance to the outline, negative inside (Kyant's convention), along the ray from the centre.
+    float sd = r - boundary(t);
+    if (-sd >= refractionHeight || sd >= 1.5) return content.eval(coord);
 
-    // Outward normal: against the field's gradient (cheap, and its direction is right even where its size is not).
+    // The outline's outward normal, from the field's gradient (smooth, like Kyant's rounder gradient shape).
     float2 g = float2(field(q + float2(1.0, 0.0)) - field(q - float2(1.0, 0.0)),
                       field(q + float2(0.0, 1.0)) - field(q - float2(0.0, 1.0)));
-    float2 normal = normalize(-g + q / r * 0.0001);
-    float sd = clamp(inside, 0.0, refractionHeight);
-    float d = circleMap(1.0 - sd / refractionHeight) * refractionAmount;
-    float2 dir = normalize(normal + 0.3 * normalize(coord - center + float2(0.0001)));
-    float2 refracted = coord + d * dir;
-    float2 dispersed = d * dir * 0.12;
+    float2 normal = normalize(-g + q * 0.000001);
 
-    half4 color = half4(0.0);
-    half4 red = content.eval(refracted + dispersed);
-    color.r += red.r / 3.5; color.a += red.a / 7.0;
-    half4 orange = content.eval(refracted + dispersed * (2.0 / 3.0));
-    color.r += orange.r / 3.5; color.g += orange.g / 7.0; color.a += orange.a / 7.0;
-    half4 yellow = content.eval(refracted + dispersed * (1.0 / 3.0));
-    color.r += yellow.r / 3.5; color.g += yellow.g / 3.5; color.a += yellow.a / 7.0;
-    half4 green = content.eval(refracted);
-    color.g += green.g / 3.5; color.a += green.a / 7.0;
-    half4 cyan = content.eval(refracted - dispersed * (1.0 / 3.0));
-    color.g += cyan.g / 3.5; color.b += cyan.b / 3.0; color.a += cyan.a / 7.0;
-    half4 blue = content.eval(refracted - dispersed * (2.0 / 3.0));
-    color.b += blue.b / 3.0; color.a += blue.a / 7.0;
-    half4 purple = content.eval(refracted - dispersed);
-    color.r += purple.r / 7.0; color.b += purple.b / 3.0; color.a += purple.a / 7.0;
-    if (inside < 0.0) color = content.eval(coord);
+    // Kyant's lens: a circular profile over the edge zone; refractionAmount is negative, so the rim shows what lies
+    // further in, stretched out to the edge. The depth effect tilts the normal towards the centre's direction.
+    half4 color = content.eval(coord);
+    if (sd < 0.0) {
+        float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
+        float2 grad = normalize(normal + depthEffect * normalize(q));
+        color = content.eval(coord + d * grad);
+    }
 
-    // Glass body: a touch of light inside, more towards the rim.
-    float body = (1.0 - sd / refractionHeight);
-    half lift = half((dark > 0.5 ? 0.06 : 0.12) * body * body * body);
-    color = color * (1.0 - lift) + half4(lift);
-
-    // Rim light: brightest where the edge faces the light (top left), a weaker one opposite, as in Kyant's highlight.
-    float2 light = normalize(float2(-0.6, -0.8));
-    float facing = dot(normal, light);
-    float intensity = pow(abs(facing), 2.0) * (facing > 0.0 ? 1.0 : 0.55);
-    float band = 1.0 - smoothstep(0.0, rimWidth * 1.2, abs(inside - rimWidth * 2.5));
-    half rim = half(band * (0.1 + 0.9 * intensity) * (dark > 0.5 ? 0.45 : 0.7));
-    color = color * (1.0 - rim) + half4(rim);
-    // A faint outline on a light page, so the clear edge still reads.
-    half line = half((1.0 - smoothstep(0.0, rimWidth, abs(inside))) * (dark > 0.5 ? 0.0 : 0.22));
-    color = color * (1.0 - line) + half4(0.235, 0.235, 0.263, 1.0) * line;
+    // Kyant's default highlight: a thin light rim, its strength |cos| of the angle to the light (falloff 1).
+    float edge = -sd;
+    half h = half((1.0 - smoothstep(rimWidth * 0.5, rimWidth * 1.5, abs(edge - rimWidth * 0.5)))
+        * pow(abs(dot(normal, float2(cos(lightAngle), sin(lightAngle)))), lightFalloff) * rimAlpha);
+    color = color * (1.0 - h) + half4(h);
+    // The dark side of the rim: a faint outline, so the clear edge still reads.
+    half line = half((1.0 - smoothstep(0.0, rimWidth, abs(sd))) * (dark > 0.5 ? 0.15 : 0.22));
+    half4 ink = dark > 0.5 ? half4(0.85, 0.85, 0.92, 1.0) : half4(0.32, 0.30, 0.42, 1.0);
+    color = color * (1.0 - line) + ink * line;
     return color;
 }
 """
