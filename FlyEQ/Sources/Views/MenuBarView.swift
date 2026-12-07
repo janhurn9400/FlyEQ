@@ -730,7 +730,11 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             tabs.transitionOptions = [.crossfade, .allowUserInteraction]
             for pane in BudsSettingsView.Pane.allCases {
                 let host = NSHostingController(rootView: BudsSettingsView(pane: pane).environment(model))
-                host.sizingOptions = [.preferredContentSize]
+                // No size of its own: the tab view controller would jump the window to it at once.
+                host.sizingOptions = []
+                tabs.measure[ObjectIdentifier(host)] = { [weak host] in
+                    host?.sizeThatFits(in: NSSize(width: 460, height: CGFloat.greatestFiniteMagnitude)) ?? .zero
+                }
                 host.title = pane.title  // the window takes the selected pane's name, like the system's settings
                 let item = NSTabViewItem(viewController: host)
                 item.label = pane.title
@@ -743,16 +747,6 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             window.animationBehavior = .documentWindow
             window.isReleasedWhenClosed = false
             window.center()
-            // The window grows once the settings have loaded, downwards from where it was centred: keep it on the
-            // screen.
-            NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: .main) { [weak window] _ in
-                MainActor.assumeIsolated {
-                    guard let window, let visible = (window.screen ?? NSScreen.main)?.visibleFrame,
-                          window.frame.minY < visible.minY else { return }
-                    window.setFrameOrigin(NSPoint(x: window.frame.minX,
-                                                  y: max(visible.minY, (visible.midY - window.frame.height / 2).rounded())))
-                }
-            }
             settingsWindow = window
         }
         NSApp.activate()
@@ -1025,36 +1019,54 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 /// Settings tabs that glide the window to each pane's height (keeping its top edge), as the system's own
 /// settings windows do, instead of letting it jump.
 private final class SettingsTabsController: NSTabViewController {
+    /// The window follows its content view controller's preferred size at once; reporting a size only the
+    /// animation below changes keeps it from jumping ahead of the animation.
+    private var settledSize = NSSize.zero
+    override var preferredContentSize: NSSize {
+        get { settledSize }
+        set {}
+    }
+
     override func viewDidAppear() {
         super.viewDidAppear()
         if let item = tabViewItems[safe: selectedTabViewItemIndex] { fit(to: item, animate: false) }
     }
 
+    /// Glide to the new pane's size first, then switch: AppKit would otherwise size the window to it at once.
     override func tabView(_ tabView: NSTabView, willSelect item: NSTabViewItem?) {
+        if let item, view.window?.isVisible == true { fit(to: item, animate: true) }
         super.tabView(tabView, willSelect: item)
-        if let item { fit(to: item, animate: true) }
     }
 
-    /// A pane grows once the settings have loaded: glide to its new size too.
-    override func preferredContentSizeDidChange(for viewController: NSViewController) {
-        guard let item = tabViewItems[safe: selectedTabViewItemIndex], item.viewController === viewController else { return }
-        fit(to: item, animate: view.window?.isVisible == true)
+    /// Each pane's natural size, measured by SwiftUI (the panes report none themselves).
+    var measure: [ObjectIdentifier: () -> NSSize] = [:]
+
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        // The settings may still be loading when the window opens: settle again once they are in.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(0.6))
+            guard let self, let item = self.tabViewItems[safe: self.selectedTabViewItemIndex] else { return }
+            self.fit(to: item, animate: true)
+        }
     }
 
     private func fit(to item: NSTabViewItem, animate: Bool) {
-        guard let window = view.window, let pane = item.viewController else { return }
-        pane.view.layoutSubtreeIfNeeded()
-        let size = pane.preferredContentSize.height > 0 ? pane.preferredContentSize : pane.view.fittingSize
-        let visible = (window.screen ?? NSScreen.main)?.visibleFrame
-        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: NSSize(width: max(size.width, 460), height: size.height)))
-        if let visible {
-            // Never taller than the screen (the pane scrolls), and the top edge stays where it is when it can.
+        guard let window = view.window, let pane = item.viewController,
+              var size = measure[ObjectIdentifier(pane)]?(), size.height > 0 else { return }
+        size.width = max(size.width, 460)
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
+        if let visible = (window.screen ?? NSScreen.main)?.visibleFrame {
+            // Never taller than the screen (the pane scrolls); the top edge stays where it is when it can.
             frame.size.height = min(frame.height, visible.height - 40)
             frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
             if frame.minY < visible.minY { frame.origin.y = visible.minY + 20 }
         } else {
             frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
         }
+        settledSize = window.contentRect(forFrameRect: frame).size
+        guard frame != window.frame else { return }
+        // AppKit's own window resize animation (the one the system's settings windows use).
         window.setFrame(frame, display: true, animate: animate)
     }
 }
