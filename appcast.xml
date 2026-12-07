@@ -4,19 +4,20 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.8.2</title>
-      <sparkle:version>28</sparkle:version>
-      <sparkle:shortVersionString>0.8.2</sparkle:shortVersionString>
+      <title>FlyEQ 0.8.3</title>
+      <sparkle:version>29</sparkle:version>
+      <sparkle:shortVersionString>0.8.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.8.2</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.8.3</link>
       <description><![CDATA[
-<p><b>A fix for the glass blob on Android.</b></p>
+<p><b>Find my sound, now clearly yours.</b></p>
 <ul>
-<li><b>Android:</b> the glass blob now follows your finger while you drag. Before, it stood still until the finger stopped and then caught up, about a second late.</li>
-<li><b>Undo</b> now stays for 10 seconds instead of 30, on iPhone, Mac and Android.</li>
+<li><b>Your result, first:</b> an EQ from Find my sound opens on its result: the curve, your bass, mids and treble, and a level-matched comparison with the factory tuning. <b>Adjust</b> switches to the normal controls; adjusted it anyway? One tap takes you back to your result.</li>
+<li><b>Marked in the list:</b> these EQs carry the Find my sound icon and "Your personal sound", and are named after the feature ("Find My Sound").</li>
+<li><b>iPhone:</b> long-pressing an EQ lifts the whole row again; the edit button no longer gets cut off or floats on its own.</li>
 </ul>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.2/FlyEQ-0.8.2.dmg" length="8105984" type="application/x-apple-diskimage" sparkle:edSignature="Qs4mfWOcdeYrbGD24g5bhhlfP9qhveucV1mK5ExjyURmuZpVXFwfuQbs7Bz1EONnT7cuMY6uN8/8KfzLd6GpBA=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.3/FlyEQ-0.8.3.dmg" length="8179200" type="application/x-apple-diskimage" sparkle:edSignature="afj+ybPn6z21jqUVTKFRGBIHUzAmOU9CWbjQsnotSGKaTitIem2YA2o5DVdB59u5udwQ8ZQ0/9TVaWEvwM1gAA=="/>
     </item>
   </channel>
 </rss>

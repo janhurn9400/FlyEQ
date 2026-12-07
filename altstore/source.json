@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.8.3",
+          "buildVersion": "29",
+          "date": "2026-12-07",
+          "localizedDescription": "**Find my sound, now clearly yours.**\n\n- **Your result, first:** an EQ from Find my sound opens on its result: the curve, your bass, mids and treble, and a level-matched comparison with the factory tuning. **Adjust** switches to the normal controls; adjusted it anyway? One tap takes you back to your result.\n- **Marked in the list:** these EQs carry the Find my sound icon and \"Your personal sound\", and are named after the feature (\"Find My Sound\").\n- **iPhone:** long-pressing an EQ lifts the whole row again; the edit button no longer gets cut off or floats on its own.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.3/FlyEQ-0.8.3.ipa",
+          "size": 6902668,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.8.2",
           "buildVersion": "28",
           "date": "2026-12-07",
