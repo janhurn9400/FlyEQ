@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/janhurn9400/FlyEQ?label=download&color=9A7BFF" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/iOS-26-52B8F5" alt="iOS 26">
+  <img src="https://img.shields.io/badge/iOS-18+-52B8F5" alt="iOS 18+">
   <img src="https://img.shields.io/badge/macOS-26-9A7BFF" alt="macOS 26">
   <img src="https://img.shields.io/badge/Android-12+-E57BDA" alt="Android 12+">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/janhurn9400/FlyEQ?color=6B6B7E" alt="GPL-3.0"></a>
@@ -158,7 +158,7 @@ Not a port: a native Kotlin app with Jetpack Compose and **Material 3 Expressive
 | | |
 |---|---|
 | **Mac** · macOS 26 | [`FlyEQ-<version>.dmg`](../../releases/latest). Not notarized: allow it once in System Settings › Privacy & Security › *Open Anyway*. Updates itself afterwards. |
-| **iPhone** · iOS 26 | [`FlyEQ-<version>.ipa`](../../releases/latest) via [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or another signer. For updates, add the source below. |
+| **iPhone** · iOS 18+ | [`FlyEQ-<version>.ipa`](../../releases/latest) via [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or another signer. For updates, add the source below. Liquid Glass needs iOS 26; on iOS 18 the same features come with the classic look. |
 | **Android** · 12+ | [`FlyEQ-<version>.apk`](../../releases/latest). Updates itself, checked against the release checksums and its signing key ([fingerprint](android/README.md)). |
 
 ```

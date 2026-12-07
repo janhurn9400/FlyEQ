@@ -19,7 +19,7 @@ struct StatusHeader: View {
                 // One bounce when the connection is up.
                 .symbolEffect(.bounce, options: .nonRepeating, value: model.isReady)
                 .frame(width: 42, height: 42)
-                .glassEffect(.regular, in: .circle)
+                .appGlass(.regular, in: .circle)
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.deviceName)
                     .font(.app(.headline, weight: .demiBold))
@@ -109,7 +109,7 @@ struct ErrorBanner: View {
             }
             #if os(iOS)
             .padding(10)
-            .glassEffect(.regular.tint(AppColor.warn.opacity(0.25)), in: .rect(cornerRadius: 16))
+            .appGlass(.regular.tint(AppColor.warn.opacity(0.25)), in: .rect(cornerRadius: 16))
             .transition(.blurReplace)
             #else
             .transition(.opacity)
@@ -160,7 +160,7 @@ struct BatteryGauge: View {
                         .foregroundStyle(AppColor.good)
                         .symbolEffect(.breathe, options: .repeating)
                         .frame(width: 20, height: 20)
-                        .glassEffect(.regular, in: .circle)
+                        .appGlass(.regular, in: .circle)
                         .offset(x: 4, y: -4)
                         .transition(.scale.combined(with: .opacity))
                 }
@@ -595,8 +595,3 @@ extension View {
     func oneLine() -> some View { lineLimit(1).minimumScaleFactor(0.75) }
 }
 
-extension View {
-    /// Secondary glass button with text in the primary colour (white or black) instead of the blue tint, which is
-    /// hard to read on the aura's blue and violet.
-    func glassButton() -> some View { buttonStyle(.glass).foregroundStyle(.primary) }
-}

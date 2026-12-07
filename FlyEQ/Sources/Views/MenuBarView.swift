@@ -62,7 +62,7 @@ struct MenuBarView: View {
 
     /// Refresh and an overflow menu, both as round glass buttons.
     private var actions: some View {
-        GlassEffectContainer(spacing: 8) {
+        GlassGroup(spacing: 8) {
             HStack(spacing: 6) {
                 Button { model.refresh() } label: { Self.icon("arrow.clockwise", String(localized: "Refresh")) }
                     .glassButton()
@@ -274,7 +274,7 @@ struct PanelRoot: View {
         // Aura: clear glass, strongly darkened. Regular glass would switch to its lighter inactive look (a grey veil)
         // whenever the share popup takes the focus; the tinted clear glass looks the same either way.
         // A dark, nearly opaque base behind the blobs keeps the desktop from showing through.
-        .glassEffect(auraTheme == nil ? .regular : .clear.tint(systemScheme == .dark ? .black.opacity(0.3) : .white.opacity(0.35)), in: BubbleShape(arrowX: arrowInBubble))
+        .appGlass(auraTheme == nil ? .regular : .clear.tint(systemScheme == .dark ? .black.opacity(0.3) : .white.opacity(0.35)), in: BubbleShape(arrowX: arrowInBubble))
         .background {
             if let theme = auraTheme {
                 ZStack {

@@ -54,7 +54,7 @@ struct ImportView: View {
             }
             .padding(.bottom, 6)
 
-            GlassEffectContainer(spacing: 10) {
+            GlassGroup(spacing: 10) {
                 HStack(spacing: 10) {
                     Button(role: .cancel) { onDone() } label: {
                         Text("Cancel").frame(maxWidth: .infinity)
@@ -78,7 +78,7 @@ struct ImportView: View {
                             .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent)
+                    .prominentButton()
                     .disabled(!model.canWrite)
                 }
                 .controlSize(.large)

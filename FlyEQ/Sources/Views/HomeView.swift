@@ -64,7 +64,7 @@ struct HomeView: View {
     private var tabs: some View {
         tabView
             // Like Apple's own apps: scrolling down shrinks the tab bar to the selected tab, scrolling up brings it back.
-            .tabBarMinimizeBehavior(.onScrollDown)
+            .minimizingTabBar()
     }
 
     private var tabView: some View {
@@ -210,7 +210,7 @@ struct HomeView: View {
                                 .foregroundStyle(.secondary)
                             HStack(spacing: 10) {
                                 Button("New EQ", systemImage: "plus") { editing = model.newCustom() }
-                                    .buttonStyle(.glassProminent)
+                                    .prominentButton()
                                 Button("Find My Sound", systemImage: "music.note.list") {
                                     SoundFinder.open(model, from: "sound.empty")
                                 }

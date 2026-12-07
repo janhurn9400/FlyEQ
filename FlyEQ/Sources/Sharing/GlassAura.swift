@@ -14,7 +14,7 @@ struct GlassAuraBackground: View {
         } else {
             ZStack {
                 AuraBlobs(theme: theme, showsBase: false, intensity: intensity)
-                Color.clear.glassEffect(.clear.tint(scheme == .dark ? .black.opacity(0.62) : .white.opacity(0.5)), in: .rect)
+                Color.clear.appGlass(.clear.tint(scheme == .dark ? .black.opacity(0.62) : .white.opacity(0.5)), in: .rect)
             }
             .ignoresSafeArea()
         }

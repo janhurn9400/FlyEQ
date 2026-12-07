@@ -5,7 +5,7 @@ options:
   # Strings in the code are English; German is a localization (Localizable.xcstrings, InfoPlist.xcstrings).
   developmentLanguage: en
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "18.0"
     macOS: "26.0"
   createIntermediateGroups: true
 

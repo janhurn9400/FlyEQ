@@ -30,7 +30,7 @@ struct FoundSoundPage: View {
                 }
             }
             .padding(.vertical, 10)
-            .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
+            .appGlass(.regular, in: .rect(cornerRadius: 18, style: .continuous))
 
             Picker("Compare", selection: Binding(get: { comparing }, set: { factory in
                 comparing = factory

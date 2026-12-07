@@ -234,7 +234,7 @@ struct UndoToast: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .appGlass(.regular.interactive(), in: .capsule)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .id(offer.id)
         }

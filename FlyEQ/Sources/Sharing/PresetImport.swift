@@ -98,7 +98,7 @@ struct QRScannerSheet: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 12)
-                        .glassEffect()
+                        .appGlass()
                         .padding(24)
                 } else {
                     ContentUnavailableView("No Camera Access", systemImage: "camera",

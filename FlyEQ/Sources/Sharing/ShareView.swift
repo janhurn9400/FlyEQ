@@ -165,7 +165,7 @@ struct ShareView: View {
     private func shareButtons(preset: SharedPreset, link: String?) -> some View {
         // The image looks like the popup: dark or light with the colour aura.
         let image = PresetImageSource(preset: preset, link: link, scheme: scheme)
-        return GlassEffectContainer(spacing: 10) {
+        return GlassGroup(spacing: 10) {
             HStack(spacing: 10) {
                 #if os(macOS)
                 ShareLink(item: image, preview: SharePreview(preset.name, image: Image(systemName: "qrcode"))) {
@@ -173,7 +173,7 @@ struct ShareView: View {
                         .oneLine()
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .prominentButton()
                 #else
                 Group {
                     if let poster {
@@ -183,7 +183,7 @@ struct ShareView: View {
                         Button {} label: { imageLabel }.disabled(true)
                     }
                 }
-                .buttonStyle(.glassProminent)
+                .prominentButton()
                 .task(id: "\(preset)|\(link ?? "")") {
                     poster = image.render().flatMap(UIImage.init(data:))
                 }

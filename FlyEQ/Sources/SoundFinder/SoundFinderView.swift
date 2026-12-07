@@ -122,7 +122,7 @@ struct SoundFinderView: View {
 
     private var cancelButton: some View {
         #if os(iOS)
-        Button(role: .close) { closeTapped() }
+        CloseButton { closeTapped() }
             // A swipe asks here, so the question grows out of the button that does the same.
             .confirmationDialog("Stop Find My Sound?", isPresented: confirming(.running), titleVisibility: .visible) {
                 Button("Stop", role: .destructive) { finder.cancel(); onClose() }
@@ -199,7 +199,7 @@ struct SoundFinderView: View {
             }
             .animation(.smooth, value: finder.comparison)
 
-            GlassEffectContainer(spacing: 18) {
+            GlassGroup(spacing: 18) {
                 HStack(spacing: 14) {
                     tile(.a)
                     tile(.b)
@@ -226,7 +226,7 @@ struct SoundFinderView: View {
                         Text("B is better").frame(maxWidth: .infinity)
                     }
                 }
-                .buttonStyle(.glassProminent)
+                .prominentButton()
                 .controlSize(.large)
                 Button { finder.choose(nil) } label: {
                     Text("No difference").frame(maxWidth: .infinity)
@@ -292,9 +292,9 @@ struct SoundFinderView: View {
             .contentShape(.rect(cornerRadius: 30))
         }
         .buttonStyle(.plain)
-        .glassEffect(isPlaying ? .regular.tint(AppColor.accent).interactive() : .regular.interactive(),
+        .appGlass(isPlaying ? .regular.tint(AppColor.accent).interactive() : .regular.interactive(),
                      in: .rect(cornerRadius: 30, style: .continuous))
-        .glassEffectID(side == .a ? "a" : "b", in: glass)
+        .appGlassID(side == .a ? "a" : "b", in: glass)
         .scaleEffect(isPlaying ? 1 : 0.95)
         .sensoryFeedback(.selection, trigger: isPlaying)
         .accessibilityLabel(side == .a ? Text("Version A") : Text("Version B"))
@@ -333,7 +333,7 @@ struct SoundFinderView: View {
                 }
             }
             .padding(.vertical, 10)
-            .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
+            .appGlass(.regular, in: .rect(cornerRadius: 18, style: .continuous))
             .animation(.smooth, value: finder.tone)
 
             Picker("Compare", selection: Binding(get: { finder.comparing }, set: { finder.compare(factory: $0) })) {
@@ -355,7 +355,7 @@ struct SoundFinderView: View {
                 Button("Back", systemImage: "arrow.uturn.backward") { finder.back() }.glassButton()
                 Spacer(minLength: 0)
                 Button("Save as EQ", systemImage: "checkmark") { finder.save(); onClose() }
-                    .buttonStyle(.glassProminent)
+                    .prominentButton()
                     .disabled(model.customEQs.count >= 30)
             }
         }
@@ -415,9 +415,9 @@ private struct SaveQuestion: ViewModifier {
 extension View {
     /// The button that starts a test: wide and large, the page's main action.
     func startButton() -> some View {
-        buttonStyle(.glassProminent)
+        prominentButton()
             .controlSize(.large)
-            .buttonSizing(.flexible)
+            .flexibleButtonSizing()
             .frame(maxWidth: .infinity)
     }
 }

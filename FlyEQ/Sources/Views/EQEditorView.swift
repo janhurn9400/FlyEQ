@@ -6,6 +6,11 @@ import AppKit
 
 /// Graphical editor for one custom EQ. Every change is stored and, while the curve is active, sent live.
 struct EQEditorView: View {
+    #if os(iOS)
+    private static let toneTicks = stride(from: -6.0, through: 6, by: 1).map { $0 }
+    #else
+    private static let toneTicks = [-6.0, 0, 6]
+    #endif
     @Environment(AppModel.self) private var model
     let id: UUID
     @State private var selected = 0
@@ -67,7 +72,7 @@ struct EQEditorView: View {
             .toolbar {
                 if model.activeCustomID == id, model.canWrite {
                     ToolbarItem(placement: .topBarTrailing) { liveBadge }
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
                 }
                 ToolbarItem(placement: .topBarTrailing) { shareButton }
             }
@@ -219,21 +224,13 @@ struct EQEditorView: View {
                     .contentTransition(.numericText(value: gain))
                     .animation(.snappy, value: gain)
             }
-            Slider(value: Binding(get: { gain }, set: { v in
+            // iOS snaps to the ticks: one per dB gives whole-dB steps. The Mac only draws them.
+            DBSlider(value: Binding(get: { gain }, set: { v in
                 focusedTone = i
                 let g = v.rounded()
                 if g != gain { model.updateCustom(eq.withTone(i, g)) }
-            }), in: ToneEQ.range, neutralValue: 0) {
+            }), range: ToneEQ.range, ticks: Self.toneTicks) {
                 Text(ToneEQ.names[i])
-            } ticks: {
-                // iOS snaps to the ticks: one per dB gives whole-dB steps. The Mac only draws them.
-                #if os(iOS)
-                SliderTickContentForEach(stride(from: -6.0, through: 6, by: 1).map { $0 }, id: \.self) { SliderTick($0) }
-                #else
-                SliderTick(-6.0)
-                SliderTick(0.0)
-                SliderTick(6.0)
-                #endif
             }
             .labelsHidden()
             .tint(AppColor.accent)
@@ -419,7 +416,7 @@ struct EQEditorView: View {
         HStack(spacing: 6) {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
-                    GlassEffectContainer(spacing: 6) {
+                    GlassGroup(spacing: 6) {
                         HStack(spacing: 6) {
                             ForEach(eq.bands.indices, id: \.self) { i in
                                 let label = Text("\(i + 1)").font(.app(.callout, weight: .demiBold))
@@ -427,7 +424,7 @@ struct EQEditorView: View {
                                 Group {
                                     if i == selected {
                                         Button { selected = i } label: { label }
-                                            .buttonStyle(.glassProminent)
+                                            .prominentButton()
                                             .tint(AppColor.accent)
                                     } else {
                                         Button { selected = i } label: { label }
@@ -443,7 +440,7 @@ struct EQEditorView: View {
                 .scrollIndicators(.hidden)
                 .onChange(of: selected) { _, i in withAnimation { proxy.scrollTo(i, anchor: .center) } }
             }
-            GlassEffectContainer(spacing: 6) {
+            GlassGroup(spacing: 6) {
                 HStack(spacing: 6) {
                 Button("Add band", systemImage: "plus") {
                     var c = eq
@@ -562,7 +559,7 @@ struct EQGraph: View {
             .font(.system(size: 11, weight: .bold))
             .foregroundStyle(isSel ? .white : .primary)
             .frame(width: 26, height: 26)
-            .glassEffect(isSel ? .regular.tint(AppColor.accent).interactive() : .regular.interactive(), in: .circle)
+            .appGlass(isSel ? .regular.tint(AppColor.accent).interactive() : .regular.interactive(), in: .circle)
             .position(x: x(band.frequency, size.width), y: y(band.gain, size.height))
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -695,18 +692,16 @@ struct VerticalGainSlider: View {
             MacVerticalSlider(value: gain, range: GraphicEQ.gainRange, onChange: onChange)
                 .frame(width: 32, height: Self.length)
             #else
-            Slider(
+            // iOS snaps to the ticks: one per dB gives whole-dB steps.
+            DBSlider(
                 value: Binding(get: { gain }, set: { v in
                     let g = v.rounded()
                     if g != gain { onChange(g) }
                 }),
-                in: GraphicEQ.gainRange,
-                neutralValue: 0
+                range: GraphicEQ.gainRange,
+                ticks: stride(from: -12.0, through: 12, by: 1).map { $0 }
             ) {
                 Text("\(label) Hz")
-            } ticks: {
-                // iOS snaps to the ticks: one per dB gives whole-dB steps.
-                SliderTickContentForEach(stride(from: -12.0, through: 12, by: 1).map { $0 }, id: \.self) { SliderTick($0) }
             }
             .labelsHidden()
             .tint(AppColor.accent)
@@ -793,8 +788,8 @@ struct BandControls: View {
                                    help: String(localized: "Gain, ±12 dB. Arrows: 0.5 dB")) { v in
                                        update { $0.gain = (v * 10).rounded() / 10 } }) {
                 // No ticks: iOS would snap to them, and the gain goes in 0.1 dB steps here.
-                Slider(value: Binding(get: { band.gain }, set: { v in update { $0.gain = (v * 10).rounded() / 10 } }),
-                       in: AirohaPEQ.gainRange, neutralValue: 0) {
+                DBSlider(value: Binding(get: { band.gain }, set: { v in update { $0.gain = (v * 10).rounded() / 10 } }),
+                         range: AirohaPEQ.gainRange) {
                     Text("Gain")
                 }
                 .labelsHidden()

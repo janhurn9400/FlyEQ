@@ -73,7 +73,7 @@ struct ToneBlob: View {
                 // glass, the inside stays clear instead of taking the glass's milky veil.
                 shape
                     .fill(.clear)
-                    .glassEffect(.clear, in: shape)
+                    .appGlass(.clear, in: shape)
                     .mask { shape.stroke(lineWidth: Self.rimWidth).blur(radius: Self.rimWidth / 3) }
                     .allowsHitTesting(false)
                 // Blue light from the grabbed rail's value, only inside the glass.

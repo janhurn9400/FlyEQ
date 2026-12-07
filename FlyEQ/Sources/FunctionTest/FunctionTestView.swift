@@ -12,7 +12,7 @@ struct FunctionTestButton: View {
             Label("Start function test", systemImage: "checklist").oneLine()
         }
         Group {
-            if prominent { button.buttonStyle(.glassProminent) } else { button.glassButton() }
+            if prominent { button.prominentButton() } else { button.glassButton() }
         }
         .disabled(!model.isReady)
         .zoomSource("functiontest")
@@ -94,7 +94,7 @@ struct FunctionTestView: View {
             bullet("lock", String(localized: "Nothing is uploaded automatically. At the end you save a report and, if you like, attach it to a GitHub issue."))
             bullet("clock", String(localized: "Takes about \(max(1, test.steps.count / 3)) minutes, \(test.steps.count) steps."))
             Button("Let's go", systemImage: "play.fill") { started = true }
-                .buttonStyle(.glassProminent)
+                .prominentButton()
                 .padding(.top, 6)
         }
     }
@@ -131,7 +131,7 @@ struct FunctionTestView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
+            .prominentButton()
             .disabled(step.outcome == .running)
 
             if step.outcome != .pending, step.outcome != .running {
@@ -288,7 +288,7 @@ struct FunctionTestView: View {
                     Label(saving ? String(localized: "Reading …") : String(localized: "Save report …"), systemImage: "square.and.arrow.down")
                         .oneLine().frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .prominentButton()
                 .disabled(saving || restoring || !model.isReady)
                 Button { openURL(AppLinks.newIssue) } label: {
                     Label("Open issue", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)

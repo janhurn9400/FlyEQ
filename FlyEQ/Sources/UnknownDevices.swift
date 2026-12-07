@@ -156,7 +156,7 @@ struct UnknownDevicesButton: View {
             Label("Unknown earbuds: create report", systemImage: "doc.text.magnifyingglass").oneLine()
         }
         Group {
-            if prominent { button.buttonStyle(.glassProminent) } else { button.glassButton() }
+            if prominent { button.prominentButton() } else { button.glassButton() }
         }
         .zoomSource("unknown")
         .sheet(isPresented: $showing) { UnknownDevicesView().zoomed(from: "unknown") }
@@ -259,7 +259,7 @@ struct UnknownDevicesView: View {
                 Label(probe.busy == .connected ? String(localized: "Checking …") : String(localized: "Check connected devices"),
                       systemImage: "earbuds").oneLine()
             }
-            .buttonStyle(.glassProminent)
+            .prominentButton()
             .disabled(probe.busy != nil)
             if probe.checkedConnected {
                 if probe.connected.isEmpty {
@@ -344,7 +344,7 @@ struct UnknownDevicesView: View {
                 } label: {
                     Label("Open as GitHub issue", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .prominentButton()
                 .disabled(!probe.hasContent || probe.busy != nil)
                 Button(action: save) {
                     Label("Save report …", systemImage: "square.and.arrow.down").oneLine().frame(maxWidth: .infinity)

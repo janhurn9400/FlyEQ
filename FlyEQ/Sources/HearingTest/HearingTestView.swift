@@ -94,7 +94,7 @@ struct HearingTestView: View {
     private var cancelButton: some View {
         Group {
             #if os(iOS)
-            Button(role: .close) { closeTapped() }
+            CloseButton { closeTapped() }
             #else
             Button("Cancel") { closeTapped() }.glassButton()
             #endif
@@ -270,7 +270,7 @@ struct HearingTestView: View {
             Label(title, systemImage: symbol).font(.app(.headline, weight: .bold))
             Text(detail).font(.app(.callout)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if test.hold != .volume || SystemVolume.canSet {
-                Button(action) { test.resume() }.buttonStyle(.glassProminent)
+                Button(action) { test.resume() }.prominentButton()
             }
         }
         .padding(16)
@@ -322,7 +322,7 @@ struct HearingTestView: View {
                 HStack(spacing: 10) {
                     Button("Discard") { test.cancel(); onClose() }.glassButton()
                     Button("Keep", systemImage: "checkmark") { onClose() }
-                        .buttonStyle(.glassProminent)
+                        .prominentButton()
                 }
                 if test.model.customEQs.count < 30 {
                     VStack(alignment: .leading, spacing: 6) {
@@ -347,7 +347,7 @@ struct HearingTestView: View {
                     Button("Remove", role: .destructive) { test.remove(); onClose() }.glassButton()
                     Button("Retake Test") { test.retake() }.glassButton()
                     Spacer(minLength: 0)
-                    Button("Done") { onClose() }.buttonStyle(.glassProminent)
+                    Button("Done") { onClose() }.prominentButton()
                 }
             }
         }
@@ -460,7 +460,7 @@ struct HearLens<Label: View>: View {
                     .frame(width: Self.size, height: Self.size)
                     .contentShape(Circle())
             }
-            .buttonStyle(.glass(.clear.tint(AppColor.accent.opacity(0.35))))
+            .clearGlassButton(tint: AppColor.accent.opacity(0.35))
             .buttonBorderShape(.circle)
             .keyboardShortcut(.space, modifiers: [])
             #if os(iOS)

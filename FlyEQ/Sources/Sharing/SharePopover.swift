@@ -26,7 +26,7 @@ struct ShareBubble: View {
             // Clear glass, darkened: what is behind (the menu, the desktop) shows faintly through, the aura behind
             // it glows and is bent at the curved edges by the glass itself.
             // Plain themes: the card's own light or dark background, nearly opaque.
-            .glassEffect(.clear.tint(theme.plain.map { AuraBlobs.base($0).opacity(0.9) } ?? .black.opacity(0.62)), in: shape)
+            .appGlass(.clear.tint(theme.plain.map { AuraBlobs.base($0).opacity(0.9) } ?? .black.opacity(0.62)), in: shape)
             .background {
                 AuraBlobs(theme: theme, showsBase: false)
                     .clipShape(shape)

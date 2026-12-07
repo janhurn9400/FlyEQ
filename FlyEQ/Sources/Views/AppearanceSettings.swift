@@ -387,7 +387,7 @@ struct MenuAuraPreview: View {
         .padding(12)
         .frame(width: 230)
         .clipShape(shape)
-        .glassEffect(.clear.tint(scheme == .dark ? .black.opacity(0.3) : .white.opacity(0.35)), in: shape)
+        .appGlass(.clear.tint(scheme == .dark ? .black.opacity(0.3) : .white.opacity(0.35)), in: shape)
         .background {
             ZStack {
                 AuraBlobs.base(scheme).opacity(AppStyle.menuBaseOpacity(glow))

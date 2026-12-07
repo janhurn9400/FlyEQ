@@ -271,7 +271,7 @@ struct SetupView: View {
             if step == .personalize {
                 Button(nextTitle, action: next).glassButton().oneLine()
             } else {
-                Button(nextTitle, action: next).buttonStyle(.glassProminent).oneLine()
+                Button(nextTitle, action: next).prominentButton().oneLine()
             }
         }
         .controlSize(.large)
@@ -602,7 +602,7 @@ struct DiagnosticsExportButton: View {
                 exporting = document != nil
             }
         }
-        .buttonStyle(.glassProminent)
+        .prominentButton()
         .disabled(!model.isReady || reading)
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
                       defaultFilename: document?.fileName) { _ in }
@@ -631,7 +631,7 @@ struct UnsupportedCard: View {
                 Button("Export diagnostics …", systemImage: "stethoscope") {
                     MenuBarController.shared?.exportDiagnostics()
                 }
-                .buttonStyle(.glassProminent)
+                .prominentButton()
                 #else
                 FunctionTestButton()
                 #endif

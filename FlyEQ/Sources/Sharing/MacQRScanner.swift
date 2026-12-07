@@ -168,7 +168,7 @@ struct MacQRScanView: View {
                             .onSubmit(openTyped)
                             .onChange(of: text) { invalid = false }
                         Button("Open", action: openTyped)
-                            .buttonStyle(.glassProminent)
+                            .prominentButton()
                             .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                     Text(invalid ? QRReader.notALink : String(localized: "There is no FlyEQ link on the clipboard. Paste it here."))
