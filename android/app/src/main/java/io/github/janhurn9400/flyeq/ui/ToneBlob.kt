@@ -322,15 +322,14 @@ private class LensShader {
         shader.setFloatUniform("sag", SAG)
         shader.setFloatUniform("limit", m.railEnd * 1.4f)
         shader.setFloatUniform("core", m.core)
-        // Kyant's lens profile, matched pixel by pixel to the iPhone blob: a 20 dp edge zone that reads outwards
-        // (positive amount), so what lies just past the edge is squeezed into the rim like Liquid Glass does, half
-        // the depth effect, and a soft 1.33 dp rim lit from top and bottom.
+        // Kyant's lens: a 20 dp edge zone, amount 1.35 × the zone (negative: read inwards, so the rails bend
+        // outwards at the rim), depth effect on, and a soft 1.33 dp rim lit from top and bottom.
         with(d) {
             shader.setFloatUniform("refractionHeight", 20.dp.toPx())
-            shader.setFloatUniform("refractionAmount", 20.dp.toPx())
+            shader.setFloatUniform("refractionAmount", -20.dp.toPx() * 1.35f)
             shader.setFloatUniform("rimWidth", 1.33.dp.toPx())
         }
-        shader.setFloatUniform("depthEffect", 0.5f)
+        shader.setFloatUniform("depthEffect", 1f)
         shader.setFloatUniform("rimAlpha", if (dark) 0.3f else 0.35f)
         shader.setFloatUniform("lightAngle", (PI / 2).toFloat())
         shader.setFloatUniform("lightFalloff", 1f)
@@ -411,8 +410,8 @@ half4 main(float2 coord) {
                       field(q + float2(0.0, 1.0)) - field(q - float2(0.0, 1.0)));
     float2 normal = normalize(-g + q * 0.000001);
 
-    // Kyant's lens: a circular profile over the edge zone. refractionAmount is positive, so the rim shows what lies
-    // past the edge, squeezed in (the rails narrow as they cross it), with a faint clear tint over the zone.
+    // Kyant's lens: a circular profile over the edge zone. refractionAmount is negative, so the rim shows what lies
+    // further in, stretched out to the edge (the rails bend outwards), with a faint clear tint over the zone.
     // The depth effect tilts the normal towards the centre's direction.
     half4 color = content.eval(coord);
     if (sd < 0.0) {
