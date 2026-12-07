@@ -580,7 +580,8 @@ private fun Intro(model: AppModel, test: HearingTestRunner) {
     else if (!canWrite) Check(false, stringResource(R.string.hearing_check_chip))
     Check(bluetooth, stringResource(if (bluetooth) R.string.hearing_check_output_ok else R.string.hearing_check_output))
     Check(true, stringResource(R.string.hearing_check_volume))
-    Button(onClick = test::start, enabled = canWrite && bluetooth) {
+    // The page's main action: full width and taller, like the start of a test on iOS.
+    Button(onClick = test::start, enabled = canWrite && bluetooth, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Icon(Icons.Rounded.PlayArrow, null)
         Text(stringResource(R.string.hearing_start), Modifier.padding(start = 8.dp))
     }

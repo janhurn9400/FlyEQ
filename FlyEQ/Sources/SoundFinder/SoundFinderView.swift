@@ -10,21 +10,7 @@ struct SoundFinderView: View {
     @State private var confirmClose = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            ScrollView {
-                Group {
-                    switch finder.phase {
-                    case .intro: intro
-                    case .running: running
-                    case .result: result
-                    }
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-        }
+        page
         // Swipe to close: at the start nothing is lost. Later, ask first: stop the comparisons, or save the result.
         .sheetDismissal(allowed: finder.phase == .intro) {
             confirmClose = true
@@ -38,6 +24,45 @@ struct SoundFinderView: View {
         #endif
     }
 
+    /// iPhone: a real navigation bar (title, the system close button). Mac: the window's own header.
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        NavigationStack {
+            scroll
+                // On the result there is no close button: the question about saving comes up over the page.
+                .modifier(SaveQuestion(finder: finder, isPresented: confirming(.result), onClose: onClose))
+                .navigationTitle("Find My Sound")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if finder.phase != .result {
+                        ToolbarItem(placement: .cancellationAction) { cancelButton }
+                    }
+                }
+                .containerBackground(.clear, for: .navigation)
+        }
+        #else
+        VStack(spacing: 0) {
+            header
+            scroll
+        }
+        #endif
+    }
+
+    private var scroll: some View {
+            ScrollView {
+                Group {
+                    switch finder.phase {
+                    case .intro: intro
+                    case .running: running
+                    case .result: result
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+    }
+
     /// The swipe's question, shown only by the view that belongs to `phase`.
     private func confirming(_ phase: SoundFinder.Phase) -> Binding<Bool> {
         finder.phase == phase ? $confirmClose : .constant(false)
@@ -47,25 +72,9 @@ struct SoundFinderView: View {
         HStack {
             Text("Find My Sound").font(.app(.headline, weight: .bold))
                 // On the result there is no Cancel button: the question about saving grows out of the title.
-                .confirmationDialog("Save your sound?", isPresented: confirming(.result), titleVisibility: .visible) {
-                    Button("Save as EQ") { finder.save(); onClose() }
-                        .disabled(model.customEQs.count >= 30)
-                    Button("Discard", role: .destructive) { finder.cancel(); onClose() }
-                    Button("Keep Editing", role: .cancel) {}
-                } message: {
-                    Text("Otherwise your new sound is lost.")
-                }
+                .modifier(SaveQuestion(finder: finder, isPresented: confirming(.result), onClose: onClose))
             Spacer()
-            if finder.phase != .result {
-                Button("Cancel") { finder.cancel(); onClose() }.glassButton()
-                    // A swipe asks here, so the question grows out of the button that does the same.
-                    .confirmationDialog("Stop Find My Sound?", isPresented: confirming(.running), titleVisibility: .visible) {
-                        Button("Stop", role: .destructive) { finder.cancel(); onClose() }
-                        Button("Continue", role: .cancel) {}
-                    } message: {
-                        Text("Your answers so far are lost.")
-                    }
-            }
+            if finder.phase != .result { cancelButton }
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
@@ -96,7 +105,7 @@ struct SoundFinderView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     checks
                     Button("Start", systemImage: "play.fill") { finder.start() }
-                        .buttonStyle(.glassProminent)
+                        .startButton()
                         .disabled(!finder.canStart)
                 }
             }
@@ -105,6 +114,32 @@ struct SoundFinderView: View {
     }
 
     private var model: AppModel { finder.model }
+
+    /// While comparing, the close button asks first, like a swipe does; before that it just closes.
+    private func closeTapped() {
+        if finder.phase == .running { confirmClose = true } else { finder.cancel(); onClose() }
+    }
+
+    private var cancelButton: some View {
+        #if os(iOS)
+        Button(role: .close) { closeTapped() }
+            // A swipe asks here, so the question grows out of the button that does the same.
+            .confirmationDialog("Stop Find My Sound?", isPresented: confirming(.running), titleVisibility: .visible) {
+                Button("Stop", role: .destructive) { finder.cancel(); onClose() }
+                Button("Continue", role: .cancel) {}
+            } message: {
+                Text("Your answers so far are lost.")
+            }
+        #else
+        Button("Cancel") { closeTapped() }.glassButton()
+            .confirmationDialog("Stop Find My Sound?", isPresented: confirming(.running), titleVisibility: .visible) {
+                Button("Stop", role: .destructive) { finder.cancel(); onClose() }
+                Button("Continue", role: .cancel) {}
+            } message: {
+                Text("Your answers so far are lost.")
+            }
+        #endif
+    }
 
     @ViewBuilder private var checks: some View {
         if !model.canWrite {
@@ -345,3 +380,31 @@ extension View {
     }
 }
 #endif
+
+/// The question when the result is closed without saving.
+private struct SaveQuestion: ViewModifier {
+    let finder: SoundFinder
+    let isPresented: Binding<Bool>
+    let onClose: () -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("Save your sound?", isPresented: isPresented, titleVisibility: .visible) {
+            Button("Save as EQ") { finder.save(); onClose() }
+                .disabled(finder.model.customEQs.count >= 30)
+            Button("Discard", role: .destructive) { finder.cancel(); onClose() }
+            Button("Keep Editing", role: .cancel) {}
+        } message: {
+            Text("Otherwise your new sound is lost.")
+        }
+    }
+}
+
+extension View {
+    /// The button that starts a test: wide and large, the page's main action.
+    func startButton() -> some View {
+        buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .buttonSizing(.flexible)
+            .frame(maxWidth: .infinity)
+    }
+}

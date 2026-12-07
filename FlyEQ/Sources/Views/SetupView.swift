@@ -249,6 +249,10 @@ struct SetupView: View {
 
     // MARK: Pieces
 
+    private func next() {
+        if let next = self.step(after: step, by: 1) { step = next } else { onDone() }
+    }
+
     private var footer: some View {
         HStack {
             if step != .welcome {
@@ -263,11 +267,12 @@ struct SetupView: View {
                 }
             }
             Spacer()
-            Button(nextTitle) {
-                if let next = self.step(after: step, by: 1) { step = next } else { onDone() }
+            // "Later" only skips: plain glass, so the two choices above stay the page's main actions.
+            if step == .personalize {
+                Button(nextTitle, action: next).glassButton().oneLine()
+            } else {
+                Button(nextTitle, action: next).buttonStyle(.glassProminent).oneLine()
             }
-            .buttonStyle(.glassProminent)
-            .oneLine()
         }
         .controlSize(.large)
         .font(.app(.body, weight: .demiBold))
@@ -338,6 +343,16 @@ struct SetupView: View {
                         .transition(.opacity)
                 }
             }
+            // The selection reads from the checkmark, not only the border: the Aura card's ring is colourful too.
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22))
+                    .foregroundStyle(selected ? AnyShapeStyle(AppColor.accent) : AnyShapeStyle(Color.secondary.opacity(0.5)))
+                    .background(Circle().fill(.background).padding(2))
+                    .contentTransition(.symbolEffect(.replace))
+                    .padding(8)
+            }
+            .animation(.smooth(duration: 0.25), value: selected)
             .contentShape(.rect(cornerRadius: 20))
         }
         .buttonStyle(.plain)
@@ -362,7 +377,8 @@ private struct AuraInviteRing: View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             let turn = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5) / 5
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(AngularGradient(colors: colors, center: .center, angle: .degrees(turn * 360)), lineWidth: 2.5)
+                .strokeBorder(AngularGradient(colors: colors, center: .center, angle: .degrees(turn * 360)), lineWidth: 1.5)
+                .opacity(0.7)
         }
         .allowsHitTesting(false)
     }
@@ -454,7 +470,10 @@ struct EarbudsCheck: View {
                     .font(.app(.headline, weight: .demiBold))
                     .lineLimit(1)
                 if model.isReady {
-                    Text(chipLine).font(.app(.callout)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(chipLine).font(.app(.callout)).foregroundStyle(.secondary)
+                        // Chip and firmware wrap next to the badge instead of being cut off.
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer()

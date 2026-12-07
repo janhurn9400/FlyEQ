@@ -317,7 +317,8 @@ private fun Intro(model: AppModel, finder: SoundFinderRunner) {
     if (!AppModel.canWrite(buds)) Check(false, stringResource(R.string.hearing_check_connect))
     else if (!usable) Check(false, stringResource(R.string.hearing_check_chip))
     Check(playing, stringResource(if (playing) R.string.sound_finder_music_ok else R.string.sound_finder_music))
-    Button(onClick = finder::start, enabled = usable) {
+    // The page's main action: full width and taller, like the start of a test on iOS.
+    Button(onClick = finder::start, enabled = usable, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Icon(Icons.Rounded.PlayArrow, null)
         Text(stringResource(R.string.hearing_start), Modifier.padding(start = 8.dp))
     }

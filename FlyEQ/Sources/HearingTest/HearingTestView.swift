@@ -14,21 +14,7 @@ struct HearingTestView: View {
     @State private var pausedForConfirmation = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            ScrollView {
-                Group {
-                    switch test.phase {
-                    case .intro: intro
-                    case .running: running
-                    case .result: result
-                    }
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-        }
+        page
         // Swipe to close: at the start nothing is lost, the result counts as kept. During the test, ask first.
         .sheetDismissal(allowed: test.phase != .running) {
             pausedForConfirmation = test.hold == .none
@@ -45,26 +31,83 @@ struct HearingTestView: View {
         #endif
     }
 
+    /// iPhone: a real navigation bar (title, the system close button). Mac: the window's own header.
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        NavigationStack {
+            scroll
+                .navigationTitle("Hearing Test")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if test.phase != .result {
+                        ToolbarItem(placement: .cancellationAction) { cancelButton }
+                    }
+                }
+                .containerBackground(.clear, for: .navigation)
+        }
+        #else
+        VStack(spacing: 0) {
+            header
+            scroll
+        }
+        #endif
+    }
+
+    private var scroll: some View {
+            ScrollView {
+                Group {
+                    switch test.phase {
+                    case .intro: intro
+                    case .running: running
+                    case .result: result
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+    }
+
     private var header: some View {
         HStack {
             Text("Hearing Test").font(.app(.headline, weight: .bold))
             Spacer()
-            if test.phase != .result {
-                Button("Cancel") { test.cancel(); onClose() }.glassButton()
-                    // A swipe asks here, so the question grows out of the button that does the same.
-                    .confirmationDialog("Cancel the hearing test?", isPresented: $confirmCancel, titleVisibility: .visible) {
-                        Button("Cancel Test", role: .destructive) { test.cancel(); onClose() }
-                        Button("Continue Test", role: .cancel) {
-                            if pausedForConfirmation { test.resume() }
-                        }
-                    } message: {
-                        Text("Your answers so far are lost.")
-                    }
-            }
+            if test.phase != .result { cancelButton }
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
         .padding(.bottom, 8)
+    }
+
+    /// During the test the close button asks first, like a swipe does (and pauses the tones meanwhile).
+    private func closeTapped() {
+        if test.phase == .running {
+            pausedForConfirmation = test.hold == .none
+            test.pause()
+            confirmCancel = true
+        } else {
+            test.cancel()
+            onClose()
+        }
+    }
+
+    private var cancelButton: some View {
+        Group {
+            #if os(iOS)
+            Button(role: .close) { closeTapped() }
+            #else
+            Button("Cancel") { closeTapped() }.glassButton()
+            #endif
+        }
+        // A swipe asks here, so the question grows out of the button that does the same.
+        .confirmationDialog("Cancel the hearing test?", isPresented: $confirmCancel, titleVisibility: .visible) {
+            Button("Cancel Test", role: .destructive) { test.cancel(); onClose() }
+            Button("Continue Test", role: .cancel) {
+                if pausedForConfirmation { test.resume() }
+            }
+        } message: {
+            Text("Your answers so far are lost.")
+        }
     }
 
     // MARK: Intro
@@ -89,7 +132,7 @@ struct HearingTestView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     checks
                     Button("Start", systemImage: "play.fill") { test.start() }
-                        .buttonStyle(.glassProminent)
+                        .startButton()
                         .disabled(!canStart)
                 }
             }
