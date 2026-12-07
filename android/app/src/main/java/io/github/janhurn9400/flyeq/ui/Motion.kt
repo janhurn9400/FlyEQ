@@ -116,8 +116,8 @@ fun <S> AnimatedContentTransitionScope<S>.predictiveBackPop(swipeEdge: Int): Con
 }
 
 /** Duration of [predictiveBackPop], the share of it the gesture drives, and the size of the cards. */
-private const val BACK_MS = 600
-private const val BACK_GESTURE = 0.5f
+private const val BACK_MS = 400
+private const val BACK_GESTURE = 0.4f
 private const val BACK_SCALE = 0.9f
 
 /** Runs over the gesture's share of the timeline (following the finger), then holds. */
