@@ -31,6 +31,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -100,19 +102,25 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
     val latestTone by rememberUpdatedState(tone)
     fun gain(i: Int) = (latestTone.getOrNull(i) ?: 0.0).roundToInt().toDouble()
 
-    // The drop's reach per rail, in dB. It springs after the finger (loose while dragged, bouncy on release).
+    // The drop's reach per rail, in dB. It springs after the finger (snappy while dragged, bouncy on release).
+    // One collector per rail retargets the running spring as soon as the finger moves, without waiting for a
+    // recomposition, so the drop keeps up with the finger and keeps its velocity.
     val anim = remember { List(3) { Animatable(tone.getOrNull(it)?.toFloat() ?: 0f) } }
     var released by remember { mutableStateOf(false) }
     for (i in 0 until 3) {
-        val dragging = drag?.first == i
-        val target = (if (dragging) drag!!.second else tone.getOrNull(i) ?: 0.0).toFloat()
-        LaunchedEffect(target, dragging) {
-            val spec = when {
-                dragging -> spring<Float>(dampingRatio = 0.38f, stiffness = 224f)
-                released -> spring(dampingRatio = 0.4f, stiffness = 80f)
-                else -> spring(dampingRatio = 0.65f, stiffness = 195f)
+        LaunchedEffect(i) {
+            snapshotFlow {
+                val d = drag
+                val dragging = d?.first == i
+                Triple((if (dragging) d!!.second else latestTone.getOrNull(i) ?: 0.0).toFloat(), dragging, released)
+            }.collectLatest { (target, dragging, wasReleased) ->
+                val spec = when {
+                    dragging -> spring<Float>(dampingRatio = 0.55f, stiffness = 900f)
+                    wasReleased -> spring(dampingRatio = 0.4f, stiffness = 80f)
+                    else -> spring(dampingRatio = 0.65f, stiffness = 195f)
+                }
+                anim[i].animateTo(target, spec)
             }
-            anim[i].animateTo(target, spec)
         }
     }
 
