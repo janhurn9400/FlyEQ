@@ -192,4 +192,4 @@ cd android && ./gradlew :app:assembleDebug                               # Andro
 
 ### Credits
 
-EQ coefficients ported from [PairFree](https://github.com/Omega-Destroyer/PairFree) (GPL-3.0). Protocol notes from [sonabud](https://github.com/cherifad/sonabud), the [ERNW race-toolkit](https://github.com/auracast-research/race-toolkit) and [BudsBar](https://github.com/MonuChaudhary14/BudsBar). FlyEQ is independent and not affiliated with Airoha, Flycc or any earbud maker. Licensed under [GPL-3.0](LICENSE).
+EQ coefficients ported from [PairFree](https://github.com/Omega-Destroyer/PairFree) (GPL-3.0). The glass lens on Android follows [Kyant's AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (Apache-2.0). Protocol notes from [sonabud](https://github.com/cherifad/sonabud), the [ERNW race-toolkit](https://github.com/auracast-research/race-toolkit) and [BudsBar](https://github.com/MonuChaudhary14/BudsBar). FlyEQ is independent and not affiliated with Airoha, Flycc or any earbud maker. Licensed under [GPL-3.0](LICENSE).

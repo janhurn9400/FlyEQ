@@ -303,7 +303,7 @@ private fun BasicEditor(model: AppModel, eq: CustomEQ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         EditorCard { EQGraph(eq.bands, Modifier.fillMaxWidth().height(if (shape) 72.dp else 130.dp).padding(8.dp)) }
         if (shape) {
-            ToneShape(eq.tone, names, onChange = { gains ->
+            ToneBlob(eq.tone, names, onChange = { gains ->
                 var c = eq
                 gains.forEachIndexed { i, g -> c = c.withTone(i, g) }
                 model.updateCustom(c)

@@ -436,7 +436,7 @@ private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Uni
         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     Text(stringResource(if (finder.isFlat) R.string.sound_finder_flat_text else R.string.sound_finder_result_text,
         model.presetName(finder.base, buds)), style = MaterialTheme.typography.bodyLarge)
-    ToneShape(finder.tone, names, onChange = finder::adjust, onFocus = {},
+    ToneBlob(finder.tone, names, onChange = finder::adjust, onFocus = {},
         modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp).padding(vertical = 4.dp))
     Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
