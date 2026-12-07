@@ -245,12 +245,12 @@ object Glass {
     // Measured on the iPhone: just inside the edge the glass is as bright as the page, fading inwards over ~15–30 pt.
     val glowRadius = Knob("Inner glow radius", 30f, 0f..60f, "dp")
     val glowAlpha = Knob("Inner glow", 0.6f, 0f..1f, "")
-    val glowAlphaDark = Knob("Inner glow (dark)", 0.2f, 0f..1f, "")
+    val glowAlphaDark = Knob("Inner glow (dark)", 0.11f, 0f..1f, "")
     val highlightWidth = Knob("Highlight width", 0.25f, 0f..4f, "dp")
     val highlightAlpha = Knob("Highlight", 0.35f, 0f..1f, "")
     // Measured on the iPhone: the edge itself is a hairline about 0.6 pt wide that is darker, not lighter.
     val edgeWidth = Knob("Edge line width", 0.6f, 0f..3f, "dp")
-    val edgeAlpha = Knob("Edge line", 0.45f, 0f..0.8f, "")
+    val edgeAlpha = Knob("Edge line", 0.35f, 0f..0.8f, "")
     val lightAngle = Knob("Light angle", 90f, 0f..180f, "°")
     val shadowRadius = Knob("Drop shadow radius", 24f, 0f..60f, "dp")
     val shadowOffset = Knob("Drop shadow offset", 6f, 0f..24f, "dp")
@@ -495,10 +495,13 @@ half4 vibrancy(half4 c) {
     return half4(clamp(mix(half3(lum), rgb, half(saturation)), half3(0.0), half3(1.0)) * c.a, c.a);
 }
 
+// White light laid over a premultiplied pixel (source-over), so it shows even where the layer is see-through.
+half4 light(half4 c, half k) { return half4(c.rgb * (1.0 - k) + half3(k), c.a * (1.0 - k) + k); }
+
 // The hairline at the edge, centred on the outline: on the iPhone it darkens in light mode and lightens in dark mode.
 half4 edgeLine(half4 c, float sd) {
     half k = half((1.0 - smoothstep(edgeWidth * 0.5, edgeWidth * 0.5 + 1.0, abs(sd))) * edgeAlpha);
-    if (dark > 0.5) return half4(c.rgb * (1.0 - k * 0.6) + half3(k * 0.6) * c.a, c.a);
+    if (dark > 0.5) return light(c, k * 0.6);
     return half4(c.rgb * (1.0 - k), c.a);
 }
 
@@ -549,12 +552,12 @@ half4 main(float2 coord) {
     float zg = -sd / (glowSigma * 1.4142);
     float ug = 2.0 * (1.1284 * zg + 0.1009 * zg * zg * zg);
     half glow = half((2.0 / (exp(min(ug, 40.0)) + 1.0)) * glowAlpha);
-    color.rgb = color.rgb * (1.0 - glow) + half3(glow) * color.a;
+    color = light(color, glow);
     // 4. Kyant's default highlight: a 0.5 dp stroke inside the edge, white at 50 %, added (Plus), its strength
     //    |cos| of the angle between the normal and the light at 45°.
     half h = half((1.0 - smoothstep(highlightWidth, highlightWidth + highlightBlur + 0.5, -sd))
         * highlightStrength(normal) * highlightAlpha);
-    color.rgb = min(color.rgb + h, half3(1.0));
+    color = light(color, h);
     return edgeLine(color, sd);
 }
 """
