@@ -56,6 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import io.github.janhurn9400.flyeq.flyEQUpdater
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -129,7 +130,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                             // Every page stands on its own background (in the Aura look its own aura), so it moves as a
                             // whole in transitions and along the back gesture.
                             Box(Modifier.fillMaxSize().then(containerKey(page)?.let { Modifier.containerTransform(it) } ?: Modifier)
-                                .background(LocalPageColor.current)) {
+                                .clip(pageCorners()).background(LocalPageColor.current)) {
                                 look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
                                 Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, { task = it })
                             }

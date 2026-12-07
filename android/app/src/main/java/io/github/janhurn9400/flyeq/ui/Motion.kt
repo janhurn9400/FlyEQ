@@ -9,6 +9,12 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.EnterExitState
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
@@ -83,23 +89,45 @@ fun expandIn(): EnterTransition = MaterialTheme.motionScheme.let { expandVertica
 fun collapseOut(): ExitTransition = MaterialTheme.motionScheme.let { shrinkVertically(it.defaultSpatialSpec()) + fadeOut(it.fastEffectsSpec()) }
 
 /**
- * Predictive back for a full page (Material): while the gesture runs the page shrinks towards the middle and moves
- * away from the swiped edge, opaque over the page below; letting go finishes (the page fades out at the end),
- * cancelling springs back. [NavDisplay] seeks through these timed specs with the gesture's progress, so the fade sits
- * in the last part, which the finger does not reach.
+ * Predictive back for a full page, after the system's own back animation between screens (Material "full screen
+ * surfaces"): while the gesture runs the page shrinks to 90 % and shifts a little with the finger, its corners
+ * round ([pageCorners]) and the page below grows back from 95 %. Letting go plays the rest: the page slides off
+ * towards the side the finger moves to and fades out, so it leaves the screen instead of disappearing.
+ * [NavDisplay] seeks through these keyframes with the gesture's progress: the gesture covers the first
+ * [BACK_GESTURE] of the timeline, the exit after letting go the rest. Cancelling plays back to the start.
  */
 fun <S> AnimatedContentTransitionScope<S>.predictiveBackPop(scheme: MotionScheme, distancePx: Int, swipeEdge: Int): ContentTransform {
-    val fromLeft = swipeEdge == NavigationEvent.EDGE_LEFT
+    val sign = if (swipeEdge == NavigationEvent.EDGE_LEFT) 1 else -1
+    val held = (BACK_MS * BACK_GESTURE).toInt()
     return ContentTransform(
-        EnterTransition.None,
-        scaleOut(tween(BACK_MS, easing = FastOutSlowInEasing), targetScale = 0.9f) +
-            slideOutHorizontally(tween(BACK_MS, easing = FastOutSlowInEasing)) { if (fromLeft) distancePx else -distancePx } +
-            fadeOut(tween(BACK_MS / 4, delayMillis = BACK_MS * 3 / 4)),
+        scaleIn(tween(BACK_MS, easing = FastOutSlowInEasing), initialScale = 0.95f),
+        scaleOut(keyframes { durationMillis = BACK_MS; 0.9f at held }, targetScale = 0.9f) +
+            slideOutHorizontally(keyframes {
+                durationMillis = BACK_MS
+                IntOffset(sign * distancePx, 0) at held using FastOutLinearInEasing
+            }) { sign * it } +
+            fadeOut(keyframes { durationMillis = BACK_MS; 1f at held using LinearEasing }),
         targetContentZIndex = -1f,
     )
 }
 
-private const val BACK_MS = 400
+/** Duration of [predictiveBackPop] and the part of it the gesture itself drives. */
+private const val BACK_MS = 500
+private const val BACK_GESTURE = 0.6f
+
+/**
+ * The page's corners while it leaves (rounded as it shrinks along the back gesture, as the system does for whole
+ * screens); square while it is shown or comes in.
+ */
+@Composable
+fun pageCorners(): Shape {
+    val scope = LocalPageAnimation.current ?: return RectangleShape
+    val radius by scope.transition.animateDp(
+        transitionSpec = { tween(BACK_MS / 3) },
+        label = "corners",
+    ) { if (it == EnterExitState.PostExit) 28.dp else 0.dp }
+    return RoundedCornerShape(radius)
+}
 
 /** The distance of [sharedAxisX] (Material: 30 dp). */
 @Composable
