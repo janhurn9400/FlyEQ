@@ -18,6 +18,7 @@ struct ImportView: View {
         ScrollView {
             // Room below the grabber and beside the rounded corners, like the share panel.
             stack(theme).padding(.horizontal, 24).padding(.top, 30).padding(.bottom, 24)
+                .fittedSheet()
         }
         .scrollIndicators(.hidden)
         #endif

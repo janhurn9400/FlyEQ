@@ -328,7 +328,8 @@ private fun StatusPane(c: Connection, buds: BudsState) {
                 if (!ready) statusText(c, buds)
                 else buds.chip?.let { listOfNotNull(it.shortName, it.firmware?.takeIf(String::isNotBlank)).joinToString(" · ") }
                     ?: stringResource(if (buds.chipUnknown) R.string.setup_chip_unknown else R.string.setup_chip_reading),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                // Chip and firmware wrap next to the badge instead of being cut off.
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
         AnimatedVisibility(!ready || chipPending, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
             if (c != Connection.NoPermission && c != Connection.BluetoothOff && c != Connection.Unsupported) LoadingIndicator(Modifier.size(36.dp))
@@ -423,14 +424,15 @@ private fun Footer(step: Step, steps: List<Step>, ready: Boolean, personalize: B
             }
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            Button(onClick = onNext) {
-                Text(stringResource(when (step) {
-                    Step.WELCOME -> R.string.setup_start
-                    Step.LOOK -> R.string.setup_continue
-                    Step.EARBUDS -> if (personalize) R.string.setup_continue else if (ready) R.string.done else R.string.setup_later
-                    Step.PERSONALIZE -> R.string.setup_personalize_later
-                }), maxLines = 1)
-            }
+            val label = stringResource(when (step) {
+                Step.WELCOME -> R.string.setup_start
+                Step.LOOK -> R.string.setup_continue
+                Step.EARBUDS -> if (personalize) R.string.setup_continue else if (ready) R.string.done else R.string.setup_later
+                Step.PERSONALIZE -> R.string.setup_personalize_later
+            })
+            // "Later" only skips: outlined, so the two choices above stay the page's main actions.
+            if (step == Step.PERSONALIZE) OutlinedButton(onClick = onNext) { Text(label, maxLines = 1) }
+            else Button(onClick = onNext) { Text(label, maxLines = 1) }
         }
     }
 }
@@ -478,8 +480,9 @@ private fun StyleCard(style: AppStyle, selected: AppStyle, aura: PresetTheme, mo
     val border by animateColorAsState(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "border")
     // Until Aura is picked, a ring in its colours slowly circles the Aura card: an invitation, not a default.
     val invite = style == AppStyle.AURA && !isSelected
+    Box(modifier) {
     Column(
-        modifier.then(if (invite) Modifier.inviteRing(aura, shape) else Modifier).clip(shape)
+        Modifier.fillMaxSize().then(if (invite) Modifier.inviteRing(aura, shape) else Modifier).clip(shape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSelected) 0.08f else 0.03f))
             .border(if (isSelected) 2.dp else 1.dp, border, shape)
             .clickable { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); Appearance.setStyle(style) }
@@ -492,6 +495,9 @@ private fun StyleCard(style: AppStyle, selected: AppStyle, aura: PresetTheme, mo
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(stringResource(if (style == AppStyle.AURA) R.string.setup_aura_detail else R.string.setup_standard_detail),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+    // The selection reads from the radio, not only the border: the Aura card's ring is colourful too.
+    androidx.compose.material3.RadioButton(selected = isSelected, onClick = null, modifier = Modifier.align(Alignment.TopEnd).padding(14.dp))
     }
 }
 
@@ -508,7 +514,7 @@ private fun Modifier.inviteRing(aura: PresetTheme, shape: RoundedCornerShape): M
         val shader = android.graphics.SweepGradient(size.width / 2, size.height / 2, colors, null)
         matrix.setRotate(if (still) 0f else angle, size.width / 2, size.height / 2)
         shader.setLocalMatrix(matrix)
-        val stroke = 3.dp.toPx()
+        val stroke = 1.5.dp.toPx()
         val outline = shape.createOutline(size, layoutDirection, this)
         val r = (outline as? androidx.compose.ui.graphics.Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
         drawRoundRect(androidx.compose.ui.graphics.ShaderBrush(shader), topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),

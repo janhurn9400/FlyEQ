@@ -51,6 +51,7 @@ struct ShareView: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 30)
                 .padding(.bottom, 24)
+                .fittedSheet()
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
@@ -300,3 +301,21 @@ struct PresetImageSource: Transferable {
     }
 }
 
+
+#if os(iOS)
+extension View {
+    /// On a sheet's content: the sheet opens as tall as this view, not half empty; it can still be pulled to
+    /// full height (and scrolls there if the content outgrows the screen).
+    func fittedSheet() -> some View { modifier(FittedSheet()) }
+}
+
+private struct FittedSheet: ViewModifier {
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .presentationDetents(height > 0 ? [.height(height), .large] : [.large])
+    }
+}
+#endif
