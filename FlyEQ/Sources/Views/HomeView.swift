@@ -305,24 +305,14 @@ struct HomeView: View {
             }
             .disabled(!model.canWrite)
             BudsStatusButton(eq: eq)
+            // Bordered, not glass: the system's long-press lift snapshots the row, and a glass button is drawn
+            // outside that snapshot (the row vanished and the button floated on its own).
             Button("Edit", systemImage: "slider.horizontal.3") { editing = eq.id }
                 .labelStyle(.iconOnly)
-                .glassButton()
+                .buttonStyle(.bordered)
+                .foregroundStyle(.primary)
                 .buttonBorderShape(.circle)
                 .controlSize(.small)
-        }
-        .zoomSource(eq.id.uuidString)
-        .swipeActions(edge: .trailing) {
-            Button("Delete", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
-                .tint(.red)
-            Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
-                .tint(.indigo)
-        }
-        .swipeActions(edge: .leading) {
-            Button("Edit", systemImage: "slider.horizontal.3") { editing = eq.id }
-                .tint(AppColor.accent)
-            Button("Share", systemImage: "square.and.arrow.up") { sharing = eq.id }
-                .tint(.purple)
         }
         .contextMenu {
             Button("Edit", systemImage: "slider.horizontal.3") { editing = eq.id }
@@ -341,6 +331,19 @@ struct HomeView: View {
             .padding(18)
             .frame(width: 320)
             .background(.background)
+        }
+        .zoomSource(eq.id.uuidString)
+        .swipeActions(edge: .trailing) {
+            Button("Delete", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
+                .tint(.red)
+            Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
+                .tint(.indigo)
+        }
+        .swipeActions(edge: .leading) {
+            Button("Edit", systemImage: "slider.horizontal.3") { editing = eq.id }
+                .tint(AppColor.accent)
+            Button("Share", systemImage: "square.and.arrow.up") { sharing = eq.id }
+                .tint(.purple)
         }
     }
 }
