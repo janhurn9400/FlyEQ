@@ -973,6 +973,26 @@
         }
       }
     },
+    "Cancel Test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test abbrechen"
+          }
+        }
+      }
+    },
+    "Cancel the hearing test?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hörtest abbrechen?"
+          }
+        }
+      }
+    },
     "Case": {
       "localizations": {
         "de": {
@@ -1279,6 +1299,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weiter"
+          }
+        }
+      }
+    },
+    "Continue Test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test fortsetzen"
           }
         }
       }
@@ -2505,6 +2535,16 @@
         }
       }
     },
+    "Keep Editing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter bearbeiten"
+          }
+        }
+      }
+    },
     "Keep Only in the App": {
       "localizations": {
         "de": {
@@ -3571,6 +3611,16 @@
         }
       }
     },
+    "Otherwise your new sound is lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonst geht dein neuer Klang verloren."
+          }
+        }
+      }
+    },
     "Overtones, cymbals and air": {
       "localizations": {
         "de": {
@@ -4254,6 +4304,16 @@
         }
       }
     },
+    "Save your sound?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deinen Klang speichern?"
+          }
+        }
+      }
+    },
     "Saved as a custom EQ. The preset contains only EQ values; FlyEQ checks and limits them before sending.": {
       "localizations": {
         "de": {
@@ -4811,6 +4871,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Werks-Equalizer"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beenden"
+          }
+        }
+      }
+    },
+    "Stop Find My Sound?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang finden beenden?"
           }
         }
       }
@@ -5886,6 +5966,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Antworten blieben bei den Wiederholungen gleich: Das Ergebnis ist eindeutig."
+          }
+        }
+      }
+    },
+    "Your answers so far are lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine bisherigen Antworten gehen verloren."
           }
         }
       }

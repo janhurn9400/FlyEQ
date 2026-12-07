@@ -7,6 +7,7 @@ struct SoundFinderView: View {
     @State var finder: SoundFinder
     var onClose: () -> Void
     @Namespace private var glass
+    @State private var confirmClose = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,7 +25,12 @@ struct SoundFinderView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .interactiveDismissDisabled(finder.phase != .intro)
+        // Swipe to close: at the start nothing is lost. Later, ask first: stop the comparisons, or save the result.
+        .sheetDismissal(allowed: finder.phase == .intro) {
+            confirmClose = true
+        } onDismiss: {
+            finder.cancel()
+        }
         .presentationBackground { SheetPageBackground() }
         .animation(.spring(duration: 0.5, bounce: 0.25), value: finder.phase)
         #if os(macOS)
@@ -32,12 +38,33 @@ struct SoundFinderView: View {
         #endif
     }
 
+    /// The swipe's question, shown only by the view that belongs to `phase`.
+    private func confirming(_ phase: SoundFinder.Phase) -> Binding<Bool> {
+        finder.phase == phase ? $confirmClose : .constant(false)
+    }
+
     private var header: some View {
         HStack {
             Text("Find My Sound").font(.app(.headline, weight: .bold))
+                // On the result there is no Cancel button: the question about saving grows out of the title.
+                .confirmationDialog("Save your sound?", isPresented: confirming(.result), titleVisibility: .visible) {
+                    Button("Save as EQ") { finder.save(); onClose() }
+                        .disabled(model.customEQs.count >= 30)
+                    Button("Discard", role: .destructive) { finder.cancel(); onClose() }
+                    Button("Keep Editing", role: .cancel) {}
+                } message: {
+                    Text("Otherwise your new sound is lost.")
+                }
             Spacer()
             if finder.phase != .result {
                 Button("Cancel") { finder.cancel(); onClose() }.glassButton()
+                    // A swipe asks here, so the question grows out of the button that does the same.
+                    .confirmationDialog("Stop Find My Sound?", isPresented: confirming(.running), titleVisibility: .visible) {
+                        Button("Stop", role: .destructive) { finder.cancel(); onClose() }
+                        Button("Continue", role: .cancel) {}
+                    } message: {
+                        Text("Your answers so far are lost.")
+                    }
             }
         }
         .padding(.horizontal, 20)

@@ -9,6 +9,9 @@ import AVFoundation
 struct HearingTestView: View {
     @State var test: HearingTest
     var onClose: () -> Void
+    @State private var confirmCancel = false
+    /// The test was running when the swipe asked to close it; it resumes if the user keeps going.
+    @State private var pausedForConfirmation = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,7 +29,14 @@ struct HearingTestView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .interactiveDismissDisabled()
+        // Swipe to close: at the start nothing is lost, the result counts as kept. During the test, ask first.
+        .sheetDismissal(allowed: test.phase != .running) {
+            pausedForConfirmation = test.hold == .none
+            test.pause()
+            confirmCancel = true
+        } onDismiss: {
+            if test.phase == .intro { test.cancel() }
+        }
         .presentationBackground { SheetPageBackground() }
         .animation(.smooth, value: test.phase)
         .animation(.smooth, value: test.hold)
@@ -41,6 +51,15 @@ struct HearingTestView: View {
             Spacer()
             if test.phase != .result {
                 Button("Cancel") { test.cancel(); onClose() }.glassButton()
+                    // A swipe asks here, so the question grows out of the button that does the same.
+                    .confirmationDialog("Cancel the hearing test?", isPresented: $confirmCancel, titleVisibility: .visible) {
+                        Button("Cancel Test", role: .destructive) { test.cancel(); onClose() }
+                        Button("Continue Test", role: .cancel) {
+                            if pausedForConfirmation { test.resume() }
+                        }
+                    } message: {
+                        Text("Your answers so far are lost.")
+                    }
             }
         }
         .padding(.horizontal, 20)
