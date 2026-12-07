@@ -22,6 +22,19 @@ struct ToneBlob: View {
     /// How much the drop magnifies the rails beneath it.
     private static let magnification: CGFloat = 1.22
     private static let rimWidth: CGFloat = 28
+    /// The glow under the drop on a plain page: the default aura's colours.
+    private static let glowColors: [Color] = [
+        Color(red: 0.35, green: 0.80, blue: 1.0), Color(red: 0.36, green: 0.52, blue: 1.0),
+        Color(red: 0.70, green: 0.48, blue: 1.0), Color(red: 1.0, green: 0.55, blue: 0.85),
+        Color(red: 0.35, green: 0.80, blue: 1.0),
+    ]
+    @Environment(\.colorScheme) private var scheme
+    #if os(iOS)
+    @Environment(\.auraActive) private var auraActive
+    #else
+    /// The Mac editor sits on its own glass panel, which brings light of its own.
+    private let auraActive = true
+    #endif
 
     var body: some View {
         GeometryReader { geo in
@@ -34,6 +47,16 @@ struct ToneBlob: View {
             let shape = MetaBlob(reach: reach, angles: Self.angles, core: m.core, lobe: m.lobe, center: center)
             let anchor = UnitPoint(x: center.x / max(geo.size.width, 1), y: center.y / max(geo.size.height, 1))
             ZStack {
+                // On a plain page clear glass has nothing to bend and all but disappears; a soft colour glow
+                // under the drop gives it light to refract, like the aura does.
+                if !auraActive {
+                    shape
+                        .fill(AngularGradient(colors: Self.glowColors, center: anchor))
+                        .scaleEffect(1.08, anchor: anchor)
+                        .blur(radius: 22)
+                        .opacity(scheme == .dark ? 0.55 : 0.45)
+                        .allowsHitTesting(false)
+                }
                 // The drop is a lens: outside it the pad as is, inside it magnified around the centre, so the rails
                 // bend at the rim like through thick glass.
                 pad(m, center: center)
@@ -59,9 +82,10 @@ struct ToneBlob: View {
                     let glow = UnitPoint(x: (center.x + u.dx * r) / max(geo.size.width, 1),
                                          y: (center.y + u.dy * r) / max(geo.size.height, 1))
                     shape
-                        .fill(RadialGradient(colors: [AppColor.accent.opacity(0.5), AppColor.accent.opacity(0)],
+                        .fill(RadialGradient(colors: [AppColor.accent.opacity(scheme == .dark ? 0.5 : 0.4), AppColor.accent.opacity(0)],
                                              center: glow, startRadius: 0, endRadius: m.railEnd * 0.8))
-                        .blendMode(.plusLighter)
+                        // Adding light only shows on a dark backdrop; on a light one the blue is laid on instead.
+                        .blendMode(scheme == .dark ? .plusLighter : .normal)
                         .transition(.opacity)
                         .allowsHitTesting(false)
                 }
