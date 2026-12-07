@@ -1,0 +1,121 @@
+{
+ "format": "flyeq-gallery",
+ "version": 1,
+ "_comment": "FlyEQ preset gallery. Add presets with tools/gallery_add.py; format in shared/preset-format.md (Gallery).",
+ "presets": [
+  {
+   "id": "bass-boost",
+   "added": "2026-12-07",
+   "preset": {
+    "format": "flyeq-preset",
+    "version": 1,
+    "chip": "AB157x",
+    "name": "Bass Boost",
+    "author": "FlyEQ",
+    "base": 0,
+    "mode": "basic",
+    "tone": [
+     5,
+     0,
+     1
+    ],
+    "theme": 0
+   }
+  },
+  {
+   "id": "less-bass",
+   "added": "2026-12-07",
+   "preset": {
+    "format": "flyeq-preset",
+    "version": 1,
+    "chip": "AB157x",
+    "name": "Less Bass",
+    "author": "FlyEQ",
+    "base": 0,
+    "mode": "basic",
+    "tone": [
+     -3,
+     0,
+     1
+    ],
+    "theme": 1
+   }
+  },
+  {
+   "id": "vocal-clarity",
+   "added": "2026-12-07",
+   "preset": {
+    "format": "flyeq-preset",
+    "version": 1,
+    "chip": "AB157x",
+    "name": "Vocal Clarity",
+    "author": "FlyEQ",
+    "base": 0,
+    "mode": "basic",
+    "tone": [
+     -2,
+     3,
+     2
+    ],
+    "theme": 2
+   }
+  },
+  {
+   "id": "bright-and-airy",
+   "added": "2026-12-07",
+   "preset": {
+    "format": "flyeq-preset",
+    "version": 1,
+    "chip": "AB157x",
+    "name": "Bright & Airy",
+    "author": "FlyEQ",
+    "base": 0,
+    "mode": "basic",
+    "tone": [
+     0,
+     -1,
+     4
+    ],
+    "theme": 3
+   }
+  },
+  {
+   "id": "warm-and-relaxed",
+   "added": "2026-12-07",
+   "preset": {
+    "format": "flyeq-preset",
+    "version": 1,
+    "chip": "AB157x",
+    "name": "Warm & Relaxed",
+    "author": "FlyEQ",
+    "base": 0,
+    "mode": "basic",
+    "tone": [
+     2,
+     1,
+     -3
+    ],
+    "theme": 4
+   }
+  },
+  {
+   "id": "podcasts",
+   "added": "2026-12-07",
+   "preset": {
+    "format": "flyeq-preset",
+    "version": 1,
+    "chip": "AB157x",
+    "name": "Podcasts",
+    "author": "FlyEQ",
+    "base": 0,
+    "mode": "basic",
+    "tone": [
+     -4,
+     3,
+     1
+    ],
+    "theme": 5
+   }
+  }
+ ]
+}
