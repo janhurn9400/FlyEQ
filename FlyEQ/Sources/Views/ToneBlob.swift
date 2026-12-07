@@ -29,6 +29,7 @@ struct ToneBlob: View {
         Color(red: 0.35, green: 0.80, blue: 1.0),
     ]
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(iOS)
     @Environment(\.auraActive) private var auraActive
     #else
@@ -54,7 +55,7 @@ struct ToneBlob: View {
                         .fill(AngularGradient(colors: Self.glowColors, center: anchor))
                         .scaleEffect(1.08, anchor: anchor)
                         .blur(radius: 22)
-                        .opacity(scheme == .dark ? 0.55 : 0.45)
+                        .opacity(scheme == .dark ? 0.3 : 0.45)
                         .allowsHitTesting(false)
                 }
                 // The drop is a lens: outside it the pad as is, inside it magnified around the centre, so the rails
@@ -99,7 +100,11 @@ struct ToneBlob: View {
                             + (value.location.y - center.y) * Self.units[index].dy
                         let g = min(max(m.gain(at: along), -Self.maxGain - 0.6), Self.maxGain + 0.6)
                         if drag == nil { onFocus(index) }
-                        drag = (index, g)
+                        // The drop trails the finger on a loose spring, so it sways while dragged and wobbles
+                        // into place; the rails and dots (drawn in a canvas) follow the finger directly.
+                        withAnimation(reduceMotion ? nil : .interactiveSpring(response: 0.32, dampingFraction: 0.5)) {
+                            drag = (index, g)
+                        }
                         let stepped = min(max(g.rounded(), -Self.maxGain), Self.maxGain)
                         if stepped != gain(index) {
                             var gains = (0..<3).map(gain)
