@@ -197,7 +197,7 @@ private fun Page(
         page.startsWith("settings:") -> SettingsPageScreen(model, SettingsPage.valueOf(page.removePrefix("settings:")), onBack = close,
             onShowLog = { open("log") }, onScanTransfer = { open("scan:transfer") })
         page.startsWith("eq:") || page.startsWith("new:") ->
-            EQEditorScreen(model, page.substringAfter(':'), onBack = close, onShare = { open("share:$it") })
+            EQEditorScreen(model, page.substringAfter(':'), onBack = close, onShare = { open("share:$it") }, onFindSound = { openTask("sound") })
         page.startsWith("share:") -> ShareScreen(model, page.removePrefix("share:"), onBack = close)
         page == "scan" || page == "scan:transfer" -> {
             val transfer = page == "scan:transfer"

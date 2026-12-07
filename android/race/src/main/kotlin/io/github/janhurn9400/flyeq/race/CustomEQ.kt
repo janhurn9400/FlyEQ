@@ -21,7 +21,11 @@ enum class EQMode(val raw: Int) {
  * command itself via [FlyccCommand.realtimePEQ], which validates every value. Mirror of FlyEQ/Sources/CustomEQ.swift.
  */
 /** The result of "Find my sound" an EQ was made from: bass, mids and treble in dB, its factory tuning, when. */
-data class FoundSound(val tone: List<Double>, val base: EQPreset, val date: Long)
+/**
+ * The result of "Find my sound". [tuning]: the Personal Tuning that played on top during the search (empty: off; null:
+ * found before this was recorded); a changed tuning adds to the found EQ or leaves a gap ([AppModel.tuningChanged]).
+ */
+data class FoundSound(val tone: List<Double>, val base: EQPreset, val date: Long, val tuning: List<PEQBand>? = null)
 
 data class CustomEQ(
     val id: String = UUID.randomUUID().toString(),

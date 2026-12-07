@@ -631,4 +631,15 @@
     <string name="gallery_fits_you">Fits you</string>
     <string name="gallery_fits_you_detail">Close to your sound</string>
     <string name="gallery_match_hint">Find your sound first: a few A/B comparisons with your own music. Then the EQs closest to it come first and are marked.</string>
+    <string name="found_tuning_added">You found this sound without Personal Tuning; it is on now and adds to it. Find your sound again so the two fit together.</string>
+    <string name="found_tuning_changed">Personal Tuning has changed since you found this sound, so the two no longer fit together. Find your sound again with the tuning as it is now.</string>
+    <string name="found_find_again">Find again</string>
+    <string name="hearing_find_sound_again">You found your sound before this test. Find it again with the new tuning on top, so the two don\'t add up.</string>
+    <string name="library_tuning_comes">Your Personal Tuning from the other device comes along, so both sound the same.</string>
+    <string name="library_tuning_replace">It also brings the Personal Tuning from the other device. Take it to sound the same on both, or keep the one from this device.</string>
+    <string name="library_add_and_tuning">Add and take tuning</string>
+    <string name="library_take_tuning">Take Personal Tuning</string>
+    <string name="tuning_taken">Personal Tuning taken over</string>
+    <string name="library_tuning_foreign">It also holds a Personal Tuning (a hearing test result). Take it only if it is yours.</string>
+    <string name="import_added_with_tuning">%d EQs and Personal Tuning added</string>
 </resources>

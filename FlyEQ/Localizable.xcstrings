@@ -6938,6 +6938,116 @@
           }
         }
       }
+    },
+    "You found this sound without Personal Tuning; it is on now and adds to it. Find your sound again so the two fit together.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast diesen Sound ohne Personal Tuning gefunden; jetzt ist es an und kommt obendrauf. Finde deinen Sound neu, damit beides zusammenpasst."
+          }
+        }
+      }
+    },
+    "Personal Tuning has changed since you found this sound, so the two no longer fit together. Find your sound again with the tuning as it is now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal Tuning hat sich geändert, seit du diesen Sound gefunden hast, deshalb passen die beiden nicht mehr zusammen. Finde deinen Sound neu, mit dem Tuning, wie es jetzt ist."
+          }
+        }
+      }
+    },
+    "Find Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu finden"
+          }
+        }
+      }
+    },
+    "You found your sound before this test. Find it again with the new tuning on top, so the two don't add up.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast deinen Sound vor diesem Test gefunden. Finde ihn mit dem neuen Tuning neu, damit sich beides nicht doppelt."
+          }
+        }
+      }
+    },
+    "Personal Tuning taken over": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal Tuning übernommen"
+          }
+        }
+      }
+    },
+    "It also brings the Personal Tuning from the other device. Take it to sound the same on both, or keep the one from this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es bringt auch das Personal Tuning vom anderen Gerät mit. Übernimm es, damit beide gleich klingen, oder behalte das von diesem Gerät."
+          }
+        }
+      }
+    },
+    "Your Personal Tuning from the other device comes along, so both sound the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Personal Tuning vom anderen Gerät kommt mit, damit beide gleich klingen."
+          }
+        }
+      }
+    },
+    "Take Personal Tuning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal Tuning übernehmen"
+          }
+        }
+      }
+    },
+    "Add and Take Personal Tuning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen und Personal Tuning übernehmen"
+          }
+        }
+      }
+    },
+    "It also holds a Personal Tuning (a hearing test result). Take it only if it is yours.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie enthält auch ein Personal Tuning (Ergebnis eines Hörtests). Übernimm es nur, wenn es deins ist."
+          }
+        }
+      }
+    },
+    "%lld EQs and Personal Tuning added": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld EQs und Personal Tuning hinzugefügt"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

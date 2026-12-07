@@ -201,11 +201,16 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                 Text(buildString {
                     append(if (inc.warn) stringResource(R.string.library_warn_msg, inc.count, names) else "$names.")
                     if (inc.existing > 0) append("\n").append(pluralStringResource(R.plurals.library_existing, inc.existing, inc.existing))
+                    if (inc.tuning != null) append("\n").append(stringResource(when { inc.warn -> R.string.library_tuning_foreign; inc.replacesTuning -> R.string.library_tuning_replace; else -> R.string.library_tuning_comes }))
                     append("\n").append(stringResource(R.string.library_no_write))
                 })
             },
             confirmButton = {
-                if (new > 0) TextButton(onClick = { model.importLibrary(inc.library) }) { Text(pluralStringResource(R.plurals.library_confirm, new, new)) }
+                Row {
+                    if (inc.tuning != null && inc.tuningOnRequest && new > 0) TextButton(onClick = { model.importLibrary(inc.library, inc.tuning) }) { Text(stringResource(R.string.library_add_and_tuning)) }
+                    if (new > 0) TextButton(onClick = { model.importLibrary(inc.library, inc.confirmTuning) }) { Text(pluralStringResource(R.plurals.library_confirm, new, new)) }
+                    else if (inc.tuning != null) TextButton(onClick = { model.importLibrary(inc.library, inc.tuning) }) { Text(stringResource(R.string.library_take_tuning)) }
+                }
             },
             dismissButton = { TextButton(onClick = model::dismissIncoming) { Text(stringResource(R.string.cancel)) } },
         )

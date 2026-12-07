@@ -55,6 +55,18 @@ struct HearingCompensation: Codable, Equatable {
     }
 }
 
+extension HearingCompensation {
+    /// As it travels with "Transfer to another device" (`PresetLibrary.Tuning`).
+    var transferTuning: PresetLibrary.Tuning {
+        PresetLibrary.Tuning(left: left, right: right, notHeard: notHeard, strength: strength, enabled: enabled)
+    }
+
+    /// Taken over from another device: same thresholds, strength and switch; today's date.
+    init(transfer t: PresetLibrary.Tuning) {
+        self.init(left: t.left, right: t.right, notHeard: t.notHeard, strength: t.strength, enabled: t.enabled)
+    }
+}
+
 extension CustomEQStore {
     private static let hearingKey = "hearingCompensation.v1"
 

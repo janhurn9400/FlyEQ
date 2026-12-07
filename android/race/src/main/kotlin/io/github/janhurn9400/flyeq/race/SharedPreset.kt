@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import java.net.URI
@@ -155,7 +156,8 @@ data class SharedPreset(
         fun fromBinary(b: ByteArray): SharedPreset {
             if (b.size < 6) throw PresetError.NotAPreset
             if (crc8(b.copyOf(b.size - 1)) != b.last()) throw PresetError.Checksum
-            if (b[0].toInt() != BINARY_VERSION) throw PresetError.UnsupportedVersion(b[0].toInt() and 0xFF)
+            val version = b[0].toInt() and 0xFF
+            if (version !in 1..BINARY_VERSION) throw PresetError.UnsupportedVersion(version)
             var i = 1
             fun take(n: Int): ByteArray {
                 if (n < 0 || i + n > b.size - 1) throw PresetError.Invalid("data too short")
@@ -289,21 +291,75 @@ internal fun ByteArray.base64URL(): String = Base64.getUrlEncoder().withoutPaddi
  * File `.flyeqlib`: `{"format": "flyeq-library", "version": 1, "presets": [...]}`; link `flyeq://library?d=…`.
  * Mirror of RaceKit/Sources/RaceKit/PresetLibrary.swift.
  */
-data class PresetLibrary(val presets: List<SharedPreset>) {
+data class PresetLibrary(val presets: List<SharedPreset>, val tuning: Tuning? = null) {
+    /**
+     * The Personal Tuning of the device it comes from (same person, so the other device sounds the same and slots
+     * saved with it baked in are recognised). Only in a transfer, never in a shared preset. Thresholds in dBFS per
+     * [HearingProfile.frequencies] (0.5 dB steps), frequencies not heard, strength 0…1 in tenths, on or off.
+     */
+    data class Tuning(val left: List<Double>, val right: List<Double>, val notHeard: List<Double>, val strength: Double, val enabled: Boolean) {
+        fun validated(): Tuning {
+            val f = HearingProfile.frequencies.toList()
+            if (left.size != f.size || right.size != f.size || (left + right).any { !it.isFinite() || it !in -127.5..0.0 }
+                || !strength.isFinite() || strength !in 0.0..1.0 || notHeard.any { it !in f }) throw PresetError.Invalid("personal tuning")
+            fun half(v: Double) = Math.rint(v * 2) / 2
+            return Tuning(left.map(::half), right.map(::half), f.filter { it in notHeard }, Math.rint(strength * 10) / 10, enabled)
+        }
+
+        internal fun binary(): List<Byte> {
+            val f = HearingProfile.frequencies
+            var mask = 0
+            f.forEachIndexed { i, v -> if (v in notHeard) mask = mask or (1 shl i) }
+            return listOf(MARKER.toByte(), (if (enabled) 1 else 0).toByte(), Math.rint(strength * 10).toInt().toByte()) +
+                (left + right).map { Math.rint(-it * 2).toInt().toByte() } + mask.toByte()
+        }
+
+        companion object {
+            private const val MARKER = 0x54
+            internal val BINARY_COUNT get() = 4 + 2 * HearingProfile.frequencies.size
+
+            internal fun fromBinary(b: ByteArray): Tuning {
+                val f = HearingProfile.frequencies
+                val n = f.size
+                val u = b.map { it.toInt() and 0xFF }
+                if (u.size != BINARY_COUNT || u[0] != MARKER || u[1] > 1 || u[2] > 10) throw PresetError.Invalid("personal tuning")
+                val levels = u.subList(3, 3 + 2 * n).map { -it / 2.0 }
+                val mask = u[3 + 2 * n]
+                return Tuning(levels.subList(0, n), levels.subList(n, 2 * n), f.indices.filter { mask and (1 shl it) != 0 }.map { f[it] },
+                    u[2] / 10.0, u[1] == 1).validated()
+            }
+
+            internal fun fromJson(o: JsonObject): Tuning {
+                fun list(k: String) = (o[k] as? JsonArray ?: throw PresetError.Invalid("personal tuning"))
+                    .map { (it as? JsonPrimitive)?.doubleOrNull ?: throw PresetError.Invalid("personal tuning") }
+                return Tuning(list("left"), list("right"), list("notHeard"),
+                    (o["strength"] as? JsonPrimitive)?.doubleOrNull ?: throw PresetError.Invalid("personal tuning"),
+                    (o["enabled"] as? JsonPrimitive)?.booleanOrNull ?: throw PresetError.Invalid("personal tuning"))
+            }
+        }
+
+        internal fun json(): JsonObject = JsonObject(sortedMapOf(
+            "left" to JsonArray(left.map(::JsonPrimitive)), "right" to JsonArray(right.map(::JsonPrimitive)),
+            "notHeard" to JsonArray(notHeard.map(::JsonPrimitive)), "strength" to JsonPrimitive(strength),
+            "enabled" to JsonPrimitive(enabled),
+        ))
+    }
+
     fun validated(): PresetLibrary {
         if (presets.size !in 1..MAX_COUNT) throw PresetError.Invalid("1 to $MAX_COUNT EQs allowed")
-        return PresetLibrary(presets.map { it.validated() })
+        return PresetLibrary(presets.map { it.validated() }, tuning?.validated())
     }
 
     fun binary(): ByteArray {
         val lib = validated()
-        val out = mutableListOf(BINARY_VERSION.toByte(), lib.presets.size.toByte())
+        val out = mutableListOf((if (lib.tuning == null) 1 else 2).toByte(), lib.presets.size.toByte())
         for (p in lib.presets) {
             val b = p.binary()
             if (b.size > 255) throw PresetError.Invalid("preset too large")
             out += b.size.toByte()
             out += b.toList()
         }
+        lib.tuning?.let { out += it.binary() }
         val bytes = out.toByteArray()
         return bytes + SharedPreset.crc8(bytes)
     }
@@ -319,7 +375,7 @@ data class PresetLibrary(val presets: List<SharedPreset>) {
             "format" to JsonPrimitive("flyeq-library"),
             "version" to JsonPrimitive(1),
             "presets" to JsonArray(lib.presets.map { it.fileJson() }),
-        ))
+        ) + (lib.tuning?.let { mapOf("tuning" to it.json()) } ?: emptyMap()))
         return SharedPreset.PRETTY.encodeToString(JsonObject.serializer(), obj).toByteArray(Charsets.UTF_8)
     }
 
@@ -328,7 +384,8 @@ data class PresetLibrary(val presets: List<SharedPreset>) {
         const val FILE_EXTENSION = "flyeqlib"
         const val MAX_FILE_SIZE = 512 * 1024
         const val MAX_QR_LINK_LENGTH = 1100
-        private const val BINARY_VERSION = 1
+        /** Newest link version this app reads (2: with Personal Tuning). */
+        private const val BINARY_VERSION = 2
 
         fun isLibraryLink(link: String): Boolean = runCatching { URI(link.trim()) }.getOrNull()
             ?.let { it.scheme?.lowercase() == SharedPreset.SCHEME && it.host?.lowercase() == "library" } == true
@@ -339,7 +396,8 @@ data class PresetLibrary(val presets: List<SharedPreset>) {
         fun fromBinary(b: ByteArray): PresetLibrary {
             if (b.size < 3) throw PresetError.NotAPreset
             if (SharedPreset.crc8(b.copyOf(b.size - 1)) != b.last()) throw PresetError.Checksum
-            if (b[0].toInt() != BINARY_VERSION) throw PresetError.UnsupportedVersion(b[0].toInt() and 0xFF)
+            val version = b[0].toInt() and 0xFF
+            if (version !in 1..BINARY_VERSION) throw PresetError.UnsupportedVersion(version)
             val count = b[1].toInt() and 0xFF
             var i = 2
             val presets = mutableListOf<SharedPreset>()
@@ -351,8 +409,14 @@ data class PresetLibrary(val presets: List<SharedPreset>) {
                 presets += SharedPreset.fromBinary(b.copyOfRange(i, i + n))
                 i += n
             }
+            var tuning: Tuning? = null
+            if (version == 2) {
+                if (i + Tuning.BINARY_COUNT > b.size - 1) throw PresetError.Invalid("data too short")
+                tuning = Tuning.fromBinary(b.copyOfRange(i, i + Tuning.BINARY_COUNT))
+                i += Tuning.BINARY_COUNT
+            }
             if (i != b.size - 1) throw PresetError.Invalid("extra data")
-            return PresetLibrary(presets).validated()
+            return PresetLibrary(presets, tuning).validated()
         }
 
         fun fromFileData(data: ByteArray): PresetLibrary {
@@ -362,7 +426,8 @@ data class PresetLibrary(val presets: List<SharedPreset>) {
             val version = (obj["version"] as? JsonPrimitive)?.intOrNull ?: throw PresetError.NotAPreset
             if (version != 1) throw PresetError.UnsupportedVersion(version)
             val list = obj["presets"] as? JsonArray ?: throw PresetError.NotAPreset
-            return PresetLibrary(list.map { SharedPreset.fromJson(it as? JsonObject ?: throw PresetError.NotAPreset) }).validated()
+            val tuning = obj["tuning"]?.let { Tuning.fromJson(it as? JsonObject ?: throw PresetError.Invalid("personal tuning")) }
+            return PresetLibrary(list.map { SharedPreset.fromJson(it as? JsonObject ?: throw PresetError.NotAPreset) }, tuning).validated()
         }
     }
 }

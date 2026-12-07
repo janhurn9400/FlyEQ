@@ -43,6 +43,17 @@ struct FoundSoundPage: View {
             .labelsHidden()
             .disabled(!model.canWrite)
 
+            if model.tuningChanged(found) {
+                VStack(alignment: .leading, spacing: 10) {
+                    note("ear", found.tuning?.isEmpty == true
+                         ? String(localized: "You found this sound without Personal Tuning; it is on now and adds to it. Find your sound again so the two fit together.")
+                         : String(localized: "Personal Tuning has changed since you found this sound, so the two no longer fit together. Find your sound again with the tuning as it is now."))
+                    Button("Find Again", systemImage: FoundSound.symbol) { SoundFinder.open(model) }
+                        .glassButton()
+                        .disabled(!model.canUseHearing || model.customEQs.count >= 30)
+                }
+            }
+
             if eq.isUnchangedFind {
                 note("slider.horizontal.3", String(localized: "Switch to Adjust to shape it like any other EQ. This page keeps your result."))
             } else {

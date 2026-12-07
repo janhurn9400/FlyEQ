@@ -29,6 +29,11 @@ class CustomEQStore(context: Context, demo: Boolean) {
         get() = prefs.getString("active.v2", null)
         set(v) = prefs.edit().putString("active.v2", v).apply()
 
+    /** The preset or slot the buds reported when the active custom EQ was chosen ([AppModel.keepActiveCustom]). */
+    var activeOverSelection: Int?
+        get() = prefs.getInt("activeOverSelection", -1).takeIf { it >= 0 }
+        set(v) = prefs.edit().putInt("activeOverSelection", v ?: -1).apply()
+
     var hearing: HearingCompensation?
         get() = prefs.getString("hearing.v1", null)?.let(HearingCompensation::parse)
         set(v) = prefs.edit().putString("hearing.v1", v?.json()).apply()
@@ -51,7 +56,10 @@ class CustomEQStore(context: Context, demo: Boolean) {
             e.slotSource?.let { put("slotSource", bandsJSON(it)) }
             e.slotBase?.let { put("slotBase", it.raw) }
             e.slotHearing?.let { put("slotHearing", bandsJSON(it)) }
-            e.found?.let { put("found", JSONObject().put("tone", JSONArray(it.tone)).put("baseIndex", it.base.raw).put("date", it.date)) }
+            e.found?.let { f ->
+                put("found", JSONObject().put("tone", JSONArray(f.tone)).put("baseIndex", f.base.raw).put("date", f.date)
+                    .apply { f.tuning?.let { put("tuning", bandsJSON(it)) } })
+            }
         }
 
     private fun decode(o: JSONObject): CustomEQ {
@@ -72,7 +80,7 @@ class CustomEQStore(context: Context, demo: Boolean) {
             found = o.optJSONObject("found")?.let { f ->
                 val t = f.optJSONArray("tone") ?: return@let null
                 FoundSound((0 until t.length()).map { t.getDouble(it) }, EQPreset.of(f.optInt("baseIndex", 0)) ?: EQPreset.SL_EQ,
-                    f.optLong("date"))
+                    f.optLong("date"), bands(f.optJSONArray("tuning")))
             },
         )
     }

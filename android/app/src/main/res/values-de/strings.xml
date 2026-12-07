@@ -629,4 +629,15 @@
     <string name="gallery_fits_you">Passt zu dir</string>
     <string name="gallery_fits_you_detail">Nah an deinem Sound</string>
     <string name="gallery_match_hint">Finde zuerst deinen Sound: ein paar A/B-Vergleiche mit deiner eigenen Musik. Danach stehen die EQs, die ihm am nächsten kommen, vorne und sind markiert.</string>
+    <string name="found_tuning_added">Du hast diesen Sound ohne Personal Tuning gefunden; jetzt ist es an und kommt obendrauf. Finde deinen Sound neu, damit beides zusammenpasst.</string>
+    <string name="found_tuning_changed">Personal Tuning hat sich geändert, seit du diesen Sound gefunden hast, deshalb passen die beiden nicht mehr zusammen. Finde deinen Sound neu, mit dem Tuning, wie es jetzt ist.</string>
+    <string name="found_find_again">Neu finden</string>
+    <string name="hearing_find_sound_again">Du hast deinen Sound vor diesem Test gefunden. Finde ihn mit dem neuen Tuning neu, damit sich beides nicht doppelt.</string>
+    <string name="library_tuning_comes">Dein Personal Tuning vom anderen Gerät kommt mit, damit beide gleich klingen.</string>
+    <string name="library_tuning_replace">Es bringt auch das Personal Tuning vom anderen Gerät mit. Übernimm es, damit beide gleich klingen, oder behalte das von diesem Gerät.</string>
+    <string name="library_add_and_tuning">Hinzufügen + Tuning übernehmen</string>
+    <string name="library_take_tuning">Personal Tuning übernehmen</string>
+    <string name="tuning_taken">Personal Tuning übernommen</string>
+    <string name="library_tuning_foreign">Sie enthält auch ein Personal Tuning (Ergebnis eines Hörtests). Übernimm es nur, wenn es deins ist.</string>
+    <string name="import_added_with_tuning">%d EQs und Personal Tuning hinzugefügt</string>
 </resources>

@@ -35,6 +35,7 @@ import io.github.janhurn9400.flyeq.race.PEQError
 import io.github.janhurn9400.flyeq.race.WriteAccess
 import io.github.janhurn9400.flyeq.race.PresetError
 import io.github.janhurn9400.flyeq.race.PresetLibrary
+import io.github.janhurn9400.flyeq.race.SoundMatch
 import io.github.janhurn9400.flyeq.race.SharedPreset
 import io.github.janhurn9400.flyeq.race.from
 import io.github.janhurn9400.flyeq.race.shared
@@ -148,6 +149,8 @@ class AppModel(private val app: Application) {
         resendJob?.cancel()
         resendJob = viewModelScope.launch {
             delay(1500)
+            // Another device may have chosen an EQ since: read what the buds play before sending ours over it.
+            if (activeCustomID.value != null) runCatching { session.readSettings() }
             resendLiveCurve()
         }
     }
@@ -156,7 +159,7 @@ class AppModel(private val app: Application) {
     private fun resendLiveCurve() {
         val s = buds.value
         if (!canWrite(s) || hearingSuspended || _pendingEQ.value != null || _pendingSlot.value != null) return
-        val active = activeCustomID.value?.let(::customEQ)
+        val active = if (keepActiveCustom()) activeCustomID.value?.let(::customEQ) else null
         val slot = activeSlot(s)
         val preview = preview
         when {
@@ -187,7 +190,7 @@ class AppModel(private val app: Application) {
             buds.map { it.isReady && it.chip != null }.distinctUntilChanged().filter { it }.collect {
                 readStockCurves()
                 // The buds keep a custom curve in RAM only: send the active one again.
-                activeCustomID.value?.let(::customEQ)?.let(::send)
+                if (keepActiveCustom()) activeCustomID.value?.let(::customEQ)?.let(::send)
                 readSlots()
                 if (activeCustomID.value == null && hearingBands().isNotEmpty()) applyHearing()
             }
@@ -442,8 +445,24 @@ class AppModel(private val app: Application) {
     }
 
     private fun setActive(id: String?) {
+        if (id == null) store.activeOverSelection = null
+        else if (id != _activeCustomID.value) store.activeOverSelection = buds.value.eqSelection
         _activeCustomID.value = id
         store.activeID = id
+    }
+
+    /**
+     * The buds still play what this app chose last. The live curve lies over the preset or slot they reported when it
+     * was chosen; when they report another one now, another device or app chose an EQ meanwhile and the active custom
+     * EQ is let go instead of sent over it (two FlyEQs would otherwise take turns overriding each other).
+     */
+    private fun keepActiveCustom(): Boolean {
+        if (_activeCustomID.value == null) return false
+        val then = store.activeOverSelection ?: return true
+        val now = buds.value.eqSelection ?: return true
+        if (then == now) return true
+        setActive(null)
+        return false
     }
 
     /** Makes a custom curve the active EQ and sends it. */
@@ -497,8 +516,20 @@ class AppModel(private val app: Application) {
     val incomingPreset: StateFlow<SharedPreset?> = _incomingPreset.asStateFlow()
 
     /** A collection of EQs from another device, waiting for confirmation. */
-    data class IncomingLibrary(val library: PresetLibrary, val warn: Boolean, val existing: Int) {
+    data class IncomingLibrary(
+        val library: PresetLibrary, val warn: Boolean, val existing: Int,
+        /** The other device's Personal Tuning, when it can come along (own transfer, differs from the one here). */
+        val tuning: PresetLibrary.Tuning? = null,
+        /** This device has a Personal Tuning of its own, which taking the other one replaces. */
+        val replacesTuning: Boolean = false,
+    ) {
         val count get() = library.presets.size
+        val new get() = count - existing
+        val canAdd get() = new > 0 || tuning != null
+        /** The tuning needs its own button: it would replace this device's, or the collection did not come as a transfer. */
+        val tuningOnRequest get() = replacesTuning || warn
+        /** Tuning the main button takes along. */
+        val confirmTuning get() = if (tuningOnRequest && new > 0) null else tuning
     }
     private val _incomingLibrary = MutableStateFlow<IncomingLibrary?>(null)
     val incomingLibrary: StateFlow<IncomingLibrary?> = _incomingLibrary.asStateFlow()
@@ -563,7 +594,11 @@ class AppModel(private val app: Application) {
     }
 
     private fun receive(library: PresetLibrary, transfer: Boolean) {
-        _incomingLibrary.value = IncomingLibrary(library, warn = !transfer, existing = library.presets.count(::hasEQ))
+        // Personal Tuning when it differs from the one here. Outside "Transfer to another device" (a collection that came
+        // the preset way) it is only ever taken with its own button, never by default.
+        val tuning = library.tuning?.takeIf { it != _hearing.value?.transferTuning() }
+        _incomingLibrary.value = IncomingLibrary(library, warn = !transfer, existing = library.presets.count(::hasEQ),
+            tuning = tuning, replacesTuning = tuning != null && _hearing.value != null)
     }
 
     fun presetMessage(e: PresetError): String {
@@ -576,9 +611,12 @@ class AppModel(private val app: Application) {
         }
     }
 
-    /** All own EQs for another device; null without any. */
+    /**
+     * All own EQs for another device, with this device's Personal Tuning (the same person: the other device should
+     * sound the same, and slots saved with it baked in are recognised there); null without any EQ.
+     */
     fun libraryForTransfer(): PresetLibrary? = _customEQs.value.takeIf { it.isNotEmpty() }
-        ?.let { list -> PresetLibrary(list.take(PresetLibrary.MAX_COUNT).map { it.shared(null) }) }
+        ?.let { list -> PresetLibrary(list.take(PresetLibrary.MAX_COUNT).map { it.shared(null) }, _hearing.value?.transferTuning()) }
 
     /** An EQ with this name and curve is already in the app. */
     private fun hasEQ(p: SharedPreset): Boolean {
@@ -603,9 +641,14 @@ class AppModel(private val app: Application) {
         return eq.id
     }
 
-    /** Adds the EQs that are not in the app yet. Nothing is written to the buds: EQs already there are recognised. */
-    fun importLibrary(library: PresetLibrary) {
+    /**
+     * Adds the EQs that are not in the app yet, and with [tuning] the other device's Personal Tuning. Nothing is
+     * written to the buds: EQs already there are recognised (also those saved with that tuning baked in).
+     */
+    fun importLibrary(library: PresetLibrary, tuning: PresetLibrary.Tuning? = null) {
         _incomingLibrary.value = null
+        val before = _hearing.value
+        if (tuning != null) setHearing(HearingCompensation.fromTransfer(tuning))
         val added = mutableListOf<String>()
         for (p in library.presets) {
             if (hasEQ(p) || _customEQs.value.size >= MAX_EQS) continue
@@ -613,11 +656,17 @@ class AppModel(private val app: Application) {
             setList(_customEQs.value + eq)
             added += eq.id
         }
-        if (added.isEmpty()) return
+        if (added.isEmpty() && tuning == null) return
         viewModelScope.launch { matchSlotsByCurve() }
-        offerUndo(getApplication<Application>().resources.getQuantityString(R.plurals.import_added, added.size, added.size)) {
+        val c = getApplication<Application>()
+        offerUndo(when {
+            added.isEmpty() -> c.getString(R.string.tuning_taken)
+            tuning != null -> c.getString(R.string.import_added_with_tuning, added.size)
+            else -> c.resources.getQuantityString(R.plurals.import_added, added.size, added.size)
+        }) {
             if (_activeCustomID.value in added) setActive(null)
             setList(_customEQs.value.filter { it.id !in added })
+            if (tuning != null) setHearing(before)
         }
     }
 
@@ -689,7 +738,7 @@ class AppModel(private val app: Application) {
         var n = 1
         while (_customEQs.value.any { it.name == name(n) }) n++
         val eq = CustomEQ(name = name(n), bands = ToneEQ.bands(tone), mode = EQMode.BASIC, tone = tone, base = base).sanitized
-            .let { it.copy(found = FoundSound(it.tone, base, System.currentTimeMillis())) }
+            .let { it.copy(found = FoundSound(it.tone, base, System.currentTimeMillis(), tuningBands())) }
         setList(_customEQs.value + eq)
         endPreview()
         applyCustom(eq.id)
@@ -734,6 +783,21 @@ class AppModel(private val app: Application) {
     fun hearingBands(): List<PEQBand> {
         val h = _hearing.value
         return if (hearingSuspended || h == null || !h.enabled) emptyList() else h.bands
+    }
+
+    /** Personal Tuning as it plays outside the hearing test (empty when off or without a result). */
+    fun tuningBands(): List<PEQBand> = _hearing.value?.takeIf { it.enabled }?.bands ?: emptyList()
+
+    /**
+     * A found sound was chosen with another Personal Tuning than the one playing now (switched, changed strength or a
+     * new test): the two now add up, or the sound misses what the tuning used to give. 1 dB anywhere counts.
+     */
+    fun tuningChanged(found: FoundSound): Boolean {
+        val then = found.tuning ?: return false
+        val f = SoundMatch.frequencies
+        val a = AirohaPEQ.responseDB(then, f)
+        val b = AirohaPEQ.responseDB(tuningBands(), f)
+        return a.indices.any { kotlin.math.abs(a[it] - b[it]) >= 1.0 }
     }
 
     /** Hearing compensation needs the factory curves for presets (known on verified chips only). */

@@ -892,17 +892,22 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         alert.messageText = incoming.title
         alert.informativeText = incoming.message
         alert.alertStyle = incoming.warn ? .warning : .informational
-        let canAdd = incoming.count > incoming.existing
+        let canAdd = incoming.canAdd
+        let alsoTuning = incoming.alsoTuningTitle
         if canAdd { alert.addButton(withTitle: incoming.confirmTitle) }
+        if let alsoTuning { alert.addButton(withTitle: alsoTuning) }
         alert.addButton(withTitle: String(localized: "Cancel"))
         if canAdd, incoming.warn {
             // A collection that came the preset way: "Cancel" is the default (Return).
             alert.buttons[0].keyEquivalent = ""
-            alert.buttons[1].keyEquivalent = "\r"
+            alert.buttons.last?.keyEquivalent = "\r"
         }
         let response = alert.runModal()
         if canAdd, response == .alertFirstButtonReturn {
-            model.importLibrary(incoming.library)
+            model.importLibrary(incoming.library, tuning: incoming.confirmTuning)
+            if !state.isOpen { open() }
+        } else if alsoTuning != nil, response == .alertSecondButtonReturn {
+            model.importLibrary(incoming.library, tuning: incoming.tuning)
             if !state.isOpen { open() }
         } else {
             model.incomingLibrary = nil

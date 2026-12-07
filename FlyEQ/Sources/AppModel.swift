@@ -20,7 +20,25 @@ final class AppModel {
     private let store = CustomEQStore()
     var customEQs: [CustomEQ] { didSet { store.save(customEQs) } }
     /// The user's choice: a custom curve (nil = Flycc preset). Re-sent on every connect (the buds keep it in RAM only).
-    private(set) var activeCustomID: UUID? { didSet { store.activeID = activeCustomID } }
+    private(set) var activeCustomID: UUID? {
+        didSet {
+            store.activeID = activeCustomID
+            if activeCustomID == nil { liveOverSelection = nil }
+            else if oldValue != activeCustomID { liveOverSelection = session.eqSelection }
+        }
+    }
+    /// The preset or slot the buds reported when the active custom EQ was chosen. The live curve lies over it in RAM;
+    /// when the buds report another one later, another device or app chose an EQ meanwhile and this one is not sent
+    /// again (two FlyEQs, iPhone and Mac, would otherwise take turns overriding each other).
+    @ObservationIgnored private var liveOverSelection: Int? { didSet { store.activeOverSelection = liveOverSelection } }
+
+    /// The buds still play what this app chose last; otherwise the active custom EQ is let go.
+    private func keepActiveCustom() -> Bool {
+        guard activeCustomID != nil else { return false }
+        guard let then = liveOverSelection, let now = session.eqSelection, then != now else { return true }
+        activeCustomID = nil
+        return false
+    }
     private(set) var isSendingCustom = false
     @ObservationIgnored private var queuedCurve: (eq: CustomEQ, trim: Double)?
     /// "Find my sound" plays its variants live; sent again when audio starts, instead of the active EQ.
@@ -57,7 +75,9 @@ final class AppModel {
         #endif
         let list = store.load()
         customEQs = list
-        activeCustomID = store.activeID.flatMap { id in list.contains { $0.id == id } ? id : nil }
+        let active = store.activeID.flatMap { id in list.contains { $0.id == id } ? id : nil }
+        activeCustomID = active
+        liveOverSelection = active == nil ? nil : store.activeOverSelection
         stockCurves = store.loadStock()
         hearing = store.hearing
         #if DEBUG
@@ -373,7 +393,7 @@ final class AppModel {
         func name(_ n: Int) -> String { n == 1 ? String(localized: "Find My Sound") : String(localized: "Find My Sound \(n)") }
         while customEQs.contains(where: { $0.name == name(n) }) { n += 1 }
         var eq = CustomEQ(name: name(n), bands: ToneEQ.bands(tone), mode: .basic, tone: tone, base: base).sanitized
-        eq.found = FoundSound(tone: eq.tone, base: base)
+        eq.found = FoundSound(tone: eq.tone, base: base, tuning: tuningBands)
         customEQs.append(eq)
         endPreview()
         applyCustom(eq.id)
@@ -401,6 +421,20 @@ final class AppModel {
     var hearingBands: [PEQBand] {
         guard !hearingSuspended, let hearing, hearing.enabled else { return [] }
         return hearing.bands
+    }
+
+    /// Personal Tuning as it plays outside the hearing test (empty when off or without a result).
+    var tuningBands: [PEQBand] {
+        guard let hearing, hearing.enabled else { return [] }
+        return hearing.bands
+    }
+
+    /// A found sound was chosen with another Personal Tuning than the one playing now (switched, changed strength or a
+    /// new test): the two now add up, or the sound misses what the tuning used to give. 1 dB anywhere counts.
+    func tuningChanged(_ found: FoundSound) -> Bool {
+        guard let then = found.tuning else { return false }
+        let f = SoundMatch.frequencies
+        return zip(AirohaPEQ.responseDB(then, at: f), AirohaPEQ.responseDB(tuningBands, at: f)).contains { abs($0 - $1) >= 1 }
     }
 
     /// Hearing compensation needs the factory curves for presets (known on verified chips only).
@@ -529,12 +563,18 @@ final class AppModel {
 
     private func receive(_ library: PresetLibrary, transfer: Bool) {
         let existing = library.presets.filter(hasEQ).count
-        incomingLibrary = IncomingLibrary(library: library, warn: !transfer, existing: existing)
+        // Personal Tuning when it differs from the one here. Outside "Transfer to another device" (a collection that came
+        // the preset way, say a camera scan) it is only ever taken with its own button, never by default.
+        let tuning = library.tuning.flatMap { t in hearing.map(\.transferTuning) == t ? nil : t }
+        incomingLibrary = IncomingLibrary(library: library, warn: !transfer, existing: existing,
+                                          tuning: tuning, replacesTuning: tuning != nil && hearing != nil)
     }
 
-    /// All own EQs for another device; nil without any.
+    /// All own EQs for another device, with this device's Personal Tuning (the same person: the other device should
+    /// sound the same, and slots saved with it baked in are recognised there); nil without any EQ.
     var libraryForTransfer: PresetLibrary? {
-        customEQs.isEmpty ? nil : PresetLibrary(presets: customEQs.prefix(PresetLibrary.maxCount).map { $0.shared(author: nil) })
+        customEQs.isEmpty ? nil : PresetLibrary(presets: customEQs.prefix(PresetLibrary.maxCount).map { $0.shared(author: nil) },
+                                                tuning: hearing?.transferTuning)
     }
 
     /// An EQ with this name and curve is already in the app.
@@ -543,9 +583,12 @@ final class AppModel {
         return customEQs.contains { $0.name == eq.name && $0.bands == eq.bands && $0.base == eq.base && $0.mode == eq.mode }
     }
 
-    /// Adds the EQs that are not in the app yet. Nothing is written to the buds: EQs already there are recognised.
-    func importLibrary(_ library: PresetLibrary) {
+    /// Adds the EQs that are not in the app yet, and with `tuning` the other device's Personal Tuning. Nothing is
+    /// written to the buds: EQs already there are recognised (also those saved with that tuning baked in).
+    func importLibrary(_ library: PresetLibrary, tuning: PresetLibrary.Tuning? = nil) {
         incomingLibrary = nil
+        let before = hearing
+        if let tuning { hearing = HearingCompensation(transfer: tuning) }
         var added: [UUID] = []
         for preset in library.presets where !hasEQ(preset) && customEQs.count < 30 {
             var eq = CustomEQ(preset)
@@ -555,12 +598,15 @@ final class AppModel {
             customEQs.append(eq)
             added.append(eq.id)
         }
-        guard !added.isEmpty else { return }
+        guard !added.isEmpty || tuning != nil else { return }
         Task { await matchSlotsByCurve() }
-        offerUndo(String(localized: "\(added.count) EQs added")) { [weak self] in
+        let title = added.isEmpty ? String(localized: "Personal Tuning taken over")
+            : tuning != nil ? String(localized: "\(added.count) EQs and Personal Tuning added") : String(localized: "\(added.count) EQs added")
+        offerUndo(title) { [weak self] in
             guard let self else { return }
             if let active = self.activeCustomID, added.contains(active) { self.activeCustomID = nil }
             self.customEQs.removeAll { added.contains($0.id) }
+            if tuning != nil { self.hearing = before }
         }
     }
 
@@ -629,7 +675,7 @@ final class AppModel {
         if playback == nil { playback = PlaybackWatcher { [weak self] in self?.audioStarted() } }
         Task {
             await readStockCurves()
-            if let id = activeCustomID, let eq = customEQ(id) { send(eq) }
+            if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) { send(eq) }
             await readSlots()
             if activeCustomID == nil, !hearingBands.isEmpty { applyHearing() }
         }
@@ -903,8 +949,11 @@ final class AppModel {
         resendTask?.cancel()
         resendTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, let self else { return }
+            // Another device may have chosen an EQ since: read what the buds play before sending ours over it.
+            if self.activeCustomID != nil { _ = try? await self.session.readSettings() }
             guard !Task.isCancelled else { return }
-            self?.resendLiveCurve()
+            self.resendLiveCurve()
         }
     }
 
@@ -913,7 +962,7 @@ final class AppModel {
         guard canWrite, !hearingSuspended, pendingEQ == nil, pendingSlot == nil else { return }
         if let preview {
             send(preview.eq, trim: preview.trim)
-        } else if let id = activeCustomID, let eq = customEQ(id) {
+        } else if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) {
             send(eq)
         } else if let slot = activeSlot {
             if let owner = slotOwner(slot), budsState(owner) != .saved(slot.index) { send(owner) }
@@ -1026,6 +1075,10 @@ struct IncomingLibrary: Identifiable {
     let warn: Bool
     /// EQs already in the app (skipped).
     let existing: Int
+    /// The other device's Personal Tuning, when it can come along (own transfer, differs from the one here).
+    var tuning: PresetLibrary.Tuning? = nil
+    /// This device has a Personal Tuning of its own, which taking the other one replaces.
+    var replacesTuning = false
     var count: Int { library.presets.count }
 }
 

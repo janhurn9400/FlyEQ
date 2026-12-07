@@ -8,16 +8,20 @@ struct FoundSound: Codable, Hashable {
     /// The factory tuning the test played on.
     var base: EQPreset
     var date: Date
+    /// The Personal Tuning that played on top during the search (empty: off; nil: found before this was recorded).
+    /// The found EQ is chosen with it, so a changed tuning adds to it or leaves a gap (`AppModel.tuningChanged`).
+    var tuning: [PEQBand]?
 
     /// Marks these EQs in lists, the same symbol that starts "Find my sound".
     static let symbol = "music.note.list"
 
-    private enum CodingKeys: String, CodingKey { case tone, baseIndex, date }
+    private enum CodingKeys: String, CodingKey { case tone, baseIndex, date, tuning }
 
-    init(tone: [Double], base: EQPreset, date: Date = .now) {
+    init(tone: [Double], base: EQPreset, date: Date = .now, tuning: [PEQBand]? = nil) {
         self.tone = tone
         self.base = base
         self.date = date
+        self.tuning = tuning
     }
 
     init(from decoder: Decoder) throws {
@@ -25,6 +29,7 @@ struct FoundSound: Codable, Hashable {
         tone = try c.decode([Double].self, forKey: .tone)
         base = EQPreset(rawValue: UInt8(clamping: try c.decode(Int.self, forKey: .baseIndex))) ?? .slEQ
         date = try c.decode(Date.self, forKey: .date)
+        tuning = try c.decodeIfPresent([PEQBand].self, forKey: .tuning)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -32,6 +37,7 @@ struct FoundSound: Codable, Hashable {
         try c.encode(tone, forKey: .tone)
         try c.encode(Int(base.rawValue), forKey: .baseIndex)
         try c.encode(date, forKey: .date)
+        try c.encodeIfPresent(tuning, forKey: .tuning)
     }
 }
 
@@ -313,6 +319,12 @@ enum GraphicEQ {
 struct CustomEQStore {
     private let stockKey = "stockCurves.v1"
     private let stockOwnerKey = "stockCurves.owner"
+
+    /// The preset or slot the buds reported when the active custom EQ was chosen (`AppModel.liveOverSelection`).
+    var activeOverSelection: Int? {
+        get { defaults.object(forKey: "activeOverSelection") as? Int }
+        nonmutating set { defaults.set(newValue, forKey: "activeOverSelection") }
+    }
 
     /// Chip and firmware the cached factory curves were read from.
     var stockOwner: String? {

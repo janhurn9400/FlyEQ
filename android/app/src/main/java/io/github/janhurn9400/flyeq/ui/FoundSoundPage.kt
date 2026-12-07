@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ButtonGroupDefaults
@@ -57,7 +58,7 @@ import java.util.Date
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound) {
+internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, onFindSound: () -> Unit = {}) {
     val buds by model.buds.collectAsStateWithLifecycle()
     var comparing by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
@@ -101,6 +102,14 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound) {
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(label)) }
+            }
+        }
+        val hearing by model.hearing.collectAsStateWithLifecycle()
+        if (remember(found, hearing) { model.tuningChanged(found) }) {
+            FoundNote(Icons.Rounded.Hearing, stringResource(if (found.tuning?.isEmpty() == true) R.string.found_tuning_added else R.string.found_tuning_changed))
+            val eqs by model.customEQs.collectAsStateWithLifecycle()
+            OutlinedButton(onClick = onFindSound, enabled = model.canUseHearing(buds) && eqs.size < AppModel.MAX_EQS) {
+                Text(stringResource(R.string.found_find_again))
             }
         }
         if (eq.isUnchangedFind) {

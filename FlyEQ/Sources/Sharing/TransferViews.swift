@@ -164,13 +164,39 @@ extension IncomingLibrary {
             ? String(localized: "Not a single preset but \(count) EQs from another device: \(names). Only add them if they are your own.")
             : String(localized: "\(names).")
         if existing > 0 { text += "\n" + String(localized: "\(existing) of them are already in the app and will be skipped.") }
+        if tuning != nil {
+            text += "\n" + (warn
+                ? String(localized: "It also holds a Personal Tuning (a hearing test result). Take it only if it is yours.")
+                : replacesTuning
+                ? String(localized: "It also brings the Personal Tuning from the other device. Take it to sound the same on both, or keep the one from this device.")
+                : String(localized: "Your Personal Tuning from the other device comes along, so both sound the same."))
+        }
         text += "\n" + String(localized: "Nothing is written to the earbuds.")
         return text
     }
 
+    /// New EQs to add.
+    var new: Int { count - existing }
+
+    /// Anything to take at all: new EQs, or a Personal Tuning.
+    var canAdd: Bool { new > 0 || tuning != nil }
+
+    /// The main button: EQs (with the tuning when it does not replace one here), or the tuning alone.
     var confirmTitle: String {
-        let new = count - existing
+        if new == 0 { return String(localized: "Take Personal Tuning") }
         return new == 1 ? String(localized: "Add 1 EQ") : String(localized: "Add \(new) EQs")
+    }
+
+    /// The tuning needs its own button: it would replace this device's, or the collection did not come as a transfer.
+    private var tuningOnRequest: Bool { replacesTuning || warn }
+
+    /// Tuning that the main button takes along.
+    var confirmTuning: PresetLibrary.Tuning? { tuningOnRequest && new > 0 ? nil : tuning }
+
+    /// Second button when the tuning is only taken on request: EQs and the other tuning.
+    var alsoTuningTitle: String? {
+        guard tuning != nil, tuningOnRequest, new > 0 else { return nil }
+        return String(localized: "Add and Take Personal Tuning")
     }
 }
 
@@ -186,8 +212,11 @@ struct LibraryConfirmation: ViewModifier {
             presenting: model.incomingLibrary
         ) { incoming in
             Button("Cancel", role: .cancel) {}
-            if incoming.count > incoming.existing {
-                Button(incoming.confirmTitle) { model.importLibrary(incoming.library) }
+            if incoming.canAdd {
+                Button(incoming.confirmTitle) { model.importLibrary(incoming.library, tuning: incoming.confirmTuning) }
+            }
+            if let title = incoming.alsoTuningTitle {
+                Button(title) { model.importLibrary(incoming.library, tuning: incoming.tuning) }
             }
         } message: { incoming in
             Text(incoming.message)

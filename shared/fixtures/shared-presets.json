@@ -143,5 +143,104 @@
       "version": 1
     },
     "link": "flyeq://library?d=AQMeAQgDC1dhcm0gVm9jYWxzCnUvYmVpc3BpZWwCAf8GGgEdAApCYXNzIEJvb3N0AAYGBAAAAAAA_f34KgECBxRQcsOkemlzZSBIw7ZoZW4g8J-OpwADeAAtUABODOnhAOAuCkYAxyM"
+  },
+  "libraryWithTuning": {
+    "_comment": "A transfer with Personal Tuning: link version 2 (tuning block before the CRC).",
+    "file": {
+      "format": "flyeq-library",
+      "presets": [
+        {
+          "author": "u/beispiel",
+          "base": 2,
+          "chip": "AB157x",
+          "format": "flyeq-preset",
+          "mode": "basic",
+          "name": "Warm Vocals",
+          "theme": 3,
+          "tone": [
+            2,
+            1,
+            -1
+          ],
+          "version": 1
+        },
+        {
+          "base": null,
+          "chip": "AB157x",
+          "format": "flyeq-preset",
+          "gains": [
+            6,
+            6,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -3,
+            -3
+          ],
+          "mode": "graphic",
+          "name": "Bass Boost",
+          "theme": 0,
+          "version": 1
+        },
+        {
+          "bands": [
+            {
+              "frequency": 120,
+              "gain": 4.5,
+              "q": 0.8
+            },
+            {
+              "frequency": 3150,
+              "gain": -2.3,
+              "q": 2.25
+            },
+            {
+              "frequency": 12000,
+              "gain": 1,
+              "q": 0.7
+            }
+          ],
+          "base": 0,
+          "chip": "AB157x",
+          "format": "flyeq-preset",
+          "mode": "parametric",
+          "name": "Präzise Höhen 🎧",
+          "theme": 7,
+          "version": 1
+        }
+      ],
+      "version": 1,
+      "tuning": {
+        "left": [
+          -62.5,
+          -60,
+          -58,
+          -55,
+          -50.5,
+          -45,
+          -40,
+          -35
+        ],
+        "right": [
+          -61,
+          -60,
+          -57.5,
+          -52,
+          -49,
+          -44,
+          -30,
+          -25
+        ],
+        "notHeard": [
+          8000
+        ],
+        "strength": 0.3,
+        "enabled": true
+      }
+    },
+    "link": "flyeq://library?d=AgMeAQgDC1dhcm0gVm9jYWxzCnUvYmVpc3BpZWwCAf8GGgEdAApCYXNzIEJvb3N0AAYGBAAAAAAA_f34KgECBxRQcsOkemlzZSBIw7ZoZW4g8J-OpwADeAAtUABODOnhAOAuCkYAx1QBA314dG5lWlBGenhzaGJYPDKAiA"
   }
 }

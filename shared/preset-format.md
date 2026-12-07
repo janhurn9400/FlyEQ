@@ -67,15 +67,20 @@ a QR code of version 7–8, easy to scan even from a screen.
 All custom EQs at once (at most 30), for moving between Mac and iPhone.
 
 - **File** `.flyeqlib` (UTType `io.github.flyeq.library`, JSON, at most 512 KB):
-  `{ "format": "flyeq-library", "version": 1, "presets": [ <preset as in the .flyeq file>, … ] }`
+  `{ "format": "flyeq-library", "version": 1, "presets": [ <preset as in the .flyeq file>, … ], "tuning": { … } }`
+  `tuning` is optional (Personal Tuning, see below): `{ "left": [8 dB], "right": [8 dB], "notHeard": [Hz, …], "strength": 0–1, "enabled": bool }`,
+  thresholds per hearing-test frequency (250, 500, 1000, 2000, 3000, 4000, 6000, 8000 Hz), −100…0 dB in 0.5 dB steps.
 - **Link / QR code** `flyeq://library?d=<Base64URL>`, binary:
 
 | Bytes | Content |
 |---|---|
-| 1 | version (`1`) |
+| 1 | version (`1`, or `2` when a tuning block follows the presets) |
 | 1 | number of presets (1–30) |
 | per preset | length (1 byte) + binary form of the single preset (see above) |
+| 20 (v2 only) | tuning block: `0x54`, enabled (0/1), strength × 10 (0–10), 8 × left and 8 × right threshold as `−dB × 2` (u8), bitmask of the frequencies not heard (bit i = frequency i) |
 | last | CRC-8 (polynomial 0x07) over all bytes before |
+
+The tuning is personal: it travels only in a transfer between the user's own devices (Settings › Transfer). On import it is taken without asking only if the receiving device has none; otherwise the user chooses whether to replace their own. It never goes into a single shared preset.
 
 A QR code is only generated if the link has at most 1100 characters (error correction M, without logo), otherwise only the file.
 On import the same checks apply as for single presets. If a collection arrives through the normal preset import, the app warns first.

@@ -106,7 +106,7 @@ private fun EQMode.summary() = when (this) {
 /** Editor for one custom EQ. Every change is stored and, while the curve is active, sent live. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (String) -> Unit) {
+fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (String) -> Unit, onFindSound: () -> Unit = {}) {
     val list by model.customEQs.collectAsStateWithLifecycle()
     val active by model.activeCustomID.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
@@ -164,7 +164,7 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
             AnimatedContent(targetState = found != null && !adjusting, label = "found", transitionSpec = {
                 fadeThrough(motion) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() }
             }) { showResult ->
-                if (showResult && found != null) FoundSoundPage(model, eq, found)
+                if (showResult && found != null) FoundSoundPage(model, eq, found, onFindSound)
                 else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 BasePicker(model, eq, buds)
                 ModePicker(eq.mode) { target ->

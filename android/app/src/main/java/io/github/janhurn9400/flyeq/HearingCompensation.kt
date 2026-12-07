@@ -41,7 +41,14 @@ data class HearingCompensation(
         .put("strength", strength).put("enabled", enabled).put("date", date)
         .put("inconsistent", inconsistent).put("math", CURRENT_MATH).toString()
 
+    /** As it travels with "Transfer to another device". */
+    fun transferTuning() = io.github.janhurn9400.flyeq.race.PresetLibrary.Tuning(left, right, notHeard, strength, enabled)
+
     companion object {
+        /** Taken over from another device: same thresholds, strength and switch; today's date. */
+        fun fromTransfer(t: io.github.janhurn9400.flyeq.race.PresetLibrary.Tuning) =
+            HearingCompensation(left = t.left, right = t.right, notHeard = t.notHeard, strength = t.strength, enabled = t.enabled)
+
         /** Version of the compensation math: none = before 2026-12-06 (default 50 %), 2 = default 30 %, 3 = default 20 %. */
         const val CURRENT_MATH = 3
 

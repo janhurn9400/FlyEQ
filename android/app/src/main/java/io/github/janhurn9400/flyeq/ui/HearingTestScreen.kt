@@ -785,7 +785,8 @@ private fun Result(model: AppModel, test: HearingTestRunner, onDone: () -> Unit,
             OutlinedButton(onClick = { test.close(); onFindSound() }) {
                 Text(stringResource(R.string.hearing_keep_find_sound))
             }
-            Text(stringResource(R.string.hearing_find_sound_detail), style = MaterialTheme.typography.bodySmall,
+            val hadFound = remember { model.customEQs.value.any { it.found != null } }
+            Text(stringResource(if (hadFound) R.string.hearing_find_sound_again else R.string.hearing_find_sound_detail), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {

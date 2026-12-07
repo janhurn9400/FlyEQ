@@ -93,3 +93,43 @@ import Testing
         #expect(try PresetLibrary(link: URL(string: lib["link"] as! String)!) == l)
     }
 }
+
+/// "Transfer to another device" with Personal Tuning (shared/fixtures/shared-presets.json › libraryWithTuning).
+struct LibraryTuningTests {
+    static func vector() throws -> [String: Any] {
+        let url = PresetGalleryTests.root.appending(path: "shared/fixtures/shared-presets.json")
+        let fx = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        return try #require(fx["libraryWithTuning"] as? [String: Any])
+    }
+
+    @Test func fileAndLinkCarryTheTuning() throws {
+        let v = try Self.vector()
+        let l = try PresetLibrary(fileData: JSONSerialization.data(withJSONObject: try #require(v["file"])))
+        let t = try #require(l.tuning)
+        #expect(t.notHeard == [8000] && t.enabled && t.strength == 0.3 && t.left[0] == -62.5)
+        let link = try l.link()
+        #expect(link.absoluteString == v["link"] as? String)
+        #expect(try PresetLibrary(link: link) == l)
+        #expect(try PresetLibrary(fileData: l.fileData()) == l)
+        // Without tuning the link stays version 1, readable by older apps.
+        #expect(try PresetLibrary(presets: l.presets).binary().first == 1)
+        #expect(try l.binary().first == 2)
+    }
+
+    @Test func rejectsBrokenTuning() throws {
+        let l = try PresetLibrary(fileData: JSONSerialization.data(withJSONObject: try #require(try Self.vector()["file"])))
+        var bad = l
+        bad.tuning?.left = [-60]
+        #expect(throws: PresetError.self) { try bad.binary() }
+        bad = l
+        bad.tuning?.strength = 2
+        #expect(throws: PresetError.self) { try bad.fileData() }
+        // A changed byte in the tuning block fails the CRC; a fixed-up CRC with an impossible flag is refused.
+        var b = try l.binary()
+        let flag = b.count - 1 - PresetLibrary.Tuning.binaryCount + 1
+        b[flag] = 7
+        #expect(throws: PresetError.self) { try PresetLibrary(binary: b) }
+        b[b.count - 1] = SharedPreset.crc8(Array(b.dropLast()))
+        #expect(throws: PresetError.self) { try PresetLibrary(binary: b) }
+    }
+}
