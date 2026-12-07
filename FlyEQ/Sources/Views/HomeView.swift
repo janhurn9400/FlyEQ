@@ -388,7 +388,8 @@ private struct EQRowLabel: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .frame(width: 24)
-                .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                // Explicit grey: inside a button `.secondary` resolves to a faint tint, which reads as "selected".
+                .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary))
             Text(title)
                 .font(.app(.body, weight: selected ? .demiBold : .medium))
                 .foregroundStyle(Color.primary)
@@ -396,7 +397,7 @@ private struct EQRowLabel: View {
             Spacer()
             if let curve {
                 MiniCurve(response: curve, centered: centered)
-                    .stroke(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary),
+                    .stroke(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary.opacity(0.6)),
                             style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
                     .frame(width: 56, height: 22)
                     .animation(.smooth, value: curve)

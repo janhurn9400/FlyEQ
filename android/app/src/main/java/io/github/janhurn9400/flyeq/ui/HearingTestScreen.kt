@@ -1,6 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.LoadingIndicator
@@ -597,6 +598,8 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
             if (h == null) {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.hearing_test)) },
+                    // Like "Find my sound" below: the explanation sits in the row, not in a footer.
+                    supportingContent = { Text(stringResource(R.string.hearing_test_detail)) },
                     leadingContent = { Icon(Icons.Rounded.Hearing, null) },
                     colors = transparentItem(),
                     modifier = Modifier.clickable(enabled = usable) { onHearing(false) }
@@ -623,6 +626,7 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                     }
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.hearing_adjust)) },
+                        leadingContent = { Icon(Icons.Rounded.Tune, null) },
                         colors = transparentItem(),
                         modifier = Modifier.clickable { onHearing(true) },
                     )
@@ -637,9 +641,11 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                     .alpha(if (usable) 1f else 0.5f),
             )
         }
-        Text(stringResource(if (hearing == null) R.string.hearing_test_detail else R.string.hearing_compensation_detail),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp))
+        if (hearing != null) {
+            Text(stringResource(R.string.hearing_compensation_detail),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp))
+        }
     }
 }
 

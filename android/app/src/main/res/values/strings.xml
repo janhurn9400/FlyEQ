@@ -444,9 +444,9 @@
 
     <!-- Hearing test and compensation -->
     <string name="section_hearing">Sound</string>
-    <string name="hearing_test">Hearing test …</string>
+    <string name="hearing_test">Hearing test</string>
     <string name="hearing_test_detail">A short test finds the pitches you hear less well. FlyEQ then works a boost for them into every EQ.</string>
-    <string name="hearing_adjust">Adjust or retake …</string>
+    <string name="hearing_adjust">Adjust or retake</string>
     <string name="hearing_title">Hearing test</string>
     <string name="hearing_compensation">Personal tuning</string>
     <string name="hearing_compensation_detail">Worked into every EQ automatically. EQs on the earbuds take it along when you save or update them.</string>

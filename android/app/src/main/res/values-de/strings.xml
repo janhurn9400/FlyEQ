@@ -442,9 +442,9 @@
 
     <!-- Hearing test and compensation -->
     <string name="section_hearing">Klang</string>
-    <string name="hearing_test">Hörtest …</string>
+    <string name="hearing_test">Hörtest</string>
     <string name="hearing_test_detail">Ein kurzer Test findet die Tonhöhen, die du schlechter hörst. FlyEQ rechnet dann eine Anhebung dafür in jedes EQ ein.</string>
-    <string name="hearing_adjust">Anpassen oder wiederholen …</string>
+    <string name="hearing_adjust">Anpassen oder wiederholen</string>
     <string name="hearing_title">Hörtest</string>
     <string name="hearing_compensation">Persönliche Abstimmung</string>
     <string name="hearing_compensation_detail">Wird automatisch in jedes EQ eingerechnet. EQs auf den Earbuds nehmen sie beim Speichern oder Aktualisieren mit.</string>
