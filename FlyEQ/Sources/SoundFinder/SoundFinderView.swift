@@ -123,7 +123,9 @@ struct SoundFinderView: View {
         } icon: {
             Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                 .foregroundStyle(ok ? AppColor.good : AppColor.warn)
+                .contentTransition(.symbolEffect(.replace))
         }
+        .animation(.smooth, value: ok)
     }
 
     private func bullet(_ symbol: String, _ text: String) -> some View {

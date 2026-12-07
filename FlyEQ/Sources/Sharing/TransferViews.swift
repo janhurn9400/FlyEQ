@@ -216,6 +216,8 @@ struct UndoToast: View {
                             .animation(.linear(duration: 0.25), value: left)
                         Text("\(Int(left.rounded(.up)))")
                             .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                            .contentTransition(.numericText(countsDown: true))
+                            .animation(.smooth, value: Int(left.rounded(.up)))
                     }
                     .frame(width: 22, height: 22)
                 }

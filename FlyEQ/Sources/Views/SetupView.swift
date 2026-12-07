@@ -561,7 +561,9 @@ struct EarbudsCheck: View {
         } icon: {
             Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle")
                 .foregroundStyle(ok ? AppColor.good : .secondary)
+                .contentTransition(.symbolEffect(.replace))
         }
+        .animation(.smooth, value: ok)
     }
 }
 
