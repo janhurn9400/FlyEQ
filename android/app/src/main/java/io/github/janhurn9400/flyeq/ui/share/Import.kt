@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui.share
 
+import androidx.compose.foundation.layout.offset
 import android.content.Context
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -147,6 +148,9 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
             containerColor = baseColor(dark), dragHandle = null) {
             Box {
                 Canvas(Modifier.matchParentSize()) { drawBlobs(theme, t, dark, base = false) }
+                // The sheet's own handle sits on top of the gradient, so it reads as swipeable like every other sheet.
+                androidx.compose.material3.BottomSheetDefaults.DragHandle(
+                    Modifier.align(Alignment.TopCenter).offset(y = (-10).dp), color = primary.copy(alpha = 0.35f))
                 Column(
                     Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp, 28.dp, 24.dp, 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
