@@ -157,7 +157,7 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 // The lens bends everything under the drop, the glow included, as Kyant's backdrop does.
-                if (shader != null) renderEffect = shader.effect(m, reach(), dark, this)
+                if (shader != null) renderEffect = shader.effect(m, reach(), this)
             },
         ) {
             // On a plain page clear glass has nothing to bend; a soft colour glow under the drop gives it light,
@@ -312,7 +312,7 @@ private class BlobMetrics(w: Float, h: Float, d: Density) {
 private class LensShader {
     private val shader = RuntimeShader(SOURCE)
 
-    fun effect(m: BlobMetrics, reach: List<Float>, dark: Boolean, d: Density): androidx.compose.ui.graphics.RenderEffect {
+    fun effect(m: BlobMetrics, reach: List<Float>, d: Density): androidx.compose.ui.graphics.RenderEffect {
         val balls = m.balls(reach)
         shader.setFloatUniform("center", m.center.x, m.center.y)
         shader.setFloatUniform("ballsX", balls[0].first, balls[1].first, balls[2].first, balls[3].first)
@@ -322,18 +322,23 @@ private class LensShader {
         shader.setFloatUniform("sag", SAG)
         shader.setFloatUniform("limit", m.railEnd * 1.4f)
         shader.setFloatUniform("core", m.core)
-        // Kyant's lens: a 20 dp edge zone, amount 1.35 × the zone (negative: read inwards, so the rails bend
-        // outwards at the rim), depth effect on, and a soft 1.33 dp rim lit from top and bottom.
+        // Kyant's glass with its defaults: lens (a 20 dp zone, amount 1.15 × the zone, read inwards, depth effect
+        // on), vibrancy, an inner shadow (24 dp, black at 15 %) and the default highlight (0.5 dp, blurred by
+        // 0.25 dp, white at 50 %, light at 45°, falloff 1). Light and dark use the same glass, as in Kyant's library.
         with(d) {
             shader.setFloatUniform("refractionHeight", 20.dp.toPx())
-            shader.setFloatUniform("refractionAmount", -20.dp.toPx() * 1.35f)
-            shader.setFloatUniform("rimWidth", 1.33.dp.toPx())
+            shader.setFloatUniform("refractionAmount", -20.dp.toPx() * 1.15f)
+            shader.setFloatUniform("highlightWidth", 0.5.dp.toPx())
+            shader.setFloatUniform("highlightBlur", 0.25.dp.toPx())
+            // Compose turns a blur radius into a Gaussian sigma of radius / sqrt(3) + 0.5 (Skia's convention).
+            val sigma = 24.dp.toPx() * 0.57735f + 0.5f
+            shader.setFloatUniform("shadowSigma", sigma)
+            shader.setFloatUniform("reach", maxOf(20.dp.toPx(), sigma * 3f))
         }
+        shader.setFloatUniform("shadowAlpha", 0.15f)
         shader.setFloatUniform("depthEffect", 1f)
-        shader.setFloatUniform("rimAlpha", if (dark) 0.3f else 0.35f)
-        shader.setFloatUniform("lightAngle", (PI / 2).toFloat())
+        shader.setFloatUniform("lightAngle", (PI / 4).toFloat())
         shader.setFloatUniform("lightFalloff", 1f)
-        shader.setFloatUniform("dark", if (dark) 1f else 0f)
         return android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     }
 
@@ -350,12 +355,14 @@ uniform float limit;
 uniform float core;
 uniform float refractionHeight;
 uniform float refractionAmount;
-uniform float rimWidth;
-uniform float rimAlpha;
+uniform float highlightWidth;
+uniform float highlightBlur;
+uniform float shadowSigma;
+uniform float shadowAlpha;
+uniform float reach;
 uniform float depthEffect;
 uniform float lightAngle;
 uniform float lightFalloff;
-uniform float dark;
 
 float ball(float2 q, float x, float y, float r) {
     float2 d = q - float2(x, y);
@@ -396,41 +403,61 @@ float circleMap(float x) {
     return 1.0 - sqrt(1.0 - x * x);
 }
 
+// Kyant's vibrancy: saturation 1.5 around the luminance (0.213, 0.715, 0.072). The layer is premultiplied, so the
+// colour is taken apart from its alpha first.
+half4 vibrancy(half4 c) {
+    half3 rgb = c.rgb / max(c.a, 0.001);
+    half lum = dot(rgb, half3(0.213, 0.715, 0.072));
+    return half4(clamp(mix(half3(lum), rgb, 1.5), half3(0.0), half3(1.0)) * c.a, c.a);
+}
+
+// Kyant's highlight intensity: |cos| of the angle between the normal and the light, to the power of the falloff.
+half highlightStrength(float2 normal) {
+    return half(pow(abs(dot(normal, float2(cos(lightAngle), sin(lightAngle)))), lightFalloff));
+}
+
 half4 main(float2 coord) {
     float2 q = coord - center;
     float r = length(q);
-    if (r < core * 0.7 || r > limit + 4.0) return content.eval(coord);
+    if (r > limit + 4.0) return content.eval(coord);
+    if (r < core * 0.7) return vibrancy(content.eval(coord));
     float t = atan(q.y, q.x);
     // Signed distance to the outline, negative inside (Kyant's convention), along the ray from the centre.
     float sd = r - boundary(t);
-    if (-sd >= refractionHeight || sd >= 1.5) return content.eval(coord);
+    if (sd >= 1.5) return content.eval(coord);
+    if (-sd >= reach) return vibrancy(content.eval(coord));
 
     // The outline's outward normal, from the field's gradient (smooth, like Kyant's rounder gradient shape).
     float2 g = float2(field(q + float2(1.0, 0.0)) - field(q - float2(1.0, 0.0)),
                       field(q + float2(0.0, 1.0)) - field(q - float2(0.0, 1.0)));
     float2 normal = normalize(-g + q * 0.000001);
-
-    // Kyant's lens: a circular profile over the edge zone. refractionAmount is negative, so the rim shows what lies
-    // further in, stretched out to the edge (the rails bend outwards), with a faint clear tint over the zone.
-    // The depth effect tilts the normal towards the centre's direction.
     half4 color = content.eval(coord);
-    if (sd < 0.0) {
+    if (sd >= 0.0) {
+        // Outside: only the antialiased half of the highlight stroke.
+        half h = half((1.0 - smoothstep(0.0, highlightBlur + 0.5, sd)) * highlightStrength(normal) * 0.5);
+        return half4(min(color.rgb + h, half3(1.0)), color.a);
+    }
+
+    // 1. Kyant's lens: a circular profile over the edge zone, read inwards (negative amount), the depth effect
+    //    tilting the normal towards the centre's direction.
+    if (-sd < refractionHeight) {
         float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
         float2 grad = normalize(normal + depthEffect * normalize(q));
         color = content.eval(coord + d * grad);
-        half band = half(circleMap(1.0 - -sd / refractionHeight));
-        color = color * (1.0 - band * 0.05) + half4(band * 0.05);
     }
-
-    // Kyant's default highlight: a thin light rim, its strength |cos| of the angle to the light (falloff 1).
-    float edge = -sd;
-    half h = half((1.0 - smoothstep(rimWidth * 0.5, rimWidth * 1.5, abs(edge - rimWidth * 0.5)))
-        * pow(abs(dot(normal, float2(cos(lightAngle), sin(lightAngle)))), lightFalloff) * rimAlpha);
-    color = color * (1.0 - h) + half4(h);
-    // The dark side of the rim: a faint outline, so the clear edge still reads.
-    half line = half((1.0 - smoothstep(0.0, rimWidth, abs(sd))) * (dark > 0.5 ? 0.15 : 0.22));
-    half4 ink = dark > 0.5 ? half4(0.85, 0.85, 0.92, 1.0) : half4(0.32, 0.30, 0.42, 1.0);
-    color = color * (1.0 - line) + ink * line;
+    // 2. Kyant's vibrancy over the whole glass.
+    color = vibrancy(color);
+    // 3. Kyant's inner shadow: black at 15 %, blurred by 24 dp, no offset. A blurred edge falls off as erfc.
+    float z = -sd / (shadowSigma * 1.4142);
+    float u = 2.0 * (1.1284 * z + 0.1009 * z * z * z);
+    float erf = 1.0 - 2.0 / (exp(min(u, 40.0)) + 1.0);  // tanh, which AGSL lacks
+    half shadow = half(0.5 * (1.0 - erf) * shadowAlpha);
+    color.rgb *= 1.0 - shadow;
+    // 4. Kyant's default highlight: a 0.5 dp stroke inside the edge, white at 50 %, added (Plus), its strength
+    //    |cos| of the angle between the normal and the light at 45°.
+    half h = half((1.0 - smoothstep(highlightWidth, highlightWidth + highlightBlur + 0.5, -sd))
+        * highlightStrength(normal) * 0.5);
+    color.rgb = min(color.rgb + h, half3(1.0));
     return color;
 }
 """
