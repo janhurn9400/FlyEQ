@@ -54,7 +54,11 @@ extension View {
     /// The page's main action: prominent glass on iOS 26, bordered prominent on iOS 18.
     @ViewBuilder
     func prominentButton() -> some View {
-        if #available(iOS 26, macOS 26, *) { buttonStyle(.glassProminent) } else { buttonStyle(.borderedProminent) }
+        if #available(iOS 26, macOS 26, *) {
+            buttonStyle(.glassProminent)
+        } else {
+            buttonStyle(.borderedProminent).modifier(WhiteLabelWhenEnabled())
+        }
     }
 
     /// A secondary button: glass on iOS 26, bordered on iOS 18. Text in the primary colour (white or black) instead of
@@ -93,6 +97,16 @@ extension View {
     #endif
 }
 
+/// Inside a list row iOS 18 tints a prominent button's icon with the accent, blue on blue: a white label instead.
+/// Disabled, the system's grey label stays, white would vanish on the grey button.
+private struct WhiteLabelWhenEnabled: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        if isEnabled { content.foregroundStyle(.white) } else { content }
+    }
+}
+
 /// `GlassEffectContainer` on iOS 26 (neighbouring glass blends and morphs); the plain content on iOS 18.
 struct GlassGroup<Content: View>: View {
     var spacing: CGFloat?
@@ -127,7 +141,7 @@ struct CloseButton: View {
 }
 
 /// A dB slider that fills from 0 (`neutralValue`) with tick marks (iOS 26; iOS snaps to them, so one tick per dB gives
-/// whole-dB steps). On iOS 18: a plain slider, in 1 dB steps when `ticks` are given.
+/// whole-dB steps). On iOS 18: a plain slider with a neutral fill, in 1 dB steps when `ticks` are given.
 struct DBSlider<Label: View>: View {
     let value: Binding<Double>
     let range: ClosedRange<Double>
@@ -143,10 +157,16 @@ struct DBSlider<Label: View>: View {
                     SliderTickContentForEach(ticks, id: \.self) { SliderTick($0) }
                 }
             }
-        } else if ticks.isEmpty {
-            Slider(value: value, in: range) { label }
         } else {
-            Slider(value: value, in: range, step: 1) { label }
+            // iOS 18 fills from the minimum, so 0 dB would look like a half boost: a neutral fill instead.
+            Group {
+                if ticks.isEmpty {
+                    Slider(value: value, in: range) { label }
+                } else {
+                    Slider(value: value, in: range, step: 1) { label }
+                }
+            }
+            .tint(Color(white: 0.5, opacity: 0.35))
         }
     }
 }

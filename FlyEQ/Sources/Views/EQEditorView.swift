@@ -462,11 +462,20 @@ struct EQEditorView: View {
                     model.updateCustom(c)
                 }
                 }
-                .labelStyle(.iconOnly)
+                .labelStyle(SquareIconLabelStyle())
                 .glassButton()
                 .buttonBorderShape(.circle)
             }
             .fixedSize()
+        }
+    }
+
+    /// Icon only, in one square size: a bordered circle (iOS 18) wraps its symbol, so "minus" would get a flat,
+    /// smaller circle than "plus".
+    private struct SquareIconLabelStyle: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            Label { configuration.title } icon: { configuration.icon.frame(width: 20, height: 20) }
+                .labelStyle(.iconOnly)
         }
     }
     #endif
