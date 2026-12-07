@@ -23,27 +23,16 @@ let pink = Color(hex: 0xF6A3E4), violet = Color(hex: 0xA98EFF), sky = Color(hex:
 let ink = Color(hex: 0x15151F), muted = Color(hex: 0x6B6B7E)
 let curveColors = [Color(hex: 0xE57BDA), Color(hex: 0x9A7BFF), Color(hex: 0x52B8F5)]
 
-/// The FlyEQ mark: five bars on the blue-violet tile, as the app icon.
+/// The FlyEQ mark: the app icon itself (the glass blob, light), with a hairline so the white tile reads on white.
 struct Mark: View {
     let side: CGFloat
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.25, green: 0.55, blue: 1), Color(red: 0.55, green: 0.32, blue: 1)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            Canvas { ctx, size in
-                let w = size.width, h = size.height
-                let heights: [CGFloat] = [0.34, 0.56, 0.42, 0.66, 0.48]
-                let bar = w * 0.085, gap = (w * 0.6 - bar * 5) / 4, x0 = w * 0.2
-                for (i, hh) in heights.enumerated() {
-                    let x = x0 + CGFloat(i) * (bar + gap)
-                    ctx.fill(Path(roundedRect: CGRect(x: x, y: h * 0.8 - h * hh, width: bar, height: h * hh),
-                                  cornerRadius: bar / 2), with: .color(.white))
-                }
-            }
-        }
-        .frame(width: side, height: side)
-        .clipShape(RoundedRectangle(cornerRadius: side * 0.225, style: .continuous))
-        .shadow(color: violet.opacity(0.4), radius: side * 0.25, y: side * 0.08)
+        Image(nsImage: NSImage(contentsOfFile: FileManager.default.currentDirectoryPath + "/FlyEQ/AppIcon.icon/Assets/blob-light.png")!)
+            .resizable().interpolation(.high)
+            .frame(width: side, height: side)
+            .clipShape(RoundedRectangle(cornerRadius: side * 0.2237, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: side * 0.2237, style: .continuous).strokeBorder(Color(hex: 0xE2DEEE), lineWidth: 1))
+            .shadow(color: violet.opacity(0.35), radius: side * 0.22, y: side * 0.07)
     }
 }
 

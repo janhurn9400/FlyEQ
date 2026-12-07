@@ -122,7 +122,7 @@ struct PosterHeader: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            AppMark().frame(width: 22, height: 22)
+            AppMark().environment(\.colorScheme, .light).frame(width: 22, height: 22)
             Text("FlyEQ").font(.custom("AvenirNext-Bold", size: 14))
             Spacer()
             Text(preset.posterModeTitle.uppercased())

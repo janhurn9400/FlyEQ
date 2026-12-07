@@ -20,6 +20,11 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
@@ -121,18 +126,17 @@ fun DrawScope.drawPresetCurve(bands: List<PEQBand>, theme: PresetTheme, zeroLine
     drawPath(line, brush, style = Stroke(size.height * 0.055f, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-/** The FlyEQ mark: a rounded square with an equaliser (same as iOS). */
+/** The FlyEQ mark: the app icon (the glass blob, light) as a rounded square, the same as on iOS. */
+private val appMark by lazy {
+    android.graphics.BitmapFactory.decodeResource(io.github.janhurn9400.flyeq.FlyEQApp.instance.resources,
+        io.github.janhurn9400.flyeq.R.drawable.app_mark).asImageBitmap()
+}
+
 fun DrawScope.drawAppMark(topLeft: Offset, s: Float) {
-    translate(topLeft.x, topLeft.y) {
-        drawRoundRect(Brush.linearGradient(listOf(Color(0xFF408CFF), Color(0xFF8C52FF)), Offset.Zero, Offset(s, s)),
-            size = Size(s, s), cornerRadius = CornerRadius(s * 0.24f))
-        val heights = listOf(0.34f, 0.56f, 0.42f, 0.66f, 0.48f)
-        val bar = s * 0.085f
-        val gap = (s * 0.6f - bar * 5) / 4
-        heights.forEachIndexed { i, h ->
-            val x = s * 0.2f + i * (bar + gap)
-            drawRoundRect(Color.White.copy(alpha = 0.95f), Offset(x, s * 0.8f - s * h), Size(bar, s * h), CornerRadius(bar / 2))
-        }
+    val shape = Path().apply { addRoundRect(RoundRect(Rect(topLeft, Size(s, s)), CornerRadius(s * 0.2237f))) }
+    clipPath(shape) {
+        drawImage(appMark, dstOffset = IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()),
+            dstSize = IntSize(s.roundToInt(), s.roundToInt()), filterQuality = FilterQuality.High)
     }
 }
 

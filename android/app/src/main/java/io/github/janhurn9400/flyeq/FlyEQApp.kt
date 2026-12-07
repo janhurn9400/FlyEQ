@@ -11,6 +11,12 @@ import kotlinx.coroutines.launch
 
 /** Holds the one [AppModel] of the process: the screens, the widget and the Quick Settings tile share it. */
 class FlyEQApp : Application() {
+    companion object {
+        /** For drawing code without a context (the app mark in QR codes and posters). */
+        lateinit var instance: FlyEQApp
+            private set
+    }
+
     /** Created on first use, so the activity can switch on the demo mode (debug builds) before. */
     val model: AppModel by lazy { AppModel(this) }
 
@@ -19,6 +25,7 @@ class FlyEQApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         publishWidgetPreview()
     }
 
