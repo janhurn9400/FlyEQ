@@ -234,7 +234,14 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { addMenu }
             }
-            .navigationDestination(item: $editing) { id in EQEditorView(id: id).zoomed(from: id.uuidString) }
+            .navigationDestination(item: $editing) { id in
+                EQEditorView(id: id)
+                    .zoomed(from: id.uuidString)
+                    #if os(iOS)
+                    // A focused editor: the tab bar slides away while it is open, like Photos' detail view.
+                    .toolbar(.hidden, for: .tabBar)
+                    #endif
+            }
         }
     }
 

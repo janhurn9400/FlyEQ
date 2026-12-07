@@ -29,14 +29,11 @@ struct EQEditorView: View {
                     #endif
                     basePicker(eq)
                     modePicker(eq)
-                    Group {
-                        switch eq.mode {
-                        case .basic: basic(eq)
-                        case .graphic: simple(eq)
-                        case .parametric: advanced(eq)
-                        }
+                    switch eq.mode {
+                    case .basic: basic(eq)
+                    case .graphic: simple(eq)
+                    case .parametric: advanced(eq)
                     }
-                    .transition(.blurReplace)
                 }
                 .padding()
                 .animation(.smooth, value: eq.mode)
