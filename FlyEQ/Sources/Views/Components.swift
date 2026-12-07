@@ -16,6 +16,8 @@ struct StatusHeader: View {
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(model.isReady ? AppColor.accent : .secondary)
                 .symbolEffect(.pulse, isActive: !model.isReady)
+                // One bounce when the connection is up.
+                .symbolEffect(.bounce, options: .nonRepeating, value: model.isReady)
                 .frame(width: 42, height: 42)
                 .glassEffect(.regular, in: .circle)
             VStack(alignment: .leading, spacing: 2) {
@@ -146,7 +148,8 @@ struct BatteryGauge: View {
             } currentValueLabel: {
                 Text(level.map { "\($0.percent)" } ?? "–")
                     .font(.app(.headline, weight: .demiBold))
-                    .contentTransition(.numericText())
+                    // Rolls up while charging, down while draining.
+                    .contentTransition(.numericText(value: Double(level?.percent ?? 0)))
             }
             .gaugeStyle(.accessoryCircularCapacity)
             .tint(level.map { AppColor.battery($0.percent) } ?? .secondary)
@@ -155,6 +158,7 @@ struct BatteryGauge: View {
                     Image(systemName: "bolt.fill")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(AppColor.good)
+                        .symbolEffect(.breathe, options: .repeating)
                         .frame(width: 20, height: 20)
                         .glassEffect(.regular, in: .circle)
                         .offset(x: 4, y: -4)
