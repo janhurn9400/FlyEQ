@@ -376,6 +376,7 @@ private fun ChoiceRow(
     val pending by model.pendingOption.collectAsStateWithLifecycle()
     val shown = current ?: model.shownValue(option, buds, pending)
     val enabled = model.optionWritable(option, buds) && shown != null
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(Modifier.padding(bottom = 12.dp)) {
         ListItem(
             supportingContent = detail?.let { { Text(stringResource(it)) } },
@@ -388,7 +389,7 @@ private fun ChoiceRow(
             choices.forEachIndexed { i, (value, name) ->
                 FilledTonalToggleButton(
                     checked = shown == value,
-                    onCheckedChange = { onPick(value) },
+                    onCheckedChange = { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onPick(value) },
                     enabled = enabled,
                     shapes = when (i) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()

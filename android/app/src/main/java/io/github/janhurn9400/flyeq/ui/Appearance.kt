@@ -240,11 +240,12 @@ fun AuraThemePicker(theme: Int, custom: String, onEdit: () -> Unit) {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun <T> Choice(options: List<Pair<T, Int>>, selected: T, onPick: (T) -> Unit) {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween)) {
         options.forEachIndexed { i, (value, name) ->
             androidx.compose.material3.FilledTonalToggleButton(
-                checked = value == selected, onCheckedChange = { onPick(value) },
+                checked = value == selected, onCheckedChange = { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onPick(value) },
                 shapes = when (i) {
                     0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
                     options.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()

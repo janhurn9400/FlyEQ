@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.foundation.selection.toggleable
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.flyEQUpdater
 import io.github.janhurn9400.flyeq.cloneModelKey
@@ -412,7 +413,7 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
                         ANCFilter.entries.forEachIndexed { i, f ->
                             FilledTonalToggleButton(
                                 checked = filter == f,
-                                onCheckedChange = { model.setOption(BudsOption.ANC_FILTER, f.raw) },
+                                onCheckedChange = { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); model.setOption(BudsOption.ANC_FILTER, f.raw) },
                                 enabled = canFilter,
                                 shapes = when (i) {
                                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -440,12 +441,14 @@ fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: In
     // Connected but the buds report no known value (e.g. FF): the function is missing, so the row is hidden.
     if (buds.isReady && buds.settings?.value(option)?.let { it in option.values } != true) return
     val enabled = model.optionWritable(option, buds) && on != null
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     ListItem(
         supportingContent = { Text(stringResource(detail)) },
         trailingContent = {
+            // The row is the control (as in the system settings): the switch only shows the state.
             Switch(
                 checked = on == true,
-                onCheckedChange = { model.setOption(option, if (it) option.onValue!! else option.offValue!!) },
+                onCheckedChange = null,
                 enabled = enabled,
                 thumbContent = if (on == true) {
                     { Icon(Icons.Rounded.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
@@ -453,6 +456,10 @@ fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: In
             )
         },
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        modifier = Modifier.toggleable(value = on == true, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch) { v ->
+            haptics.performHapticFeedback(if (v) androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn else androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff)
+            model.setOption(option, if (v) option.onValue!! else option.offValue!!)
+        },
     ) { OptionTitle(option, title, isSaved(model, option)) }
 }
 

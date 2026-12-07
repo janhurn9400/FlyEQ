@@ -373,31 +373,6 @@ private struct SharingSheets: ViewModifier {
     }
 }
 
-/// A curve as a small line, 20 Hz–20 kHz on a log axis, ±10 dB over the height. Animatable, so a changed EQ
-/// morphs into its new shape.
-struct MiniCurve: Shape {
-    var response: [Double]
-    var centered: Bool
-
-    var animatableData: CurveValues {
-        get { CurveValues(response) }
-        set { response = newValue.v }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        guard response.count > 1 else { return Path() }
-        let mean = centered ? response.reduce(0, +) / Double(response.count) : 0
-        var path = Path()
-        for (i, v) in response.enumerated() {
-            let db = min(max(v - mean, -10), 10)
-            let p = CGPoint(x: rect.minX + rect.width * CGFloat(i) / CGFloat(response.count - 1),
-                            y: rect.midY - CGFloat(db / 10) * rect.height / 2)
-            if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
-        }
-        return path
-    }
-}
-
 /// One EQ row in the iPhone list: icon, name, and a checkmark or spinner.
 private struct EQRowLabel: View {
     let title: String

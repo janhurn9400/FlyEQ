@@ -288,7 +288,8 @@ struct EQPresetList: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(EQPreset.allCases) { preset in
                 EQMenuRow(title: model.presetName(preset), symbol: preset.symbol,
-                          selected: model.eqChoice == .preset(preset)) { model.setEQ(preset) }
+                          selected: model.eqChoice == .preset(preset),
+                          curve: model.stockCurves[preset]?.responseDB(at: PEQFit.grid), centered: true) { model.setEQ(preset) }
                     .disabled(!model.canWrite)
             }
         }
@@ -360,6 +361,7 @@ struct EQPresetList: View {
         // Only applying needs the buds; editing, sharing and deleting work without them.
         EQMenuRow(title: eq.name, symbol: "waveform.path.ecg",
                   selected: model.eqChoice == .custom(eq.id),
+                  curve: AirohaPEQ.responseDB(eq.bands, at: PEQFit.grid),
                   budsStatus: AnyView(BudsStatusButton(eq: eq)),
                   applyEnabled: model.canWrite,
                   onEdit: { onEdit(eq.id) },
@@ -392,6 +394,9 @@ private struct EQMenuRow: View {
     let title: String
     let symbol: String
     let selected: Bool
+    /// The EQ's curve on `PEQFit.grid` (dB), drawn small after the name; factory curves around their mean.
+    var curve: [Double]? = nil
+    var centered = false
     /// Own EQs: whether it is stored on the buds (icon button).
     var budsStatus: AnyView?
     var applyEnabled = true
@@ -428,6 +433,14 @@ private struct EQMenuRow: View {
                         .font(.app(.body, weight: selected ? .demiBold : .regular))
                         .lineLimit(1)
                     Spacer(minLength: 0)
+                    if let curve {
+                        MiniCurve(response: curve, centered: centered)
+                            .stroke(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary),
+                                    style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                            .frame(width: 44, height: 16)
+                            .padding(.trailing, onEdit == nil ? 8 : 2)
+                            .animation(.smooth, value: curve)
+                    }
                 }
                 .padding(.vertical, 5)
                 .padding(.leading, 6)
