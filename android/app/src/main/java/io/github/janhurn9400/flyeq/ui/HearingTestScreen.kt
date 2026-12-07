@@ -589,7 +589,7 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                     headlineContent = { Text(stringResource(R.string.hearing_test)) },
                     leadingContent = { Icon(Icons.Rounded.Hearing, null) },
                     colors = transparentItem(),
-                    modifier = Modifier.containerTransform("hearing", RectangleShape).clickable(enabled = usable) { onHearing(false) }
+                    modifier = Modifier.clickable(enabled = usable) { onHearing(false) }
                         .alpha(if (usable) 1f else 0.5f),
                 )
             } else {
@@ -614,7 +614,7 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.hearing_adjust)) },
                         colors = transparentItem(),
-                        modifier = Modifier.containerTransform("hearing", RectangleShape).clickable { onHearing(true) },
+                        modifier = Modifier.clickable { onHearing(true) },
                     )
                 }
             }
@@ -623,7 +623,7 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                 supportingContent = { Text(stringResource(R.string.sound_finder_detail)) },
                 leadingContent = { Icon(Icons.Rounded.LibraryMusic, null) },
                 colors = transparentItem(),
-                modifier = Modifier.containerTransform("sound", RectangleShape).clickable(enabled = usable) { onFindSound() }
+                modifier = Modifier.clickable(enabled = usable) { onFindSound() }
                     .alpha(if (usable) 1f else 0.5f),
             )
         }

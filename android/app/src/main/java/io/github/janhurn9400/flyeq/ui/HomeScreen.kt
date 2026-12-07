@@ -145,14 +145,12 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
 
 private const val HOME = "home"
 
-/** The element a page grows out of (container transform), by the page it opens; null: the page slides in. */
-private fun containerKey(page: String): String? = when {
-    page.startsWith("eq:") -> page
-    page.startsWith("new:") -> "new-eq"
-    page.startsWith("hearing") -> "hearing"
-    page == "sound" -> "sound"
-    else -> null
-}
+/**
+ * The element a page grows out of (container transform), by the page it opens; null: the page slides in on the
+ * shared X axis. Material keeps the container transform for cards and buttons (the New EQ button); a list row
+ * that grows into a whole page distorts the page, so rows open their pages on the shared axis.
+ */
+private fun containerKey(page: String): String? = if (page.startsWith("new:")) "new-eq" else null
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -197,9 +195,11 @@ private fun Page(
             },
         ) { padding ->
             val showLog = { open("log") }
-            // Switching tabs fades through (Material: destinations of a navigation bar are not in a spatial order).
+            // Switching tabs: a short cross-fade (destinations of a navigation bar are not in a spatial order). No
+            // scaling: the whole tab would be scaled while both tabs are composed, which stutters.
             val scheme = MaterialTheme.motionScheme
-            AnimatedContent(tab, transitionSpec = { fadeThrough(scheme) }, label = "tab") { current ->
+            AnimatedContent(tab, transitionSpec = { fadeIn(scheme.fastEffectsSpec()) togetherWith fadeOut(scheme.fastEffectsSpec()) },
+                label = "tab") { current ->
                 saved.SaveableStateProvider(Tab.entries[current].name) { when (Tab.entries[current]) {
                     Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
                     Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { open("eq:$it") },

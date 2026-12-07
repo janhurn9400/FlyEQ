@@ -189,7 +189,6 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                 fun row(eq: CustomEQ): @Composable () -> Unit = {
                     key(eq.id) {
                         CustomRow(
-                            modifier = Modifier.containerTransform("eq:${eq.id}", androidx.compose.ui.graphics.RectangleShape),
                             eq = eq,
                             selected = choice == AppModel.Choice.Custom(eq.id),
                             pending = (sending && active == eq.id) ||
@@ -253,8 +252,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                 }
                 item(key = "find") {
                     val usable = model.canUseHearing(buds)
-                    androidx.compose.material3.FilledTonalButton(onClick = onFindSound, enabled = usable,
-                        modifier = Modifier.containerTransform("sound", CircleShape)) {
+                    androidx.compose.material3.FilledTonalButton(onClick = onFindSound, enabled = usable) {
                         Icon(Icons.Rounded.LibraryMusic, null)
                         Text(stringResource(R.string.sound_finder_title), Modifier.padding(start = 8.dp))
                     }
