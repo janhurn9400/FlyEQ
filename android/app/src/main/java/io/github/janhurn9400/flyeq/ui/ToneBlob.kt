@@ -322,20 +322,20 @@ private class LensShader {
         shader.setFloatUniform("sag", SAG)
         shader.setFloatUniform("limit", m.railEnd * 1.4f)
         shader.setFloatUniform("core", m.core)
-        // Kyant's glass with its defaults: lens (a 20 dp zone, amount 1.15 × the zone, read inwards, depth effect
-        // on), vibrancy, an inner shadow (24 dp, black at 15 %) and the default highlight (0.5 dp, blurred by
-        // 0.25 dp, white at 50 %, light at 45°, falloff 1). Light and dark use the same glass, as in Kyant's library.
+        // Kyant's glass, turned up for a thicker drop: lens (a 28 dp zone, amount 1.2 × the zone, read inwards,
+        // depth effect on), vibrancy, an inner shadow (32 dp, black at 24 %; Kyant's default is 24 dp at 15 %) and
+        // the highlight (0.75 dp, blurred by 0.25 dp, white at 50 %, light at 45°, falloff 1). Light and dark use the same glass, as in Kyant's library.
         with(d) {
-            shader.setFloatUniform("refractionHeight", 20.dp.toPx())
-            shader.setFloatUniform("refractionAmount", -20.dp.toPx() * 1.15f)
-            shader.setFloatUniform("highlightWidth", 0.5.dp.toPx())
+            shader.setFloatUniform("refractionHeight", 28.dp.toPx())
+            shader.setFloatUniform("refractionAmount", -28.dp.toPx() * 1.2f)
+            shader.setFloatUniform("highlightWidth", 0.75.dp.toPx())
             shader.setFloatUniform("highlightBlur", 0.25.dp.toPx())
             // Compose turns a blur radius into a Gaussian sigma of radius / sqrt(3) + 0.5 (Skia's convention).
-            val sigma = 24.dp.toPx() * 0.57735f + 0.5f
+            val sigma = 32.dp.toPx() * 0.57735f + 0.5f
             shader.setFloatUniform("shadowSigma", sigma)
-            shader.setFloatUniform("reach", maxOf(20.dp.toPx(), sigma * 3f))
+            shader.setFloatUniform("reach", maxOf(28.dp.toPx(), sigma * 3f))
         }
-        shader.setFloatUniform("shadowAlpha", 0.15f)
+        shader.setFloatUniform("shadowAlpha", 0.24f)
         shader.setFloatUniform("depthEffect", 1f)
         shader.setFloatUniform("lightAngle", (PI / 4).toFloat())
         shader.setFloatUniform("lightFalloff", 1f)
