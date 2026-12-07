@@ -593,9 +593,9 @@
     <string name="battery_no_readings">No battery readings in this period.</string>
     <string name="battery_history_footer">FlyEQ records the battery levels while it is connected to your earbuds and keeps them on this device only. The longer it runs, the better the estimates get.</string>
     <string name="battery_full_charge">A full charge</string>
-    <string name="battery_unchanged">Unchanged since the first measurement</string>
-    <string name="battery_less_than_first">%1$d %% less than at first</string>
-    <string name="battery_more_than_first">%1$d %% more than at first</string>
+    <string name="battery_unchanged">Unchanged since the week of %1$s</string>
+    <string name="battery_less_than_first">%1$d %% less than in the week of %2$s</string>
+    <string name="battery_more_than_first">%1$d %% more than in the week of %2$s</string>
     <string name="battery_not_yet">Not yet</string>
     <string name="battery_left_weaker">The left earbud lasts %1$d %% less than the right one. Its battery may be weaker.</string>
     <string name="battery_right_weaker">The right earbud lasts %1$d %% less than the left one. Its battery may be weaker.</string>

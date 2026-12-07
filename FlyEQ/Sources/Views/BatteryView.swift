@@ -225,8 +225,8 @@ struct BatteryView: View {
                     }
                 } label: {
                     Text(BatteryFormat.side(side))
-                    if let change = summary?.health[side] {
-                        Text(healthText(change))
+                    if let change = summary?.health[side], let first = summary?.weekly[side]?.first {
+                        Text(healthText(change, since: first.time))
                     }
                 }
             }
@@ -251,12 +251,14 @@ struct BatteryView: View {
         .auraRows()
     }
 
-    private func healthText(_ change: Double) -> String {
+    /// Compared with the first week FlyEQ measured, not with new earbuds: the date says which week that was.
+    private func healthText(_ change: Double, since time: Double) -> String {
         let percent = Int((abs(change) * 100).rounded())
-        if percent < 3 { return String(localized: "Unchanged since the first measurement") }
+        let week = Date(timeIntervalSince1970: time).formatted(.dateTime.day().month())
+        if percent < 3 { return String(localized: "Unchanged since the week of \(week)") }
         return change < 0
-            ? String(localized: "\(percent) % less than at first")
-            : String(localized: "\(percent) % more than at first")
+            ? String(localized: "\(percent) % less than in the week of \(week)")
+            : String(localized: "\(percent) % more than in the week of \(week)")
     }
 
     private var cyclesSection: some View {

@@ -591,9 +591,9 @@
     <string name="battery_no_readings">Keine Akkuwerte in diesem Zeitraum.</string>
     <string name="battery_history_footer">FlyEQ zeichnet die Akkustände auf, solange es mit deinen Ohrhörern verbunden ist, und speichert sie nur auf diesem Gerät. Je länger es läuft, desto genauer werden die Schätzungen.</string>
     <string name="battery_full_charge">Eine volle Ladung</string>
-    <string name="battery_unchanged">Unverändert seit der ersten Messung</string>
-    <string name="battery_less_than_first">%1$d %% weniger als zu Beginn</string>
-    <string name="battery_more_than_first">%1$d %% mehr als zu Beginn</string>
+    <string name="battery_unchanged">Unverändert seit der Woche vom %1$s</string>
+    <string name="battery_less_than_first">%1$d %% weniger als in der Woche vom %2$s</string>
+    <string name="battery_more_than_first">%1$d %% mehr als in der Woche vom %2$s</string>
     <string name="battery_not_yet">Noch nicht</string>
     <string name="battery_left_weaker">Der linke Ohrhörer hält %1$d %% kürzer als der rechte. Sein Akku ist vielleicht schwächer.</string>
     <string name="battery_right_weaker">Der rechte Ohrhörer hält %1$d %% kürzer als der linke. Sein Akku ist vielleicht schwächer.</string>

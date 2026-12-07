@@ -227,13 +227,18 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
                             val health = summary?.health?.get(side)
                             ListItem(
                                 colors = transparentItem(),
+                                // Compared with the first week FlyEQ measured, not with new earbuds: the date says which.
                                 supportingContent = health?.let { change ->
+                                    val since = summary?.weekly?.get(side)?.firstOrNull()?.time ?: return@let null
                                     @Composable {
                                         val p = (kotlin.math.abs(change) * 100).roundToInt()
+                                        val week = android.text.format.DateFormat.format(
+                                            android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "dMMM"),
+                                            (since * 1000).toLong()).toString()
                                         Text(when {
-                                            p == 0 -> stringResource(R.string.battery_unchanged)
-                                            change < 0 -> stringResource(R.string.battery_less_than_first, p)
-                                            else -> stringResource(R.string.battery_more_than_first, p)
+                                            p < 3 -> stringResource(R.string.battery_unchanged, week)
+                                            change < 0 -> stringResource(R.string.battery_less_than_first, p, week)
+                                            else -> stringResource(R.string.battery_more_than_first, p, week)
                                         })
                                     }
                                 },

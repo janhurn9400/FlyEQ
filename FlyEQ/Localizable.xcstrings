@@ -6519,36 +6519,6 @@
         }
       }
     },
-    "Unchanged since the first measurement": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unverändert seit der ersten Messung"
-          }
-        }
-      }
-    },
-    "%lld %% less than at first": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld %% weniger als zu Beginn"
-          }
-        }
-      }
-    },
-    "%lld %% more than at first": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld %% mehr als zu Beginn"
-          }
-        }
-      }
-    },
     "A Full Charge": {
       "localizations": {
         "de": {
@@ -6675,6 +6645,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ h"
+          }
+        }
+      }
+    },
+    "Unchanged since the week of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unverändert seit der Woche vom %@"
+          }
+        }
+      }
+    },
+    "%lld %% less than in the week of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld %% weniger als in der Woche vom %2$@"
+          }
+        }
+      }
+    },
+    "%lld %% more than in the week of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld %% mehr als in der Woche vom %2$@"
           }
         }
       }
