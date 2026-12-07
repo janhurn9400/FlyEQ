@@ -351,6 +351,16 @@
         }
       }
     },
+    "About 5 minutes with quiet tones. FlyEQ then boosts the pitches you hear less well in every EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa 5 Minuten mit leisen Tönen. FlyEQ hebt dann in jedem EQ die Tonhöhen an, die du schlechter hörst."
+          }
+        }
+      }
+    },
     "About 5 minutes: right ear first, then left.": {
       "localizations": {
         "de": {
@@ -1229,6 +1239,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vergleiche die Werte mit dem, was du erwartest (z. B. frisch geladen = fast voll)."
+          }
+        }
+      }
+    },
+    "Compare two versions of your own music at a time and get an EQ to your taste.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleiche jeweils zwei Versionen deiner eigenen Musik und bekomme einen EQ nach deinem Geschmack."
           }
         }
       }
@@ -2305,12 +2325,32 @@
         }
       }
     },
-    "Hearing Compensation": {
+    "Optional. Both are in Settings › Sound any time.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hör-Ausgleich"
+            "value": "Optional. Beides findest du jederzeit unter Einstellungen › Klang."
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später"
+          }
+        }
+      }
+    },
+    "Personal Tuning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persönliche Abstimmung"
           }
         }
       }
@@ -3601,12 +3641,12 @@
         }
       }
     },
-    "Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with the compensation on top.": {
+    "Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with your personal tuning on top.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optionaler nächster Schritt mit deiner eigenen Musik: Vergleiche jeweils zwei Versionen und bekomme einen EQ nach deinem Geschmack, mit dem Ausgleich obendrauf."
+            "value": "Optionaler nächster Schritt mit deiner eigenen Musik: Vergleiche jeweils zwei Versionen und bekomme einen EQ nach deinem Geschmack, mit deiner persönlichen Abstimmung obendrauf."
           }
         }
       }
@@ -3698,6 +3738,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pausiert die Wiedergabe, wenn ein Earbud aus dem Ohr genommen wird."
+          }
+        }
+      }
+    },
+    "Personalize your sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang personalisieren"
           }
         }
       }
@@ -6000,12 +6050,12 @@
         }
       }
     },
-    "Your hearing compensation stays on, so you judge the sound as it will play.": {
+    "Your personal tuning stays on, so you judge the sound as it will play.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Hör-Ausgleich bleibt an, damit du den Klang so beurteilst, wie er später spielt."
+            "value": "Deine persönliche Abstimmung bleibt an, damit du den Klang so beurteilst, wie er später spielt."
           }
         }
       }
@@ -6159,32 +6209,32 @@
         }
       }
     },
-    "Your hearing compensation": {
+    "Your personal tuning": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Hör-Ausgleich"
+            "value": "Deine persönliche Abstimmung"
           }
         }
       }
     },
-    "Your left ear needs about %lld dB more. The compensation is the same for both ears, so move the balance a little to the left: %@.": {
+    "Your left ear needs about %lld dB more. Your tuning is the same for both ears, so move the balance a little to the left: %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein linkes Ohr braucht etwa %lld dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach links: %@."
+            "value": "Dein linkes Ohr braucht etwa %lld dB mehr. Die Abstimmung ist für beide Ohren gleich, stell die Balance also etwas nach links: %@."
           }
         }
       }
     },
-    "Your right ear needs about %lld dB more. The compensation is the same for both ears, so move the balance a little to the right: %@.": {
+    "Your right ear needs about %lld dB more. Your tuning is the same for both ears, so move the balance a little to the right: %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein rechtes Ohr braucht etwa %lld dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach rechts: %@."
+            "value": "Dein rechtes Ohr braucht etwa %lld dB mehr. Die Abstimmung ist für beide Ohren gleich, stell die Balance also etwas nach rechts: %@."
           }
         }
       }

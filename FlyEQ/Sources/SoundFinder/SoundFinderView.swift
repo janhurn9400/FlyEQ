@@ -90,7 +90,7 @@ struct SoundFinderView: View {
             bullet("arrow.left.arrow.right", String(localized: "Switch between A and B as often as you like. No difference? Say so, that is an answer too."))
             bullet("checkmark.seal", String(localized: "Two pairs come back at the end to check that your choice was clear."))
             if model.hearing?.enabled == true {
-                bullet("ear.badge.waveform", String(localized: "Your hearing compensation stays on, so you judge the sound as it will play."))
+                bullet("ear.badge.waveform", String(localized: "Your personal tuning stays on, so you judge the sound as it will play."))
             }
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                 VStack(alignment: .leading, spacing: 12) {

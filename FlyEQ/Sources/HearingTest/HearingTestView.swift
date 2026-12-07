@@ -237,7 +237,7 @@ struct HearingTestView: View {
 
     private var result: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Your hearing compensation").font(.app(.title2, weight: .bold))
+            Text("Your personal tuning").font(.app(.title2, weight: .bold))
             Text(test.gains.allSatisfy { $0 == 0 }
                  ? String(localized: "You hear all pitches about equally well, so there is little to adjust. Raise the strength to hear a difference.")
                  : String(localized: "Boosts the pitches you heard less well through these earbuds, on top of the EQ that plays. That includes the earbuds' own sound, not only your hearing. Listen while you move the slider."))
@@ -292,7 +292,7 @@ struct HearingTestView: View {
                             SoundFinder.open(test.model, from: source, after: .milliseconds(700))
                         }
                         .glassButton()
-                        Text("Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with the compensation on top.")
+                        Text("Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with your personal tuning on top.")
                             .font(.app(.caption)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -317,8 +317,8 @@ struct HearingTestView: View {
         #endif
         let db = Int(abs(b).rounded())
         return note("dial.medium", b > 0
-            ? String(localized: "Your left ear needs about \(db) dB more. The compensation is the same for both ears, so move the balance a little to the left: \(where_).")
-            : String(localized: "Your right ear needs about \(db) dB more. The compensation is the same for both ears, so move the balance a little to the right: \(where_)."))
+            ? String(localized: "Your left ear needs about \(db) dB more. Your tuning is the same for both ears, so move the balance a little to the left: \(where_).")
+            : String(localized: "Your right ear needs about \(db) dB more. Your tuning is the same for both ears, so move the balance a little to the right: \(where_)."))
     }
 
     private func note(_ symbol: String, _ text: String) -> some View {

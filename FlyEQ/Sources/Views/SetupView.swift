@@ -9,7 +9,8 @@ enum AppLinks {
 }
 
 /// First launch: welcome, look (Standard or Aura), then connect the earbuds and show what FlyEQ can do with
-/// their chip. Unsupported earbuds get the way to a diagnostics export instead.
+/// their chip. Unsupported earbuds get the way to a diagnostics export instead. Earbuds that can take the hearing
+/// features get a last, voluntary step: the hearing test or Find my sound, or later.
 struct SetupView: View {
     static let doneKey = "setup.done"
     /// Debug: `-showSetup` shows the setup even after it was finished.
@@ -28,7 +29,17 @@ struct SetupView: View {
     @State private var step = Step.welcome
     var onDone: () -> Void
 
-    enum Step: Int, CaseIterable { case welcome, look, earbuds }
+    enum Step: Int, CaseIterable { case welcome, look, earbuds, personalize }
+
+    /// The voluntary last step needs connected earbuds that can take the hearing features.
+    private var offersPersonalize: Bool { model.isReady && model.canUseHearing }
+
+    private var steps: [Step] { offersPersonalize ? Step.allCases : [.welcome, .look, .earbuds] }
+
+    private func step(after s: Step, by offset: Int) -> Step? {
+        guard let i = steps.firstIndex(of: s), steps.indices.contains(i + offset) else { return nil }
+        return steps[i + offset]
+    }
 
     private var auraTheme: PresetTheme? {
         style == .aura ? AppStyle.auraTheme(index: auraIndex, custom: auraCustom) : nil
@@ -41,6 +52,7 @@ struct SetupView: View {
                 case .welcome: welcome.transition(.page)
                 case .look: look.transition(.page)
                 case .earbuds: earbuds.transition(.page)
+                case .personalize: personalize.transition(.page)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -160,24 +172,99 @@ struct SetupView: View {
         .scrollIndicators(.hidden)
     }
 
+    private var personalize: some View {
+        ScrollView {
+            VStack(spacing: 22) {
+                title(String(localized: "Personalize your sound"),
+                      String(localized: "Optional. Both are in Settings › Sound any time."))
+                VStack(spacing: 12) {
+                    choice("ear", String(localized: "Hearing Test"),
+                           String(localized: "About 5 minutes with quiet tones. FlyEQ then boosts the pitches you hear less well in every EQ.")) {
+                        finish { Self.openHearingTest(model) }
+                    }
+                    choice("music.note.list", String(localized: "Find My Sound"),
+                           String(localized: "Compare two versions of your own music at a time and get an EQ to your taste.")) {
+                        finish { SoundFinder.open(model, after: Self.handover) }
+                    }
+                }
+                .frame(maxWidth: 420)
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
+    }
+
+    /// The setup closes first; what was picked opens once it is gone.
+    private func finish(then open: () -> Void) {
+        onDone()
+        open()
+    }
+
+    #if os(iOS)
+    private static let handover: Duration = .milliseconds(600)
+    #else
+    private static let handover: Duration = .zero
+    #endif
+
+    private static func openHearingTest(_ model: AppModel) {
+        #if os(iOS)
+        Task { @MainActor in
+            try? await Task.sleep(for: handover)
+            model.sheetSource = nil
+            model.hearingTestSheet = HearingSheet(adjust: false)
+        }
+        #else
+        MenuBarController.shared?.showHearingTest()
+        #endif
+    }
+
+    private func choice(_ symbol: String, _ name: String, _ detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(AppColor.accent)
+                    .frame(width: 30)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(name).font(.app(.headline, weight: .demiBold))
+                    Text(detail)
+                        .font(.app(.callout))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 4)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.primary.opacity(0.06), in: .rect(cornerRadius: 20, style: .continuous))
+            .contentShape(.rect(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: Pieces
 
     private var footer: some View {
         HStack {
             if step != .welcome {
-                Button("Back") { step = Step(rawValue: step.rawValue - 1) ?? .welcome }
+                Button("Back") { step = self.step(after: step, by: -1) ?? .welcome }
                     .glassButton()
                     .oneLine()
             }
             Spacer()
             HStack(spacing: 6) {
-                ForEach(Step.allCases, id: \.self) { s in
+                ForEach(steps, id: \.self) { s in
                     Circle().fill(.primary.opacity(s == step ? 0.8 : 0.25)).frame(width: 6, height: 6)
                 }
             }
             Spacer()
             Button(nextTitle) {
-                if let next = Step(rawValue: step.rawValue + 1) { step = next } else { onDone() }
+                if let next = self.step(after: step, by: 1) { step = next } else { onDone() }
             }
             .buttonStyle(.glassProminent)
             .oneLine()
@@ -191,7 +278,10 @@ struct SetupView: View {
         switch step {
         case .welcome: String(localized: "Let's go")
         case .look: String(localized: "Continue")
-        case .earbuds: model.isReady ? String(localized: "Done") : String(localized: "Connect later")
+        case .earbuds:
+            offersPersonalize ? String(localized: "Continue")
+                : model.isReady ? String(localized: "Done") : String(localized: "Connect later")
+        case .personalize: String(localized: "Later")
         }
     }
 

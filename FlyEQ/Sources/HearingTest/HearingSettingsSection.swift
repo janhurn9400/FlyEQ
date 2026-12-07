@@ -10,7 +10,7 @@ struct HearingSettingsSection: View {
         Section {
             if let hearing = model.hearing {
                 Toggle(isOn: Binding(get: { hearing.enabled }, set: { model.hearing?.enabled = $0 })) {
-                    Label("Hearing Compensation", systemImage: "ear.badge.waveform")
+                    Label("Personal Tuning", systemImage: "ear.badge.waveform")
                 }
                 .disabled(!model.canUseHearing)
                 LabeledContent {
