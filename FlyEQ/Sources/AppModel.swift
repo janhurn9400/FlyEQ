@@ -46,7 +46,15 @@ final class AppModel {
     @ObservationIgnored private var resendTask: Task<Void, Never>?
     @ObservationIgnored private var sendLoop: Task<Void, Never>?
 
+    /// Every battery reading while connected, for the battery page (remaining time, health).
+    let batteryLog: BatteryLog
+
     init() {
+        #if DEBUG
+        batteryLog = BatteryLog(demo: DemoBuds.isRequested)
+        #else
+        batteryLog = BatteryLog()
+        #endif
         let list = store.load()
         customEQs = list
         activeCustomID = store.activeID.flatMap { id in list.contains { $0.id == id } ? id : nil }
@@ -59,6 +67,7 @@ final class AppModel {
             link = nil
             session = BudsSession(transport: demo)
             session.onConnected = { [weak self] in self?.connected() }
+            session.onBattery = { [weak self] in self?.logBattery($0) }
             return
         }
         #endif
@@ -67,6 +76,7 @@ final class AppModel {
         transport = link
         session = BudsSession(transport: link)
         session.onConnected = { [weak self] in self?.connected() }
+        session.onBattery = { [weak self] in self?.logBattery($0) }
         link.onStateChange = { [weak self] in self?.linkChanged($0) }
     }
 
@@ -89,6 +99,12 @@ final class AppModel {
             searchTimer = nil
             searchingLong = false
         }
+    }
+
+    private func logBattery(_ battery: Battery) {
+        guard case .ready(let name) = linkState else { return }
+        batteryLog.use(device: name)
+        batteryLog.record(battery, noise: session.noiseControl)
     }
 
     /// No RACE earbuds found for a while: offer "Unknown earbuds: create report".

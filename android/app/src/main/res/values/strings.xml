@@ -575,4 +575,37 @@
     <string name="setup_hearing_detail">About 5 minutes with quiet tones. FlyEQ then boosts the pitches you hear less well in every EQ.</string>
     <string name="setup_sound_detail">Compare two versions of your own music at a time and get an EQ to your taste.</string>
     <string name="setup_personalize_later">Later</string>
+
+    <!-- Battery history -->
+    <string name="battery_about_left">About %1$s left</string>
+    <string name="battery_history">Battery history</string>
+    <string name="battery_history_section">History</string>
+    <string name="battery_time_left">Time left</string>
+    <string name="battery_learning">Still learning</string>
+    <string name="battery_learning_detail">FlyEQ estimates the time left once it has seen your earbuds use about %1$d %% while you listen (so far %2$d %%). Listen with FlyEQ connected; the app may stay in the background.</string>
+    <string name="battery_left_runs_out">the left earbud runs out</string>
+    <string name="battery_right_runs_out">the right earbud runs out</string>
+    <string name="battery_until_mode">Listening with %1$s, until %2$s.</string>
+    <string name="battery_until_all">Until %1$s. Estimated across all noise modes until there is enough data for the current one.</string>
+    <string name="range_24h">24 hours</string>
+    <string name="range_7d">7 days</string>
+    <string name="range_30d">30 days</string>
+    <string name="battery_no_readings">No battery readings in this period.</string>
+    <string name="battery_history_footer">FlyEQ records the battery levels while it is connected to your earbuds and keeps them on this device only. The longer it runs, the better the estimates get.</string>
+    <string name="battery_full_charge">A full charge</string>
+    <string name="battery_unchanged">Unchanged since the first measurement</string>
+    <string name="battery_less_than_first">%1$d %% less than at first</string>
+    <string name="battery_more_than_first">%1$d %% more than at first</string>
+    <string name="battery_not_yet">Not yet</string>
+    <string name="battery_left_weaker">The left earbud lasts %1$d %% less than the right one. Its battery may be weaker.</string>
+    <string name="battery_right_weaker">The right earbud lasts %1$d %% less than the left one. Its battery may be weaker.</string>
+    <string name="battery_full_charge_footer">How long a charge lasts in the noise mode you use most. Batteries lose capacity over time; FlyEQ compares the latest week with the first one it measured (from two weeks on).</string>
+    <string name="battery_cycles">Charge cycles</string>
+    <string name="battery_cycles_footer">Since %1$s. One cycle is 100 %% charged, in any number of steps.</string>
+    <string name="battery_delete">Delete battery history</string>
+    <string name="battery_delete_title">Delete the battery history of these earbuds?</string>
+    <string name="battery_delete_detail">The estimates start from scratch.</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
 </resources>

@@ -192,6 +192,7 @@ private fun Page(
 ) {
     when {
         page == "log" -> LogScreen(model, onBack = close)
+        page == "battery" -> BatteryScreen(model, onBack = close)
         page.startsWith("settings:") -> SettingsPageScreen(model, SettingsPage.valueOf(page.removePrefix("settings:")), onBack = close,
             onShowLog = { open("log") }, onScanTransfer = { open("scan:transfer") })
         page.startsWith("eq:") || page.startsWith("new:") ->
@@ -232,7 +233,7 @@ private fun Page(
             AnimatedContent(tab, transitionSpec = { fadeIn(scheme.fastEffectsSpec()) togetherWith fadeOut(scheme.fastEffectsSpec()) },
                 label = "tab") { current ->
                 saved.SaveableStateProvider(Tab.entries[current].name) { when (Tab.entries[current]) {
-                    Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog)
+                    Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog, onBattery = { open("battery") })
                     Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { open("eq:$it") },
                         onNew = { open("new:$it") }, onShare = { open("share:$it") }, onScan = { open("scan") },
                         onFindSound = { openTask("sound") })

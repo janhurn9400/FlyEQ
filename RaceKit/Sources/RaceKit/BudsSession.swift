@@ -59,7 +59,9 @@ public struct LogEntry: Identifiable, Sendable {
 @Observable
 public final class BudsSession {
     public private(set) var isReady = false
-    public private(set) var battery: Battery?
+    public private(set) var battery: Battery? { didSet { if let battery { onBattery?(battery) } } }
+    /// Called with every battery reading (status push or info answer), for the battery log.
+    @ObservationIgnored public var onBattery: ((Battery) -> Void)?
     public private(set) var settings: DeviceSettings?
     public private(set) var log: [LogEntry] = []
     public var onLog: ((LogEntry) -> Void)?

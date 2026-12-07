@@ -138,6 +138,7 @@ struct HomeView: View {
                     Section("Battery") {
                         BatteryRow(battery: model.session.battery)
                             .padding(.vertical, 6)
+                        NavigationLink { BatteryView() } label: { BatteryRemainingLabel() }
                     }
                     .auraRows()
                     Section("Noise Control") {

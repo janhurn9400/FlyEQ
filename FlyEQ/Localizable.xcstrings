@@ -6388,6 +6388,296 @@
           }
         }
       }
+    },
+    "24 Hours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 Stunden"
+          }
+        }
+      }
+    },
+    "7 Days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage"
+          }
+        }
+      }
+    },
+    "30 Days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 Tage"
+          }
+        }
+      }
+    },
+    "Delete Battery History": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkuverlauf löschen"
+          }
+        }
+      }
+    },
+    "Delete the battery history of these earbuds?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkuverlauf dieser Ohrhörer löschen?"
+          }
+        }
+      }
+    },
+    "The estimates start from scratch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Schätzungen beginnen von vorn."
+          }
+        }
+      }
+    },
+    "FlyEQ estimates the time left once it has seen your earbuds use about %lld %% while you listen (so far %lld %%). Listen with FlyEQ connected; the app may stay in the background.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ schätzt die Restzeit, sobald es gesehen hat, wie deine Ohrhörer beim Hören etwa %1$lld %% verbrauchen (bisher %2$lld %%). Hör einfach mit verbundenem FlyEQ, die App darf im Hintergrund bleiben."
+          }
+        }
+      }
+    },
+    "the left earbud runs out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "der linke Ohrhörer leer ist"
+          }
+        }
+      }
+    },
+    "the right earbud runs out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "der rechte Ohrhörer leer ist"
+          }
+        }
+      }
+    },
+    "Listening with %@, until %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %1$@, bis %2$@."
+          }
+        }
+      }
+    },
+    "Until %@. Estimated across all noise modes until there is enough data for the current one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis %@. Geschätzt über alle Geräuschmodi, bis es genug Daten für den aktuellen gibt."
+          }
+        }
+      }
+    },
+    "The left earbud lasts %lld %% less than the right one. Its battery may be weaker.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der linke Ohrhörer hält %lld %% kürzer als der rechte. Sein Akku ist vielleicht schwächer."
+          }
+        }
+      }
+    },
+    "The right earbud lasts %lld %% less than the left one. Its battery may be weaker.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der rechte Ohrhörer hält %lld %% kürzer als der linke. Sein Akku ist vielleicht schwächer."
+          }
+        }
+      }
+    },
+    "Unchanged since the first measurement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unverändert seit der ersten Messung"
+          }
+        }
+      }
+    },
+    "%lld %% less than at first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %% weniger als zu Beginn"
+          }
+        }
+      }
+    },
+    "%lld %% more than at first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %% mehr als zu Beginn"
+          }
+        }
+      }
+    },
+    "A Full Charge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine volle Ladung"
+          }
+        }
+      }
+    },
+    "About %@ left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch etwa %@"
+          }
+        }
+      }
+    },
+    "Battery History": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkuverlauf"
+          }
+        }
+      }
+    },
+    "Charge Cycles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladezyklen"
+          }
+        }
+      }
+    },
+    "FlyEQ records the battery levels while it is connected to your earbuds and keeps them on this device only. The longer it runs, the better the estimates get.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ zeichnet die Akkustände auf, solange es mit deinen Ohrhörern verbunden ist, und speichert sie nur auf diesem Gerät. Je länger es läuft, desto genauer werden die Schätzungen."
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf"
+          }
+        }
+      }
+    },
+    "How long a charge lasts in the noise mode you use most. Batteries lose capacity over time; FlyEQ compares the latest week with the first one it measured (from two weeks on).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie lange eine Ladung in deinem meistgenutzten Geräuschmodus hält. Akkus verlieren mit der Zeit Kapazität; FlyEQ vergleicht die letzte Woche mit der ersten gemessenen (ab zwei Wochen)."
+          }
+        }
+      }
+    },
+    "No battery readings in this period.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Akkuwerte in diesem Zeitraum."
+          }
+        }
+      }
+    },
+    "Not yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht"
+          }
+        }
+      }
+    },
+    "Since %@. One cycle is 100 %% charged, in any number of steps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit %@. Ein Zyklus sind 100 %% geladen, in beliebig vielen Schritten."
+          }
+        }
+      }
+    },
+    "Still learning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lernt noch"
+          }
+        }
+      }
+    },
+    "Time Left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restzeit"
+          }
+        }
+      }
+    },
+    "%@ h": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

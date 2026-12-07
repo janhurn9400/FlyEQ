@@ -209,8 +209,23 @@ class AppModel(private val app: Application) {
     var uiVisible = false
         set(value) {
             field = value
-            if (value) start()
+            if (value) start() else batteryLog.save()
         }
+
+    /** Battery readings of the connected buds, for remaining time and battery health (Overview › Battery). */
+    val batteryLog = BatteryLog(app, isDemo, viewModelScope)
+
+    init {
+        // Every battery reading while connected; the log drops repeats itself.
+        viewModelScope.launch {
+            connection.combine(buds) { c, b -> Triple((c as? Connection.Ready)?.name, b.battery, b.noiseControl) }
+                .collect { (name, battery, noise) ->
+                    if (name == null || battery == null) return@collect
+                    batteryLog.use(name)
+                    batteryLog.record(battery, noise)
+                }
+        }
+    }
     private var releaseJob: Job? = null
 
     /** Waits until the buds are connected and known (chip, and the slots on a tested chip); false on timeout. */

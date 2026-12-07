@@ -54,6 +54,7 @@ struct FlyEQApp: App {
                 .preferredColorScheme(appearance.scheme)
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     model.setVisible(phase == .active)
+                    if phase != .active { model.batteryLog.save() }
                     if phase == .active { LiveEQController.shared.appBecameActive() }
                 }
         }

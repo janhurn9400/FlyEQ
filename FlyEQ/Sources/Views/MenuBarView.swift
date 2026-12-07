@@ -26,6 +26,16 @@ struct MenuBarView: View {
             } else {
                 module {
                     BatteryRow(battery: model.session.battery)
+                    Divider()
+                    Button { MenuBarController.shared?.showBattery() } label: {
+                        HStack {
+                            BatteryRemainingLabel()
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                 }
                 module(String(localized: "Noise Control")) {
                     NoiseControlPicker()
@@ -368,6 +378,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var setupWindow: NSWindow?
     private var hearingWindow: NSWindow?
     private var soundFinderWindow: NSWindow?
+    private var batteryWindow: NSWindow?
     private var closeTask: Task<Void, Never>?
     private var shareCloseTask: Task<Void, Never>?
     private var lastClose = Date.distantPast
@@ -420,6 +431,12 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(2))
                 self?.showSettings()
+            }
+        }
+        if args.contains("-showBattery") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                self?.showBattery()
             }
         }
         if args.contains("-showSoundFinder") {
@@ -970,6 +987,26 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         hearingWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// The battery page (time left, history, full charge, cycles) in its own window.
+    func showBattery() {
+        close()
+        if let batteryWindow, batteryWindow.isVisible {
+            NSApp.activate()
+            batteryWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        let host = NSHostingController(rootView: BatteryView().formStyle(.grouped).frame(width: 460, height: 640).environment(model))
+        let window = NSWindow(contentViewController: host)
+        window.title = String(localized: "Battery")
+        window.animationBehavior = .documentWindow
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        batteryWindow = window
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }

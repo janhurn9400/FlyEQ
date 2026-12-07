@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -108,7 +109,7 @@ import io.github.janhurn9400.flyeq.race.WriteAccess
 /** Quick settings: connection, battery, noise control and the most used switches (as the iPhone "Overview"). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission: () -> Unit, onShowLog: () -> Unit) {
+fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission: () -> Unit, onShowLog: () -> Unit, onBattery: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val connection by model.connection.collectAsStateWithLifecycle()
     val updater = androidx.compose.ui.platform.LocalContext.current.flyEQUpdater
@@ -150,7 +151,15 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
             ) {
                 if (showsUpdate(update, skipped, includeDismissed = false)) item { UpdateCard(updater) }
                 item { StatusCard(model, connection, buds, onRequestPermission) }
-                item { Section(stringResource(R.string.section_battery)) { BatteryRow(buds.battery) } }
+                item {
+                    Section(stringResource(R.string.section_battery)) {
+                        Column {
+                            BatteryRow(buds.battery)
+                            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                            BatteryRemainingRow(model, onBattery)
+                        }
+                    }
+                }
                 item { NoiseSection(model, buds) }
                 item {
                     Section(null) {

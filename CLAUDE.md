@@ -15,6 +15,7 @@ The earbuds are AirPods Pro replicas with an **Airoha AB1571AM** (AB157x platfor
 | Feature | Priority | Status / source |
 |---|---|---|
 | Battery left / right / case (incl. charging) | P0 | verified (status push `0x2100/0D`) |
+| Battery history: time left, full charge per side, health trend, charge cycles | P1 | built 2026-12-07 (`BatteryHistory` in RaceKit + android/race, fixtures `shared/fixtures/battery-history.json` from `tools/make_battery_fixture.py`): log of every reading while connected, on the device only; drain counted between level changes from 95 % down |
 | Noise control: off / ANC / transparency / adaptive | P0 | capture + sonabud, write command approved |
 | Select EQ presets (like Flycc) | P0 | capture (`0x2100/0F 0A`) |
 | **macOS app** (menu bar: battery, noise control, EQ) | P0 | same codebase as iOS |

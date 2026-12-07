@@ -573,4 +573,37 @@
     <string name="setup_hearing_detail">Etwa 5 Minuten mit leisen Tönen. FlyEQ hebt dann in jedem EQ die Tonhöhen an, die du schlechter hörst.</string>
     <string name="setup_sound_detail">Vergleiche jeweils zwei Versionen deiner eigenen Musik und bekomme einen EQ nach deinem Geschmack.</string>
     <string name="setup_personalize_later">Später</string>
+
+    <!-- Battery history -->
+    <string name="battery_about_left">Noch etwa %1$s</string>
+    <string name="battery_history">Akkuverlauf</string>
+    <string name="battery_history_section">Verlauf</string>
+    <string name="battery_time_left">Restzeit</string>
+    <string name="battery_learning">Lernt noch</string>
+    <string name="battery_learning_detail">FlyEQ schätzt die Restzeit, sobald es gesehen hat, wie deine Ohrhörer beim Hören etwa %1$d %% verbrauchen (bisher %2$d %%). Hör einfach mit verbundenem FlyEQ, die App darf im Hintergrund bleiben.</string>
+    <string name="battery_left_runs_out">der linke Ohrhörer leer ist</string>
+    <string name="battery_right_runs_out">der rechte Ohrhörer leer ist</string>
+    <string name="battery_until_mode">Mit %1$s, bis %2$s.</string>
+    <string name="battery_until_all">Bis %1$s. Geschätzt über alle Geräuschmodi, bis es genug Daten für den aktuellen gibt.</string>
+    <string name="range_24h">24 Stunden</string>
+    <string name="range_7d">7 Tage</string>
+    <string name="range_30d">30 Tage</string>
+    <string name="battery_no_readings">Keine Akkuwerte in diesem Zeitraum.</string>
+    <string name="battery_history_footer">FlyEQ zeichnet die Akkustände auf, solange es mit deinen Ohrhörern verbunden ist, und speichert sie nur auf diesem Gerät. Je länger es läuft, desto genauer werden die Schätzungen.</string>
+    <string name="battery_full_charge">Eine volle Ladung</string>
+    <string name="battery_unchanged">Unverändert seit der ersten Messung</string>
+    <string name="battery_less_than_first">%1$d %% weniger als zu Beginn</string>
+    <string name="battery_more_than_first">%1$d %% mehr als zu Beginn</string>
+    <string name="battery_not_yet">Noch nicht</string>
+    <string name="battery_left_weaker">Der linke Ohrhörer hält %1$d %% kürzer als der rechte. Sein Akku ist vielleicht schwächer.</string>
+    <string name="battery_right_weaker">Der rechte Ohrhörer hält %1$d %% kürzer als der linke. Sein Akku ist vielleicht schwächer.</string>
+    <string name="battery_full_charge_footer">Wie lange eine Ladung in deinem meistgenutzten Geräuschmodus hält. Akkus verlieren mit der Zeit Kapazität; FlyEQ vergleicht die letzte Woche mit der ersten gemessenen (ab zwei Wochen).</string>
+    <string name="battery_cycles">Ladezyklen</string>
+    <string name="battery_cycles_footer">Seit %1$s. Ein Zyklus sind 100 %% geladen, in beliebig vielen Schritten.</string>
+    <string name="battery_delete">Akkuverlauf löschen</string>
+    <string name="battery_delete_title">Akkuverlauf dieser Ohrhörer löschen?</string>
+    <string name="battery_delete_detail">Die Schätzungen beginnen von vorn.</string>
+    <string name="duration_minutes">%1$d Min.</string>
+    <string name="duration_hours">%1$d Std.</string>
+    <string name="duration_hours_minutes">%1$d Std. %2$d Min.</string>
 </resources>
