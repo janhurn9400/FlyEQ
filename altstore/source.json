@@ -14,15 +14,17 @@
       "bundleIdentifier": "io.github.janhurn9400.FlyEQ",
       "developerName": "janhurn9400",
       "subtitle": "Battery, noise control and a real EQ for Airoha earbuds",
-      "localizedDescription": "FlyEQ controls earbuds with an Airoha AB157x chip. Battery for both buds and the case, noise control, the factory EQ presets and your own EQs (10 bands or fully parametric). Share EQs as a QR code, card or file, and switch them from the widgets or the Dynamic Island. Open source (GPL-3.0).",
+      "localizedDescription": "FlyEQ controls earbuds with an Airoha AB157x chip. Battery for both buds and the case, noise control, the factory EQ presets and your own EQs (simple, 10 bands or fully parametric). Personal Tuning adapts the sound to your ears after a short hearing test, and Find my sound builds an EQ from A/B comparisons with your own music. Share EQs as a QR code, card or file, and switch them from the widgets or the Dynamic Island. Native on iOS 26 with Liquid Glass. Open source (GPL-3.0).",
       "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/FlyEQ/Assets.xcassets/AppIcon.appiconset/ios-1024.png",
       "tintColor": "#7B6CFF",
       "category": "utilities",
       "screenshots": [
-        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/iphone-home.png",
-        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/iphone-simple.png",
-        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/iphone-eqs.png",
-        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/share.png"
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/ios-overview.png",
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/ios-editor-simple.png",
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/ios-personal-tuning.png",
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/ios-find-my-sound.png",
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/ios-eqs.png",
+        "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/ios-share.png"
       ],
       "appPermissions": {
         "entitlements": [
@@ -35,6 +37,15 @@
         }
       },
       "versions": [
+        {
+          "version": "0.8.0",
+          "buildVersion": "25",
+          "date": "2026-12-07",
+          "localizedDescription": "## FlyEQ 0.8: sound made for your ears\n\nThe biggest update so far, on iPhone, Mac and Android: two new ways to get your sound, and an app rebuilt screen by screen to feel truly native.\n\n### 👂 Personal Tuning\n\n- **A hearing test through your earbuds**, a few minutes: eight pitches per ear, each searched coarse and then fine, with 1 kHz repeated as a check.\n- FlyEQ boosts the pitches you heard less well **on top of every EQ**, the factory presets and your own, so you keep the sound you like.\n- A **strength slider** (starts at 20 %), a switch to compare with and without, gentle limits (at most 6 dB, the lows at most 3 dB) and plain-language hints, for example when the lows came out weaker because of the fit.\n- EQs saved on the earbuds take it along, so it also plays without the app. It never ends up in a shared preset. Not a medical test.\n\n### 🎧 Find my sound\n\n- Play a song you know well and **pick A or B**, about ten times. FlyEQ turns your answers into your own EQ, **\"My Sound\"**.\n- It varies bass, mids and treble (±6 dB) on top of the factory tuning that plays now. Both versions are **level-matched** and the sides are random, so \"louder\" never wins by itself; two pairs come back at the end to check your choice.\n- The result is a normal EQ: fine-tune it on the blob, compare it with the factory tuning, share it or save it to the earbuds.\n\n### ✨ Native, down to the last detail\n\n- **iPhone:** Liquid Glass everywhere, sheets that zoom out of the button you tapped, real navigation bars with the system close button, system toggles and pickers, settings as native sub-pages, a tab bar that shrinks while you scroll. Every EQ in the list shows its curve and glides to the new shape when you edit it; long-press for a larger preview. Rolling battery digits, symbol effects, haptics, and a glass blob that wobbles into place.\n- **Mac:** response curves in the menu, a settings window with native toolbar tabs that glides to each pane's height, the hearing test and Find my sound as real windows.\n- **Android:** Material 3 Expressive with Material You colours, the system's predictive back animation, Material motion between screens, modal bottom sheets, toggle rows with system haptics.\n- **Setup** ends with an optional \"Personalize your sound\" step. Closing a running test asks first, whether you tap close or swipe the sheet away.\n\n### Also\n\n- EQs saved on the earbuds from another device are recognised and shown.\n- The live EQ is sent again when audio starts, so it always takes.\n- Share and import sheets open as tall as their content.\n\n**Install:** Android → `FlyEQ-0.8.0.apk`, Mac → `FlyEQ-0.8.0.dmg`, iPhone → `FlyEQ-0.8.0.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source. Details in the README.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.0/FlyEQ-0.8.0.ipa",
+          "size": 3843297,
+          "minOSVersion": "26.0"
+        },
         {
           "version": "0.7.0",
           "buildVersion": "15",
