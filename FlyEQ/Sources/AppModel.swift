@@ -419,7 +419,7 @@ final class AppModel {
         let commit: (@MainActor () -> Void)?
     }
 
-    static let undoSeconds = 30.0
+    static let undoSeconds = 10.0
     private(set) var undoOffer: UndoOffer?
 
     func offerUndo(_ title: String, undo: @escaping @MainActor () -> Void, commit: (@MainActor () -> Void)? = nil) {

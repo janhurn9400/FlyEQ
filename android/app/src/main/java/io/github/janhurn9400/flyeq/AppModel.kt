@@ -1210,7 +1210,7 @@ class AppModel(private val app: Application) {
     }
 
     companion object {
-        const val UNDO_MILLIS = 30_000L
+        const val UNDO_MILLIS = 10_000L
         const val MAX_NAME_LENGTH = 40
         const val MAX_EQS = 30
 

@@ -87,7 +87,7 @@ Every EQ becomes a card with its curve and a QR code: share it as an **image**, 
 
 ### Move to another device
 
-**Transfer to another device** puts all your EQs into one QR code. Scan it on another iPhone, Mac or Android phone and everything is there. Deleted something by mistake? **Undo** stays for 30 seconds.
+**Transfer to another device** puts all your EQs into one QR code. Scan it on another iPhone, Mac or Android phone and everything is there. Deleted something by mistake? **Undo** stays for 10 seconds.
 
 ### Make it yours
 

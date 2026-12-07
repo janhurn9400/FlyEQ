@@ -82,7 +82,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
         snackbar.showSnackbar(message, withDismissAction = true)
         model.dismissError()
     }
-    // The undo bar stays until it is used, dismissed or the 30 s are up (then the offer goes and this is cancelled).
+    // The undo bar stays until it is used, dismissed or the 10 s are up (then the offer goes and this is cancelled).
     LaunchedEffect(undo) {
         val offer = undo ?: return@LaunchedEffect
         when (undoHost.showSnackbar(offer.title, actionLabel = undoLabel, withDismissAction = true, duration = SnackbarDuration.Indefinite)) {
