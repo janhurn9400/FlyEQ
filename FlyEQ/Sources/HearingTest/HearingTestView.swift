@@ -283,7 +283,11 @@ struct HearingTestView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Button("Keep and Find My Sound", systemImage: "music.note.list") {
                             // The test shrinks back into its row in Settings; Find my sound grows out of the row below.
+                            #if os(iOS)
                             let source = test.model.sheetSource == "hearing.settings" ? "sound.settings" : nil
+                            #else
+                            let source: String? = nil
+                            #endif
                             onClose()
                             SoundFinder.open(test.model, from: source, after: .milliseconds(700))
                         }

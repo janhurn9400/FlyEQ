@@ -20,11 +20,6 @@ struct ToneBlob: View {
     /// The rail being dragged and its live, unrounded gain.
     @State private var drag: (index: Int, gain: Double)?
     /// How much the drop magnifies the rails beneath it.
-    private static let magnification: CGFloat = 1.22
-    private static let rimWidth: CGFloat = 28
-    /// How much of the glass body shows in the middle of the drop: enough to read as a solid piece of glass,
-    /// little enough that the magnified rails stay clear.
-    private static let bodyGlass: Double = 0.4
 
     var body: some View {
         GeometryReader { geo in
@@ -35,31 +30,13 @@ struct ToneBlob: View {
                 m.reach(for: drag?.index == i ? drag!.gain : gain(i))
             }
             let shape = MetaBlob(reach: reach, angles: Self.angles, core: m.core, lobe: m.lobe, center: center)
-            let anchor = UnitPoint(x: center.x / max(geo.size.width, 1), y: center.y / max(geo.size.height, 1))
             ZStack {
-                // The drop is a lens: outside it the pad as is, inside it magnified around the centre, so the rails
-                // bend at the rim like through thick glass.
                 pad(m, center: center)
-                    .mask {
-                        Rectangle().overlay { shape.fill(.black).blendMode(.destinationOut) }.compositingGroup()
-                    }
-                pad(m, center: center)
-                    .scaleEffect(Self.magnification, anchor: anchor)
-                    .mask { shape }
-                    .allowsHitTesting(false)
 
-                // Liquid Glass over the drop: full at the rim, where it bends and lights like thick glass, and a
-                // lighter body inside, so the drop reads as glass without hiding the magnified rails.
+                // Native Liquid Glass over the whole drop: it bends the rails at the rim and the three tips by itself.
                 shape
                     .fill(.clear)
                     .glassEffect(.clear.interactive(), in: shape)
-                    .mask {
-                        ZStack {
-                            shape.fill(.black.opacity(Self.bodyGlass))
-                            shape.stroke(lineWidth: Self.rimWidth).blur(radius: Self.rimWidth / 3)
-                        }
-                        .compositingGroup()
-                    }
                     .allowsHitTesting(false)
                 // Blue light from the grabbed rail's value, only inside the glass.
                 if let drag {
