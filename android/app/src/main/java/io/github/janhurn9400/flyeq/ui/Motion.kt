@@ -13,6 +13,12 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.EnterExitState
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.fadeIn
@@ -89,44 +95,62 @@ fun expandIn(): EnterTransition = MaterialTheme.motionScheme.let { expandVertica
 fun collapseOut(): ExitTransition = MaterialTheme.motionScheme.let { shrinkVertically(it.defaultSpatialSpec()) + fadeOut(it.fastEffectsSpec()) }
 
 /**
- * Predictive back for a full page, after the system's own back animation between screens (Material "full screen
- * surfaces"): while the gesture runs the page shrinks to 90 % and shifts a little with the finger, its corners
- * round ([pageCorners]) and the page below grows back from 95 %. Letting go plays the rest: the page slides off
- * towards the side the finger moves to and fades out, so it leaves the screen instead of disappearing.
- * [NavDisplay] seeks through these keyframes with the gesture's progress: the gesture covers the first
- * [BACK_GESTURE] of the timeline, the exit after letting go the rest. Cancelling plays back to the start.
+ * Predictive back for a full page, as the system animates it between activities (Android 15+, the settings app's
+ * sub-pages): while the gesture runs the page shrinks to a 90 % card that shifts a little with the finger, and
+ * the page below waits behind it, also at 90 %, shifted towards the other side and dimmed ([backGestureCard]).
+ * Letting go: the page fades out while the one below grows to full size. Cancelling plays back to the start.
+ *
+ * [NavDisplay] seeks through this timeline with the gesture's progress. The gesture drives the first
+ * [BACK_GESTURE] of it ([gesturePart]), letting go plays the rest ([commitPart]).
  */
-fun <S> AnimatedContentTransitionScope<S>.predictiveBackPop(scheme: MotionScheme, distancePx: Int, swipeEdge: Int): ContentTransform {
+fun <S> AnimatedContentTransitionScope<S>.predictiveBackPop(swipeEdge: Int): ContentTransform {
     val sign = if (swipeEdge == NavigationEvent.EDGE_LEFT) 1 else -1
-    val held = (BACK_MS * BACK_GESTURE).toInt()
     return ContentTransform(
-        scaleIn(tween(BACK_MS, easing = FastOutSlowInEasing), initialScale = 0.95f),
-        scaleOut(keyframes { durationMillis = BACK_MS; 0.9f at held }, targetScale = 0.9f) +
-            slideOutHorizontally(keyframes {
-                durationMillis = BACK_MS
-                IntOffset(sign * distancePx, 0) at held using FastOutLinearInEasing
-            }) { sign * it } +
-            fadeOut(keyframes { durationMillis = BACK_MS; 1f at held using LinearEasing }),
+        scaleIn(tween(BACK_MS, easing = commitPart), initialScale = BACK_SCALE) +
+            slideInHorizontally(tween(BACK_MS, easing = commitPart)) { -sign * (it * 0.1f).toInt() },
+        scaleOut(tween(BACK_MS, easing = gesturePart), targetScale = BACK_SCALE) +
+            slideOutHorizontally(tween(BACK_MS, easing = gesturePart)) { sign * (it * 0.05f).toInt() } +
+            fadeOut(tween(BACK_MS, easing = commitPart)),
         targetContentZIndex = -1f,
     )
 }
 
-/** Duration of [predictiveBackPop] and the part of it the gesture itself drives. */
-private const val BACK_MS = 500
-private const val BACK_GESTURE = 0.6f
+/** Duration of [predictiveBackPop], the share of it the gesture drives, and the size of the cards. */
+private const val BACK_MS = 600
+private const val BACK_GESTURE = 0.5f
+private const val BACK_SCALE = 0.9f
+
+/** Runs over the gesture's share of the timeline (following the finger), then holds. */
+private val gesturePart = Easing { t -> (t / BACK_GESTURE).coerceAtMost(1f) }
+
+/** Holds during the gesture, then runs on Material's emphasized curve once the gesture is let go. */
+private val commitPart = Easing { t ->
+    if (t <= BACK_GESTURE) 0f else FastOutSlowInEasing.transform((t - BACK_GESTURE) / (1f - BACK_GESTURE))
+}
+
+/** True while (and after) a back gesture drives the pages, until a page is opened or closed another way. */
+val LocalBackGesture = compositionLocalOf { false }
 
 /**
- * The page's corners while it leaves (rounded as it shrinks along the back gesture, as the system does for whole
- * screens); square while it is shown or comes in.
+ * The page as a card during the back gesture ([predictiveBackPop]): rounded corners on the page that leaves and
+ * the one below it, and a dim over the one below that lifts as it comes back. Nothing otherwise.
  */
 @Composable
-fun pageCorners(): Shape {
-    val scope = LocalPageAnimation.current ?: return RectangleShape
+fun Modifier.backGestureCard(): Modifier {
+    val scope = LocalPageAnimation.current ?: return this
+    if (!LocalBackGesture.current) return this
     val radius by scope.transition.animateDp(
-        transitionSpec = { tween(BACK_MS / 3) },
+        transitionSpec = { tween(BACK_MS, easing = if (targetState == EnterExitState.PostExit) gesturePart else commitPart) },
         label = "corners",
-    ) { if (it == EnterExitState.PostExit) 28.dp else 0.dp }
-    return RoundedCornerShape(radius)
+    ) { if (it == EnterExitState.Visible) 0.dp else 28.dp }
+    val dim by scope.transition.animateFloat(
+        transitionSpec = { tween(BACK_MS, easing = commitPart) },
+        label = "dim",
+    ) { if (it == EnterExitState.PreEnter) 0.3f else 0f }
+    return this.clip(RoundedCornerShape(radius)).drawWithContent {
+        drawContent()
+        if (dim > 0f) drawRect(Color.Black.copy(alpha = dim))
+    }
 }
 
 /** The distance of [sharedAxisX] (Material: 30 dp). */

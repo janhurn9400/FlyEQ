@@ -147,7 +147,7 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: () -> 
                 onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
                 transitionSpec = { sharedAxisX(scheme, distance, forward = true) },
                 popTransitionSpec = { sharedAxisX(scheme, distance, forward = false) },
-                predictivePopTransitionSpec = { edge -> predictiveBackPop(scheme, distance, edge) },
+                predictivePopTransitionSpec = { edge -> predictiveBackPop(edge) },
                 entryProvider = { s ->
                     androidx.navigation3.runtime.NavEntry(s) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

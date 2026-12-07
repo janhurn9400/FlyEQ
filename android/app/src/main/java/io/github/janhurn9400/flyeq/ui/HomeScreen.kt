@@ -97,8 +97,16 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
     // The pages over the tabs, as a back stack: "home", "log", "eq:<id>" (the editor; "new:<id>" when the button for
     // a new EQ opened it), "share:<id>", "settings:<SettingsPage>", "hearing", "hearing:adjust", "sound", "scan", "scan:transfer".
     val stack = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf(HOME) }
-    fun open(page: String) { stack.add(page) }
-    fun close() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    // Pages turn into cards only along the back gesture (as the system does between screens), not when a button
+    // opens or closes them.
+    var backGesture by remember { mutableStateOf(false) }
+    val dispatcher = androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+    LaunchedEffect(dispatcher) {
+        dispatcher?.transitionState?.collect { if (it is androidx.navigationevent.NavigationEventTransitionState.InProgress) backGesture = true }
+    }
+    fun open(page: String) { backGesture = false; stack.add(page) }
+    fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun close() { backGesture = false; pop() }
     // The tabs keep their scroll position (and that of each tab when switching) while a page is open over them.
     val saved = rememberSaveableStateHolder()
     // The hearing test and Find my sound open as a sheet over the app: "hearing", "hearing:adjust" or "sound".
@@ -112,12 +120,12 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
             CompositionLocalProvider(LocalSharedTransition provides this) {
                 NavDisplay(
                     backStack = stack,
-                    onBack = ::close,
+                    onBack = ::pop,
                     sharedTransitionScope = this,
                     // Pages slide along the shared X axis; the back gesture shrinks the page (Material predictive back).
                     transitionSpec = { sharedAxisX(scheme, distance, forward = true) },
                     popTransitionSpec = { sharedAxisX(scheme, distance, forward = false) },
-                    predictivePopTransitionSpec = { edge -> predictiveBackPop(scheme, distance, edge) },
+                    predictivePopTransitionSpec = { edge -> predictiveBackPop(edge) },
                     entryProvider = { page ->
                         val metadata = when {
                             // Pages that grow out of the element that opened them, and the camera, fade through.
@@ -126,11 +134,12 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
                             else -> emptyMap()
                         }
                         NavEntry(page, metadata = metadata) {
-                            CompositionLocalProvider(LocalPageAnimation provides androidx.navigation3.ui.LocalNavAnimatedContentScope.current) {
+                            CompositionLocalProvider(LocalPageAnimation provides androidx.navigation3.ui.LocalNavAnimatedContentScope.current,
+                                LocalBackGesture provides backGesture) {
                             // Every page stands on its own background (in the Aura look its own aura), so it moves as a
                             // whole in transitions and along the back gesture.
                             Box(Modifier.fillMaxSize().then(containerKey(page)?.let { Modifier.containerTransform(it) } ?: Modifier)
-                                .clip(pageCorners()).background(LocalPageColor.current)) {
+                                .backGestureCard().background(LocalPageColor.current)) {
                                 look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
                                 Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, { task = it })
                             }
