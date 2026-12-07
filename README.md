@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="FlyEQ: battery, noise control and a custom EQ for Airoha AB157x earbuds" width="100%">
+  <img src="docs/images/banner.png" alt="FlyEQ: a real EQ, tuned to your ears, for Airoha AB157x earbuds" width="100%">
 </p>
 
 <p align="center">
@@ -33,7 +33,9 @@ Your earbuds stay connected as headphones as usual; FlyEQ only uses an additiona
 </p>
 
 <a name="new"></a>
-## New in 0.8
+<p align="center">
+  <img src="docs/images/card-new.png" alt="New in 0.8: made for your ears" width="100%">
+</p>
 
 ### 👂 Personal Tuning
 
@@ -295,7 +297,7 @@ For Android, open `android/` in Android Studio or run `./gradlew :app:assembleDe
 - **`tools/`**: Python command line tool (`race_cli.py`, uses `bleak`) for testing commands on real earbuds, and a parser for Bluetooth captures
 - **`docs/protocol.md`**: Everything known about the protocol
 - **`shared/`**: Test vectors shared by the Python, Swift and Kotlin tests, and the preset format
-- **`scripts/`**: `release.sh` builds the DMG, the IPA and the APK; `render-assets.swift` renders the icon, the DMG background and the banner, `render-readme-cards.swift` the title cards of this page
+- **`scripts/`**: `release.sh` builds the DMG, the IPA and the APK; `render-assets.swift` renders the icon and the DMG background, `render-readme-cards.swift` the banner and the title cards of this page (with the real glass blob from `scripts/assets/blob.png`)
 
 Translations live in `FlyEQ/Localizable.xcstrings` and `android/app/src/main/res/values*/strings.xml`; new languages are welcome.
 

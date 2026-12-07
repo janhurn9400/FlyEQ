@@ -1,6 +1,7 @@
 // Renders the app icon and the DMG background from SwiftUI, so both match the app's look.
 // Usage (from the repo root):  swift scripts/render-assets.swift
-// Writes FlyEQ/Assets.xcassets/AppIcon.appiconset/*, scripts/dmg/background{,@2x}.png and docs/images/banner.png.
+// Writes FlyEQ/Assets.xcassets/AppIcon.appiconset/*, scripts/dmg/background{,@2x}.png.
+// The README banner and cards: scripts/render-readme-cards.swift.
 import AppKit
 import SwiftUI
 
@@ -154,47 +155,6 @@ struct Arrow: Shape {
     }
 }
 
-// MARK: - README banner
-
-/// 1280 × 640: the GitHub social preview size, also used at the top of the README.
-struct Banner: View {
-    var body: some View {
-        ZStack {
-            Color(red: 0.06, green: 0.06, blue: 0.10)
-            ZStack {
-                Circle().fill(aurora[0]).frame(width: 760).position(x: 220, y: 120)
-                Circle().fill(aurora[1]).frame(width: 700).position(x: 1100, y: 560)
-                Circle().fill(aurora[2]).frame(width: 520).position(x: 160, y: 640)
-                Circle().fill(aurora[3]).frame(width: 560).position(x: 1180, y: 60)
-                Circle().fill(aurora[4]).frame(width: 420).position(x: 700, y: 700)
-            }
-            .opacity(0.5)
-            .blur(radius: 130)
-            HStack(spacing: 56) {
-                IconTile(side: 260)
-                    .clipShape(RoundedRectangle(cornerRadius: 58, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 58, style: .continuous).strokeBorder(.white.opacity(0.2), lineWidth: 1.5))
-                    .shadow(color: Color(hex: 0x6A8BFF).opacity(0.7), radius: 60)
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("FlyEQ").font(.custom("AvenirNext-Bold", size: 96))
-                    Text("Battery, noise control and a custom EQ\nfor Airoha AB157x earbuds")
-                        .font(.custom("AvenirNext-Medium", size: 30))
-                        .opacity(0.8)
-                    Text("iOS · macOS · Android · open source")
-                        .font(.custom("AvenirNext-DemiBold", size: 20))
-                        .tracking(1.5)
-                        .padding(.horizontal, 16).padding(.vertical, 8)
-                        .background(.white.opacity(0.12), in: .capsule)
-                        .padding(.top, 10)
-                }
-                .foregroundStyle(.white)
-            }
-        }
-        .frame(width: 1280, height: 640)
-        .compositingGroup()
-    }
-}
-
 // MARK: - Main
 
 MainActor.assumeIsolated {
@@ -225,5 +185,4 @@ MainActor.assumeIsolated {
 
     write(png(DMGBackground()), root + "/scripts/dmg/background.png")
     write(png(DMGBackground(), scale: 2), root + "/scripts/dmg/background@2x.png")
-    write(png(Banner()), root + "/docs/images/banner.png")
 }
