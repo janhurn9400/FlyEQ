@@ -710,6 +710,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             host.sizingOptions = [.preferredContentSize]
             let window = NSWindow(contentViewController: host)
             window.title = String(localized: "Unknown earbuds")
+            window.animationBehavior = .documentWindow
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -722,11 +723,24 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     func showSettings() {
         close()
         if settingsWindow == nil {
-            let host = NSHostingController(rootView: BudsSettingsView().environment(model))
-            host.sizingOptions = [.preferredContentSize]
-            let window = NSWindow(contentViewController: host)
-            window.title = String(localized: "FlyEQ Settings")
+            // Toolbar tabs like the system's own settings windows: the content cross-fades and the window resizes
+            // to each pane with AppKit's animation.
+            let tabs = NSTabViewController()
+            tabs.tabStyle = .toolbar
+            tabs.transitionOptions = [.crossfade, .allowUserInteraction]
+            for pane in BudsSettingsView.Pane.allCases {
+                let host = NSHostingController(rootView: BudsSettingsView(pane: pane).environment(model))
+                host.sizingOptions = [.preferredContentSize]
+                host.title = pane.title  // the window takes the selected pane's name, like the system's settings
+                let item = NSTabViewItem(viewController: host)
+                item.label = pane.title
+                item.image = NSImage(systemSymbolName: pane.symbol, accessibilityDescription: pane.title)
+                tabs.addTabViewItem(item)
+            }
+            let window = NSWindow(contentViewController: tabs)
             window.styleMask = [.titled, .closable]
+            window.toolbarStyle = .preference
+            window.animationBehavior = .documentWindow
             window.isReleasedWhenClosed = false
             window.center()
             // The window grows once the settings have loaded, downwards from where it was centred: keep it on the
@@ -953,6 +967,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         host.sizingOptions = [.preferredContentSize]
         let window = NSWindow(contentViewController: host)
         window.title = String(localized: "Hearing Test")
+        window.animationBehavior = .documentWindow
         window.styleMask = [.titled, .fullSizeContentView]  // closed through Cancel / Save, so nothing is left switched
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
@@ -977,6 +992,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         host.sizingOptions = [.preferredContentSize]
         let window = NSWindow(contentViewController: host)
         window.title = String(localized: "Find My Sound")
+        window.animationBehavior = .documentWindow
         window.styleMask = [.titled, .fullSizeContentView]  // closed through Cancel / Save, so nothing is left playing
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
@@ -995,6 +1011,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 .frame(minWidth: 560, minHeight: 360))
             let window = NSWindow(contentViewController: host)
             window.title = String(localized: "FlyEQ Debug-Log")
+            window.animationBehavior = .documentWindow
             window.setContentSize(NSSize(width: 720, height: 480))
             window.isReleasedWhenClosed = false
             window.center()

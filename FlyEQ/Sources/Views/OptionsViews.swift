@@ -194,6 +194,33 @@ struct NoiseOptions: View {
 struct BudsSettingsView: View {
     @Environment(AppModel.self) private var model
 
+    #if os(macOS)
+    /// The Mac settings window's toolbar tabs; nil shows every section on one page.
+    enum Pane: CaseIterable {
+        case sound, earbuds, app, about
+
+        var title: String {
+            switch self {
+            case .sound: String(localized: "Sound")
+            case .earbuds: String(localized: "Earbuds")
+            case .app: String(localized: "App")
+            case .about: String(localized: "About")
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .sound: "ear"
+            case .earbuds: "earbuds"
+            case .app: "gearshape"
+            case .about: "info.circle"
+            }
+        }
+    }
+
+    var pane: Pane?
+    #endif
+
     /// "0.5.0 (13)": version and build from the bundle.
     static let appVersion: String = {
         let info = Bundle.main.infoDictionary
@@ -238,19 +265,27 @@ struct BudsSettingsView: View {
             }
             .auraRows()
             #else
-            HearingSettingsSection()
-            playbackSection
-            noiseSection
-            controlsSection
-            spatialSection
-            AppearanceSection()
-            TransferSection()
-            Section("General") {
-                LanguagePicker()
-                LaunchAtLoginToggle()
-                AutomaticUpdatesToggle()
+            if pane == nil || pane == .sound {
+                HearingSettingsSection()
             }
-            infoSection
+            if pane == nil || pane == .earbuds {
+                playbackSection
+                noiseSection
+                controlsSection
+                spatialSection
+            }
+            if pane == nil || pane == .app {
+                AppearanceSection()
+                TransferSection()
+                Section("General") {
+                    LanguagePicker()
+                    LaunchAtLoginToggle()
+                    AutomaticUpdatesToggle()
+                }
+            }
+            if pane == nil || pane == .about {
+                infoSection
+            }
             #endif
         }
         .formStyle(.grouped)
