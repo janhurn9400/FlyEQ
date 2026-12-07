@@ -4,22 +4,19 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.8.1</title>
-      <sparkle:version>27</sparkle:version>
-      <sparkle:shortVersionString>0.8.1</sparkle:shortVersionString>
+      <title>FlyEQ 0.8.2</title>
+      <sparkle:version>28</sparkle:version>
+      <sparkle:shortVersionString>0.8.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.8.1</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.8.2</link>
       <description><![CDATA[
-<p><b>A new look, and the glass blob on Android.</b></p>
+<p><b>A fix for the glass blob on Android.</b></p>
 <ul>
-<li><b>New app icon:</b> the simple EQ's blob in Liquid Glass, light and dark. It is also the mark on share cards and in the middle of every QR code, on iPhone, Mac and Android.</li>
-<li><b>Android:</b> the simple EQ is now the same glass blob as on the iPhone, with a lens that bends the rails beneath it, and a new app icon to match.</li>
-<li><b>Easier to swipe away:</b> only the three rails of the blob react to a drag now, so swiping back or closing a sheet next to it no longer moves the bass.</li>
-<li><b>When the earbuds don't answer:</b> if FlyEQ is connected but the earbuds stay silent (usually because FlyEQ on another device or Flycc holds them), the overview says "Connected, no answer" and tells you to close the app there. FlyEQ loads everything by itself as soon as they are free.</li>
-<li><b>Find my sound:</b> while no music plays, a button opens your music app, or lets you pick one if you have several.</li>
+<li><b>Android:</b> the glass blob now follows your finger while you drag. Before, it stood still until the finger stopped and then caught up, about a second late.</li>
+<li><b>Undo</b> now stays for 10 seconds instead of 30, on iPhone, Mac and Android.</li>
 </ul>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.1/FlyEQ-0.8.1.dmg" length="8105984" type="application/x-apple-diskimage" sparkle:edSignature="fEuNl+xF+yh3wn12Q15j/MdVEdOhl6g1Upbq4vbynfZjGOqbJjI47erU3dIePmzxiob5LXaQCVVVclH3tvwHDw=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.2/FlyEQ-0.8.2.dmg" length="8105984" type="application/x-apple-diskimage" sparkle:edSignature="Qs4mfWOcdeYrbGD24g5bhhlfP9qhveucV1mK5ExjyURmuZpVXFwfuQbs7Bz1EONnT7cuMY6uN8/8KfzLd6GpBA=="/>
     </item>
   </channel>
 </rss>

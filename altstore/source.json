@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.8.2",
+          "buildVersion": "28",
+          "date": "2026-12-07",
+          "localizedDescription": "**A fix for the glass blob on Android.**\n\n- **Android:** the glass blob now follows your finger while you drag. Before, it stood still until the finger stopped and then caught up, about a second late.\n- **Undo** now stays for 10 seconds instead of 30, on iPhone, Mac and Android.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.2/FlyEQ-0.8.2.ipa",
+          "size": 6863164,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.8.1",
           "buildVersion": "27",
           "date": "2026-12-07",
