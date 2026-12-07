@@ -11,12 +11,13 @@
 </p>
 
 <p align="center">
-  <a href="#new-in-08">New</a> ·
-  <a href="#features">Features</a> ·
+  <a href="#new">New</a> ·
+  <a href="#iphone">iPhone</a> ·
   <a href="#mac">Mac</a> ·
   <a href="#android">Android</a> ·
   <a href="#install">Install</a> ·
-  <a href="#your-earbuds">Your earbuds</a>
+  <a href="#earbuds">Your earbuds</a> ·
+  <a href="#source">Build</a>
 </p>
 
 FlyEQ is a free, open-source controller for earbuds with an **Airoha AB157x** chip, native on **iPhone, Mac and Android**. It shows the battery, switches noise control and gives you a **real equalizer**, which the official app doesn't offer on iOS and doesn't exist for on the Mac. It can also tune the sound to your ears and help you find the sound you like.
@@ -30,7 +31,10 @@ Your earbuds stay connected as headphones as usual; FlyEQ only adds a control ch
   <img src="docs/images/ios-find-my-sound.png" alt="Find my sound" width="24%">
 </p>
 
-## New in 0.8
+<a name="new"></a>
+<p align="center">
+  <img src="docs/images/card-new.png" alt="New in 0.8: made for your ears" width="100%">
+</p>
 
 **👂 Personal Tuning.** A hearing test of a few minutes, right through your earbuds. FlyEQ then gently lifts the pitches you heard less well, as a layer on top of every EQ, so you keep the sound you like. A slider sets how much; switch it off to compare. EQs saved on the earbuds take it along. It is never part of a shared preset, and it is not a medical test.
 
@@ -44,7 +48,10 @@ Your earbuds stay connected as headphones as usual; FlyEQ only adds a control ch
   <img src="docs/images/ios-settings.png" alt="Settings › Sound" width="30%">
 </p>
 
-## Features
+<a name="iphone"></a>
+<p align="center">
+  <img src="docs/images/card-iphone.png" alt="iPhone: in your pocket" width="100%">
+</p>
 
 ### Everything on one screen
 
@@ -102,7 +109,10 @@ Home and lock screen widgets show the active EQ and switch between yours. The Li
   <img src="docs/images/widget-medium.png" alt="Medium widget" width="47%">
 </p>
 
-## Mac
+<a name="mac"></a>
+<p align="center">
+  <img src="docs/images/card-mac.png" alt="Mac: in your menu bar" width="100%">
+</p>
 
 There is no official app for the Mac, so FlyEQ **lives in the menu bar**: battery, noise control and all EQs one click away, with the full editor growing right out of the menu. The hearing test and Find my sound open as their own windows. Import presets with the webcam, from a file, or by dragging an image with a QR code onto the menu bar icon. Updates arrive by themselves.
 
@@ -114,7 +124,18 @@ There is no official app for the Mac, so FlyEQ **lives in the menu bar**: batter
   <img src="docs/images/mac-editor-zoom.png" alt="The EQ editor grows out of the menu" width="60%">
 </p>
 
-## Android
+### Guided setup
+
+On first launch FlyEQ reads your earbuds' chip and shows what they support. The last, optional step offers to personalize your sound with the hearing test or Find my sound.
+
+<p align="center">
+  <img src="docs/images/setup.png" alt="The setup checks which features your earbuds support" width="60%">
+</p>
+
+<a name="android"></a>
+<p align="center">
+  <img src="docs/images/card-android.png" alt="Android: on your home screen" width="100%">
+</p>
 
 Not a port: a native Kotlin app with Jetpack Compose and **Material 3 Expressive**, Material You colours and the same features as on the iPhone, including Personal Tuning and Find my sound. A home screen widget shows the battery and your EQ, a **Quick Settings tile** switches noise control from anywhere. FlyEQ only asks for *Nearby devices*, never for your location.
 
@@ -129,15 +150,10 @@ Not a port: a native Kotlin app with Jetpack Compose and **Material 3 Expressive
   <img src="docs/images/android-find-my-sound-result.png" alt="Android: Find my sound, the result" width="30%">
 </p>
 
-## Guided setup
-
-On first launch FlyEQ reads your earbuds' chip and shows what they support. The last, optional step offers to personalize your sound with the hearing test or Find my sound.
-
+<a name="install"></a>
 <p align="center">
-  <img src="docs/images/setup.png" alt="The setup checks which features your earbuds support" width="60%">
+  <img src="docs/images/card-install.png" alt="Install: get FlyEQ" width="100%">
 </p>
-
-## Install
 
 | | |
 |---|---|
@@ -149,7 +165,10 @@ On first launch FlyEQ reads your earbuds' chip and shows what they support. The 
 https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/altstore/source.json
 ```
 
-## Your earbuds
+<a name="earbuds"></a>
+<p align="center">
+  <img src="docs/images/card-earbuds.png" alt="Your earbuds: chips and safety" width="100%">
+</p>
 
 - ✅ **AB1571 / AB157x:** tested, all features. These are the TigerBuilder builds the official Flycc app supports (e.g. *Pro 3 V7 TB*).
 - 🧪 **Other Airoha chips** on the same control channel: experimental, every change is read back.
@@ -159,7 +178,10 @@ Not supported yet? A short guided function test or a one-click, read-only diagno
 
 **Safe by design.** Every outgoing command passes an allowlist of known settings commands. No firmware updates, no flash erase, no RAM writes; the only stored data FlyEQ writes are the four EQ slots, exactly like the official app. Details in [docs/protocol.md](docs/protocol.md).
 
-## Build
+<a name="source"></a>
+<p align="center">
+  <img src="docs/images/card-source.png" alt="Open source: build it yourself" width="100%">
+</p>
 
 ```bash
 brew install xcodegen && cd FlyEQ && xcodegen && open FlyEQ.xcodeproj   # iPhone + Mac
@@ -168,6 +190,6 @@ cd android && ./gradlew :app:assembleDebug                               # Andro
 
 `RaceKit/` holds the protocol and sound logic in Swift, `android/race/` mirrors it in Kotlin; both test against the same vectors in `shared/`. `tools/race_cli.py` tests commands on real earbuds. Translations are welcome (`FlyEQ/Localizable.xcstrings`, `android/app/src/main/res/values*/`).
 
-## Credits
+### Credits
 
 EQ coefficients ported from [PairFree](https://github.com/Omega-Destroyer/PairFree) (GPL-3.0). Protocol notes from [sonabud](https://github.com/cherifad/sonabud), the [ERNW race-toolkit](https://github.com/auracast-research/race-toolkit) and [BudsBar](https://github.com/MonuChaudhary14/BudsBar). FlyEQ is independent and not affiliated with Airoha, Flycc or any earbud maker. Licensed under [GPL-3.0](LICENSE).
