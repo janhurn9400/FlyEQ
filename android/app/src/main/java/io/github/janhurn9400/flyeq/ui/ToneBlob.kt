@@ -165,7 +165,7 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
             if (look.aura == null) {
                 Canvas(Modifier.fillMaxSize().graphicsLayer {
                     renderEffect = BlurEffect(22.dp.toPx(), 22.dp.toPx(), TileMode.Decal)
-                    alpha = if (dark) 0.3f else 0.45f
+                    alpha = if (dark) 0.3f else 0.38f
                 }) {
                     val path = blob
                     scale(1.08f, pivot = m.center) { drawPath(path, Brush.sweepGradient(GLOW, m.center)) }
@@ -322,16 +322,16 @@ private class LensShader {
         shader.setFloatUniform("sag", SAG)
         shader.setFloatUniform("limit", m.railEnd * 1.4f)
         shader.setFloatUniform("core", m.core)
-        // Kyant's lens and highlight with the values tuned against a real iPhone in the launcher: edge zone 16 dp,
-        // amount 1.05 × the zone (negative: read inwards), depth effect on, no colour dispersion (Apple has none),
-        // a 1.33 dp rim lit from top and bottom.
+        // Kyant's lens profile, matched pixel by pixel to the iPhone blob: a 20 dp edge zone that reads outwards
+        // (positive amount), so what lies just past the edge is squeezed into the rim like Liquid Glass does, half
+        // the depth effect, and a soft 1.33 dp rim lit from top and bottom.
         with(d) {
-            shader.setFloatUniform("refractionHeight", 16.dp.toPx())
-            shader.setFloatUniform("refractionAmount", -16.dp.toPx() * 1.05f)
+            shader.setFloatUniform("refractionHeight", 20.dp.toPx())
+            shader.setFloatUniform("refractionAmount", 20.dp.toPx())
             shader.setFloatUniform("rimWidth", 1.33.dp.toPx())
         }
-        shader.setFloatUniform("depthEffect", 1f)
-        shader.setFloatUniform("rimAlpha", if (dark) 0.45f else 0.6f)
+        shader.setFloatUniform("depthEffect", 0.5f)
+        shader.setFloatUniform("rimAlpha", if (dark) 0.3f else 0.35f)
         shader.setFloatUniform("lightAngle", (PI / 2).toFloat())
         shader.setFloatUniform("lightFalloff", 1f)
         shader.setFloatUniform("dark", if (dark) 1f else 0f)
@@ -411,13 +411,16 @@ half4 main(float2 coord) {
                       field(q + float2(0.0, 1.0)) - field(q - float2(0.0, 1.0)));
     float2 normal = normalize(-g + q * 0.000001);
 
-    // Kyant's lens: a circular profile over the edge zone; refractionAmount is negative, so the rim shows what lies
-    // further in, stretched out to the edge. The depth effect tilts the normal towards the centre's direction.
+    // Kyant's lens: a circular profile over the edge zone. refractionAmount is positive, so the rim shows what lies
+    // past the edge, squeezed in (the rails narrow as they cross it), with a faint clear tint over the zone.
+    // The depth effect tilts the normal towards the centre's direction.
     half4 color = content.eval(coord);
     if (sd < 0.0) {
         float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
         float2 grad = normalize(normal + depthEffect * normalize(q));
         color = content.eval(coord + d * grad);
+        half band = half(circleMap(1.0 - -sd / refractionHeight));
+        color = color * (1.0 - band * 0.05) + half4(band * 0.05);
     }
 
     // Kyant's default highlight: a thin light rim, its strength |cos| of the angle to the light (falloff 1).
