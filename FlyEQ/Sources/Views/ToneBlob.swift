@@ -22,6 +22,9 @@ struct ToneBlob: View {
     /// How much the drop magnifies the rails beneath it.
     private static let magnification: CGFloat = 1.22
     private static let rimWidth: CGFloat = 28
+    /// How much of the glass body shows in the middle of the drop: enough to read as a solid piece of glass,
+    /// little enough that the magnified rails stay clear.
+    private static let bodyGlass: Double = 0.4
 
     var body: some View {
         GeometryReader { geo in
@@ -45,12 +48,18 @@ struct ToneBlob: View {
                     .mask { shape }
                     .allowsHitTesting(false)
 
-                // Liquid Glass over the drop, fading out towards the middle: the rim bends and lights like thick
-                // glass, the inside stays clear instead of taking the glass's milky veil.
+                // Liquid Glass over the drop: full at the rim, where it bends and lights like thick glass, and a
+                // lighter body inside, so the drop reads as glass without hiding the magnified rails.
                 shape
                     .fill(.clear)
-                    .glassEffect(.clear, in: shape)
-                    .mask { shape.stroke(lineWidth: Self.rimWidth).blur(radius: Self.rimWidth / 3) }
+                    .glassEffect(.clear.interactive(), in: shape)
+                    .mask {
+                        ZStack {
+                            shape.fill(.black.opacity(Self.bodyGlass))
+                            shape.stroke(lineWidth: Self.rimWidth).blur(radius: Self.rimWidth / 3)
+                        }
+                        .compositingGroup()
+                    }
                     .allowsHitTesting(false)
                 // Blue light from the grabbed rail's value, only inside the glass.
                 if let drag {
