@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.8.4",
+          "buildVersion": "30",
+          "date": "2026-12-07",
+          "localizedDescription": "**FlyEQ now runs on iOS 18.**\n\n- **iPhone with iOS 18:** every feature works, from the custom EQ to Personal Tuning, Find my sound and sharing. On iOS 18 FlyEQ uses the classic iOS look; Liquid Glass stays on iOS 26.\n- **Tuned for the classic look:** the EQ sliders show 0 dB as neutral, buttons keep readable labels, and the tab bar stays readable on the Aura background.\n\n**Install:** Android → `FlyEQ-0.8.4.apk`, Mac → `FlyEQ-0.8.4.dmg`, iPhone → `FlyEQ-0.8.4.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.4/FlyEQ-0.8.4.ipa",
+          "size": 7012008,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.3",
           "buildVersion": "29",
           "date": "2026-12-07",

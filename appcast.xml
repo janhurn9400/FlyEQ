@@ -4,20 +4,21 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.8.3</title>
-      <sparkle:version>29</sparkle:version>
-      <sparkle:shortVersionString>0.8.3</sparkle:shortVersionString>
+      <title>FlyEQ 0.8.4</title>
+      <sparkle:version>30</sparkle:version>
+      <sparkle:shortVersionString>0.8.4</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.8.3</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.8.4</link>
       <description><![CDATA[
-<p><b>Find my sound, now clearly yours.</b></p>
+<p><b>FlyEQ now runs on iOS 18.</b></p>
 <ul>
-<li><b>Your result, first:</b> an EQ from Find my sound opens on its result: the curve, your bass, mids and treble, and a level-matched comparison with the factory tuning. <b>Adjust</b> switches to the normal controls; adjusted it anyway? One tap takes you back to your result.</li>
-<li><b>Marked in the list:</b> these EQs carry the Find my sound icon and "Your personal sound", and are named after the feature ("Find My Sound").</li>
-<li><b>iPhone:</b> long-pressing an EQ lifts the whole row again; the edit button no longer gets cut off or floats on its own.</li>
+<li><b>iPhone with iOS 18:</b> every feature works, from the custom EQ to Personal Tuning, Find my sound and sharing. On iOS 18 FlyEQ uses the classic iOS look; Liquid Glass stays on iOS 26.</li>
+<li><b>Tuned for the classic look:</b> the EQ sliders show 0 dB as neutral, buttons keep readable labels, and the tab bar stays readable on the Aura background.</li>
 </ul>
+<p><b>Install:</b> Android → <code>FlyEQ-0.8.4.apk</code>, Mac → <code>FlyEQ-0.8.4.dmg</code>, iPhone → <code>FlyEQ-0.8.4.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
+<p>The APK is signed with FlyEQ's own key. Certificate SHA-256: <code>EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4</code></p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.3/FlyEQ-0.8.3.dmg" length="8179200" type="application/x-apple-diskimage" sparkle:edSignature="afj+ybPn6z21jqUVTKFRGBIHUzAmOU9CWbjQsnotSGKaTitIem2YA2o5DVdB59u5udwQ8ZQ0/9TVaWEvwM1gAA=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.8.4/FlyEQ-0.8.4.dmg" length="8312832" type="application/x-apple-diskimage" sparkle:edSignature="VP4ZYWUND99EoI9LoaRBfBl3PwIYLuGATaNLl86biAkPuyjJP/qh6mrQpOI9HaE30MTvtAIbJlyVuLdNrNIwCg=="/>
     </item>
   </channel>
 </rss>
