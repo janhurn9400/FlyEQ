@@ -448,7 +448,7 @@
     <string name="hearing_test_detail">A short test finds the pitches you hear less well. FlyEQ then works a boost for them into every EQ.</string>
     <string name="hearing_adjust">Adjust or retake …</string>
     <string name="hearing_title">Hearing test</string>
-    <string name="hearing_compensation">Hearing compensation</string>
+    <string name="hearing_compensation">Personal tuning</string>
     <string name="hearing_compensation_detail">Worked into every EQ automatically. EQs on the earbuds take it along when you save or update them.</string>
     <string name="hearing_intro_title">An EQ for your ears</string>
     <string name="hearing_intro_text">FlyEQ plays quiet tones at eight pitches on each ear. It then boosts the pitches you hear less well, on top of every EQ you choose: your presets and your own EQs keep their sound.</string>
@@ -479,14 +479,14 @@
     <string name="hearing_hold_output_detail">Choose the earbuds as the audio output again.</string>
     <string name="hearing_hold_paused">Paused</string>
     <string name="hearing_hold_paused_detail">Continue when it is quiet around you.</string>
-    <string name="hearing_result_title">Your hearing compensation</string>
+    <string name="hearing_result_title">Your personal tuning</string>
     <string name="hearing_result_text">Boosts the pitches you heard less well through these earbuds, on top of the EQ that plays. That includes the earbuds\' own sound, not only your hearing. Listen while you move the slider.</string>
     <string name="hearing_result_flat">You hear all pitches about equally well, so there is little to adjust. Raise the strength to hear a difference.</string>
     <string name="hearing_compare">On (switch off to compare)</string>
     <string name="hearing_strength">Strength</string>
     <string name="hearing_strength_detail">20 % is the starting point: a fixed EQ also lifts loud sounds, so it compensates less than a hearing aid.</string>
-    <string name="hearing_balance_left">Your left ear needs about %1$d dB more. The compensation is the same for both ears, so move the balance a little to the left: Settings › Accessibility › Audio › Audio balance.</string>
-    <string name="hearing_balance_right">Your right ear needs about %1$d dB more. The compensation is the same for both ears, so move the balance a little to the right: Settings › Accessibility › Audio › Audio balance.</string>
+    <string name="hearing_balance_left">Your left ear needs about %1$d dB more. Your tuning is the same for both ears, so move the balance a little to the left: Settings › Accessibility › Audio › Audio balance.</string>
+    <string name="hearing_balance_right">Your right ear needs about %1$d dB more. Your tuning is the same for both ears, so move the balance a little to the right: Settings › Accessibility › Audio › Audio balance.</string>
     <string name="hearing_inconsistent">Some answers did not fit together (the repeated 1 kHz tone, or taps while nothing played). The result may be inaccurate: retake the test in a quiet place.</string>
     <string name="hearing_hold_noise">Noise cancellation is off</string>
     <string name="hearing_hold_noise_detail">Quiet tones drown in the surroundings without it. Turn it on here or on the earbuds; the test continues by itself.</string>
@@ -517,7 +517,7 @@
     <string name="sound_finder_bullet_level">Both versions play equally loud, and which side gets the change is random: louder or “A” should not win by itself.</string>
     <string name="sound_finder_bullet_switch">Switch between A and B as often as you like. No difference? Say so, that is an answer too.</string>
     <string name="sound_finder_bullet_checks">Two pairs come back at the end to check that your choice was clear.</string>
-    <string name="sound_finder_bullet_hearing">Your hearing compensation stays on, so you judge the sound as it will play.</string>
+    <string name="sound_finder_bullet_hearing">Your personal tuning stays on, so you judge the sound as it will play.</string>
     <string name="sound_finder_music_ok">Music is playing</string>
     <string name="sound_finder_music">Start your music: the earbuds take an EQ only while something plays</string>
     <string name="sound_finder_music_hint">Is your music playing?</string>
@@ -545,7 +545,7 @@
     <string name="my_sound">My Sound</string>
     <string name="my_sound_n">My Sound %1$d</string>
     <string name="hearing_keep_find_sound">Keep and find my sound</string>
-    <string name="hearing_find_sound_detail">Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with the compensation on top.</string>
+    <string name="hearing_find_sound_detail">Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with your personal tuning on top.</string>
     <string name="hearing_cancel_title">Cancel the hearing test?</string>
     <string name="hearing_cancel_test">Cancel test</string>
     <string name="hearing_continue_test">Continue test</string>
@@ -559,4 +559,9 @@
     <string name="section_earbuds">Earbuds</string>
     <string name="section_app">App</string>
     <string name="about_buds">About these earbuds</string>
+    <string name="setup_personalize">Personalize your sound</string>
+    <string name="setup_personalize_detail">Optional. Both are in Settings › Sound any time.</string>
+    <string name="setup_hearing_detail">About 5 minutes with quiet tones. FlyEQ then boosts the pitches you hear less well in every EQ.</string>
+    <string name="setup_sound_detail">Compare two versions of your own music at a time and get an EQ to your taste.</string>
+    <string name="setup_personalize_later">Later</string>
 </resources>

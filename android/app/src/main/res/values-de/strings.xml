@@ -446,8 +446,8 @@
     <string name="hearing_test_detail">Ein kurzer Test findet die Tonhöhen, die du schlechter hörst. FlyEQ rechnet dann eine Anhebung dafür in jedes EQ ein.</string>
     <string name="hearing_adjust">Anpassen oder wiederholen …</string>
     <string name="hearing_title">Hörtest</string>
-    <string name="hearing_compensation">Hör-Ausgleich</string>
-    <string name="hearing_compensation_detail">Wird automatisch in jedes EQ eingerechnet. EQs auf den Earbuds nehmen ihn beim Speichern oder Aktualisieren mit.</string>
+    <string name="hearing_compensation">Persönliche Abstimmung</string>
+    <string name="hearing_compensation_detail">Wird automatisch in jedes EQ eingerechnet. EQs auf den Earbuds nehmen sie beim Speichern oder Aktualisieren mit.</string>
     <string name="hearing_intro_title">Ein EQ für deine Ohren</string>
     <string name="hearing_intro_text">FlyEQ spielt auf jedem Ohr leise Töne in acht Tonhöhen. Danach hebt es die Tonhöhen an, die du schlechter hörst, bei jedem EQ, den du wählst: deine Presets und eigenen EQs behalten ihren Klang.</string>
     <string name="hearing_bullet_quiet">Such dir einen ruhigen Ort. Während des Tests ist die Geräuschunterdrückung an und dein EQ pausiert.</string>
@@ -477,14 +477,14 @@
     <string name="hearing_hold_output_detail">Wähle die Earbuds wieder als Audioausgabe.</string>
     <string name="hearing_hold_paused">Pausiert</string>
     <string name="hearing_hold_paused_detail">Mach weiter, wenn es um dich herum ruhig ist.</string>
-    <string name="hearing_result_title">Dein Hör-Ausgleich</string>
+    <string name="hearing_result_title">Deine persönliche Abstimmung</string>
     <string name="hearing_result_text">Hebt die Tonhöhen an, die du mit diesen Earbuds schlechter gehört hast, zusätzlich zum EQ, der gerade läuft. Dazu gehört auch der Klang der Earbuds selbst, nicht nur dein Gehör. Hör zu, während du den Regler bewegst.</string>
     <string name="hearing_result_flat">Du hörst alle Tonhöhen etwa gleich gut, es gibt wenig auszugleichen. Erhöhe die Stärke, um einen Unterschied zu hören.</string>
     <string name="hearing_compare">An (zum Vergleichen ausschalten)</string>
     <string name="hearing_strength">Stärke</string>
     <string name="hearing_strength_detail">20 % ist der Startwert: Ein fester EQ hebt auch laute Stellen an, darum gleicht er weniger aus als ein Hörgerät.</string>
-    <string name="hearing_balance_left">Dein linkes Ohr braucht etwa %1$d dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach links: Einstellungen › Bedienungshilfen › Audio › Audiobalance.</string>
-    <string name="hearing_balance_right">Dein rechtes Ohr braucht etwa %1$d dB mehr. Der Ausgleich ist für beide Ohren gleich, stell die Balance also etwas nach rechts: Einstellungen › Bedienungshilfen › Audio › Audiobalance.</string>
+    <string name="hearing_balance_left">Dein linkes Ohr braucht etwa %1$d dB mehr. Die Abstimmung ist für beide Ohren gleich, stell die Balance also etwas nach links: Einstellungen › Bedienungshilfen › Audio › Audiobalance.</string>
+    <string name="hearing_balance_right">Dein rechtes Ohr braucht etwa %1$d dB mehr. Die Abstimmung ist für beide Ohren gleich, stell die Balance also etwas nach rechts: Einstellungen › Bedienungshilfen › Audio › Audiobalance.</string>
     <string name="hearing_inconsistent">Einige Antworten passten nicht zusammen (der wiederholte 1-kHz-Ton oder Tipper, während nichts kam). Das Ergebnis ist vielleicht ungenau. Wiederhole den Test am besten an einem ruhigen Ort.</string>
     <string name="hearing_hold_noise">Noise Cancelling ist aus</string>
     <string name="hearing_hold_noise_detail">Ohne gehen leise Töne in der Umgebung unter. Schalte es hier oder an den Earbuds ein, der Test läuft dann von selbst weiter.</string>
@@ -499,7 +499,7 @@
     <string name="hearing_prep_volume">Lautstärke wird eingestellt …</string>
     <string name="hearing_prep_detail">Das dauert ein paar Sekunden. Der erste Ton kommt von selbst.</string>
     <string name="hearing_not_heard">Selbst beim lautesten Ton nicht gehört: %1$s. Dort wird höchstens um 6 dB angehoben. Wenn dich das überrascht, lass dein Gehör prüfen.</string>
-    <string name="hearing_saved_note">Läuft bei jedem EQ mit. EQs auf den Earbuds nehmen ihn beim Speichern oder Aktualisieren mit (Earbuds-Symbol); bei Werks-Presets läuft er, solange FlyEQ verbunden ist. Nie in geteilten Presets.</string>
+    <string name="hearing_saved_note">Läuft bei jedem EQ mit. EQs auf den Earbuds nehmen sie beim Speichern oder Aktualisieren mit (Earbuds-Symbol); bei Werks-Presets läuft er, solange FlyEQ verbunden ist. Nie in geteilten Presets.</string>
     <string name="hearing_discard">Verwerfen</string>
     <string name="hearing_keep">Behalten</string>
     <string name="hearing_remove">Entfernen</string>
@@ -515,7 +515,7 @@
     <string name="sound_finder_bullet_level">Beide Versionen spielen gleich laut, und welche Seite die Änderung bekommt, ist zufällig: Lauter oder „A“ soll nicht von selbst gewinnen.</string>
     <string name="sound_finder_bullet_switch">Wechsle zwischen A und B, so oft du willst. Kein Unterschied? Sag es, auch das ist eine Antwort.</string>
     <string name="sound_finder_bullet_checks">Am Ende kommen zwei Paare noch einmal, um zu prüfen, ob deine Wahl eindeutig war.</string>
-    <string name="sound_finder_bullet_hearing">Dein Hör-Ausgleich bleibt an, damit du den Klang so beurteilst, wie er später spielt.</string>
+    <string name="sound_finder_bullet_hearing">Deine persönliche Abstimmung bleibt an, damit du den Klang so beurteilst, wie er später spielt.</string>
     <string name="sound_finder_music_ok">Musik läuft</string>
     <string name="sound_finder_music">Starte deine Musik: Die Earbuds übernehmen einen EQ nur, während etwas spielt</string>
     <string name="sound_finder_music_hint">Läuft deine Musik?</string>
@@ -543,7 +543,7 @@
     <string name="my_sound">Mein Klang</string>
     <string name="my_sound_n">Mein Klang %1$d</string>
     <string name="hearing_keep_find_sound">Behalten und Klang finden</string>
-    <string name="hearing_find_sound_detail">Optionaler nächster Schritt mit deiner eigenen Musik: Vergleiche jeweils zwei Versionen und bekomme einen EQ nach deinem Geschmack, mit dem Ausgleich obendrauf.</string>
+    <string name="hearing_find_sound_detail">Optionaler nächster Schritt mit deiner eigenen Musik: Vergleiche jeweils zwei Versionen und bekomme einen EQ nach deinem Geschmack, mit deiner persönlichen Abstimmung obendrauf.</string>
     <string name="hearing_cancel_title">Hörtest abbrechen?</string>
     <string name="hearing_cancel_test">Test abbrechen</string>
     <string name="hearing_continue_test">Test fortsetzen</string>
@@ -557,4 +557,9 @@
     <string name="section_earbuds">Earbuds</string>
     <string name="section_app">App</string>
     <string name="about_buds">Über diese Earbuds</string>
+    <string name="setup_personalize">Klang personalisieren</string>
+    <string name="setup_personalize_detail">Optional. Beides findest du jederzeit unter Einstellungen › Klang.</string>
+    <string name="setup_hearing_detail">Etwa 5 Minuten mit leisen Tönen. FlyEQ hebt dann in jedem EQ die Tonhöhen an, die du schlechter hörst.</string>
+    <string name="setup_sound_detail">Vergleiche jeweils zwei Versionen deiner eigenen Musik und bekomme einen EQ nach deinem Geschmack.</string>
+    <string name="setup_personalize_later">Später</string>
 </resources>

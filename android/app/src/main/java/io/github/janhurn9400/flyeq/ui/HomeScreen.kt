@@ -69,7 +69,7 @@ private enum class Tab(val title: Int) { OVERVIEW(R.string.tab_overview), EQUALI
 /** Three tabs like the iPhone app (overview, equalizer, settings); the debug log opens over them. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
+fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: String? = null) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     val undoHost = remember { SnackbarHostState() }
@@ -110,7 +110,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit) {
     // The tabs keep their scroll position (and that of each tab when switching) while a page is open over them.
     val saved = rememberSaveableStateHolder()
     // The hearing test and Find my sound open as a sheet over the app: "hearing", "hearing:adjust" or "sound".
-    var task by rememberSaveable { mutableStateOf<String?>(null) }
+    var task by rememberSaveable { mutableStateOf(initialTask) }
     val scheme = MaterialTheme.motionScheme
     val distance = sharedAxisDistance()
 

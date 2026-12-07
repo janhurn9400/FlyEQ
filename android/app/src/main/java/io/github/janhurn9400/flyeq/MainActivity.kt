@@ -55,13 +55,15 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
             var setup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(showSetup) }
+            // What the setup's last step chose to open next (the hearing test or Find my sound).
+            var afterSetup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
             FlyEQTheme(look) {
                 androidx.compose.animation.Crossfade(setup,
                     androidx.compose.ui.Modifier.fillMaxSize().background(io.github.janhurn9400.flyeq.ui.LocalPageColor.current),
                     label = "setup") { s ->
-                    if (s) SetupScreen(model, onRequestPermission = ::requestPermission) {
-                        Setup.finish(this@MainActivity); setup = false
-                    } else HomeScreen(model, onRequestPermission = ::requestPermission)
+                    if (s) SetupScreen(model, onRequestPermission = ::requestPermission) { task ->
+                        Setup.finish(this@MainActivity); afterSetup = task; setup = false
+                    } else HomeScreen(model, onRequestPermission = ::requestPermission, initialTask = afterSetup)
                 }
             }
         }

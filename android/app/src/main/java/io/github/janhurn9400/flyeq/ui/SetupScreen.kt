@@ -23,6 +23,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,13 +117,17 @@ object Setup {
     fun finish(context: Context) = context.getSharedPreferences("ui", 0).edit().putBoolean(KEY, true).apply()
 }
 
-private enum class Step { WELCOME, LOOK, EARBUDS }
+private enum class Step { WELCOME, LOOK, EARBUDS, PERSONALIZE }
 
 private const val ISSUE_URL = "$REPO_URL/issues/new"
 private const val GUIDE_URL = "$REPO_URL/blob/main/CONTRIBUTING.md"
 
+/**
+ * [onDone] finishes the setup; with "hearing" or "sound" the hearing test or Find my sound opens right after
+ * (chosen on the optional last step).
+ */
 @Composable
-fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: () -> Unit) {
+fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task: String?) -> Unit) {
     // The steps walked so far, as a back stack: back (button or gesture) returns to the previous one.
     val stack = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver<MutableList<Step>, Step>(
         { it.toList() }, { it.toMutableStateList() })) { mutableStateListOf(Step.WELCOME) }
@@ -130,6 +137,10 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: () -> 
     val look = LocalAppLook.current
     val connection by model.connection.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
+
+    // The optional last step (hearing test, Find my sound): only with connected earbuds that can use them.
+    val personalize = connection is Connection.Ready && model.canUseHearing(buds)
+    val steps = Step.entries.filter { it != Step.PERSONALIZE || personalize || step == Step.PERSONALIZE }
 
     // Ask for Bluetooth only once the earbuds step explains why.
     LaunchedEffect(step) {
@@ -155,14 +166,20 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: () -> 
                                 Step.WELCOME -> Welcome()
                                 Step.LOOK -> Look()
                                 Step.EARBUDS -> Earbuds(model, connection, buds, onRequestPermission)
+                                Step.PERSONALIZE -> Personalize(onDone)
                             }
                         }
                     }
                 },
             )
-            Footer(step, ready = connection is Connection.Ready,
+            Footer(step, steps, ready = connection is Connection.Ready, personalize = personalize,
                 onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
-                onNext = { if (step == Step.EARBUDS) onDone() else stack.add(Step.entries[step.ordinal + 1]) })
+                onNext = {
+                    when {
+                        step == Step.PERSONALIZE || (step == Step.EARBUDS && !personalize) -> onDone(null)
+                        else -> stack.add(Step.entries[step.ordinal + 1])
+                    }
+                })
         }
         }
     }
@@ -242,6 +259,42 @@ private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPe
             c == Connection.BluetoothOff -> Hint(stringResource(R.string.hint_bluetooth_off))
             c == Connection.Unsupported -> Unit
             !ready -> Hint(stringResource(R.string.hint_searching))
+        }
+    }
+}
+
+/** Optional: the hearing test or Find my sound, each opening once the setup is finished. */
+@Composable
+private fun Personalize(onDone: (String?) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 460.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Title(stringResource(R.string.setup_personalize), stringResource(R.string.setup_personalize_detail))
+        Spacer(Modifier.height(4.dp))
+        TaskCard(Icons.Rounded.Hearing, stringResource(R.string.hearing_title), stringResource(R.string.setup_hearing_detail)) { onDone("hearing") }
+        TaskCard(Icons.Rounded.LibraryMusic, stringResource(R.string.sound_finder_title), stringResource(R.string.setup_sound_detail)) { onDone("sound") }
+    }
+}
+
+/** A large choice: icon in an expressive shape, title, what it does, and a chevron. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TaskCard(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+    androidx.compose.material3.Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = paneColor()),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.size(52.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -358,13 +411,13 @@ private fun Contribute(model: AppModel) {
 }
 
 @Composable
-private fun Footer(step: Step, ready: Boolean, onBack: () -> Unit, onNext: () -> Unit) {
+private fun Footer(step: Step, steps: List<Step>, ready: Boolean, personalize: Boolean, onBack: () -> Unit, onNext: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (step != Step.WELCOME) TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Step.entries.forEach {
+            steps.forEach {
                 val color by animateColorAsState(MaterialTheme.colorScheme.onSurface.copy(alpha = if (it == step) 0.8f else 0.25f), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "dot")
                 Box(Modifier.size(7.dp).clip(CircleShape).background(color))
             }
@@ -374,7 +427,8 @@ private fun Footer(step: Step, ready: Boolean, onBack: () -> Unit, onNext: () ->
                 Text(stringResource(when (step) {
                     Step.WELCOME -> R.string.setup_start
                     Step.LOOK -> R.string.setup_continue
-                    Step.EARBUDS -> if (ready) R.string.done else R.string.setup_later
+                    Step.EARBUDS -> if (personalize) R.string.setup_continue else if (ready) R.string.done else R.string.setup_later
+                    Step.PERSONALIZE -> R.string.setup_personalize_later
                 }), maxLines = 1)
             }
         }
