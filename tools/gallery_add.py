@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Adds a submitted preset to gallery/index.json (the FlyEQ preset gallery).
 
-Usage: tools/gallery_add.py <preset.json | ->   (the ```json block of a "Gallery: …" issue, or a .flyeq file)
+Usage: tools/gallery_add.py --issue <number>   (a "Gallery: …" issue; needs the gh CLI)
        tools/gallery_add.py --check            (validate the whole gallery)
 
-Checks the same limits as the apps (shared/preset-format.md) so nothing invalid lands in the gallery; the apps
-check again on their own. The id is made from the name, the date is today.
+The author is the GitHub account that opened the issue (so it can't be faked), the description comes from the
+issue's "**Description:**" line, the preset from its ```json block. Checks the same limits as the apps
+(shared/preset-format.md) so nothing invalid lands in the gallery; the apps check again on their own. The id is
+made from the name, the date is today. Review the issue before adding it.
 """
 import datetime
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -40,6 +43,33 @@ def check_preset(p):
     assert p.get("theme", 0) in range(10), "theme: 0-9"
 
 
+LOGIN = re.compile(r"^(?!-)(?!.*--)[A-Za-z0-9-]{1,39}(?<!-)$")
+
+
+def clean_description(text):
+    return " ".join("".join(" " if ord(c) < 32 or c in "\u2028\u2029" else c for c in text).split())[:140]
+
+
+def check_entry(e):
+    assert re.fullmatch(r"[a-z0-9-]{1,60}", e["id"]), f"bad id {e['id']!r}"
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", e["added"]), f"bad date {e['added']!r}"
+    assert LOGIN.match(e.get("github", "")), f"bad GitHub name {e.get('github')!r}"
+    assert e.get("official", False) or clean_description(e.get("description", "")), "community presets need a description"
+    check_preset(e["preset"])
+
+
+def from_issue(number):
+    raw = subprocess.run(["gh", "issue", "view", str(number), "--repo", "janhurn9400/FlyEQ", "--json", "author,body,title"],
+                         check=True, capture_output=True, text=True).stdout
+    issue = json.loads(raw)
+    body = issue["body"]
+    block = re.search(r"```json\s*\n(.*?)\n```", body, re.S)
+    assert block, "no ```json block in the issue"
+    desc = re.search(r"\*\*Description:\*\*\s*(.+)", body)
+    assert desc, "no **Description:** line in the issue"
+    return json.loads(block.group(1)), issue["author"]["login"], clean_description(desc.group(1))
+
+
 def slug(name):
     s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     return (s or "preset")[:50]
@@ -52,21 +82,25 @@ def main():
         ids = [e["id"] for e in index["presets"]]
         assert len(ids) == len(set(ids)), "duplicate ids"
         for e in index["presets"]:
-            check_preset(e["preset"])
+            check_entry(e)
         print(f"{len(ids)} presets, all valid")
         return
-    text = sys.stdin.read() if sys.argv[1:] == ["-"] else Path(sys.argv[1]).read_text()
-    preset = json.loads(text)
+    if len(sys.argv) != 3 or sys.argv[1] != "--issue":
+        sys.exit(__doc__)
+    preset, login, description = from_issue(sys.argv[2])
+    preset["author"] = login
     check_preset(preset)
     ids = {e["id"] for e in index["presets"]}
     base = slug(preset["name"])
     pid, n = base, 2
     while pid in ids:
         pid, n = f"{base}-{n}", n + 1
-    index["presets"].append({"id": pid, "added": datetime.date.today().isoformat(), "preset": preset})
+    entry = {"id": pid, "added": datetime.date.today().isoformat(), "github": login, "description": description,
+             "preset": preset}
+    check_entry(entry)
+    index["presets"].append(entry)
     INDEX.write_text(json.dumps(index, indent=1, ensure_ascii=False) + "\n")
-    print(f"added {pid}")
-
+    print(f"added {pid} by @{login}: {description}")
 
 if __name__ == "__main__":
     main()

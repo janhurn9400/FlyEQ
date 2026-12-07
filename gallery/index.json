@@ -6,6 +6,9 @@
   {
    "id": "bass-boost",
    "added": "2026-12-07",
+   "github": "janhurn9400",
+   "official": true,
+   "description": "More punch in the low end for hip-hop and electronic music, treble kept clear.",
    "preset": {
     "format": "flyeq-preset",
     "version": 1,
@@ -25,6 +28,9 @@
   {
    "id": "less-bass",
    "added": "2026-12-07",
+   "github": "janhurn9400",
+   "official": true,
+   "description": "Tames a boomy factory tuning: less low end, a touch more air.",
    "preset": {
     "format": "flyeq-preset",
     "version": 1,
@@ -44,6 +50,9 @@
   {
    "id": "vocal-clarity",
    "added": "2026-12-07",
+   "github": "janhurn9400",
+   "official": true,
+   "description": "Brings voices forward: mids up, bass down. Good for singer-songwriter and live recordings.",
    "preset": {
     "format": "flyeq-preset",
     "version": 1,
@@ -63,6 +72,9 @@
   {
    "id": "bright-and-airy",
    "added": "2026-12-07",
+   "github": "janhurn9400",
+   "official": true,
+   "description": "More detail and sparkle on top for acoustic and classical music.",
    "preset": {
     "format": "flyeq-preset",
     "version": 1,
@@ -82,6 +94,9 @@
   {
    "id": "warm-and-relaxed",
    "added": "2026-12-07",
+   "github": "janhurn9400",
+   "official": true,
+   "description": "Softer treble and a little warmth for long listening sessions.",
    "preset": {
     "format": "flyeq-preset",
     "version": 1,
@@ -101,6 +116,9 @@
   {
    "id": "podcasts",
    "added": "2026-12-07",
+   "github": "janhurn9400",
+   "official": true,
+   "description": "Clear speech for podcasts and audiobooks, less rumble.",
    "preset": {
     "format": "flyeq-preset",
     "version": 1,
