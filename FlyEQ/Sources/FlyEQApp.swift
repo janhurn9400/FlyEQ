@@ -23,6 +23,13 @@ struct FlyEQApp: App {
         let segmented = UISegmentedControl.appearance()
         segmented.setTitleTextAttributes([.foregroundColor: UIColor(AppColor.accent)], for: .selected)
         segmented.setTitleTextAttributes([.foregroundColor: UIColor.secondaryLabel], for: .normal)
+        if #unavailable(iOS 26) {
+            // iOS 18: the tab bar turns transparent at the end of a list, so on the aura the selected tab vanishes.
+            // Keep the blurred bar throughout, as the glass bar does on iOS 26.
+            let tabBar = UITabBarAppearance()
+            tabBar.configureWithDefaultBackground()
+            UITabBar.appearance().scrollEdgeAppearance = tabBar
+        }
         #endif
     }
 

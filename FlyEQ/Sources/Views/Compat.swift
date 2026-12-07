@@ -158,7 +158,8 @@ struct DBSlider<Label: View>: View {
                 }
             }
         } else {
-            // iOS 18 fills from the minimum, so 0 dB would look like a half boost: a neutral fill instead.
+            // iOS 18 fills from the minimum, so 0 dB would look like a half boost: the fill takes the track's own
+            // colour (systemFill, the same in light and dark), so the track reads as one even line.
             Group {
                 if ticks.isEmpty {
                     Slider(value: value, in: range) { label }
@@ -166,7 +167,7 @@ struct DBSlider<Label: View>: View {
                     Slider(value: value, in: range, step: 1) { label }
                 }
             }
-            .tint(Color(white: 0.5, opacity: 0.35))
+            .tint(Color(red: 120 / 255, green: 120 / 255, blue: 128 / 255, opacity: 0.36))
         }
     }
 }
