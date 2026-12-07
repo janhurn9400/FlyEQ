@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
         // Debug: `--ez demoHuilian true` adds simulated Huilian earbuds to the report for unknown earbuds.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHuilian", false)) DemoMode.huilian = true
         // Debug: `--es demoName "<name>"` names the demo buds and hides the "Demo" badge, for screenshots.
+        if (BuildConfig.DEBUG) DemoMode.silent = intent.getBooleanExtra("demoSilent", false)
         if (BuildConfig.DEBUG) intent.getStringExtra("demoName")?.let { DemoMode.name = it; DemoMode.screenshots = true }
         super.onCreate(savedInstanceState)
         // Debug: `--ez showSetup true` shows the first-launch setup again.

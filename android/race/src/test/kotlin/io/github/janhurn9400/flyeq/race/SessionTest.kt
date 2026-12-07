@@ -5,6 +5,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
@@ -70,6 +71,32 @@ class SessionTest {
             s.readSettings()
             fail()
         } catch (_: BudsError.Timeout) {}
+    }
+
+    @Test fun silentBudsAreReportedAndRecover() = runTest {
+        val (s, buds) = make { silent = true }
+        var connected = 0
+        s.onConnected = { connected++ }
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertTrue(s.state.value.isSilent)
+        assertEquals(0, connected)
+        // The other device lets go: the next answer ends the silence and everything is read.
+        buds.silent = false
+        buds.push(hex("0d005e5fe385"))
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertFalse(s.state.value.isSilent)
+        assertTrue(s.state.value.settings != null)
+        assertEquals(1, connected)
+    }
+
+    @Test fun answeringBudsAreNotSilent() = runTest {
+        val (s, _) = make()
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertTrue(s.state.value.settings != null)
+        assertFalse(s.state.value.isSilent)
     }
 
     @Test fun unverifiedChipStaysReadOnlyUnlessFlyccLayout() = runTest {

@@ -18,6 +18,8 @@
     <string name="status_connecting">Connecting …</string>
     <string name="status_connected">Connected</string>
     <string name="status_connected_chip">Connected · %1$s</string>
+    <string name="status_no_answer">Connected, no answer</string>
+    <string name="hint_no_answer">The earbuds don’t answer. Is FlyEQ or Flycc open on another device, such as your computer, tablet or another phone? Close it there, and FlyEQ picks the earbuds up by itself.</string>
     <string name="status_reconnecting">Disconnected, reconnecting …</string>
 
     <string name="hint_searching">Take the earbuds out of the case and connect them to this phone. The Flycc app must not be open at the same time.</string>
@@ -521,6 +523,8 @@
     <string name="sound_finder_music_ok">Music is playing</string>
     <string name="sound_finder_music">Start your music: the earbuds take an EQ only while something plays</string>
     <string name="sound_finder_music_hint">Is your music playing?</string>
+    <string name="open_music_app">Open music app</string>
+    <string name="open_music_app_named">Open %1$s</string>
     <string name="sound_finder_question">Which sounds better?</string>
     <string name="sound_finder_check">Once more, to be sure</string>
     <string name="sound_finder_progress">%1$d of up to %2$d</string>

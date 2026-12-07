@@ -1313,6 +1313,16 @@
         }
       }
     },
+    "Connected, no answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden, keine Antwort"
+          }
+        }
+      }
+    },
     "Connecting …": {
       "localizations": {
         "de": {
@@ -2321,6 +2331,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gehört"
+          }
+        }
+      }
+    },
+    "Open %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ öffnen"
+          }
+        }
+      }
+    },
+    "Open Music App": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musik-App öffnen"
           }
         }
       }
@@ -5312,6 +5342,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Earbuds antworten nicht. Ist die Flycc-App noch offen?"
+          }
+        }
+      }
+    },
+    "The earbuds don’t answer. Is FlyEQ or Flycc open on another device, such as a Mac, iPhone or iPad? Close it there, and FlyEQ picks the earbuds up by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Earbuds antworten nicht. Ist FlyEQ oder Flycc auf einem anderen Gerät offen, etwa auf einem Mac, iPhone oder iPad? Schließ es dort, dann holt FlyEQ die Earbuds von selbst zurück."
           }
         }
       }

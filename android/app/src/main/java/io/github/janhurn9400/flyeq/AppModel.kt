@@ -82,6 +82,8 @@ class AppModel(private val app: Application) {
         seedForeignSlot()
         // HR demo: another Airoha chip whose settings answer is not Flycc's layout, so the app shows "read only".
         if (DemoMode.hr) { chipName = "AB1562AE_HR"; settings = byteArrayOf(0x0A, 0x00) }
+        // Connected, but nothing answers (as when another device holds the buds).
+        if (DemoMode.silent) silent = true
     } else null
     val session = BudsSession(link ?: demo!!, viewModelScope)
 
@@ -1229,6 +1231,8 @@ object DemoMode {
     /** Debug: the simulated buds' name; for screenshots also hides the "Demo" badge when set (`--es demoName …`). */
     var name = "Demo-Buds"
     var screenshots = false
+    /** Debug: the demo buds answer nothing (`--ez demoSilent true`), to see the "no answer" hint. */
+    var silent = false
 }
 
 /** Key for the model choice: the chip family ("AB1562AE" from "AB1562AE_Earbuds"), or null without a chip name. */

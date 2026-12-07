@@ -46,6 +46,8 @@ targets:
     info:
       path: Info.plist
       properties:
+        # Find my sound offers to open a music app; iOS only answers canOpenURL for schemes listed here.
+        LSApplicationQueriesSchemes: [music, spotify, youtubemusic, amznmp3, deezer, tidal, soundcloud, pandora]
         CFBundleURLTypes:
           - CFBundleURLName: io.github.flyeq.preset-link
             CFBundleURLSchemes: [flyeq]

@@ -31,6 +31,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Check
@@ -317,6 +319,15 @@ private fun Intro(model: AppModel, finder: SoundFinderRunner) {
     if (!AppModel.canWrite(buds)) Check(false, stringResource(R.string.hearing_check_connect))
     else if (!usable) Check(false, stringResource(R.string.hearing_check_chip))
     Check(playing, stringResource(if (playing) R.string.sound_finder_music_ok else R.string.sound_finder_music))
+    AnimatedVisibility(!playing) {
+        MusicAppButton { app, onClick ->
+            OutlinedButton(onClick = onClick) {
+                Icon(Icons.Rounded.MusicNote, null, Modifier.size(18.dp))
+                Text(app?.let { stringResource(R.string.open_music_app_named, it.name) } ?: stringResource(R.string.open_music_app),
+                    Modifier.padding(start = 8.dp))
+            }
+        }
+    }
     // The page's main action: full width and taller, like the start of a test on iOS.
     Button(onClick = finder::start, enabled = usable, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Icon(Icons.Rounded.PlayArrow, null)
@@ -377,8 +388,13 @@ private fun Comparisons(model: AppModel, finder: SoundFinderRunner) {
         }
         Spacer(Modifier.weight(1f))
         if (!playing) {
-            Text(stringResource(R.string.sound_finder_music_hint), style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.error)
+            // Tapping it leads to the music app (or a menu of them), the quickest way back to playing.
+            MusicAppButton(labelWithoutApps = true) { _, onClick ->
+                TextButton(onClick = onClick) {
+                    Text(stringResource(R.string.sound_finder_music_hint), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
     }
 }

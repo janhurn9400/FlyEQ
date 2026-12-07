@@ -150,6 +150,14 @@ struct SoundFinderView: View {
         let playing = PlaybackWatcher.isPlaying
         status(playing, playing ? String(localized: "Music is playing")
                                 : String(localized: "Start your music: the earbuds take an EQ only while something plays"))
+        if !playing {
+            MusicAppButton { app in
+                Label(app.map { String(localized: "Open \($0.name)") } ?? String(localized: "Open Music App"),
+                      systemImage: "music.note")
+            }
+            .glassButton()
+            .transition(.opacity)
+        }
     }
 
     private func status(_ ok: Bool, _ text: String) -> some View {
@@ -240,9 +248,14 @@ struct SoundFinderView: View {
                 Spacer()
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     if !PlaybackWatcher.isPlaying {
-                        Label("Is your music playing?", systemImage: "music.note")
-                            .font(.app(.caption))
-                            .foregroundStyle(AppColor.warn)
+                        // Tapping it leads to the music app (or a menu of them), the quickest way back to playing.
+                        MusicAppButton(labelWithoutApps: true) { _ in
+                            Label("Is your music playing?", systemImage: "music.note")
+                                .font(.app(.caption))
+                                .foregroundStyle(AppColor.warn)
+                        }
+                        .buttonStyle(.plain)
+                        .menuStyle(.button)
                     }
                 }
             }

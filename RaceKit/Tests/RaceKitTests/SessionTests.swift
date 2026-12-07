@@ -131,6 +131,31 @@ final class DeadLink: RaceTransport {
         await #expect(throws: BudsError.timeout) { try await s.readSettings() }
     }
 
+    @Test func silentBudsAreReportedAndRecover() async throws {
+        let buds = MockBuds()
+        buds.silent = true
+        let (s, _) = makeSession(buds)
+        var connected = 0
+        s.onConnected = { connected += 1 }
+        for _ in 0..<100 where !s.isSilent { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(s.isSilent)
+        #expect(connected == 0)
+        // The other device lets go: the next answer ends the silence and everything is read.
+        buds.silent = false
+        buds.push([0x0D, 0x00, 0x5E, 0x5F, 0xE3, 0x85])
+        #expect(!s.isSilent)
+        for _ in 0..<50 where s.settings == nil || connected == 0 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(s.settings != nil)
+        #expect(connected == 1)
+    }
+
+    @Test func answeringBudsAreNotSilent() async throws {
+        let (s, _) = makeSession()
+        for _ in 0..<40 where s.settings == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(s.settings != nil)
+        #expect(!s.isSilent)
+    }
+
     @Test func batteryPushUpdatesState() {
         let (s, buds) = makeSession()
         buds.push([0x0D, 0x00, 0x5E, 0x5F, 0xE3, 0x85])

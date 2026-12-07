@@ -167,6 +167,7 @@ final class AppModel {
         case .unsupported: String(localized: "Bluetooth is not supported")
         case .searching: String(localized: "Looking for earbuds …")
         case .connecting: String(localized: "Connecting …")
+        case .ready where session.isSilent: String(localized: "Connected, no answer")
         case .ready: session.chip.map { String(localized: "Connected · \($0.shortName)") } ?? String(localized: "Connected")
         case .disconnected: String(localized: "Disconnected, reconnecting …")
         }
@@ -177,6 +178,8 @@ final class AppModel {
         switch linkState {
         case .unauthorized:
             String(localized: "Allow FlyEQ to use Bluetooth in System Settings under Privacy & Security.")
+        case .ready where session.isSilent:
+            String(localized: "The earbuds don’t answer. Is FlyEQ or Flycc open on another device, such as a Mac, iPhone or iPad? Close it there, and FlyEQ picks the earbuds up by itself.")
         case .searching, .disconnected:
             String(localized: "Take the earbuds out of the case and connect them to this device. The Flycc app must not be open at the same time.")
         default:

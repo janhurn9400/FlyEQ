@@ -95,6 +95,11 @@ data class BudsState(
     val customEQ: List<PEQBand>? = null,
     /** The four custom EQ slots stored on the buds, null until read on this connection. */
     val customSlots: List<CustomSlot>? = null,
+    /**
+     * Connected, but the buds answered nothing since: usually another device (FlyEQ on a computer or tablet, or
+     * Flycc) holds their control channel. Clears itself, and everything is read, as soon as anything arrives.
+     */
+    val isSilent: Boolean = false,
 ) {
     val noiseControl: NoiseControl? get() = settings?.noiseControl
     val eqPreset: EQPreset? get() = settings?.eqPreset
@@ -144,6 +149,8 @@ class BudsSession(
     private var refreshTask: Deferred<Unit>? = null
     private var batteryTask: Deferred<Unit>? = null
     private var chipTask: Deferred<Unit>? = null
+    /** Any packet arrived since the link became ready. */
+    private var heardOnThisLink = false
 
     /** NVKEY answers do not name their key, so NVKEY reads run one after another (never two in flight). */
     private val nvkeyLock = Mutex()
@@ -512,6 +519,15 @@ class BudsSession(
         for (item in stream.feed(chunk)) {
             when (item) {
                 is StreamItem.Packet -> {
+                    heardOnThisLink = true
+                    if (_state.value.isSilent) {
+                        _state.update { it.copy(isSilent = false) }
+                        append(LogEntry.Direction.INFO, "The earbuds answer again")
+                        scope.launch {
+                            runCatching { refresh() }
+                            if (_state.value.isReady) onConnected?.invoke()
+                        }
+                    }
                     val p = item.packet
                     val msg = FlyccMessage.of(p)
                     append(LogEntry.Direction.RX, describe(p), p.bytes)
@@ -544,9 +560,10 @@ class BudsSession(
     }
 
     private fun linkReady() {
-        _state.update { it.copy(isReady = true) }
+        _state.update { it.copy(isReady = true, isSilent = false) }
+        heardOnThisLink = false
         stream.reset()
-        append(LogEntry.Direction.INFO, "Verbunden")
+        append(LogEntry.Direction.INFO, "Connected")
         scope.launch {
             // Right after connecting the buds sometimes miss the first request; try the initial read a few times.
             for (attempt in 0 until 3) {
@@ -554,18 +571,27 @@ class BudsSession(
                     refresh()
                     break
                 } catch (_: Exception) {
-                    if (attempt >= 2 || !_state.value.isReady) break
+                    // Two tries and not a single packet: say so now (the keep-alive keeps asking, `receive`
+                    // takes it from there) instead of after the third.
+                    if (attempt >= 2 || !_state.value.isReady || (attempt > 0 && !heardOnThisLink)) break
                     delay(600)
                 }
             }
-            if (_state.value.isReady) onConnected?.invoke()
+            if (!_state.value.isReady) return@launch
+            if (!heardOnThisLink) {
+                _state.update { it.copy(isSilent = true) }
+                append(LogEntry.Direction.INFO, "The earbuds do not answer")
+                return@launch
+            }
+            onConnected?.invoke()
         }
         keepAlive?.cancel()
         val interval = keepAliveMillis
         if (interval <= 0) return
         keepAlive = scope.launch {
             while (isActive) {
-                delay(interval)
+                // Ask more often while the buds stay silent, so they come back quickly once they are free.
+                delay(if (_state.value.isSilent) minOf(interval, 5_000) else interval)
                 if (!_state.value.isReady) return@launch
                 runCatching { readSettings() }
             }
@@ -575,7 +601,7 @@ class BudsSession(
     private fun linkLost() {
         // Custom curve unknown after a reconnect (RAM only), other buds may connect next.
         _state.update {
-            it.copy(isReady = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false)
+            it.copy(isReady = false, isSilent = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false)
         }
         keepAlive?.cancel()
         append(LogEntry.Direction.INFO, "Disconnected")

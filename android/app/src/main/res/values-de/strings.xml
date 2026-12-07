@@ -16,6 +16,8 @@
     <string name="status_connecting">Verbinde …</string>
     <string name="status_connected">Verbunden</string>
     <string name="status_connected_chip">Verbunden · %1$s</string>
+    <string name="status_no_answer">Verbunden, keine Antwort</string>
+    <string name="hint_no_answer">Die Earbuds antworten nicht. Ist FlyEQ oder Flycc auf einem anderen Gerät offen, etwa auf deinem Computer, Tablet oder einem anderen Handy? Schließ es dort, dann holt FlyEQ die Earbuds von selbst zurück.</string>
     <string name="status_reconnecting">Getrennt, verbinde neu …</string>
 
     <string name="hint_searching">Earbuds aus dem Case nehmen und mit diesem Handy verbinden. Die Flycc-App darf nicht gleichzeitig offen sein.</string>
@@ -519,6 +521,8 @@
     <string name="sound_finder_music_ok">Musik läuft</string>
     <string name="sound_finder_music">Starte deine Musik: Die Earbuds übernehmen einen EQ nur, während etwas spielt</string>
     <string name="sound_finder_music_hint">Läuft deine Musik?</string>
+    <string name="open_music_app">Musik-App öffnen</string>
+    <string name="open_music_app_named">%1$s öffnen</string>
     <string name="sound_finder_question">Was klingt besser?</string>
     <string name="sound_finder_check">Noch einmal, zur Sicherheit</string>
     <string name="sound_finder_progress">%1$d von höchstens %2$d</string>

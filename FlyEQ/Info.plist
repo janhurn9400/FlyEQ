@@ -58,6 +58,17 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>music</string>
+		<string>spotify</string>
+		<string>youtubemusic</string>
+		<string>amznmp3</string>
+		<string>deezer</string>
+		<string>tidal</string>
+		<string>soundcloud</string>
+		<string>pandora</string>
+	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSSupportsLiveActivities</key>

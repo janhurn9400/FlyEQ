@@ -78,6 +78,9 @@ public final class BudsSession {
     public private(set) var chip: ChipInfo?
     /// Set when the chip could not be read; writes stay blocked then as well.
     public private(set) var chipUnknown = false
+    /// Connected, but the buds answered nothing since: usually another device (FlyEQ on a Mac or iPad, or Flycc)
+    /// holds their control channel. Clears itself, and reads everything, as soon as anything arrives.
+    public private(set) var isSilent = false
     /// Called each time the link is ready and the first refresh finished (also after reconnects).
     public var onConnected: (() -> Void)?
 
@@ -93,6 +96,8 @@ public final class BudsSession {
     @ObservationIgnored private var stream = RaceStream()
     @ObservationIgnored private var waiters: [(id: UUID, match: (FlyccMessage) -> Bool, cont: CheckedContinuation<FlyccMessage, Error>)] = []
     @ObservationIgnored private var keepAlive: Task<Void, Never>?
+    /// Any packet arrived since the link became ready.
+    @ObservationIgnored private var heardOnThisLink = false
     @ObservationIgnored private var batteryTask: Task<Void, Error>?
     @ObservationIgnored private var refreshTask: Task<Void, Error>?
     @ObservationIgnored private var chipTask: Task<Void, Never>?
@@ -378,6 +383,16 @@ public final class BudsSession {
         for item in stream.feed(chunk) {
             switch item {
             case .packet(let p):
+                heardOnThisLink = true
+                if isSilent {
+                    isSilent = false
+                    append(.info, "The earbuds answer again", [])
+                    Task {
+                        try? await self.refresh()
+                        guard self.isReady else { return }
+                        self.onConnected?()
+                    }
+                }
                 let msg = FlyccMessage(p)
                 append(.rx, Self.describe(p), p.bytes)
                 apply(msg)
@@ -412,6 +427,8 @@ public final class BudsSession {
 
     private func linkReady() {
         isReady = true
+        isSilent = false
+        heardOnThisLink = false
         stream.reset()
         append(.info, "Connected", [])
         Task {
@@ -422,11 +439,19 @@ public final class BudsSession {
                     try await refresh()
                     break
                 } catch {
-                    guard attempt < 2, isReady else { break }
+                    // Two tries and not a single packet: say so now (the keep-alive keeps asking, `receive` takes
+                    // it from there) instead of after the third.
+                    guard attempt < 2, isReady, attempt == 0 || heardOnThisLink else { break }
                     try? await Task.sleep(for: .milliseconds(600))
                 }
             }
             guard isReady else { return }
+            guard heardOnThisLink else {
+                // Not a single packet: the keep-alive below keeps asking, `receive` picks it up from there.
+                isSilent = true
+                append(.info, "The earbuds do not answer", [])
+                return
+            }
             onConnected?()
         }
         keepAlive?.cancel()
@@ -434,7 +459,9 @@ public final class BudsSession {
         guard interval > .zero else { return }
         keepAlive = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: interval)
+                // Ask more often while the buds stay silent, so they come back quickly once they are free.
+                let silent = self?.isSilent == true
+                try? await Task.sleep(for: silent ? min(interval, .seconds(5)) : interval)
                 guard let self, self.isReady else { return }
                 _ = try? await self.readSettings()
             }
@@ -443,6 +470,7 @@ public final class BudsSession {
 
     private func linkLost() {
         isReady = false
+        isSilent = false
         customEQ = nil  // unknown after a reconnect (RAM only); the app re-sends its choice
         customSlots = nil
         chip = nil  // other buds may connect next

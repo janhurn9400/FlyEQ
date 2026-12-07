@@ -26,7 +26,7 @@ struct StatusHeader: View {
                     .lineLimit(1)
                 HStack(spacing: 5) {
                     Circle()
-                        .fill(model.isReady ? AppColor.good : AppColor.warn)
+                        .fill(model.isReady && !model.session.isSilent ? AppColor.good : AppColor.warn)
                         .frame(width: 6, height: 6)
                     Text(model.statusText)
                         .font(.app(.footnote, weight: .medium))

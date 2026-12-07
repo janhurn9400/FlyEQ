@@ -25,6 +25,8 @@ final class DemoBuds: RaceTransport {
         let verdict = OutgoingGuard.check(frame)
         guard verdict.allowed else { throw .blocked(verdict.reason) }
         guard let p = try? RaceFrame.decode(frame) else { return }
+        // `-demoSilent`: connected, but the buds answer nothing (as when another device holds them).
+        if ProcessInfo.processInfo.arguments.contains("-demoSilent") { return }
         if p.id == RaceID.nvkeyRead, p.payload.count == 4 {
             let key = UInt16(p.payload[0]) | UInt16(p.payload[1]) << 8
             if key == ChipInfo.nameKey, Self.noChip { return }

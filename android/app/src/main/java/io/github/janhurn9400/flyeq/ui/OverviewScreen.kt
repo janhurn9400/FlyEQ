@@ -170,8 +170,9 @@ fun statusText(c: Connection, buds: BudsState): String = when (c) {
     Connection.Unsupported -> stringResource(R.string.status_unsupported)
     Connection.Searching -> stringResource(R.string.status_searching)
     is Connection.Connecting -> stringResource(R.string.status_connecting)
-    is Connection.Ready -> buds.chip?.let { stringResource(R.string.status_connected_chip, it.shortName) }
-        ?: stringResource(R.string.status_connected)
+    is Connection.Ready -> if (buds.isSilent) stringResource(R.string.status_no_answer)
+        else buds.chip?.let { stringResource(R.string.status_connected_chip, it.shortName) }
+            ?: stringResource(R.string.status_connected)
     is Connection.Reconnecting -> stringResource(R.string.status_reconnecting)
 }
 
@@ -220,6 +221,7 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
 private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermission: () -> Unit) {
     val chip = buds.chip
     val (icon, text) = when {
+        c is Connection.Ready && buds.isSilent -> null to stringResource(R.string.hint_no_answer)
         c is Connection.Ready && buds.chipUnknown -> Icons.Rounded.Lock to stringResource(R.string.notice_read_only_unknown)
         c is Connection.Ready && chip != null && buds.writeAccess == WriteAccess.READ_ONLY ->
             Icons.Rounded.Lock to stringResource(R.string.notice_read_only, chip.shortName)
@@ -242,8 +244,8 @@ private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermi
     if (offersUnknown && c !is Connection.Ready) UnknownDevicesOffer(model)
     // Other earbuds: a read-only report helps to unlock them (GitHub issue).
     // Unverified buds whose chip name and SDP cache fit an HR build (BullSuper app, AT commands): offer the check.
-    if (c is Connection.Ready && buds.writeAccess != WriteAccess.VERIFIED && model.mightBeHR(buds.chip?.name)) HRCheck(model)
-    if (c is Connection.Ready && buds.writeAccess != WriteAccess.VERIFIED) {
+    if (c is Connection.Ready && !buds.isSilent && buds.writeAccess != WriteAccess.VERIFIED && model.mightBeHR(buds.chip?.name)) HRCheck(model)
+    if (c is Connection.Ready && !buds.isSilent && buds.writeAccess != WriteAccess.VERIFIED) {
         val chip = buds.chip?.name
         cloneModelKey(chip)?.let { ModelPicker(model, it, CloneModels.candidates(chip)) }
         val export = rememberDiagnosticsExport(model)
