@@ -5,6 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -183,8 +187,23 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit) {
 private fun GalleryTile(entry: PresetGallery.Entry, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val preset = entry.preset
     val db = remember(preset) { AirohaPEQ.responseDB(preset.displayBands, miniFreqs).toList() }
-    Card(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = paneColor())) {
+    val dark = io.github.janhurn9400.flyeq.ui.LocalAppLook.current.dark
+    // Same light as the simple EQ's blob: a soft cyan–violet–pink glow, turned a little differently per tile.
+    val turn = remember(entry.id) { (entry.id.fold(0) { h, c -> (h * 31 + c.code) and 0xFFFF } % 360).toFloat() }
+    Card(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = baseColor(dark).copy(alpha = if (dark) 0.7f else 0.8f))) {
+        Box {
+        androidx.compose.foundation.Canvas(Modifier.matchParentSize().graphicsLayer {
+            renderEffect = androidx.compose.ui.graphics.BlurEffect(26.dp.toPx(), 26.dp.toPx(), androidx.compose.ui.graphics.TileMode.Decal)
+            alpha = if (dark) 0.42f else 0.5f
+        }) {
+            val c = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * 0.4f)
+            rotate(turn, pivot = c) {
+                drawOval(Brush.sweepGradient(io.github.janhurn9400.flyeq.ui.GLOW, c),
+                    topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.025f, size.height * 0.1f),
+                    size = androidx.compose.ui.geometry.Size(size.width * 0.95f, size.height * 0.6f))
+            }
+        }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val community = !entry.official
@@ -200,12 +219,14 @@ private fun GalleryTile(entry: PresetGallery.Entry, enabled: Boolean, modifier: 
                 Text(preset.posterBaseTitle, style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
-            MiniCurve(db, MaterialTheme.colorScheme.primary, centered = false, height = 40.dp, modifier = Modifier.fillMaxWidth())
+            MiniCurve(db, MaterialTheme.colorScheme.primary, centered = false, height = 40.dp, modifier = Modifier.fillMaxWidth(),
+                brush = Brush.horizontalGradient(listOf(io.github.janhurn9400.flyeq.ui.GLOW[0], io.github.janhurn9400.flyeq.ui.GLOW[2], io.github.janhurn9400.flyeq.ui.GLOW[3])))
             Text(preset.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(entry.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 minLines = 3, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text("@${entry.github}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         }
     }
 }

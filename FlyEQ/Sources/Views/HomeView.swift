@@ -9,7 +9,12 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var editing: UUID?
+    #if DEBUG
+    /// Debug launch argument `-showGallery` opens the gallery straight away.
+    @State private var showGallery = ProcessInfo.processInfo.arguments.contains("-showGallery")
+    #else
     @State private var showGallery = false
+    #endif
     @State private var sharing: UUID?
     @State private var importRoute: PresetImportRoute?
     @State private var tab = HomeTab.overview

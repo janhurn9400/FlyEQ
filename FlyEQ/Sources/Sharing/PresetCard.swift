@@ -168,6 +168,8 @@ struct QRPlate: View {
 struct PosterCurve: View {
     let bands: [PEQBand]
     let theme: PresetTheme
+    /// Left to right colours of the line; the theme's when nil.
+    var colors: [Color]?
     nonisolated private static let fMin = 20.0, fMax = 20000.0
     nonisolated private static let samples: [Double] = (0...120).map { fMin * pow(fMax / fMin, Double($0) / 120) }
 
@@ -185,7 +187,7 @@ struct PosterCurve: View {
             fill.addLine(to: CGPoint(x: size.width, y: size.height / 2))
             fill.addLine(to: CGPoint(x: 0, y: size.height / 2))
             fill.closeSubpath()
-            let colors = [theme.colors[0], theme.colors[4], theme.colors[8]]
+            let colors = self.colors ?? [theme.colors[0], theme.colors[4], theme.colors[8]]
             let gradient = GraphicsContext.Shading.linearGradient(Gradient(colors: colors), startPoint: .zero,
                                                                   endPoint: CGPoint(x: size.width, y: 0))
             var zero = Path()

@@ -22,8 +22,8 @@ struct ToneBlob: View {
     /// How much the drop magnifies the rails beneath it.
     private static let magnification: CGFloat = 1.22
     private static let rimWidth: CGFloat = 28
-    /// The glow under the drop on a plain page: the default aura's colours.
-    private static let glowColors: [Color] = [
+    /// The glow under the drop on a plain page: the default aura's colours (also the gallery tiles' glow).
+    static let glowColors: [Color] = [
         Color(red: 0.35, green: 0.80, blue: 1.0), Color(red: 0.36, green: 0.52, blue: 1.0),
         Color(red: 0.70, green: 0.48, blue: 1.0), Color(red: 1.0, green: 0.55, blue: 0.85),
         Color(red: 0.35, green: 0.80, blue: 1.0),
@@ -33,8 +33,8 @@ struct ToneBlob: View {
     #if os(iOS)
     @Environment(\.auraActive) private var auraActive
     #else
-    /// The Mac editor sits on its own glass panel, which brings light of its own.
-    private let auraActive = true
+    @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
+    private var auraActive: Bool { style == .aura }
     #endif
 
     var body: some View {
@@ -48,16 +48,14 @@ struct ToneBlob: View {
             let shape = MetaBlob(reach: reach, angles: Self.angles, core: m.core, lobe: m.lobe, center: center)
             let anchor = UnitPoint(x: center.x / max(geo.size.width, 1), y: center.y / max(geo.size.height, 1))
             ZStack {
-                // On a plain page clear glass has nothing to bend and all but disappears; a soft colour glow
-                // under the drop gives it light to refract, like the aura does.
-                if !auraActive {
-                    shape
-                        .fill(AngularGradient(colors: Self.glowColors, center: anchor))
-                        .scaleEffect(1.08, anchor: anchor)
-                        .blur(radius: 22)
-                        .opacity(scheme == .dark ? 0.3 : 0.45)
-                        .allowsHitTesting(false)
-                }
+                // Clear glass needs light to bend: a soft colour glow under the drop. On the aura the drop sits on a
+                // plain light or dark pane (below), so the glow looks the same with or without the aura.
+                shape
+                    .fill(AngularGradient(colors: Self.glowColors, center: anchor))
+                    .scaleEffect(1.08, anchor: anchor)
+                    .blur(radius: 22)
+                    .opacity(scheme == .dark ? 0.3 : 0.45)
+                    .allowsHitTesting(false)
                 // The drop is a lens: outside it the pad as is, inside it magnified around the centre, so the rails
                 // bend at the rim like through thick glass.
                 pad(m, center: center)
@@ -128,6 +126,15 @@ struct ToneBlob: View {
             .sensoryFeedback(.selection, trigger: tone)
         }
         .aspectRatio(1.25, contentMode: .fit)
+        // Room between the pane's edge and the labels.
+        .padding(.horizontal, auraActive ? 18 : 0)
+        .padding(.vertical, auraActive ? 14 : 0)
+        .background {
+            if auraActive {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(AuraBlobs.base(scheme).opacity(scheme == .dark ? 0.85 : 0.9))
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Tone"))
         .accessibilityValue(Text((0..<3).map { "\(ToneEQ.names[$0]) \(Int(gain($0))) dB" }.joined(separator: ", ")))

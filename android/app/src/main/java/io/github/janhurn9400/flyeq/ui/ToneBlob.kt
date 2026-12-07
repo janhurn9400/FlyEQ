@@ -10,6 +10,8 @@ import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
@@ -156,6 +158,11 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
         modifier
             .fillMaxWidth()
             .aspectRatio(1.25f)
+            // On the aura the drop sits on a plain light or dark pane, so its glow looks the same as without.
+            .then(if (look.aura != null) Modifier
+                .background(io.github.janhurn9400.flyeq.ui.share.baseColor(dark).copy(alpha = if (dark) 0.85f else 0.9f),
+                    androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+                .padding(horizontal = 18.dp, vertical = 14.dp) else Modifier)
             .semantics { contentDescription = names.indices.joinToString { "${names[it]} ${gain(it).toInt()} dB" } }
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = {
@@ -218,16 +225,13 @@ fun ToneBlob(tone: List<Double>, names: List<String>, onChange: (List<Double>) -
                     }
                 }
             }
-            // On a plain page clear glass has nothing to bend; a soft colour glow under the drop gives it light,
-            // like the aura does. With the aura on, the aura is the light.
-            if (look.aura == null) {
-                Canvas(Modifier.fillMaxSize().graphicsLayer {
-                    renderEffect = BlurEffect(22.dp.toPx(), 22.dp.toPx(), TileMode.Decal)
-                    alpha = if (dark) 0.3f else 0.38f
-                }) {
-                    val path = blob
-                    scale(1.08f, pivot = m.center) { drawPath(path, Brush.sweepGradient(GLOW, m.center)) }
-                }
+            // Clear glass needs light to bend: a soft colour glow under the drop, with or without the aura.
+            Canvas(Modifier.fillMaxSize().graphicsLayer {
+                renderEffect = BlurEffect(22.dp.toPx(), 22.dp.toPx(), TileMode.Decal)
+                alpha = if (dark) 0.3f else 0.38f
+            }) {
+                val path = blob
+                scale(1.08f, pivot = m.center) { drawPath(path, Brush.sweepGradient(GLOW, m.center)) }
             }
             Canvas(Modifier.fillMaxSize()) {
                 val path = blob
@@ -620,7 +624,8 @@ private const val MAGNIFICATION = 1.22f
 private const val SAG = 0.28f
 /** FlyEQ's accent and the drop's glow colours, as on the iPhone. */
 private val ACCENT = Color(0.20f, 0.45f, 0.95f)
-private val GLOW = listOf(Color(0.35f, 0.80f, 1.0f), Color(0.36f, 0.52f, 1.0f), Color(0.70f, 0.48f, 1.0f), Color(1.0f, 0.55f, 0.85f), Color(0.35f, 0.80f, 1.0f))
+/** The default aura's colours: the glow under the drop and behind the gallery tiles. */
+internal val GLOW = listOf(Color(0.35f, 0.80f, 1.0f), Color(0.36f, 0.52f, 1.0f), Color(0.70f, 0.48f, 1.0f), Color(1.0f, 0.55f, 0.85f), Color(0.35f, 0.80f, 1.0f))
 
 private fun wrap(a: Double): Double {
     var d = a % (2 * PI)

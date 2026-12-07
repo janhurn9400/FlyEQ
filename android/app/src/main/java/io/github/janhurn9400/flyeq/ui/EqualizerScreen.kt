@@ -470,7 +470,7 @@ private fun PresetRow(
 
 /** A curve, 20 Hz–20 kHz on a log axis. Factory curves are centred on their mean; custom curves sit on 0 dB. ±10 dB. */
 @Composable
-internal fun MiniCurve(response: List<Double>, color: Color, centered: Boolean, width: androidx.compose.ui.unit.Dp = 64.dp, height: androidx.compose.ui.unit.Dp = 28.dp, modifier: Modifier = Modifier) {
+internal fun MiniCurve(response: List<Double>, color: Color, centered: Boolean, width: androidx.compose.ui.unit.Dp = 64.dp, height: androidx.compose.ui.unit.Dp = 28.dp, modifier: Modifier = Modifier, brush: androidx.compose.ui.graphics.Brush? = null) {
     val db = remember(response, centered) {
         val mean = if (centered) response.average() else 0.0
         response.map { (it - mean).coerceIn(-10.0, 10.0) }
@@ -482,7 +482,8 @@ internal fun MiniCurve(response: List<Double>, color: Color, centered: Boolean, 
             if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
         }
         drawLine(color.copy(alpha = 0.25f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.dp.toPx())
-        drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+        if (brush != null) drawPath(path, brush, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+        else drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 

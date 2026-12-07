@@ -115,13 +115,15 @@ struct GalleryView: View {
     }
 }
 
-/// A gallery tile: badge (community or FlyEQ), the curve in the preset's colours, name, what it is for, and who
-/// shared it.
+/// A gallery tile: badge (community or FlyEQ), the curve, name, what it is for, and who shared it. Same light as
+/// the simple EQ's blob: a soft cyan–violet–pink glow under clear glass, turned a little differently per tile.
 private struct GalleryTile: View {
     let entry: PresetGallery.Entry
+    @Environment(\.colorScheme) private var scheme
+
+    private static let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
 
     var body: some View {
-        let theme = PresetTheme.at(entry.preset.theme)
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 GalleryBadge(official: entry.official)
@@ -131,7 +133,8 @@ private struct GalleryTile: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            PosterCurve(bands: entry.preset.displayBands, theme: theme)
+            PosterCurve(bands: entry.preset.displayBands, theme: PresetTheme.at(entry.preset.theme),
+                        colors: [ToneBlob.glowColors[0], ToneBlob.glowColors[2], ToneBlob.glowColors[3]])
                 .frame(height: 44)
             Text(entry.preset.name)
                 .font(.app(.headline, weight: .demiBold))
@@ -149,13 +152,25 @@ private struct GalleryTile: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.background.secondary)
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(LinearGradient(colors: theme.colors.map { $0.opacity(0.16) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-        }
-        .contentShape(.rect(cornerRadius: 20))
+        .background { glow.clipShape(Self.shape) }
+        .appGlass(.clear, in: Self.shape)
+        .contentShape(Self.shape)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The blob's glow: an angular gradient in the blob's colours, blurred into a soft light behind the curve.
+    private var glow: some View {
+        GeometryReader { g in
+            let turn = Double(entry.id.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % 360)
+            Ellipse()
+                .fill(AngularGradient(colors: ToneBlob.glowColors, center: .center, angle: .degrees(turn)))
+                .frame(width: g.size.width * 0.95, height: g.size.height * 0.6)
+                .position(x: g.size.width * 0.5, y: g.size.height * 0.4)
+                .blur(radius: 26)
+                .opacity(scheme == .dark ? 0.42 : 0.5)
+        }
+        .background(AuraBlobs.base(scheme).opacity(scheme == .dark ? 0.55 : 0.7))
+        .allowsHitTesting(false)
     }
 }
 
