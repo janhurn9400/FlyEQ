@@ -6,12 +6,15 @@ import kotlin.math.truncate
 
 /**
  * "Find my sound": a short A/B search over the three tone controls (bass, mids, treble, ±6 dB) while the user's own
- * music plays. Mirror of RaceKit's `PreferenceSearch`, same vectors (shared/fixtures/preference-search.json).
+ * music plays. Mirror of RaceKit's `PreferenceSearch`, same vectors (shared/fixtures/preference-search.json, from
+ * tools/make_preference_fixture.py).
  *
- * Per control at most three comparisons, interleaved over the controls: direction (−3 against +3 dB), amount
- * (3 against 6 dB, "no difference" = 4), and only when 3 won, 3 against 1 dB ("no difference" = 2). Then up to two
- * consistency checks: the first two answered direction pairs again with the sides swapped; a different answer
- * halves that control toward 0. Both sides of a pair must play equally loud: [levelTrims].
+ * Every comparison puts the current setting (`first`) against one change (`second`), so a step is only taken when
+ * it sounds better than what plays (−3 against +3 dB made people flee an overdone side). Per control at most three
+ * comparisons, interleaved: 0 against +3 dB; if 0 won, 0 against −3 dB; once a direction won, 3 against 6 dB
+ * ("no difference" keeps 3). Then up to two consistency checks: the first two comparisons that moved a control,
+ * again with the sides swapped; a different answer halves that control toward 0. Both sides of a pair must play
+ * equally loud: [levelTrims].
  *
  * [sides]: side assignment per comparison (true: swapped, side A plays `second`), random in the app.
  */
@@ -27,10 +30,13 @@ class PreferenceSearch(val sides: List<Boolean>) {
     )
 
     private sealed interface Stage {
-        data object Direction : Stage
-        data class Amount(val sign: Double) : Stage
-        data class Refine(val sign: Double) : Stage
-        data object Done : Stage
+        /** Comparisons this control may still take. */
+        val remaining: Int
+
+        data object Up : Stage { override val remaining = 3 }
+        data object Down : Stage { override val remaining = 2 }
+        data class Amount(val sign: Double) : Stage { override val remaining = 1 }
+        data object Done : Stage { override val remaining = 0 }
     }
 
     private data class Answered(val pair: Pair, val choice: Choice)
@@ -38,9 +44,10 @@ class PreferenceSearch(val sides: List<Boolean>) {
     private val toneValues = doubleArrayOf(0.0, 0.0, 0.0)
     private val checkList = mutableListOf<Boolean>()
     private val choiceList = mutableListOf<Choice>()
-    private val stages = MutableList<Stage>(AXES) { Stage.Direction }
+    private val stages = MutableList<Stage>(AXES) { Stage.Up }
     private val answeredPerAxis = IntArray(AXES)
-    private val directions = mutableListOf<Answered>()
+    /** The comparisons that moved a control away from 0, in order: what the checks play again. */
+    private val moves = mutableListOf<Answered>()
 
     /** The current tone setting: the answers so far, and the result once finished. */
     val tone: List<Double> get() = toneValues.toList()
@@ -53,16 +60,9 @@ class PreferenceSearch(val sides: List<Boolean>) {
     /** Upper bound of the comparisons still to come (for the progress bar). */
     val remainingAtMost: Int
         get() {
-            val perAxis = stages.sumOf {
-                when (it) {
-                    Stage.Direction -> 3
-                    is Stage.Amount -> 2
-                    is Stage.Refine -> 1
-                    Stage.Done -> 0
-                }.toInt()
-            }
-            val open = stages.count { it == Stage.Direction }
-            val possibleChecks = min(CHECK_COUNT, directions.size + open)
+            val perAxis = stages.sumOf { it.remaining }
+            val open = stages.count { it == Stage.Up || it == Stage.Down }
+            val possibleChecks = min(CHECK_COUNT, moves.size + open)
             return perAxis + maxOf(0, possibleChecks - checkList.size)
         }
 
@@ -74,16 +74,16 @@ class PreferenceSearch(val sides: List<Boolean>) {
             // Next control: the one with the fewest answers (ties: bass, mids, treble).
             val axis = (0 until AXES).filter { stages[it] != Stage.Done }.minByOrNull { answeredPerAxis[it] }
             if (axis != null) {
-                val (a, b) = when (val s = stages[axis]) {
-                    Stage.Direction -> -3.0 to 3.0
-                    is Stage.Amount -> 3 * s.sign to 6 * s.sign
-                    is Stage.Refine -> 3 * s.sign to 1 * s.sign
-                    Stage.Done -> 0.0 to 0.0
+                val change = when (val s = stages[axis]) {
+                    Stage.Up -> 3.0
+                    Stage.Down -> -3.0
+                    is Stage.Amount -> 6 * s.sign
+                    Stage.Done -> 0.0
                 }
-                return Pair(axis, with(axis, a), with(axis, b), isCheck = false, swapped = swapped)
+                return Pair(axis, tone, with(axis, change), isCheck = false, swapped = swapped)
             }
-            if (checkList.size >= min(CHECK_COUNT, directions.size)) return null
-            val original = directions[checkList.size].pair
+            if (checkList.size >= min(CHECK_COUNT, moves.size)) return null
+            val original = moves[checkList.size].pair
             return original.copy(isCheck = true, swapped = !original.swapped)
         }
 
@@ -92,37 +92,27 @@ class PreferenceSearch(val sides: List<Boolean>) {
         choiceList.add(choice)
         val axis = pair.axis
         if (pair.isCheck) {
-            val consistent = directions[checkList.size].choice == choice
+            val consistent = moves[checkList.size].choice == choice
             checkList.add(consistent)
             if (!consistent) toneValues[axis] = truncate(toneValues[axis] / 2) + 0.0
             return
         }
         answeredPerAxis[axis]++
-        when (val s = stages[axis]) {
-            Stage.Direction -> {
-                when (choice) {
-                    Choice.FIRST -> { toneValues[axis] = -3.0; stages[axis] = Stage.Amount(-1.0) }
-                    Choice.SECOND -> { toneValues[axis] = 3.0; stages[axis] = Stage.Amount(1.0) }
-                    Choice.SAME -> { toneValues[axis] = 0.0; stages[axis] = Stage.Done }
-                }
-                if (choice != Choice.SAME) directions.add(Answered(pair, choice))
+        val s = stages[axis]
+        when {
+            s == Stage.Up && choice == Choice.SECOND -> {
+                toneValues[axis] = 3.0; stages[axis] = Stage.Amount(1.0); moves.add(Answered(pair, choice))
             }
-            is Stage.Amount -> {
-                when (choice) {
-                    Choice.FIRST -> { toneValues[axis] = 3 * s.sign; stages[axis] = Stage.Refine(s.sign) }
-                    Choice.SECOND -> { toneValues[axis] = 6 * s.sign; stages[axis] = Stage.Done }
-                    Choice.SAME -> { toneValues[axis] = 4 * s.sign; stages[axis] = Stage.Done }
-                }
+            s == Stage.Up && choice == Choice.FIRST -> stages[axis] = Stage.Down
+            s == Stage.Down && choice == Choice.SECOND -> {
+                toneValues[axis] = -3.0; stages[axis] = Stage.Amount(-1.0); moves.add(Answered(pair, choice))
             }
-            is Stage.Refine -> {
-                toneValues[axis] = when (choice) {
-                    Choice.FIRST -> 3 * s.sign
-                    Choice.SECOND -> 1 * s.sign
-                    Choice.SAME -> 2 * s.sign
-                }
+            s is Stage.Amount -> {
+                if (choice == Choice.SECOND) toneValues[axis] = 6 * s.sign
                 stages[axis] = Stage.Done
             }
-            Stage.Done -> Unit
+            // Up with "no difference", Down kept or "no difference": the control stays where it is.
+            else -> stages[axis] = Stage.Done
         }
     }
 

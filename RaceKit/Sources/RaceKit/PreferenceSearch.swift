@@ -4,29 +4,33 @@ import Foundation
 /// own music plays. Pure logic; the app plays each pair through the approved live curve (`0x0E03`) and turns the
 /// result into a basic-mode custom EQ on the active factory tuning (the hearing compensation stays on top).
 ///
-/// Per control, at most three comparisons, interleaved over the controls so no single one is judged for long:
-/// 1. Direction: −3 against +3 dB (6 dB apart, clearly audible). "No difference" leaves the control at 0.
-/// 2. Amount: 3 against 6 dB in the chosen direction. 6 wins: done at 6. "No difference": 4.
-/// 3. Only when 3 won: 3 against 1 dB. "No difference": 2.
-/// Smaller steps than 2 dB are hardly audible on music, so the search stops there.
+/// Every comparison puts the current setting (`Pair.first`) against one change (`Pair.second`), so a step is only
+/// taken when it sounds better than what is playing. (Comparing two changes, −3 against +3 dB, made people flee an
+/// overdone side: on a bassy factory tuning +3 dB sounded far too much, −3 won, and −3 against −6 then drove the
+/// bass down to −6 although neither was wanted.)
 ///
-/// Then up to two consistency checks: the first two direction pairs that got an answer are played again, exactly
-/// as before but with the sides swapped. A different answer means that preference was not reliable, and the
+/// Per control, at most three comparisons, interleaved over the controls so no single one is judged for long:
+/// 1. Up: 0 against +3 dB. +3 wins: go to 3. "No difference": the control stays at 0.
+/// 2. Only when 0 won: 0 against −3 dB. −3 wins: go to 3 (downwards). 0 wins or "no difference": stays at 0.
+/// 3. Amount: 3 against 6 dB in the chosen direction. 6 wins: 6. 3 wins or "no difference": 3.
+///
+/// Then up to two consistency checks: the first two comparisons that moved a control away from 0 are played again,
+/// exactly as before but with the sides swapped. A different answer means that preference was not reliable, and the
 /// control is halved toward 0.
 ///
 /// The two sides must play equally loud (louder tends to win); `levelTrims` gives the extra master gain for that.
 public struct PreferenceSearch: Sendable, Equatable {
     public enum Choice: String, Sendable, Codable, Equatable {
-        /// `Pair.first` sounds better.
+        /// `Pair.first` (the current setting) sounds better.
         case first
-        /// `Pair.second` sounds better.
+        /// `Pair.second` (the change) sounds better.
         case second
         /// No audible difference, or no preference.
         case same
     }
 
-    /// One comparison. `first` and `second` are tone settings (bass, mids, treble in dB). When `swapped`, side A
-    /// plays `second` and side B plays `first`.
+    /// One comparison. `first` is the current tone setting, `second` the change to try (bass, mids, treble in dB).
+    /// When `swapped`, side A plays `second` and side B plays `first`.
     public struct Pair: Sendable, Equatable {
         public let axis: Int
         public let first: [Double]
@@ -43,10 +47,20 @@ public struct PreferenceSearch: Sendable, Equatable {
     public static let maxComparisons = 3 * axes + checkCount
 
     private enum Stage: Sendable, Equatable {
-        case direction
+        case up
+        case down
         case amount(sign: Double)
-        case refine(sign: Double)
         case done
+
+        /// Comparisons this control may still take.
+        var remaining: Int {
+            switch self {
+            case .up: 3
+            case .down: 2
+            case .amount: 1
+            case .done: 0
+            }
+        }
     }
 
     private struct Answered: Sendable, Equatable {
@@ -61,10 +75,10 @@ public struct PreferenceSearch: Sendable, Equatable {
     /// Outcome of each consistency check so far (true: same answer as the first time).
     public private(set) var checks: [Bool] = []
     public private(set) var choices: [Choice] = []
-    private var stages: [Stage] = Array(repeating: .direction, count: axes)
+    private var stages: [Stage] = Array(repeating: .up, count: axes)
     private var answeredPerAxis = [0, 0, 0]
-    private var directions: [Answered] = []
-    private var history: [Answered] = []
+    /// The comparisons that moved a control away from 0, in order: what the checks play again.
+    private var moves: [Answered] = []
 
     public init(sides: [Bool]) {
         self.sides = sides
@@ -75,16 +89,9 @@ public struct PreferenceSearch: Sendable, Equatable {
 
     /// Upper bound of the comparisons still to come (for the progress bar).
     public var remainingAtMost: Int {
-        let perAxis = stages.reduce(0) { n, s in
-            switch s {
-            case .direction: n + 3
-            case .amount: n + 2
-            case .refine: n + 1
-            case .done: n
-            }
-        }
-        let open = stages.filter { $0 == .direction }.count
-        let possibleChecks = min(Self.checkCount, directions.count + open)
+        let perAxis = stages.reduce(0) { $0 + $1.remaining }
+        let open = stages.filter { $0 == .up || $0 == .down }.count
+        let possibleChecks = min(Self.checkCount, moves.count + open)
         return perAxis + max(0, possibleChecks - checks.count)
     }
 
@@ -94,17 +101,17 @@ public struct PreferenceSearch: Sendable, Equatable {
         let swapped = step < sides.count ? sides[step] : false
         // Next control: the one with the fewest answers (ties: bass, mids, treble).
         if let axis = (0..<Self.axes).filter({ stages[$0] != .done }).min(by: { answeredPerAxis[$0] < answeredPerAxis[$1] }) {
-            let (a, b): (Double, Double) = switch stages[axis] {
-            case .direction: (-3, 3)
-            case .amount(let s): (3 * s, 6 * s)
-            case .refine(let s): (3 * s, 1 * s)
-            case .done: (0, 0)
+            let change: Double = switch stages[axis] {
+            case .up: 3
+            case .down: -3
+            case .amount(let s): 6 * s
+            case .done: 0
             }
-            return Pair(axis: axis, first: with(axis, a), second: with(axis, b), isCheck: false, swapped: swapped)
+            return Pair(axis: axis, first: tone, second: with(axis, change), isCheck: false, swapped: swapped)
         }
-        // Checks: the first direction pairs with an answer, exactly as played, sides swapped.
-        guard checks.count < min(Self.checkCount, directions.count) else { return nil }
-        let original = directions[checks.count].pair
+        // Checks: the first comparisons that moved a control, exactly as played, sides swapped.
+        guard checks.count < min(Self.checkCount, moves.count) else { return nil }
+        let original = moves[checks.count].pair
         return Pair(axis: original.axis, first: original.first, second: original.second, isCheck: true,
                     swapped: !original.swapped)
     }
@@ -112,38 +119,31 @@ public struct PreferenceSearch: Sendable, Equatable {
     public mutating func answer(_ choice: Choice) {
         guard let pair = current else { return }
         choices.append(choice)
-        history.append(Answered(pair: pair, choice: choice))
         let axis = pair.axis
         if pair.isCheck {
-            let original = directions[checks.count]
+            let original = moves[checks.count]
             let consistent = original.choice == choice
             checks.append(consistent)
             if !consistent { tone[axis] = (tone[axis] / 2).rounded(.towardZero) }
             return
         }
         answeredPerAxis[axis] += 1
-        switch stages[axis] {
-        case .direction:
-            switch choice {
-            case .first: tone[axis] = -3; stages[axis] = .amount(sign: -1)
-            case .second: tone[axis] = 3; stages[axis] = .amount(sign: 1)
-            case .same: tone[axis] = 0; stages[axis] = .done
-            }
-            if choice != .same { directions.append(Answered(pair: pair, choice: choice)) }
-        case .amount(let s):
-            switch choice {
-            case .first: tone[axis] = 3 * s; stages[axis] = .refine(sign: s)
-            case .second: tone[axis] = 6 * s; stages[axis] = .done
-            case .same: tone[axis] = 4 * s; stages[axis] = .done
-            }
-        case .refine(let s):
-            switch choice {
-            case .first: tone[axis] = 3 * s
-            case .second: tone[axis] = 1 * s
-            case .same: tone[axis] = 2 * s
-            }
+        switch (stages[axis], choice) {
+        case (.up, .second):
+            tone[axis] = 3; stages[axis] = .amount(sign: 1)
+            moves.append(Answered(pair: pair, choice: choice))
+        case (.up, .first):
+            stages[axis] = .down
+        case (.down, .second):
+            tone[axis] = -3; stages[axis] = .amount(sign: -1)
+            moves.append(Answered(pair: pair, choice: choice))
+        case (.up, .same), (.down, .first), (.down, .same):
             stages[axis] = .done
-        case .done:
+        case (.amount(let s), .second):
+            tone[axis] = 6 * s; stages[axis] = .done
+        case (.amount, _):
+            stages[axis] = .done
+        case (.done, _):
             break
         }
     }
