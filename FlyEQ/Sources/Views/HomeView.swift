@@ -62,6 +62,12 @@ struct HomeView: View {
     /// Phones: one tab each for overview, equalizer and settings. Wide screens: the overview stays on the left and
     /// the tabs switch only the right column (equalizer or settings), so the quick settings stay at hand.
     private var tabs: some View {
+        tabView
+            // Like Apple's own apps: scrolling down shrinks the tab bar to the selected tab, scrolling up brings it back.
+            .tabBarMinimizeBehavior(.onScrollDown)
+    }
+
+    private var tabView: some View {
         TabView(selection: Binding(get: { wide && tab == .overview ? .equalizer : tab }, set: { tab = $0 })) {
             if !wide {
                 Tab("Overview", systemImage: "earbuds", value: HomeTab.overview) { overview }
@@ -173,7 +179,8 @@ struct HomeView: View {
                     ForEach(EQPreset.allCases) { preset in
                         Button { model.setEQ(preset) } label: {
                             EQRowLabel(title: model.presetName(preset), symbol: preset.symbol,
-                                       selected: model.eqChoice == .preset(preset), pending: model.pendingEQ == preset)
+                                       selected: model.eqChoice == .preset(preset), pending: model.pendingEQ == preset,
+                                       curve: model.stockCurves[preset]?.responseDB(at: PEQFit.grid), centered: true)
                         }
                         .disabled(!model.canWrite)
                     }
@@ -293,7 +300,8 @@ struct HomeView: View {
                 EQRowLabel(title: eq.name, symbol: "waveform.path.ecg",
                            selected: model.eqChoice == .custom(eq.id),
                            pending: (model.isSendingCustom && model.activeCustomID == eq.id)
-                               || (model.pendingSlot != nil && model.pendingSlot == model.savedSlot(eq)?.index))
+                               || (model.pendingSlot != nil && model.pendingSlot == model.savedSlot(eq)?.index),
+                           curve: AirohaPEQ.responseDB(eq.bands, at: PEQFit.grid), centered: false)
             }
             .disabled(!model.canWrite)
             BudsStatusButton(eq: eq)
@@ -323,6 +331,16 @@ struct HomeView: View {
             WriteToBudsButton(eq: eq)
             Divider()
             Button("Delete", systemImage: "trash", role: .destructive) { model.deleteCustom(eq.id) }
+        } preview: {
+            // Long press: the EQ's curve large, above the menu (like a photo's preview in Photos).
+            VStack(alignment: .leading, spacing: 10) {
+                Text(eq.name).font(.app(.headline, weight: .bold))
+                EQGraph(bands: eq.bands, selected: .constant(-1), showsPoints: false) { _, _ in }
+                    .frame(height: 150)
+            }
+            .padding(18)
+            .frame(width: 320)
+            .background(.background)
         }
     }
 }
@@ -355,12 +373,41 @@ private struct SharingSheets: ViewModifier {
     }
 }
 
+/// A curve as a small line, 20 Hz–20 kHz on a log axis, ±10 dB over the height. Animatable, so a changed EQ
+/// morphs into its new shape.
+struct MiniCurve: Shape {
+    var response: [Double]
+    var centered: Bool
+
+    var animatableData: CurveValues {
+        get { CurveValues(response) }
+        set { response = newValue.v }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        guard response.count > 1 else { return Path() }
+        let mean = centered ? response.reduce(0, +) / Double(response.count) : 0
+        var path = Path()
+        for (i, v) in response.enumerated() {
+            let db = min(max(v - mean, -10), 10)
+            let p = CGPoint(x: rect.minX + rect.width * CGFloat(i) / CGFloat(response.count - 1),
+                            y: rect.midY - CGFloat(db / 10) * rect.height / 2)
+            if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
+        }
+        return path
+    }
+}
+
 /// One EQ row in the iPhone list: icon, name, and a checkmark or spinner.
 private struct EQRowLabel: View {
     let title: String
     let symbol: String
     let selected: Bool
     let pending: Bool
+    /// The curve on `PEQFit.grid` (dB), drawn small next to the name; nil: none known.
+    var curve: [Double]? = nil
+    /// Factory curves are drawn around their mean (their level says little), custom curves around 0 dB.
+    var centered = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -372,6 +419,13 @@ private struct EQRowLabel: View {
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
             Spacer()
+            if let curve {
+                MiniCurve(response: curve, centered: centered)
+                    .stroke(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary),
+                            style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    .frame(width: 56, height: 22)
+                    .animation(.smooth, value: curve)
+            }
             if pending, !selected { ProgressView().controlSize(.small) }
             if selected {
                 Image(systemName: "checkmark")

@@ -106,6 +106,9 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     }
     fun open(page: String) { backGesture = false; stack.add(page) }
     fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    // The system's back (gesture or button): always the card animation. A quick flick reaches NavDisplay without
+    // gesture progress and would otherwise get the plain pop (a short slide and fade), so the card plays by itself.
+    fun systemBack() { backGesture = true; pop() }
     fun close() { backGesture = false; pop() }
     // The tabs keep their scroll position (and that of each tab when switching) while a page is open over them.
     val saved = rememberSaveableStateHolder()
@@ -120,11 +123,14 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
             CompositionLocalProvider(LocalSharedTransition provides this) {
                 NavDisplay(
                     backStack = stack,
-                    onBack = ::pop,
+                    onBack = ::systemBack,
                     sharedTransitionScope = this,
                     // Pages slide along the shared X axis; the back gesture shrinks the page (Material predictive back).
                     transitionSpec = { sharedAxisX(scheme, distance, forward = true) },
-                    popTransitionSpec = { sharedAxisX(scheme, distance, forward = false) },
+                    popTransitionSpec = {
+                        if (backGesture) predictiveBackPop(androidx.navigationevent.NavigationEvent.EDGE_LEFT)
+                        else sharedAxisX(scheme, distance, forward = false)
+                    },
                     predictivePopTransitionSpec = { edge -> predictiveBackPop(edge) },
                     entryProvider = { page ->
                         val metadata = when {
