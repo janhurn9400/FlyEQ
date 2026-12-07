@@ -366,7 +366,7 @@ extension View {
     /// "Find my sound" (iOS), presented from the app's root view like the hearing test.
     func soundFinderSheet(_ model: AppModel) -> some View {
         sheet(isPresented: Binding(get: { model.soundFinderOpen }, set: { model.soundFinderOpen = $0 })) {
-            SoundFinderView(finder: SoundFinder(model: model)) { model.soundFinderOpen = false }
+            SoundFinderView(finder: SoundFinder.make(model)) { model.soundFinderOpen = false }
                 .zoomed(from: model.sheetSource)
         }
         #if DEBUG

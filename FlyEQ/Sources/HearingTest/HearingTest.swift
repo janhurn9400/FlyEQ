@@ -280,10 +280,14 @@ final class HearingTest {
     }
 
     #if DEBUG
-    /// Debug: a typical high-frequency loss, straight to the result.
+    /// Debug: straight to the result (screenshots, `-showHearingResult`).
     func showSample() {
-        model.hearing = HearingCompensation(left: [-80, -85, -88, -88, -85, -80, -65, -55],
-                                            right: [-78, -86, -87, -86, -82, -76, -62, -40])
+        // Thresholds that reproduce the maintainer's own test (+3 dB at 500 Hz, +2 dB at 1 kHz at 70 %,
+        // lows 11 dB weaker), so screenshots show a real result instead of made-up numbers.
+        let measured: [Double] = [-70.6, -67.1, -73.1, -79.9, -81.4, -80.2, -74.9, -71.0]
+        var hearing = HearingCompensation(left: measured, right: measured)
+        hearing.strength = 0.7
+        model.hearing = hearing
         done = Self.total
         isNew = true
         phase = .result

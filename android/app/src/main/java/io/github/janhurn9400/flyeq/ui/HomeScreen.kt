@@ -161,7 +161,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
                 TaskSheet(onDismiss = { task = null }) { guard, closeSheet ->
                     if (t == "sound") SoundFinderScreen(model, guard, onBack = closeSheet)
                     else HearingTestScreen(model, adjust = t == "hearing:adjust", guard, onBack = closeSheet,
-                        onFindSound = { task = "sound" })
+                        onFindSound = { task = "sound" }, sample = t == "hearing:sample")
                 }
             }
         }

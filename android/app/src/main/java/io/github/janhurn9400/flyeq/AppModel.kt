@@ -89,7 +89,7 @@ class AppModel(private val app: Application) {
     val log = session.log
 
     val connection: StateFlow<Connection> =
-        (link?.state ?: MutableStateFlow(SppLink.State.Ready("Demo-Buds"))).combine(session.state) { l, s ->
+        (link?.state ?: MutableStateFlow(SppLink.State.Ready(DemoMode.name))).combine(session.state) { l, s ->
             when (l) {
                 SppLink.State.Idle -> Connection.Starting
                 SppLink.State.NoPermission -> Connection.NoPermission
@@ -642,7 +642,9 @@ class AppModel(private val app: Application) {
     fun endPreview() { preview = null }
 
     /** Something plays now (a hint for the UI: the buds take a live curve only while audio streams). */
-    fun isMusicPlaying(): Boolean = getApplication<Application>().getSystemService(AudioManager::class.java).isMusicActive
+    /** Something plays now. Screenshot mode (`--es demoName`) pretends it does, so no "start your music" hints show. */
+    fun isMusicPlaying(): Boolean = DemoMode.screenshots ||
+        getApplication<Application>().getSystemService(AudioManager::class.java).isMusicActive
 
     /** Stores the result of "Find my sound" as a basic-mode EQ on [base] and plays it. */
     fun addFoundEQ(tone: List<Double>, base: EQPreset): String {
@@ -1224,6 +1226,9 @@ object DemoMode {
     var hr = false
     /** Debug: simulated Huilian earbuds in the report for unknown earbuds (no Bluetooth involved). */
     var huilian = false
+    /** Debug: the simulated buds' name; for screenshots also hides the "Demo" badge when set (`--es demoName …`). */
+    var name = "Demo-Buds"
+    var screenshots = false
 }
 
 /** Key for the model choice: the chip family ("AB1562AE" from "AB1562AE_Earbuds"), or null without a chip name. */

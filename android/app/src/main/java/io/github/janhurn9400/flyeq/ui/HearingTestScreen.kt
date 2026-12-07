@@ -449,10 +449,11 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
         }
     }
 
-    /** Debug: a typical high-frequency loss, straight to the result. */
+    /** Debug, for screenshots: straight to the result, with thresholds that reproduce the maintainer's own test
+     *  (+3 dB at 500 Hz, +2 dB at 1 kHz at 70 %, lows 11 dB weaker) instead of made-up numbers. */
     fun showSample() {
-        model.setHearing(HearingCompensation(listOf(-80.0, -85.0, -88.0, -88.0, -85.0, -80.0, -65.0, -55.0),
-            listOf(-78.0, -86.0, -87.0, -86.0, -82.0, -76.0, -62.0, -40.0)))
+        val measured = listOf(-70.6, -67.1, -73.1, -79.9, -81.4, -80.2, -74.9, -71.0)
+        model.setHearing(HearingCompensation(measured, measured, strength = 0.7))
         done = total
         isNew = true
         phase = Phase.RESULT

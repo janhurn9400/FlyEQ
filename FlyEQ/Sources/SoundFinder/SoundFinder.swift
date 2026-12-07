@@ -95,6 +95,26 @@ final class SoundFinder {
         }
     }
 
+    static func make(_ model: AppModel) -> SoundFinder {
+        let finder = SoundFinder(model: model)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-soundFinderResult") { finder.runSample() }
+        #endif
+        return finder
+    }
+
+    #if DEBUG
+    /// Debug (`-soundFinderResult`, screenshots): answers every pair for a little more bass and treble.
+    func runSample() {
+        start()
+        while phase == .running, let pair = search.current {
+            play(.b)
+            let likesFirst = pair.first[0] + pair.first[2] >= pair.second[0] + pair.second[2]
+            choose(likesFirst == !pair.swapped ? .a : .b)
+        }
+    }
+    #endif
+
     // MARK: Result
 
     /// Fine-tuning on the result page (the tone drop).

@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHR", false)) { DemoMode.enabled = true; DemoMode.hr = true }
         // Debug: `--ez demoHuilian true` adds simulated Huilian earbuds to the report for unknown earbuds.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHuilian", false)) DemoMode.huilian = true
+        // Debug: `--es demoName "<name>"` names the demo buds and hides the "Demo" badge, for screenshots.
+        if (BuildConfig.DEBUG) intent.getStringExtra("demoName")?.let { DemoMode.name = it; DemoMode.screenshots = true }
         super.onCreate(savedInstanceState)
         // Debug: `--ez showSetup true` shows the first-launch setup again.
         val showSetup = !Setup.isDone(this) || (BuildConfig.DEBUG && intent.getBooleanExtra("showSetup", false))
@@ -56,7 +58,9 @@ class MainActivity : ComponentActivity() {
             }
             var setup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(showSetup) }
             // What the setup's last step chose to open next (the hearing test or Find my sound).
-            var afterSetup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+            // Debug: `--es task sound` or `--es task hearing:sample` opens that sheet right away, for screenshots.
+            val debugTask = if (BuildConfig.DEBUG) intent.getStringExtra("task") else null
+            var afterSetup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(debugTask) }
             FlyEQTheme(look) {
                 androidx.compose.animation.Crossfade(setup,
                     androidx.compose.ui.Modifier.fillMaxSize().background(io.github.janhurn9400.flyeq.ui.LocalPageColor.current),

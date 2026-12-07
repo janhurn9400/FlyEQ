@@ -58,13 +58,15 @@ app.update({
     "subtitle": "Battery, noise control and a real EQ for Airoha earbuds",
     "localizedDescription": (
         "FlyEQ controls earbuds with an Airoha AB157x chip. Battery for both buds and the case, noise control, "
-        "the factory EQ presets and your own EQs (10 bands or fully parametric). Share EQs as a QR code, card or "
-        "file, and switch them from the widgets or the Dynamic Island. Open source (GPL-3.0)."
+        "the factory EQ presets and your own EQs (simple, 10 bands or fully parametric). Personal Tuning adapts "
+        "the sound to your ears after a short hearing test, and Find my sound builds an EQ from A/B comparisons "
+        "with your own music. Share EQs as a QR code, card or file, and switch them from the widgets or the "
+        "Dynamic Island. Native on iOS 26 with Liquid Glass. Open source (GPL-3.0)."
     ),
     "iconURL": source["iconURL"],
     "tintColor": source["tintColor"],
     "category": "utilities",
-    "screenshots": [f"{RAW}/docs/images/{name}.png" for name in ("iphone-home", "iphone-simple", "iphone-eqs", "share")],
+    "screenshots": [f"{RAW}/docs/images/{name}.png" for name in ("ios-overview", "ios-editor-simple", "ios-personal-tuning", "ios-find-my-sound", "ios-eqs", "ios-share")],
     "appPermissions": {
         "entitlements": ["com.apple.security.application-groups"],
         "privacy": {key: usage(key) for key in (

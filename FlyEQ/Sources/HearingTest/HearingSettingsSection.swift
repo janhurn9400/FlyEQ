@@ -73,9 +73,25 @@ struct HearingSheet: Identifiable {
 extension View {
     func hearingTestSheet(_ model: AppModel) -> some View {
         sheet(item: Binding(get: { model.hearingTestSheet }, set: { model.hearingTestSheet = $0 })) { s in
-            HearingTestView(test: HearingTest(model: model, adjust: s.adjust)) { model.hearingTestSheet = nil }
+            HearingTestView(test: Self.makeTest(model, adjust: s.adjust)) { model.hearingTestSheet = nil }
                 .zoomed(from: model.sheetSource)
         }
+        #if DEBUG
+        // Screenshot hook: `-showHearingResult` opens the test on a sample result after launch.
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-showHearingResult") else { return }
+            try? await Task.sleep(for: .seconds(2))
+            model.hearingTestSheet = HearingSheet(adjust: false)
+        }
+        #endif
+    }
+
+    private static func makeTest(_ model: AppModel, adjust: Bool) -> HearingTest {
+        let test = HearingTest(model: model, adjust: adjust)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-showHearingResult") { test.showSample() }
+        #endif
+        return test
     }
 }
 #endif

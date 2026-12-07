@@ -98,7 +98,8 @@ final class AppModel {
         if let link {
             link.start()
         } else {
-            linkState = .ready("Demo-Buds")
+            // Debug: `-demoName "<name>"` names the simulated buds (screenshots without "Demo" in them).
+            linkState = .ready(UserDefaults.standard.string(forKey: "demoName") ?? "Demo-Buds")
             transport.onReady?()
         }
     }

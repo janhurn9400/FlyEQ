@@ -27,8 +27,12 @@ final class PlaybackWatcher {
 
     /// Something plays now (iPhone: another app's audio; Mac: the default output runs). A hint for the UI only.
     static var isPlaying: Bool {
+        #if DEBUG
+        // Screenshot mode (`-demoName`): pretend music plays, so no "start your music" hints show up.
+        if UserDefaults.standard.string(forKey: "demoName") != nil { return true }
+        #endif
         #if os(iOS)
-        AVAudioSession.sharedInstance().isOtherAudioPlaying
+        return AVAudioSession.sharedInstance().isOtherAudioPlaying
         #else
         var address = defaultOutputAddress
         var id = AudioObjectID(kAudioObjectUnknown)

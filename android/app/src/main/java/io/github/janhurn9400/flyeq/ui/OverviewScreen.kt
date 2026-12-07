@@ -129,7 +129,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
             colors = barColors(),
             title = { Text(stringResource(R.string.app_name)) },
             actions = {
-                if (model.isDemo) {
+                if (model.isDemo && !io.github.janhurn9400.flyeq.DemoMode.screenshots) {
                     Text(stringResource(R.string.demo_badge), style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(end = 4.dp))
                 }
