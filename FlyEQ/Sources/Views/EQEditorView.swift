@@ -29,11 +29,14 @@ struct EQEditorView: View {
                     #endif
                     basePicker(eq)
                     modePicker(eq)
-                    switch eq.mode {
-                    case .basic: basic(eq)
-                    case .graphic: simple(eq)
-                    case .parametric: advanced(eq)
+                    Group {
+                        switch eq.mode {
+                        case .basic: basic(eq)
+                        case .graphic: simple(eq)
+                        case .parametric: advanced(eq)
+                        }
                     }
+                    .transition(.blurReplace)
                 }
                 .padding()
                 .animation(.smooth, value: eq.mode)
@@ -484,8 +487,12 @@ struct EQGraph: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
+            let curve = ResponseCurve(values: CurveValues(response))
             ZStack(alignment: .topLeading) {
-                Canvas { ctx, size in draw(&ctx, size) }
+                Canvas { ctx, size in drawGrid(&ctx, size) }
+                // A shape, not drawn in the canvas: SwiftUI animates it, so the curve springs to its new course.
+                curve.filled().fill(AppColor.accent.opacity(0.14))
+                curve.stroke(AppColor.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 if showsPoints {
                     ForEach(bands.indices, id: \.self) { i in
                         point(i, in: size)
@@ -493,8 +500,16 @@ struct EQGraph: View {
                 }
             }
         }
+        .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.2), value: response)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("EQ curve")
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The response in dB at `samples`, limited a little beyond the axis.
+    private var response: [Double] {
+        AirohaPEQ.responseDB(bands, at: Self.samples).map { min(max($0, -Self.gMax * 1.4), Self.gMax * 1.4) }
     }
 
     private func x(_ f: Double, _ w: CGFloat) -> CGFloat { CGFloat(log10(f / Self.fMin) / log10(Self.fMax / Self.fMin)) * w }
@@ -502,7 +517,7 @@ struct EQGraph: View {
     private func freq(_ x: CGFloat, _ w: CGFloat) -> Double { Self.fMin * pow(Self.fMax / Self.fMin, Double(min(max(x / w, 0), 1))) }
     private func gain(_ y: CGFloat, _ h: CGFloat) -> Double { Double((h / 2 - y) / (h / 2 - 12)) * Self.gMax }
 
-    private func draw(_ ctx: inout GraphicsContext, _ size: CGSize) {
+    private func drawGrid(_ ctx: inout GraphicsContext, _ size: CGSize) {
         let (w, h) = (size.width, size.height)
         let grid = GraphicsContext.Shading.color(.secondary.opacity(0.18))
         for f in Self.gridFreqs {
@@ -522,18 +537,6 @@ struct EQGraph: View {
             }
         }
 
-        let resp = AirohaPEQ.responseDB(bands, at: Self.samples).map { min(max($0, -Self.gMax * 1.4), Self.gMax * 1.4) }
-        var curve = Path()
-        for (i, f) in Self.samples.enumerated() {
-            let pt = CGPoint(x: x(f, w), y: y(resp[i], h))
-            i == 0 ? curve.move(to: pt) : curve.addLine(to: pt)
-        }
-        var fill = curve
-        fill.addLine(to: CGPoint(x: w, y: y(0, h)))
-        fill.addLine(to: CGPoint(x: 0, y: y(0, h)))
-        fill.closeSubpath()
-        ctx.fill(fill, with: .color(AppColor.accent.opacity(0.14)))
-        ctx.stroke(curve, with: .color(AppColor.accent), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
     }
 
     private func point(_ i: Int, in size: CGSize) -> some View {
@@ -558,6 +561,57 @@ struct EQGraph: View {
             .accessibilityLabel("Band \(i + 1)")
             .accessibilityValue("\(band.frequencyText), \(band.gainText)")
     }
+}
+
+/// The response curve as an animatable shape over the graph's full size (x: log frequency, y: ±`AirohaPEQ.gainRange`).
+private struct ResponseCurve: Shape {
+    var values: CurveValues
+    var closed = false
+
+    var animatableData: CurveValues {
+        get { values }
+        set { values = newValue }
+    }
+
+    /// The area between the curve and 0 dB.
+    func filled() -> ResponseCurve { ResponseCurve(values: values, closed: true) }
+
+    func path(in rect: CGRect) -> Path {
+        let gMax = AirohaPEQ.gainRange.upperBound
+        let n = values.v.count
+        guard n > 1 else { return Path() }
+        func y(_ g: Double) -> CGFloat { rect.height / 2 - CGFloat(g / gMax) * (rect.height / 2 - 12) }
+        var path = Path()
+        for (i, g) in values.v.enumerated() {
+            let pt = CGPoint(x: rect.width * CGFloat(i) / CGFloat(n - 1), y: y(g))
+            i == 0 ? path.move(to: pt) : path.addLine(to: pt)
+        }
+        if closed {
+            path.addLine(to: CGPoint(x: rect.width, y: y(0)))
+            path.addLine(to: CGPoint(x: 0, y: y(0)))
+            path.closeSubpath()
+        }
+        return path
+    }
+}
+
+/// The curve's values as one vector SwiftUI can interpolate.
+struct CurveValues: VectorArithmetic {
+    var v: [Double]
+
+    init(_ v: [Double]) { self.v = v }
+
+    static var zero: CurveValues { CurveValues([]) }
+
+    private static func combine(_ a: CurveValues, _ b: CurveValues, _ op: (Double, Double) -> Double) -> CurveValues {
+        let n = max(a.v.count, b.v.count)
+        return CurveValues((0..<n).map { op($0 < a.v.count ? a.v[$0] : 0, $0 < b.v.count ? b.v[$0] : 0) })
+    }
+
+    static func + (a: CurveValues, b: CurveValues) -> CurveValues { combine(a, b, +) }
+    static func - (a: CurveValues, b: CurveValues) -> CurveValues { combine(a, b, -) }
+    mutating func scale(by rhs: Double) { v = v.map { $0 * rhs } }
+    var magnitudeSquared: Double { v.reduce(0) { $0 + $1 * $1 } }
 }
 
 // MARK: - Simple sliders

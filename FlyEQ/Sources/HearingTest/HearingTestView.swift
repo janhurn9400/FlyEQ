@@ -282,8 +282,10 @@ struct HearingTestView: View {
                 if test.model.customEQs.count < 30 {
                     VStack(alignment: .leading, spacing: 6) {
                         Button("Keep and Find My Sound", systemImage: "music.note.list") {
+                            // The test shrinks back into its row in Settings; Find my sound grows out of the row below.
+                            let source = test.model.sheetSource == "hearing.settings" ? "sound.settings" : nil
                             onClose()
-                            SoundFinder.open(test.model, after: .milliseconds(700))
+                            SoundFinder.open(test.model, from: source, after: .milliseconds(700))
                         }
                         .glassButton()
                         Text("Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with the compensation on top.")
@@ -330,6 +332,9 @@ struct HearingTestView: View {
 /// The ten band gains as bars (0 to +`HearingProfile.maxBoost` dB).
 private struct GainBars: View {
     let gains: [Double]
+    /// The bars grow from 0 one after another when the result appears.
+    @State private var grown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 6) {
@@ -338,22 +343,25 @@ private struct GainBars: View {
                 VStack(spacing: 4) {
                     Text(g > 0 ? "+\(Int(g))" : "0")
                         .font(.app(.caption2, weight: .demiBold)).monospacedDigit()
+                        .contentTransition(.numericText(value: g))
                         .foregroundStyle(g > 0 ? .primary : .secondary)
                     GeometryReader { geo in
                         VStack {
                             Spacer(minLength: 0)
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
                                 .fill(AppColor.accent.gradient)
-                                .frame(height: max(3, geo.size.height * g / HearingProfile.maxBoost))
+                                .frame(height: max(3, geo.size.height * (grown ? g : 0) / HearingProfile.maxBoost))
                                 .opacity(g > 0 ? 1 : 0.3)
                         }
                     }
+                    .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.3).delay(Double(i) * 0.05), value: grown)
                     Text(label).font(.app(.caption2)).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
         .animation(.smooth, value: gains)
+        .onAppear { grown = true }
     }
 }
 
