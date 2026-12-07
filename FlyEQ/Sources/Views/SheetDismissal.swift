@@ -1,16 +1,17 @@
 import SwiftUI
 
 extension View {
-    /// Swipe-to-close for a sheet with work in progress, like Mail's draft sheet.
-    /// - `allowed`: the sheet closes on a swipe as usual, then `onDismiss` runs.
-    /// - otherwise the sheet springs back and `onAttempt` runs, to ask what should happen.
-    /// macOS windows have no swipe, so there this only blocks nothing.
+    /// Closing a sheet or window with work in progress, like Mail's draft sheet.
+    /// iPhone: a swipe down. Mac: the window's close button or ⌘W.
+    /// - `allowed`: it closes as usual, then `onDismiss` runs.
+    /// - otherwise it stays (the sheet springs back) and `onAttempt` runs, to ask what should happen.
+    /// Closing from the app's own buttons runs neither.
     func sheetDismissal(allowed: Bool, onAttempt: @escaping () -> Void, onDismiss: @escaping () -> Void = {}) -> some View {
         #if os(iOS)
         interactiveDismissDisabled(!allowed)
             .background(DismissalProbe(onAttempt: onAttempt, onDismiss: onDismiss).frame(width: 0, height: 0))
         #else
-        self
+        background(WindowCloseProbe(allowed: allowed, onAttempt: onAttempt, onDismiss: onDismiss).frame(width: 0, height: 0))
         #endif
     }
 }
@@ -72,6 +73,55 @@ private struct DismissalProbe: UIViewControllerRepresentable {
 
         override func forwardingTarget(for selector: Selector!) -> Any? {
             original?.responds(to: selector) == true ? original : nil
+        }
+    }
+}
+#endif
+
+#if os(macOS)
+/// Becomes its window's delegate: a close by the user (close button, ⌘W) asks `allowed` first and runs
+/// `onDismiss` once the window is gone; closes from code (`close()`) pass straight through.
+private struct WindowCloseProbe: NSViewRepresentable {
+    var allowed: Bool
+    var onAttempt: () -> Void
+    var onDismiss: () -> Void
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+
+    func updateNSView(_ probe: Probe, context: Context) {
+        probe.allowed = allowed
+        probe.onAttempt = onAttempt
+        probe.onDismiss = onDismiss
+        probe.install()
+    }
+
+    final class Probe: NSView, NSWindowDelegate {
+        var allowed = true
+        var onAttempt: () -> Void = {}
+        var onDismiss: () -> Void = {}
+        private var closingByUser = false
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            install()
+        }
+
+        func install() {
+            if let window, window.delegate !== self { window.delegate = self }
+        }
+
+        func windowShouldClose(_ sender: NSWindow) -> Bool {
+            guard allowed else {
+                onAttempt()
+                return false
+            }
+            closingByUser = true
+            return true
+        }
+
+        func windowWillClose(_ notification: Notification) {
+            if closingByUser { onDismiss() }
+            closingByUser = false
         }
     }
 }

@@ -962,7 +962,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         let window = NSWindow(contentViewController: host)
         window.title = String(localized: "Hearing Test")
         window.animationBehavior = .documentWindow
-        window.styleMask = [.titled, .fullSizeContentView]  // closed through Cancel / Save, so nothing is left switched
+        // A normal window: closing it mid-test asks first (`sheetDismissal`), like a swipe on the iPhone.
+        window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
@@ -987,7 +988,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         let window = NSWindow(contentViewController: host)
         window.title = String(localized: "Find My Sound")
         window.animationBehavior = .documentWindow
-        window.styleMask = [.titled, .fullSizeContentView]  // closed through Cancel / Save, so nothing is left playing
+        // A normal window: closing it mid-test asks first (`sheetDismissal`), like a swipe on the iPhone.
+        window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
