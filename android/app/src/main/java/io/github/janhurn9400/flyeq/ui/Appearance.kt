@@ -190,7 +190,7 @@ fun AppearanceSection() {
                     style, Appearance::setStyle)
                 Choice(listOf(AppearanceMode.SYSTEM to io.github.janhurn9400.flyeq.R.string.mode_system, AppearanceMode.DARK to io.github.janhurn9400.flyeq.R.string.mode_dark,
                     AppearanceMode.LIGHT to io.github.janhurn9400.flyeq.R.string.mode_light), mode, Appearance::setMode)
-                androidx.compose.animation.AnimatedVisibility(style == AppStyle.AURA) {
+                androidx.compose.animation.AnimatedVisibility(style == AppStyle.AURA, enter = expandIn(), exit = collapseOut()) {
                     androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                         androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.aura_colour),
                             style = androidx.compose.material3.MaterialTheme.typography.titleSmall)

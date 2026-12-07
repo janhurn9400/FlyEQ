@@ -273,9 +273,7 @@ fun OptionTitle(option: BudsOption, title: Int, saved: Boolean = false) {
             Icon(Icons.Rounded.Lock, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // The buds confirmed the new value (read back): a short check instead of a toast.
-        androidx.compose.animation.AnimatedVisibility(saved,
-            enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut()) {
+        androidx.compose.animation.AnimatedVisibility(saved, enter = popIn(), exit = popOut()) {
             Icon(Icons.Rounded.CheckCircle, stringResource(R.string.setting_saved), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
         }
     }

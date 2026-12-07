@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -112,10 +114,14 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
 
     LaunchedEffect(id) { if (model.activeCustomID.value != id) model.applyCustom(id) }
 
+    // The bar lifts (takes the pane colour) once the editor scrolls under it.
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             TopAppBar(
-            colors = barColors(),
+                colors = barColors(),
+                scrollBehavior = scroll,
                 title = {
                     Row(Modifier.clickable(enabled = eq != null) { renaming = true }, verticalAlignment = Alignment.CenterVertically) {
                         Text(eq?.name ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

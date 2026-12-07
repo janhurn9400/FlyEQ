@@ -187,7 +187,7 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
     }
     val spin = rememberInfiniteTransition(label = "spin")
     val angle by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "angle")
-    val settle by animateFloatAsState(if (ready) 0f else 1f, label = "settle")
+    val settle by animateFloatAsState(if (ready) 0f else 1f, MaterialTheme.motionScheme.slowSpatialSpec(), label = "settle")
 
     Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -206,7 +206,7 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
                     Text(statusText(c, buds), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 AnimatedVisibility(c is Connection.Connecting || c is Connection.Searching || c is Connection.Reconnecting || c == Connection.Starting,
-                    enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+                    enter = popIn(), exit = popOut()) {
                     LoadingIndicator(Modifier.size(40.dp))
                 }
             }
@@ -280,7 +280,7 @@ private fun BatteryRow(battery: Battery?) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BatteryGauge(label: String, level: Level?, detail: String?) {
-    val progress by animateFloatAsState((level?.percent ?: 0) / 100f, label = "battery")
+    val progress by animateFloatAsState((level?.percent ?: 0) / 100f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "battery")
     val charging = level?.charging == true
     val value = level?.let {
         stringResource(if (it.charging) R.string.battery_value_charging else R.string.battery_value, it.percent)
@@ -314,7 +314,7 @@ private fun BatteryGauge(label: String, level: Level?, detail: String?) {
                 Text(percent?.toString() ?: "–", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
             androidx.compose.animation.AnimatedVisibility(level?.charging == true, Modifier.align(Alignment.TopEnd),
-                enter = scaleIn(scheme.fastSpatialSpec()) + fadeIn(), exit = scaleOut() + fadeOut()) {
+                enter = popIn(), exit = popOut()) {
                 // The bolt breathes gently while charging (still with "Remove animations").
                 val still = animationsOff()
                 val breath = if (still) null else androidx.compose.animation.core.rememberInfiniteTransition(label = "bolt")
@@ -396,7 +396,7 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
             )
-            AnimatedVisibility(current == NoiseControl.ANC, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            AnimatedVisibility(current == NoiseControl.ANC, enter = expandIn(), exit = collapseOut()) {
                 Column(Modifier.padding(top = 8.dp)) {
                     Row(Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)) {
                         ProvideTextStyle(MaterialTheme.typography.titleSmall) {

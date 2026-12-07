@@ -264,7 +264,7 @@ private fun StatusPane(c: Connection, buds: BudsState) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(paneColor()).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(contentAlignment = Alignment.Center) {
-            val fill by animateColorAsState(if (ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest, label = "fill")
+            val fill by animateColorAsState(if (ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "fill")
             Box(Modifier.size(52.dp).rotate(if (ready) 0f else angle).clip(MaterialShapes.Cookie9Sided.toShape()).background(fill))
             Icon(Icons.Rounded.Earbuds, null, Modifier.size(26.dp),
                 tint = if (ready) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -365,7 +365,7 @@ private fun Footer(step: Step, ready: Boolean, onBack: () -> Unit, onNext: () ->
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Step.entries.forEach {
-                val color by animateColorAsState(MaterialTheme.colorScheme.onSurface.copy(alpha = if (it == step) 0.8f else 0.25f), label = "dot")
+                val color by animateColorAsState(MaterialTheme.colorScheme.onSurface.copy(alpha = if (it == step) 0.8f else 0.25f), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "dot")
                 Box(Modifier.size(7.dp).clip(CircleShape).background(color))
             }
         }
@@ -421,7 +421,7 @@ private fun StyleCard(style: AppStyle, selected: AppStyle, aura: PresetTheme, mo
     val isSelected = style == selected
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(24.dp)
-    val border by animateColorAsState(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, label = "border")
+    val border by animateColorAsState(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "border")
     // Until Aura is picked, a ring in its colours slowly circles the Aura card: an invitation, not a default.
     val invite = style == AppStyle.AURA && !isSelected
     Column(

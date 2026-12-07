@@ -410,9 +410,10 @@ private fun PresetRow(
     onLongClick: (() -> Unit)? = null, extra: @Composable () -> Unit = {}, absolute: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
     val haptics = LocalHapticFeedback.current
-    val badge by animateColorAsState(if (selected) scheme.primary else scheme.surfaceContainerHighest, label = "badge")
-    val badgeContent by animateColorAsState(if (selected) scheme.onPrimary else scheme.onSurfaceVariant, label = "badgeContent")
+    val badge by animateColorAsState(if (selected) scheme.primary else scheme.surfaceContainerHighest, motion.defaultEffectsSpec(), label = "badge")
+    val badgeContent by animateColorAsState(if (selected) scheme.onPrimary else scheme.onSurfaceVariant, motion.defaultEffectsSpec(), label = "badgeContent")
     ListItem(
         // Own EQs carry more buttons: their curve goes under the name, so the name keeps its room.
         supportingContent = if (absolute && curve != null) {
@@ -431,7 +432,7 @@ private fun PresetRow(
                 Spacer(Modifier.width(12.dp))
                 AnimatedContent(
                     targetState = when { pending && !selected -> 1; selected -> 2; else -> 0 },
-                    transitionSpec = { (scaleIn() + fadeIn()) togetherWith (scaleOut() + fadeOut()) },
+                    transitionSpec = { popThrough(motion) },
                     label = "mark",
                     modifier = Modifier.size(24.dp),
                 ) { mark ->

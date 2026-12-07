@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +40,10 @@ fun LogScreen(model: AppModel, onBack: () -> Unit) {
     LaunchedEffect(log.size) { if (log.isNotEmpty()) list.animateScrollToItem(log.size - 1) }
     val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT)
 
-    Scaffold(topBar = { BackTopBar(stringResource(R.string.debug_log), onBack) }) { padding ->
+    // The bar lifts (takes the pane colour) once the list scrolls under it.
+    val scroll = androidx.compose.material3.TopAppBarDefaults.pinnedScrollBehavior()
+    Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection),
+        topBar = { BackTopBar(stringResource(R.string.debug_log), onBack, scroll) }) { padding ->
         if (log.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(padding), Arrangement.Center, Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.log_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -215,9 +215,10 @@ private fun Page(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BackTopBar(title: String, onBack: () -> Unit) {
+fun BackTopBar(title: String, onBack: () -> Unit, scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? = null) {
     TopAppBar(
-            colors = barColors(),
+        colors = barColors(),
+        scrollBehavior = scrollBehavior,
         title = { Text(title) },
         navigationIcon = {
             IconButton(onClick = onBack) {

@@ -95,7 +95,8 @@ fun UpdateCard(updater: Updater, allowDismiss: Boolean = true) {
                     }
                 }
             }
-            AnimatedContent(state::class, label = "update") { _ ->
+            val motion = androidx.compose.material3.MaterialTheme.motionScheme
+            AnimatedContent(state::class, label = "update", transitionSpec = { fadeThrough(motion) }) { _ ->
                 val s = state
                 Column(Modifier.padding(top = 6.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val detail = when {

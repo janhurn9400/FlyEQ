@@ -55,6 +55,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,6 +92,8 @@ import io.github.janhurn9400.flyeq.race.displayBands
 import io.github.janhurn9400.flyeq.race.effectiveTheme
 import io.github.janhurn9400.flyeq.race.shared
 import io.github.janhurn9400.flyeq.ui.BackButton
+import io.github.janhurn9400.flyeq.ui.fadeThrough
+import io.github.janhurn9400.flyeq.ui.popThrough
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -129,6 +132,7 @@ fun ShareScreen(model: AppModel, id: String, onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
+    val motion = MaterialTheme.motionScheme
     val list by model.customEQs.collectAsStateWithLifecycle()
     val author by model.shareAuthor.collectAsStateWithLifecycle()
     val eq = list.firstOrNull { it.id == id }
@@ -202,7 +206,7 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                     }
                     Canvas(Modifier.fillMaxWidth().height(54.dp)) { drawPresetCurve(shown.displayBands, theme, secondary.copy(alpha = 0.4f)) }
                     Box(Modifier.size(210.dp), contentAlignment = Alignment.Center) {
-                        AnimatedContent(link, label = "qr") { l ->
+                        AnimatedContent(link, label = "qr", transitionSpec = { fadeThrough(motion) }) { l ->
                             if (l != null) {
                                 Box(Modifier.size(210.dp).clip(RoundedCornerShape(24.dp)).background(Color.White).padding(14.dp)) {
                                     QRCode(l, theme.ink, Modifier.fillMaxSize())
@@ -314,7 +318,7 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                         },
                         enabled = link != null,
                     ) {
-                        AnimatedContent(copied, label = "copied") { c ->
+                        AnimatedContent(copied, label = "copied", transitionSpec = { popThrough(motion) }) { c ->
                             Icon(if (c) Icons.Rounded.Check else Icons.Rounded.Link, stringResource(R.string.share_copy_link))
                         }
                     }
@@ -422,7 +426,7 @@ private fun ShareSplitButton(
         },
         trailingButton = {
             Box {
-                val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
+                val rotation by animateFloatAsState(if (expanded) 180f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "arrow")
                 val arrow: @Composable RowScope.() -> Unit = {
                     Icon(Icons.Rounded.KeyboardArrowDown, more,
                         Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer { rotationZ = rotation })

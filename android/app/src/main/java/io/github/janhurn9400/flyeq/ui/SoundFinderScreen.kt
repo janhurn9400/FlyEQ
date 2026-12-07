@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
@@ -253,8 +255,12 @@ fun SoundFinderScreen(model: AppModel, onBack: () -> Unit) {
         )
     }
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Column(Modifier.fillMaxSize()) {
+    // The bar lifts (takes the pane colour) once the page scrolls under it.
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
         TopAppBar(
+            scrollBehavior = scroll,
             title = { Text(stringResource(R.string.sound_finder_title)) },
             navigationIcon = {
                 IconButton(onClick = ::requestClose) {
@@ -262,8 +268,12 @@ fun SoundFinderScreen(model: AppModel, onBack: () -> Unit) {
                 }
             },
         )
-        AnimatedContent(finder.phase, label = "soundFinder",
-            transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.96f)) togetherWith fadeOut() }) { phase ->
+        // Intro, comparisons and result follow each other on the shared X axis.
+        val motion = MaterialTheme.motionScheme
+        val distance = sharedAxisDistance()
+        AnimatedContent(finder.phase, label = "soundFinder", transitionSpec = {
+            sharedAxisX(motion, distance, forward = targetState.ordinal > initialState.ordinal)
+        }) { phase ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp).navigationBarsPadding(),
@@ -321,8 +331,9 @@ private fun Comparisons(model: AppModel, finder: SoundFinderRunner) {
     }
     LinearWavyProgressIndicator(progress = { finder.progress }, modifier = Modifier.fillMaxWidth())
 
-    AnimatedContent(finder.comparison, label = "pair",
-        transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.9f)) togetherWith fadeOut() }) { _ ->
+    // Each new pair fades through in place.
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(finder.comparison, label = "pair", transitionSpec = { fadeThrough(motion) }) { _ ->
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             SoundFinderRunner.Side.entries.forEach { side ->
                 SideCard(side, finder.playing == side, side in finder.heard, Modifier.weight(1f)) {
@@ -367,11 +378,11 @@ private fun Comparisons(model: AppModel, finder: SoundFinderRunner) {
 /** One side: a big card, filled and slightly larger while it plays. */
 @Composable
 private fun SideCard(side: SoundFinderRunner.Side, playing: Boolean, heard: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val scale by animateFloatAsState(if (playing) 1f else 0.95f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "scale")
+    val scale by animateFloatAsState(if (playing) 1f else 0.95f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "scale")
     val container by animateColorAsState(
-        if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "container")
+        if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "container")
     val content by animateColorAsState(
-        if (playing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "content")
+        if (playing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "content")
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(32.dp),

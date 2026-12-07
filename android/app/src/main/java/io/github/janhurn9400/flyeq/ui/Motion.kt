@@ -12,6 +12,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -44,9 +50,32 @@ fun <S> AnimatedContentTransitionScope<S>.sharedAxisX(scheme: MotionScheme, dist
         (slideOutHorizontally(slide) { -sign * distancePx } + fadeOut(fade))
 }
 
-/** Fade through (Material): for pages that are not in a spatial order (the camera, a container that morphs). */
+/**
+ * Fade through (Material): for content that is not in a spatial order (tabs, the camera, a container that morphs):
+ * the old content fades out, the new one fades in while it grows from 92 %.
+ */
 fun <S> AnimatedContentTransitionScope<S>.fadeThrough(scheme: MotionScheme): ContentTransform =
-    fadeIn(scheme.defaultEffectsSpec()) togetherWith fadeOut(scheme.fastEffectsSpec())
+    (fadeIn(scheme.defaultEffectsSpec()) + scaleIn(scheme.defaultSpatialSpec(), initialScale = 0.92f)) togetherWith
+        fadeOut(scheme.fastEffectsSpec())
+
+/** A small element swapped in place (a check mark, an icon): pops with the fast spatial spring. */
+fun <S> AnimatedContentTransitionScope<S>.popThrough(scheme: MotionScheme): ContentTransform =
+    (scaleIn(scheme.fastSpatialSpec()) + fadeIn(scheme.fastEffectsSpec())) togetherWith
+        (scaleOut(scheme.fastSpatialSpec()) + fadeOut(scheme.fastEffectsSpec()))
+
+/** A small element that appears in place (a badge, a loading indicator), with the fast spatial spring. */
+@Composable
+fun popIn(): EnterTransition = MaterialTheme.motionScheme.let { scaleIn(it.fastSpatialSpec()) + fadeIn(it.fastEffectsSpec()) }
+
+@Composable
+fun popOut(): ExitTransition = MaterialTheme.motionScheme.let { scaleOut(it.fastSpatialSpec()) + fadeOut(it.fastEffectsSpec()) }
+
+/** A block that opens in the layout (more options below a choice), with the default spatial spring. */
+@Composable
+fun expandIn(): EnterTransition = MaterialTheme.motionScheme.let { expandVertically(it.defaultSpatialSpec()) + fadeIn(it.defaultEffectsSpec()) }
+
+@Composable
+fun collapseOut(): ExitTransition = MaterialTheme.motionScheme.let { shrinkVertically(it.defaultSpatialSpec()) + fadeOut(it.fastEffectsSpec()) }
 
 /**
  * Predictive back for a full page (Material): while the gesture runs the page shrinks towards the middle and moves

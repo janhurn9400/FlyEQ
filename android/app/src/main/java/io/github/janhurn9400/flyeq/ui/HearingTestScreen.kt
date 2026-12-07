@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.foundation.layout.heightIn
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -513,8 +515,12 @@ fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, onFi
         )
     }
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Column(Modifier.fillMaxSize()) {
+    // The bar lifts (takes the pane colour) once the page scrolls under it.
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
         TopAppBar(
+            scrollBehavior = scroll,
             title = { Text(stringResource(R.string.hearing_title)) },
             navigationIcon = {
                 IconButton(onClick = ::requestClose) {
@@ -522,7 +528,12 @@ fun HearingTestScreen(model: AppModel, adjust: Boolean, onBack: () -> Unit, onFi
                 }
             },
         )
-        AnimatedContent(test.phase, label = "hearing") { phase ->
+        // Intro, test and result follow each other on the shared X axis (back to the intro to retake).
+        val motion = MaterialTheme.motionScheme
+        val distance = sharedAxisDistance()
+        AnimatedContent(test.phase, label = "hearing", transitionSpec = {
+            sharedAxisX(motion, distance, forward = targetState.ordinal > initialState.ordinal)
+        }) { phase ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp).navigationBarsPadding(),
@@ -657,7 +668,8 @@ private fun Running(test: HearingTestRunner) {
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
             LoadingIndicator()
             Text(stringResource(R.string.hearing_preparing), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            AnimatedContent(step, label = "prep") { s ->
+            val motion = MaterialTheme.motionScheme
+            AnimatedContent(step, label = "prep", transitionSpec = { fadeThrough(motion) }) { s ->
                 Text(stringResource(when (s) {
                     HearingTestRunner.Prep.AUDIO -> R.string.hearing_prep_audio
                     HearingTestRunner.Prep.TUNING -> R.string.hearing_prep_tuning
