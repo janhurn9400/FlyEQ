@@ -1,0 +1,102 @@
+import SwiftUI
+import RaceKit
+
+/// The first page of an EQ that "Find my sound" made: the result as found, not the controls. "Adjust" in the
+/// editor switches to the normal controls; this page then tells that the EQ was adjusted and can go back.
+struct FoundSoundPage: View {
+    @Environment(AppModel.self) private var model
+    let eq: CustomEQ
+    let found: FoundSound
+    @State private var comparing = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            hero
+
+            EQGraph(bands: eq.bands, selected: .constant(-1), showsPoints: false) { _, _ in }
+                .frame(height: 150)
+                .padding(.vertical, 4)
+                .animation(.smooth, value: eq.bands)
+
+            HStack(spacing: 8) {
+                ForEach(0..<3, id: \.self) { i in
+                    VStack(spacing: 2) {
+                        Text(ToneEQ.names[i]).font(.app(.caption, weight: .demiBold)).foregroundStyle(.secondary)
+                        Text(Self.db(found.tone[safe: i] ?? 0))
+                            .font(.app(.title3, weight: .bold))
+                            .monospacedDigit()
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.vertical, 10)
+            .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
+
+            Picker("Compare", selection: Binding(get: { comparing }, set: { factory in
+                comparing = factory
+                model.compareFound(eq.id, factory: factory)
+            })) {
+                Text("Your sound").tag(false)
+                Text("Factory tuning").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .disabled(!model.canWrite)
+
+            if eq.isUnchangedFind {
+                note("slider.horizontal.3", String(localized: "Switch to Adjust to shape it like any other EQ. This page keeps your result."))
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    note("pencil", String(localized: "You adjusted this EQ since the test. The curve above is how it sounds now; the values are what you found."))
+                    Button("Back to Your Result", systemImage: "arrow.uturn.backward") { restore() }
+                        .glassButton()
+                }
+            }
+        }
+        .onDisappear { if comparing { model.compareFound(eq.id, factory: nil) } }
+    }
+
+    private var hero: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: FoundSound.symbol)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(.tint, in: .rect(cornerRadius: 14, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Your sound").font(.app(.title2, weight: .bold))
+                Text("Found with Find My Sound on \(found.date.formatted(date: .abbreviated, time: .omitted)), built on \(model.presetName(found.base)).")
+                    .font(.app(.callout))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func restore() {
+        var c = eq
+        c.base = found.base
+        c.mode = .basic
+        c.tone = found.tone
+        c.bands = ToneEQ.bands(found.tone)
+        comparing = false
+        model.compareFound(eq.id, factory: nil)
+        withAnimation(.smooth) { model.updateCustom(c) }
+    }
+
+    private func note(_ symbol: String, _ text: String) -> some View {
+        Label {
+            Text(text).font(.app(.caption)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(.secondary)
+        }
+    }
+
+    private static func db(_ v: Double) -> String {
+        v == 0 ? "0 dB" : String(format: "%+d dB", Int(v))
+    }
+}
+
+private extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}

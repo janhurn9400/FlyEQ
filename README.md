@@ -38,7 +38,7 @@ Your earbuds stay connected as headphones as usual; FlyEQ only adds a control ch
 
 **👂 Personal Tuning.** A hearing test of a few minutes, right through your earbuds. FlyEQ then gently lifts the pitches you heard less well, as a layer on top of every EQ, so you keep the sound you like. A slider sets how much; switch it off to compare. EQs saved on the earbuds take it along. It is never part of a shared preset, and it is not a medical test.
 
-**🎧 Find my sound.** Play a song you know well and pick **A or B**, about ten times. FlyEQ turns your answers into your own EQ, "My Sound". Both versions play equally loud and the sides are random, so "louder" never wins by itself. The result is a normal EQ you can fine-tune, share or save.
+**🎧 Find my sound.** Play a song you know well and pick **A or B**, about ten times. FlyEQ turns your answers into your own EQ, named "Find My Sound" and marked as yours. Both versions play equally loud and the sides are random, so "louder" never wins by itself. The result is a normal EQ you can fine-tune, share or save.
 
 **✨ Native, down to the details.** Rebuilt screen by screen: Liquid Glass on iPhone and Mac with sheets that zoom out of the button you tapped, Material 3 Expressive on Android with predictive back. Each platform uses its own controls, motion and haptics.
 

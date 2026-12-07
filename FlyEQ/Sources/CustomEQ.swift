@@ -1,6 +1,48 @@
 import Foundation
 import RaceKit
 
+/// The result of "Find my sound" an EQ was made from.
+struct FoundSound: Codable, Hashable {
+    /// Bass, mids and treble in dB, as the test found them.
+    var tone: [Double]
+    /// The factory tuning the test played on.
+    var base: EQPreset
+    var date: Date
+
+    /// Marks these EQs in lists, the same symbol that starts "Find my sound".
+    static let symbol = "music.note.list"
+
+    private enum CodingKeys: String, CodingKey { case tone, baseIndex, date }
+
+    init(tone: [Double], base: EQPreset, date: Date = .now) {
+        self.tone = tone
+        self.base = base
+        self.date = date
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tone = try c.decode([Double].self, forKey: .tone)
+        base = EQPreset(rawValue: UInt8(clamping: try c.decode(Int.self, forKey: .baseIndex))) ?? .slEQ
+        date = try c.decode(Date.self, forKey: .date)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(tone, forKey: .tone)
+        try c.encode(Int(base.rawValue), forKey: .baseIndex)
+        try c.encode(date, forKey: .date)
+    }
+}
+
+extension CustomEQ {
+    /// Still exactly what "Find my sound" found (not adjusted since).
+    var isUnchangedFind: Bool {
+        guard let found else { return false }
+        return base == found.base && bands == ToneEQ.bands(found.tone)
+    }
+}
+
 /// A user-defined EQ curve. Only parameters, never raw RACE bytes (CLAUDE.md, Phase 5): the app always builds
 /// the command itself via `FlyccCommand.realtimePEQ`, which validates every value.
 struct CustomEQ: Codable, Identifiable, Hashable {
@@ -23,6 +65,8 @@ struct CustomEQ: Codable, Identifiable, Hashable {
     var slotBase: EQPreset?
     /// The hearing compensation baked into the slot when it was written (nil = none).
     var slotHearing: [PEQBand]?
+    /// Set when "Find my sound" made this EQ: its original result. Stays when the EQ is adjusted later.
+    var found: FoundSound?
 
     var advanced: Bool { mode == .parametric }
 
@@ -36,7 +80,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         self.base = base
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing }
+    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing, found }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -52,6 +96,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         try c.encodeIfPresent(slotSource, forKey: .slotSource)
         try c.encodeIfPresent(slotBase.map { Int($0.rawValue) }, forKey: .slotBase)
         try c.encodeIfPresent(slotHearing, forKey: .slotHearing)
+        try c.encodeIfPresent(found, forKey: .found)
     }
 
     init(from decoder: Decoder) throws {
@@ -73,6 +118,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         slotSource = try c.decodeIfPresent([PEQBand].self, forKey: .slotSource)
         slotBase = try c.decodeIfPresent(Int.self, forKey: .slotBase).flatMap { EQPreset(rawValue: UInt8(clamping: $0)) }
         slotHearing = try c.decodeIfPresent([PEQBand].self, forKey: .slotHearing)
+        found = try? c.decodeIfPresent(FoundSound.self, forKey: .found)
     }
 
     /// A flat new curve on top of `base` (the preset that is playing, so the sound does not change when applied).

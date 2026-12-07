@@ -14,6 +14,8 @@ import io.github.janhurn9400.flyeq.race.BudsSession
 import io.github.janhurn9400.flyeq.race.BudsState
 import io.github.janhurn9400.flyeq.race.AirohaPEQ
 import io.github.janhurn9400.flyeq.race.CustomEQ
+import io.github.janhurn9400.flyeq.race.FoundSound
+import io.github.janhurn9400.flyeq.race.PreferenceSearch
 import io.github.janhurn9400.flyeq.race.EQMode
 import io.github.janhurn9400.flyeq.race.CustomSlot
 import io.github.janhurn9400.flyeq.race.CustomSlotContent
@@ -640,6 +642,20 @@ class AppModel(private val app: Application) {
         send(eq, trim)
     }
 
+    /**
+     * Result page of a found EQ: plays the EQ [id] or its factory tuning, both at the level of the quieter one.
+     * `null` ends the comparison and plays the EQ as usual.
+     */
+    fun compareFound(id: String, factory: Boolean?) {
+        val eq = customEQ(id) ?: return
+        if (factory == null) { endPreview(); applyCustom(id); return }
+        val flat = CustomEQ(name = "", bands = ToneEQ.bands(listOf(0.0, 0.0, 0.0)), mode = EQMode.BASIC, base = eq.base)
+        val trims = PreferenceSearch.levelTrims(AirohaPEQ.responseDB(eq.bands, PEQFit.grid), AirohaPEQ.responseDB(flat.bands, PEQFit.grid))
+        val next = if (factory) flat to trims.second else eq to trims.first
+        preview = next
+        send(next.first, next.second)
+    }
+
     /** The A/B test is over; what plays next is up to the caller ([restore] or [applyCustom]). */
     fun endPreview() { preview = null }
 
@@ -655,6 +671,7 @@ class AppModel(private val app: Application) {
         var n = 1
         while (_customEQs.value.any { it.name == name(n) }) n++
         val eq = CustomEQ(name = name(n), bands = ToneEQ.bands(tone), mode = EQMode.BASIC, tone = tone, base = base).sanitized
+            .let { it.copy(found = FoundSound(it.tone, base, System.currentTimeMillis())) }
         setList(_customEQs.value + eq)
         endPreview()
         applyCustom(eq.id)

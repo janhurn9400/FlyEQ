@@ -297,11 +297,12 @@ struct HomeView: View {
     private func customRow(_ eq: CustomEQ) -> some View {
         HStack {
             Button { model.applyCustom(eq.id) } label: {
-                EQRowLabel(title: eq.name, symbol: "waveform.path.ecg",
+                EQRowLabel(title: eq.name, symbol: eq.found == nil ? "waveform.path.ecg" : FoundSound.symbol,
                            selected: model.eqChoice == .custom(eq.id),
                            pending: (model.isSendingCustom && model.activeCustomID == eq.id)
                                || (model.pendingSlot != nil && model.pendingSlot == model.savedSlot(eq)?.index),
-                           curve: AirohaPEQ.responseDB(eq.bands, at: PEQFit.grid), centered: false)
+                           curve: AirohaPEQ.responseDB(eq.bands, at: PEQFit.grid), centered: false,
+                           subtitle: eq.found == nil ? nil : String(localized: "Your personal sound"))
             }
             .disabled(!model.canWrite)
             BudsStatusButton(eq: eq)
@@ -386,17 +387,27 @@ private struct EQRowLabel: View {
     var curve: [Double]? = nil
     /// Factory curves are drawn around their mean (their level says little), custom curves around 0 dB.
     var centered = false
+    /// A second line under the name; marks an EQ from "Find my sound", whose icon is then always tinted.
+    var subtitle: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .frame(width: 24)
                 // Explicit grey: inside a button `.secondary` resolves to a faint tint, which reads as "selected".
-                .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary))
-            Text(title)
-                .font(.app(.body, weight: selected ? .demiBold : .medium))
-                .foregroundStyle(Color.primary)
-                .lineLimit(1)
+                .foregroundStyle(selected || subtitle != nil ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.app(.body, weight: selected ? .demiBold : .medium))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.app(.caption, weight: .medium))
+                        .foregroundStyle(.tint)
+                        .lineLimit(1)
+                }
+            }
             Spacer()
             if let curve {
                 MiniCurve(response: curve, centered: centered)

@@ -1883,12 +1883,12 @@
         }
       }
     },
-    "If your earbuds offer filters for noise cancellation, choose the one with the least hiss before you start. Keep it for listening to music, too: the hiss is part of what the test measures." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haben deine Earbuds Filter für die Geräuschunterdrückung, wähle vor dem Start den mit dem wenigsten Rauschen. Lass ihn auch beim Musikhören so: Das Rauschen ist Teil dessen, was der Test misst."
+    "If your earbuds offer filters for noise cancellation, choose the one with the least hiss before you start. Keep it for listening to music, too: the hiss is part of what the test measures.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haben deine Earbuds Filter für die Geräuschunterdrückung, wähle vor dem Start den mit dem wenigsten Rauschen. Lass ihn auch beim Musikhören so: Das Rauschen ist Teil dessen, was der Test misst."
           }
         }
       }
@@ -3005,26 +3005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mein EQ %lld"
-          }
-        }
-      }
-    },
-    "My Sound": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mein Klang"
-          }
-        }
-      }
-    },
-    "My Sound %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mein Klang %lld"
           }
         }
       }
@@ -6315,6 +6295,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "„%@“ auf den Buds ersetzt"
+          }
+        }
+      }
+    },
+    "Adjust": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassen"
+          }
+        }
+      }
+    },
+    "Back to Your Result": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zu deinem Ergebnis"
+          }
+        }
+      }
+    },
+    "Find My Sound %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang finden %lld"
+          }
+        }
+      }
+    },
+    "Found with Find My Sound on %@, built on %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit „Klang finden“ am %1$@ gefunden, aufgebaut auf %2$@."
+          }
+        }
+      }
+    },
+    "Result": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnis"
+          }
+        }
+      }
+    },
+    "Switch to Adjust to shape it like any other EQ. This page keeps your result.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter „Anpassen“ formst du ihn wie jeden anderen EQ. Diese Seite behält dein Ergebnis."
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansicht"
+          }
+        }
+      }
+    },
+    "You adjusted this EQ since the test. The curve above is how it sounds now; the values are what you found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast diesen EQ seit dem Test angepasst. Die Kurve oben zeigt, wie er jetzt klingt; die Werte sind dein Ergebnis."
+          }
+        }
+      }
+    },
+    "Your personal sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein persönlicher Klang"
           }
         }
       }

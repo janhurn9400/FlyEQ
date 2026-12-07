@@ -359,8 +359,8 @@ struct EQPresetList: View {
 
     private func customRow(_ eq: CustomEQ) -> some View {
         // Only applying needs the buds; editing, sharing and deleting work without them.
-        EQMenuRow(title: eq.name, symbol: "waveform.path.ecg",
-                  selected: model.eqChoice == .custom(eq.id),
+        EQMenuRow(title: eq.name, symbol: eq.found == nil ? "waveform.path.ecg" : FoundSound.symbol,
+                  selected: model.eqChoice == .custom(eq.id), tinted: eq.found != nil,
                   curve: AirohaPEQ.responseDB(eq.bands, at: PEQFit.grid),
                   budsStatus: AnyView(BudsStatusButton(eq: eq)),
                   applyEnabled: model.canWrite,
@@ -394,6 +394,8 @@ private struct EQMenuRow: View {
     let title: String
     let symbol: String
     let selected: Bool
+    /// The icon in the accent colour (an EQ from "Find my sound").
+    var tinted = false
     /// The EQ's curve on `PEQFit.grid` (dB), drawn small after the name; factory curves around their mean.
     var curve: [Double]? = nil
     var centered = false
@@ -428,7 +430,7 @@ private struct EQMenuRow: View {
                         .opacity(selected ? 1 : 0)
                     Image(systemName: symbol)
                         .frame(width: 20)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     Text(title)
                         .font(.app(.body, weight: selected ? .demiBold : .regular))
                         .lineLimit(1)

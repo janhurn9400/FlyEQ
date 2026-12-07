@@ -19,6 +19,8 @@ struct EQEditorView: View {
     @State private var sharing = false
     @Namespace private var shareSpace
     @State private var shareButtonFrame: CGRect?
+    /// An EQ from "Find my sound" opens on its result; this switches to the normal controls.
+    @State private var adjusting = false
 
     var body: some View {
         if let eq = model.customEQ(id) {
@@ -27,12 +29,29 @@ struct EQEditorView: View {
                     #if os(macOS)
                     header(eq)
                     #endif
-                    basePicker(eq)
-                    modePicker(eq)
-                    switch eq.mode {
-                    case .basic: basic(eq)
-                    case .graphic: simple(eq)
-                    case .parametric: advanced(eq)
+                    if let found = eq.found {
+                        Picker("View", selection: $adjusting.animation(.smooth)) {
+                            Label("Result", systemImage: FoundSound.symbol).tag(false)
+                            Label("Adjust", systemImage: "slider.horizontal.3").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        if !adjusting {
+                            FoundSoundPage(eq: eq, found: found)
+                                .transition(.opacity)
+                        }
+                    }
+                    if eq.found == nil || adjusting {
+                        Group {
+                            basePicker(eq)
+                            modePicker(eq)
+                            switch eq.mode {
+                            case .basic: basic(eq)
+                            case .graphic: simple(eq)
+                            case .parametric: advanced(eq)
+                            }
+                        }
+                        .transition(.opacity)
                     }
                 }
                 .padding()

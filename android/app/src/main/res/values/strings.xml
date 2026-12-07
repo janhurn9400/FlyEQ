@@ -546,8 +546,15 @@
     <string name="sound_finder_consistent">Your answers held up when pairs came back: the result is clear.</string>
     <string name="sound_finder_saved_note">Saved as a new EQ in the app. Like any EQ you can edit it, share it or put it on the earbuds.</string>
     <string name="sound_finder_save">Save as EQ</string>
-    <string name="my_sound">My Sound</string>
-    <string name="my_sound_n">My Sound %1$d</string>
+    <string name="my_sound">Find my sound</string>
+    <string name="my_sound_n">Find my sound %1$d</string>
+    <string name="found_subtitle">Your personal sound</string>
+    <string name="found_tab_result">Result</string>
+    <string name="found_tab_adjust">Adjust</string>
+    <string name="found_summary">Found with Find my sound on %1$s, built on %2$s.</string>
+    <string name="found_unchanged">Switch to Adjust to shape it like any other EQ. This page keeps your result.</string>
+    <string name="found_adjusted">You adjusted this EQ since the test. The curve above is how it sounds now; the values are what you found.</string>
+    <string name="found_restore">Back to your result</string>
     <string name="hearing_keep_find_sound">Keep and find my sound</string>
     <string name="hearing_find_sound_detail">Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with your personal tuning on top.</string>
     <string name="hearing_cancel_title">Cancel the hearing test?</string>

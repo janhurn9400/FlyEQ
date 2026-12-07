@@ -20,6 +20,9 @@ enum class EQMode(val raw: Int) {
  * A user-defined EQ curve. Only parameters, never raw RACE bytes (CLAUDE.md, Phase 5): the app always builds the
  * command itself via [FlyccCommand.realtimePEQ], which validates every value. Mirror of FlyEQ/Sources/CustomEQ.swift.
  */
+/** The result of "Find my sound" an EQ was made from: bass, mids and treble in dB, its factory tuning, when. */
+data class FoundSound(val tone: List<Double>, val base: EQPreset, val date: Long)
+
 data class CustomEQ(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -38,7 +41,13 @@ data class CustomEQ(
     val slotBase: EQPreset? = null,
     /** The hearing compensation baked into the slot when it was written (null = none). */
     val slotHearing: List<PEQBand>? = null,
+    /** Set when "Find my sound" made this EQ: its original result. Stays when the EQ is adjusted later. */
+    val found: FoundSound? = null,
 ) {
+    /** Still exactly what "Find my sound" found (not adjusted since). */
+    val isUnchangedFind: Boolean
+        get() = found != null && base == found.base && bands == ToneEQ.bands(found.tone)
+
     /** Values clamped and band count limited, so a stored or edited curve is always sendable, and the mode consistent. */
     val sanitized: CustomEQ
         get() {

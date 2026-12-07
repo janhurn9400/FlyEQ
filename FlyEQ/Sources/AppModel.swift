@@ -329,6 +329,23 @@ final class AppModel {
         send(eq, trim: trim)
     }
 
+    /// Result page of a found EQ: plays the EQ `id` or its factory tuning, both at the level of the quieter one.
+    /// `nil` ends the comparison and plays the EQ as usual.
+    func compareFound(_ id: UUID, factory: Bool?) {
+        guard let eq = customEQ(id) else { return }
+        guard let factory else {
+            endPreview()
+            applyCustom(id)
+            return
+        }
+        let flat = CustomEQ(name: "", bands: ToneEQ.bands([0, 0, 0]), mode: .basic, base: eq.base)
+        let trims = PreferenceSearch.levelTrims(firstDB: AirohaPEQ.responseDB(eq.bands, at: PEQFit.grid),
+                                                secondDB: AirohaPEQ.responseDB(flat.bands, at: PEQFit.grid))
+        let next = factory ? (flat, trims.second) : (eq, trims.first)
+        preview = next
+        send(next.0, trim: next.1)
+    }
+
     /// The A/B test is over; what plays next is up to the caller (`restore` or `applyCustom`).
     func endPreview() { preview = nil }
 
@@ -337,9 +354,10 @@ final class AppModel {
     func addFoundEQ(tone: [Double], base: EQPreset) -> UUID? {
         guard customEQs.count < 30 else { return nil }
         var n = 1
-        func name(_ n: Int) -> String { n == 1 ? String(localized: "My Sound") : String(localized: "My Sound \(n)") }
+        func name(_ n: Int) -> String { n == 1 ? String(localized: "Find My Sound") : String(localized: "Find My Sound \(n)") }
         while customEQs.contains(where: { $0.name == name(n) }) { n += 1 }
-        let eq = CustomEQ(name: name(n), bands: ToneEQ.bands(tone), mode: .basic, tone: tone, base: base).sanitized
+        var eq = CustomEQ(name: name(n), bands: ToneEQ.bands(tone), mode: .basic, tone: tone, base: base).sanitized
+        eq.found = FoundSound(tone: eq.tone, base: base)
         customEQs.append(eq)
         endPreview()
         applyCustom(eq.id)

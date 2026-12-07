@@ -25,6 +25,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -111,6 +113,8 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
     val eq = list.firstOrNull { it.id == id }
     var renaming by remember { mutableStateOf(false) }
     var pendingMode by remember { mutableStateOf<EQMode?>(null) }
+    /** An EQ from "Find my sound" opens on its result; this switches to the normal controls. */
+    var adjusting by remember { mutableStateOf(false) }
 
     LaunchedEffect(id) { if (model.activeCustomID.value != id) model.applyCustom(id) }
 
@@ -153,23 +157,34 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            BasePicker(model, eq, buds)
-            ModePicker(eq.mode) { target ->
-                if (target == eq.mode) return@ModePicker
-                if (eq.switchIsLossless(target)) model.updateCustom(eq.withMode(target)) else pendingMode = target
-            }
-            // Simple, 10 bands and parametric are siblings: they fade through while the height follows with a spring.
-            val scheme = MaterialTheme.motionScheme
-            AnimatedContent(targetState = eq.mode, label = "mode", transitionSpec = {
-                fadeThrough(scheme) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> scheme.defaultSpatialSpec() }
-            }) { mode ->
-                when (mode) {
-                    EQMode.BASIC -> BasicEditor(model, eq)
-                    EQMode.GRAPHIC -> GraphicEditor(model, eq)
-                    EQMode.PARAMETRIC -> ParametricEditor(model, eq)
+            val found = eq.found
+            if (found != null) FoundTabs(adjusting) { adjusting = it }
+            val motion = MaterialTheme.motionScheme
+            // Result and controls are siblings: they fade through while the height follows with a spring.
+            AnimatedContent(targetState = found != null && !adjusting, label = "found", transitionSpec = {
+                fadeThrough(motion) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() }
+            }) { showResult ->
+                if (showResult && found != null) FoundSoundPage(model, eq, found)
+                else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                BasePicker(model, eq, buds)
+                ModePicker(eq.mode) { target ->
+                    if (target == eq.mode) return@ModePicker
+                    if (eq.switchIsLossless(target)) model.updateCustom(eq.withMode(target)) else pendingMode = target
+                }
+                // Simple, 10 bands and parametric are siblings: they fade through while the height follows with a spring.
+                val scheme = MaterialTheme.motionScheme
+                AnimatedContent(targetState = eq.mode, label = "mode", transitionSpec = {
+                    fadeThrough(scheme) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> scheme.defaultSpatialSpec() }
+                }) { mode ->
+                    when (mode) {
+                        EQMode.BASIC -> BasicEditor(model, eq)
+                        EQMode.GRAPHIC -> GraphicEditor(model, eq)
+                        EQMode.PARAMETRIC -> ParametricEditor(model, eq)
+                    }
+                }
+                ResetRow(model, eq, buds)
                 }
             }
-            ResetRow(model, eq, buds)
         }
     }
 
@@ -247,6 +262,29 @@ private fun BasePicker(model: AppModel, eq: CustomEQ, buds: io.github.janhurn940
                         model.updateCustom(eq.copy(base = null))
                     }),
                 ))
+            }
+        }
+    }
+}
+
+/** Result or controls, for an EQ from "Find my sound". */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FoundTabs(adjusting: Boolean, onPick: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        listOf(false to R.string.found_tab_result, true to R.string.found_tab_adjust).forEachIndexed { i, (adjust, label) ->
+            ToggleButton(
+                checked = adjusting == adjust,
+                onCheckedChange = { onPick(adjust) },
+                shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                colors = ToggleButtonDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(if (adjust) Icons.Rounded.Tune else Icons.Rounded.LibraryMusic, null, Modifier.size(18.dp))
+                Text(stringResource(label), Modifier.padding(start = 8.dp), maxLines = 1)
             }
         }
     }

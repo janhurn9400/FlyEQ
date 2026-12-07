@@ -2,6 +2,7 @@ package io.github.janhurn9400.flyeq
 
 import android.content.Context
 import io.github.janhurn9400.flyeq.race.CustomEQ
+import io.github.janhurn9400.flyeq.race.FoundSound
 import io.github.janhurn9400.flyeq.race.EQMode
 import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.PEQBand
@@ -50,6 +51,7 @@ class CustomEQStore(context: Context, demo: Boolean) {
             e.slotSource?.let { put("slotSource", bandsJSON(it)) }
             e.slotBase?.let { put("slotBase", it.raw) }
             e.slotHearing?.let { put("slotHearing", bandsJSON(it)) }
+            e.found?.let { put("found", JSONObject().put("tone", JSONArray(it.tone)).put("baseIndex", it.base.raw).put("date", it.date)) }
         }
 
     private fun decode(o: JSONObject): CustomEQ {
@@ -67,6 +69,11 @@ class CustomEQStore(context: Context, demo: Boolean) {
             slotSource = bands(o.optJSONArray("slotSource")),
             slotBase = if (o.has("slotBase")) EQPreset.of(o.getInt("slotBase")) else null,
             slotHearing = bands(o.optJSONArray("slotHearing")),
+            found = o.optJSONObject("found")?.let { f ->
+                val t = f.optJSONArray("tone") ?: return@let null
+                FoundSound((0 until t.length()).map { t.getDouble(it) }, EQPreset.of(f.optInt("baseIndex", 0)) ?: EQPreset.SL_EQ,
+                    f.optLong("date"))
+            },
         )
     }
 }
