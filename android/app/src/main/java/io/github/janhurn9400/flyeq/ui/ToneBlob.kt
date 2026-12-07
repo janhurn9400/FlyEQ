@@ -246,13 +246,16 @@ object Glass {
     val glowRadius = Knob("Inner glow radius", 30f, 0f..60f, "dp")
     val glowAlpha = Knob("Inner glow", 0.6f, 0f..1f, "")
     val glowAlphaDark = Knob("Inner glow (dark)", 0.2f, 0f..1f, "")
-    val highlightWidth = Knob("Highlight width", 0.75f, 0f..4f, "dp")
-    val highlightAlpha = Knob("Highlight", 0.5f, 0f..1f, "")
-    val lightAngle = Knob("Light angle", 45f, 0f..180f, "°")
+    val highlightWidth = Knob("Highlight width", 0.25f, 0f..4f, "dp")
+    val highlightAlpha = Knob("Highlight", 0.35f, 0f..1f, "")
+    // Measured on the iPhone: the edge itself is a hairline about 0.6 pt wide that is darker, not lighter.
+    val edgeWidth = Knob("Edge line width", 0.6f, 0f..3f, "dp")
+    val edgeAlpha = Knob("Edge line", 0.45f, 0f..0.8f, "")
+    val lightAngle = Knob("Light angle", 90f, 0f..180f, "°")
     val shadowRadius = Knob("Drop shadow radius", 24f, 0f..60f, "dp")
     val shadowOffset = Knob("Drop shadow offset", 6f, 0f..24f, "dp")
     val shadowAlpha = Knob("Drop shadow", 0f, 0f..0.4f, "")
-    val all = listOf(zone, amount, depth, vibrancy, glowRadius, glowAlpha, glowAlphaDark, innerRadius, innerAlpha, highlightWidth, highlightAlpha, lightAngle,
+    val all = listOf(zone, amount, depth, vibrancy, glowRadius, glowAlpha, glowAlphaDark, innerRadius, innerAlpha, highlightWidth, highlightAlpha, edgeWidth, edgeAlpha, lightAngle,
         shadowRadius, shadowOffset, shadowAlpha)
 }
 
@@ -406,6 +409,9 @@ private class LensShader {
         shader.setFloatUniform("shadowAlpha", Glass.innerAlpha.value)
         shader.setFloatUniform("glowAlpha", (if (dark) Glass.glowAlphaDark else Glass.glowAlpha).value)
         shader.setFloatUniform("highlightAlpha", Glass.highlightAlpha.value)
+        shader.setFloatUniform("edgeAlpha", Glass.edgeAlpha.value)
+        shader.setFloatUniform("dark", if (dark) 1f else 0f)
+        with(d) { shader.setFloatUniform("edgeWidth", Glass.edgeWidth.value.dp.toPx()) }
         shader.setFloatUniform("saturation", Glass.vibrancy.value)
         shader.setFloatUniform("depthEffect", Glass.depth.value)
         shader.setFloatUniform("lightAngle", Glass.lightAngle.value * (PI / 180).toFloat())
@@ -433,6 +439,9 @@ uniform float shadowAlpha;
 uniform float reach;
 uniform float highlightAlpha;
 uniform float saturation;
+uniform float edgeWidth;
+uniform float edgeAlpha;
+uniform float dark;
 uniform float glowSigma;
 uniform float glowAlpha;
 uniform float depthEffect;
@@ -486,6 +495,13 @@ half4 vibrancy(half4 c) {
     return half4(clamp(mix(half3(lum), rgb, half(saturation)), half3(0.0), half3(1.0)) * c.a, c.a);
 }
 
+// The hairline at the edge, centred on the outline: on the iPhone it darkens in light mode and lightens in dark mode.
+half4 edgeLine(half4 c, float sd) {
+    half k = half((1.0 - smoothstep(edgeWidth * 0.5, edgeWidth * 0.5 + 1.0, abs(sd))) * edgeAlpha);
+    if (dark > 0.5) return half4(c.rgb * (1.0 - k * 0.6) + half3(k * 0.6) * c.a, c.a);
+    return half4(c.rgb * (1.0 - k), c.a);
+}
+
 // Kyant's highlight intensity: |cos| of the angle between the normal and the light, to the power of the falloff.
 half highlightStrength(float2 normal) {
     return half(pow(abs(dot(normal, float2(cos(lightAngle), sin(lightAngle)))), lightFalloff));
@@ -499,7 +515,7 @@ half4 main(float2 coord) {
     float t = atan(q.y, q.x);
     // Signed distance to the outline, negative inside (Kyant's convention), along the ray from the centre.
     float sd = r - boundary(t);
-    if (sd >= 1.5) return content.eval(coord);
+    if (sd >= edgeWidth * 0.5 + 1.5) return content.eval(coord);
     if (-sd >= reach) return vibrancy(content.eval(coord));
 
     // The outline's outward normal, from the field's gradient (smooth, like Kyant's rounder gradient shape).
@@ -509,8 +525,8 @@ half4 main(float2 coord) {
     half4 color = content.eval(coord);
     if (sd >= 0.0) {
         // Outside: only the antialiased half of the highlight stroke.
-        half h = half((1.0 - smoothstep(0.0, highlightBlur + 0.5, sd)) * highlightStrength(normal) * highlightAlpha);
-        return half4(min(color.rgb + h, half3(1.0)), color.a);
+        // Outside: only the outer half of the edge hairline.
+        return edgeLine(color, sd);
     }
 
     // 1. Kyant's lens: a circular profile over the edge zone, read inwards (negative amount), the depth effect
@@ -539,7 +555,7 @@ half4 main(float2 coord) {
     half h = half((1.0 - smoothstep(highlightWidth, highlightWidth + highlightBlur + 0.5, -sd))
         * highlightStrength(normal) * highlightAlpha);
     color.rgb = min(color.rgb + h, half3(1.0));
-    return color;
+    return edgeLine(color, sd);
 }
 """
     }
