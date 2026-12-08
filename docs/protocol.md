@@ -381,6 +381,32 @@ From `res/layout/fragment_setting.xml` and `res/values/arrays.xml` (unencrypted)
 
 Candidates in the array (hypotheses only, to be mapped by capture or observation): L/R pairs like 0x11/0x12 sit next to each other, so e.g. 4/5, 6/7, 12/13, 14/15, 23/24 for pressure sensor, G-sensor or wear sensitivity L/R.
 
+### Flycc engineering mode (resources + Airoha SDK, 2026-12-08)
+
+Flycc Android 2.0.29 has a hidden "Engineering mode" ("Engineering mode on/off", "enter password", "Wrong password");
+the password and the screen logic sit in the 360-Jiagu-encrypted code. The screens and the Airoha SDK
+(AirReps156X 1.5.0, `com.airoha.utapp.sdk.MenuFragment`, unencrypted) show what it does. IDs read from the SDK only,
+not checked against Flycc or the buds.
+
+| Screen (layout) | What it does | RACE ID (SDK `RaceId`) | Verdict |
+|---|---|---|---|
+| ANC dump (`fragment_ancdump`) | streams raw mic data: "Main MIC + Ref MIC" or "Main MIC + Echo Ref", Start/Stop Dump | `0x0E0A` RACE_ANCDUMP_ONOFF, `0x0E0B` RACE_AIRDUMP_ONOFF | factory ANC tuning, not for FlyEQ |
+| Adaptive ANC engineering (`Adaptive_ANC_Engineering_Mode`, `…_Operation_Mode`) | Freeze, Static ANC, ANC Off Dump; free-run / Lib Mode / SW Timer Mode | in the encrypted code | changes the ANC control loop: do not touch |
+| Antenna UT (`fragment_antenna`, `_1562`) | RSSI to the phone and between the buds, report every 1–10 s, statistics, chart, agent + partner log | `0x1700` RACE_ANTENNAUT_REPORT_ENABLE, type `0x5A`, no payload; partner via relay | read only: candidate for a "connection quality" diagnostic (needs approval + CLI test) |
+| Gyro calibration | calibrates the head-tracking sensor (Pass/Fail) | in the encrypted code | writes calibration data: do not touch |
+
+The SDK menu also has memory/log dumps (`0x1E02` RACE_GET_DUMP_ADDR, `0x1E04` RACE_GET_DUMP_REGION_INFO, `0x1E03`
+RACE_TRIGGER_LOG_DUMP), "Restore NVR" (flash) and FOTA: off limits by the hard rules.
+
+`AntennaInfo` (answer to `0x1700`) carries among others `Rssi`, `AagcRssi`, `PhoneRssi`, `PhoneAagcRssi`; field
+offsets are in `com.airoha.libmmi.model.AntennaInfo`.
+
+**Unpacking Flycc:** the open-source `jiagu_unpacker` (SafaSafari) targets the Frezrik/Jiagu packer (shell DEX +
+appended AES/XOR payload, length in the last 4 bytes). Flycc's `classes.dex` is exactly the size its header states
+(1 996 748 bytes, nothing appended) and ships `assets/libjiagu*.so` + `.jgapp`: the commercial 360 Jiagu, decrypted
+at run time. Only a run-time dump (e.g. frida-dexdump on a rooted device or emulator) would show the code; not worth
+it for these screens, since the SDK already shows the commands.
+
 ### Apple-side stem settings (observed 2026-12-06, read only)
 
 Test: CLI `listen --status --poll 2` (read only, log `captures/live-press-hold.jsonl`) while the user changed the earbuds' settings in macOS System Settings › Bluetooth. Result:
