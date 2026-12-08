@@ -411,7 +411,7 @@
     <string name="model_pick_title">Welches Modell hast du?</string>
     <string name="model_pick">Auswählen …</string>
     <string name="model_unknown">Weiß ich nicht</string>
-    <string name="model_pick_hint">Modelle mit diesem Chip, wie die AirReps-Community sie auflistet. Deine Auswahl landet nur im Diagnose-Bericht und hilft beim Einordnen; sie schaltet nichts frei. Wenn du unsicher bist, nimm „Weiß ich nicht“.</string>
+    <string name="model_pick_hint">Modelle mit diesem Chip, wie die AirReps-Community sie auflistet. Deine Auswahl landet im Diagnose-Bericht und in den EQs, die du teilst, und filtert die Galerie; sie schaltet nichts frei. Wenn du unsicher bist, nimm „Weiß ich nicht“.</string>
     <string name="model_expected">Laut Community: %1$s. Landet nur im Bericht.</string>
     <string name="feature_eq">EQ-Presets</string>
     <string name="feature_custom_eq">eigener EQ auf den Earbuds</string>
@@ -628,6 +628,15 @@
     <string name="gallery_best_match">Passt am besten</string>
     <string name="gallery_fits_you">Passt zu dir</string>
     <string name="gallery_fits_you_detail">Nah an deinem Sound</string>
+    <string name="gallery_my_earbuds">Meine Earbuds</string>
+    <string name="gallery_none_mine">Noch keine EQs, die auf deinen Earbuds gemacht wurden.</string>
+    <string name="gallery_mine_model">EQs, die auf %1$s oder auf Earbuds mit denselben Werks-Abstimmungen wie deine gemacht wurden.</string>
+    <string name="gallery_mine_connect">Verbinde deine Earbuds einmal, damit FlyEQ ihre Werks-Abstimmung kennt. Wenn du dein Modell unter Einstellungen › Über diese Earbuds wählst, findest du mehr.</string>
+    <string name="gallery_mine_tuning">EQs, die auf Earbuds mit denselben Werks-Abstimmungen wie deine gemacht wurden. Wähle dein Modell unter Einstellungen › Über diese Earbuds, um auch EQs vom gleichen Modell zu sehen.</string>
+    <string name="import_made_on">Gemacht auf %1$s.</string>
+    <string name="import_same_tuning">Gemacht auf %1$s, Earbuds wie deine: klingt wie gedacht.</string>
+    <string name="import_other_tuning">Gemacht auf %1$s, Earbuds mit anderer Abstimmung als deine: gleicher Charakter, nicht ganz derselbe Klang.</string>
+    <string name="import_made_on_base">Gemacht auf %1$s. Baut auf einer Werks-Abstimmung auf und kann auf anderen Earbuds anders klingen.</string>
     <string name="gallery_match_hint">Finde zuerst deinen Sound: ein paar A/B-Vergleiche mit deiner eigenen Musik. Danach stehen die EQs, die ihm am nächsten kommen, vorne und sind markiert.</string>
     <string name="found_tuning_added">Du hast diesen Sound ohne Personal Tuning gefunden; jetzt ist es an und kommt obendrauf. Finde deinen Sound neu, damit beides zusammenpasst.</string>
     <string name="found_tuning_changed">Personal Tuning hat sich geändert, seit du diesen Sound gefunden hast, deshalb passen die beiden nicht mehr zusammen. Finde deinen Sound neu, mit dem Tuning, wie es jetzt ist.</string>

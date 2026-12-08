@@ -188,6 +188,27 @@ final class AppModel {
         return DiagnosticsDocument(data: data, fileName: report.fileName)
     }
 
+    /// The model the user picked in the community table (`CloneModels` id), for the chip connected now or, offline,
+    /// the only one ever picked.
+    var myModel: String? {
+        let d = UserDefaults.standard
+        if let key = CloneModels.key(chipName: session.chip?.name) {
+            return d.string(forKey: ModelPicker.defaultsKey(key)).flatMap { $0.isEmpty ? nil : $0 }
+        }
+        let picked = Set(d.dictionaryRepresentation().compactMap { k, v in
+            k.hasPrefix(ModelPicker.defaultsKey("")) ? (v as? String).flatMap { $0.isEmpty ? nil : $0 } : nil
+        })
+        return picked.count == 1 ? picked.first : nil
+    }
+
+    /// Where a shared EQ is made: the picked model's name, else the chip (never the Bluetooth name, which often holds
+    /// the owner's name), and the fingerprint of the factory tuning it builds on. Nil before the buds were read.
+    func presetOrigin(base: EQPreset?) -> SharedPreset.Origin? {
+        let model = CloneModels.model(id: myModel)
+        guard let device = model?.name ?? CloneModels.key(chipName: session.chip?.name) else { return nil }
+        return SharedPreset.Origin(device: device, model: model?.id, tuning: base.flatMap { stockCurves[$0]?.fingerprint })
+    }
+
     var deviceName: String {
         switch linkState {
         case .connecting(let n), .ready(let n): n

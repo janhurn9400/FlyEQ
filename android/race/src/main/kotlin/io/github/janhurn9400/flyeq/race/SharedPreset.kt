@@ -26,7 +26,58 @@ data class SharedPreset(
     val curve: Curve,
     val theme: Int = 0,
     val chip: String = CHIP_FAMILY,
+    /** The earbuds the EQ was made on, when the sharing device knew them. */
+    val origin: Origin? = null,
 ) {
+    /**
+     * Where a preset was made: the earbuds' name and a fingerprint of the factory tuning it builds on. A curve is added
+     * to that tuning, so on earbuds tuned differently it keeps its character but does not sound the same.
+     */
+    data class Origin(
+        /** Model or Bluetooth name, 1–40 characters. */
+        val device: String,
+        /** [StockCurve.fingerprint] of the base's factory tuning on those earbuds; null when unknown or flat. */
+        val tuning: Long?,
+        /**
+         * Model id from the community table ([CloneModels], e.g. "tb-pro3-v7") when the user picked one: earbuds with
+         * the same chip can still be tuned differently, so the gallery filters by model. Lowercase a–z, 0–9, "." and
+         * "-", up to 40 characters; ids the app does not know are kept (newer tables).
+         */
+        val model: String? = null,
+    ) {
+        companion object {
+            internal fun cleanModel(s: String?): String? =
+                s?.lowercase()?.filter { it in 'a'..'z' || it in '0'..'9' || it == '.' || it == '-' }?.take(40)?.ifEmpty { null }
+        }
+    }
+
+    /** How the preset's base tuning compares with the user's own earbuds. */
+    enum class TuningMatch {
+        /** The curve does not build on a factory tuning. */
+        FLAT,
+        /** Made on the same factory tuning: sounds as intended. */
+        SAME,
+        /** Made on earbuds tuned differently: same character, not the same sound. */
+        DIFFERENT,
+        /** Not known (no origin, older preset, or the user's own tuning not read yet). */
+        UNKNOWN,
+    }
+
+    /** Compares the origin's tuning with the user's factory tunings (read from their earbuds). */
+    fun tuningMatch(stock: Map<EQPreset, StockCurve>): TuningMatch {
+        val b = base ?: return TuningMatch.FLAT
+        val theirs = origin?.tuning ?: return TuningMatch.UNKNOWN
+        val mine = EQPreset.of(b)?.let { stock[it] } ?: return TuningMatch.UNKNOWN
+        return if (mine.fingerprint == theirs) TuningMatch.SAME else TuningMatch.DIFFERENT
+    }
+
+    /**
+     * Made for the user's earbuds: on the same model (their pick in the community table) or on exactly the same factory
+     * tuning. The tuning catches users who never picked a model and models the table lists twice.
+     */
+    fun isMadeFor(model: String?, stock: Map<EQPreset, StockCurve>): Boolean =
+        (model != null && origin?.model == model) || tuningMatch(stock) == TuningMatch.SAME
+
     sealed interface Curve {
         /** Bass, mids, treble in whole dB (−6…6). */
         data class Basic(val tone: List<Int>) : Curve
@@ -62,7 +113,8 @@ data class SharedPreset(
                 })
             }
         }
-        return copy(name = n, author = a, theme = theme.coerceIn(0, THEME_COUNT - 1), curve = c)
+        val o = origin?.let { Origin(clean(it.device), if (base == null) null else it.tuning, Origin.cleanModel(it.model)) }?.takeIf { it.device.isNotEmpty() }
+        return copy(name = n, author = a, theme = theme.coerceIn(0, THEME_COUNT - 1), curve = c, origin = o)
     }
 
     /** Whether the preset was made for the chip family FlyEQ writes to. */
@@ -75,7 +127,8 @@ data class SharedPreset(
 
     fun binary(): ByteArray {
         val p = validated()
-        val out = mutableListOf<Byte>(BINARY_VERSION.toByte())
+        // Without an origin the preset stays version 1, so older apps read it.
+        val out = mutableListOf<Byte>((if (p.origin == null) 1 else 2).toByte())
         val mode = when (p.curve) { is Curve.Basic -> 0; is Curve.Graphic -> 1; is Curve.Parametric -> 2 }
         out += (mode or ((p.base ?: 7) shl 2)).toByte()
         out += p.theme.toByte()
@@ -96,6 +149,15 @@ data class SharedPreset(
                 }
             }
         }
+        p.origin?.let { o ->
+            for (text in listOf(o.device, o.model ?: "")) {
+                val bytes = text.toByteArray(Charsets.UTF_8).take(120)
+                out += bytes.size.toByte()
+                out += bytes
+            }
+            val t = o.tuning ?: 0L
+            out += listOf(t.toByte(), (t shr 8).toByte(), (t shr 16).toByte(), (t shr 24).toByte())
+        }
         val bytes = out.toByteArray()
         return bytes + crc8(bytes)
     }
@@ -113,6 +175,11 @@ data class SharedPreset(
             "theme" to JsonPrimitive(p.theme),
         )
         p.author?.let { m["author"] = JsonPrimitive(it) }
+        p.origin?.let { o ->
+            m["device"] = JsonPrimitive(o.device)
+            o.model?.let { m["model"] = JsonPrimitive(it) }
+            o.tuning?.let { m["tuning"] = JsonPrimitive("%08x".format(it)) }
+        }
         when (val c = p.curve) {
             is Curve.Basic -> { m["mode"] = JsonPrimitive("basic"); m["tone"] = JsonArray(c.tone.map(::JsonPrimitive)) }
             is Curve.Graphic -> { m["mode"] = JsonPrimitive("graphic"); m["gains"] = JsonArray(c.gains.map(::JsonPrimitive)) }
@@ -141,7 +208,8 @@ data class SharedPreset(
         const val FILE_EXTENSION = "flyeq"
         /** Largest `.flyeq` file accepted (a real one is a few hundred bytes). */
         const val MAX_FILE_SIZE = 64 * 1024
-        internal const val BINARY_VERSION = 1
+        /** Version 1 without, version 2 with an origin block. */
+        internal const val BINARY_VERSION = 2
         internal val PRETTY = Json { prettyPrint = true }
 
         /** Whole numbers without ".0", like the Swift encoder writes them. */
@@ -186,9 +254,15 @@ data class SharedPreset(
                 }
                 else -> throw PresetError.Invalid("unknown mode")
             }
+            val origin = if (version >= 2) {
+                val device = String(take(u8()), Charsets.UTF_8)
+                val model = String(take(u8()), Charsets.UTF_8)
+                val t = take(4).foldIndexed(0L) { k, acc, x -> acc or ((x.toLong() and 0xFF) shl (8 * k)) }
+                Origin(device, t.takeIf { it != 0L }, model.ifEmpty { null })
+            } else null
             if (i != b.size - 1) throw PresetError.Invalid("extra data")
             if (baseBits > 4 && baseBits != 7) throw PresetError.Invalid("unknown base $baseBits")
-            return SharedPreset(name, author.ifEmpty { null }, if (baseBits == 7) null else baseBits, curve, theme, chip).validated()
+            return SharedPreset(name, author.ifEmpty { null }, if (baseBits == 7) null else baseBits, curve, theme, chip, origin).validated()
         }
 
         fun fromFileData(data: ByteArray): SharedPreset {
@@ -235,7 +309,10 @@ data class SharedPreset(
                 })
                 else -> throw PresetError.Invalid("unknown mode “$mode”")
             }
-            return SharedPreset(name, str("author"), base, curve, int("theme") ?: 0, str("chip") ?: CHIP_FAMILY).validated()
+            // A broken fingerprint only loses the comparison, never the preset.
+            val tuning = str("tuning")?.takeIf { it.length == 8 }?.toLongOrNull(16)
+            val origin = str("device")?.let { Origin(it, tuning, str("model")) }
+            return SharedPreset(name, str("author"), base, curve, int("theme") ?: 0, str("chip") ?: CHIP_FAMILY, origin).validated()
         }
 
         /** The `d` parameter of `flyeq://<host>?d=…`, decoded; null if it is not such a link. */
@@ -438,8 +515,11 @@ data class PresetLibrary(val presets: List<SharedPreset>, val tuning: Tuning? = 
 val CustomEQ.effectiveTheme: Int
     get() = theme ?: (id.take(2).toIntOrNull(16) ?: 0) % SharedPreset.AURA_THEME_COUNT
 
-/** Only parameters of the active editing mode go into the preset, so it opens in the same mode. */
-fun CustomEQ.shared(author: String?): SharedPreset = SharedPreset(
+/**
+ * Only parameters of the active editing mode go into the preset, so it opens in the same mode. [origin] says which earbuds
+ * it was made on (only for presets shared with others).
+ */
+fun CustomEQ.shared(author: String?, origin: SharedPreset.Origin? = null): SharedPreset = SharedPreset(
     name = name,
     author = author,
     base = base?.raw,
@@ -449,6 +529,7 @@ fun CustomEQ.shared(author: String?): SharedPreset = SharedPreset(
         EQMode.PARAMETRIC -> SharedPreset.Curve.Parametric(bands)
     },
     theme = effectiveTheme,
+    origin = origin,
 )
 
 /** A new custom EQ from a received preset. */

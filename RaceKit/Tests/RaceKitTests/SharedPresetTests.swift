@@ -40,9 +40,9 @@ import Testing
 
     @Test func rejectsWrongVersionAndCounts() throws {
         var bytes = try Self.samples[0].binary()
-        bytes[0] = 2
+        bytes[0] = 3
         bytes[bytes.count - 1] = SharedPreset.crc8(Array(bytes.dropLast()))
-        #expect(throws: PresetError.unsupportedVersion(2)) { try SharedPreset(binary: bytes) }
+        #expect(throws: PresetError.unsupportedVersion(3)) { try SharedPreset(binary: bytes) }
         let json = #"{"format":"flyeq-preset","version":1,"name":"x","mode":"graphic","gains":[1,2,3]}"#
         #expect(throws: PresetError.invalid("10-band needs 10 values, not 3")) { try SharedPreset(fileData: Data(json.utf8)) }
         let tooMany = #"{"format":"flyeq-preset","version":1,"name":"x","mode":"parametric","bands":[]}"#

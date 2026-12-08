@@ -63,6 +63,26 @@ public struct StockCurve: Codable, Hashable, Sendable {
         }
     }
 
+    /// Identifies this tuning in shared presets (`SharedPreset.Origin`): FNV-1a 32 over the sample rate (u32 LE), the
+    /// stage count (u8), each stage's b0 b1 b2 a1 a2 as stored (i32 LE: b0, b2, a2 × 2³¹; b1, a1 × 2³⁰) and the master
+    /// gain (i32 LE, × 2²⁶). The values are the stored integers, so both apps get the same number.
+    public var fingerprint: UInt32 {
+        var h: UInt32 = 0x811C9DC5
+        func add(_ bytes: [UInt8]) { for b in bytes { h = (h ^ UInt32(b)) &* 0x0100_0193 } }
+        func i32(_ v: Double, _ scale: Double) -> [UInt8] {
+            let x = UInt32(bitPattern: Int32(truncatingIfNeeded: Int64((v * scale).rounded())))
+            return [UInt8(x & 0xFF), UInt8(x >> 8 & 0xFF), UInt8(x >> 16 & 0xFF), UInt8(x >> 24)]
+        }
+        let rate = UInt32(sampleRate.rounded())
+        add([UInt8(rate & 0xFF), UInt8(rate >> 8 & 0xFF), UInt8(rate >> 16 & 0xFF), UInt8(rate >> 24)])
+        add([UInt8(stages.count)])
+        for st in stages {
+            add(i32(st.b0, 2147483648) + i32(st.b1, 1073741824) + i32(st.b2, 2147483648) + i32(st.a1, 1073741824) + i32(st.a2, 2147483648))
+        }
+        add(i32(gain, 67108864))
+        return h
+    }
+
     /// Magnitude response in dB (master gain included).
     public func responseDB(at frequencies: [Double]) -> [Double] {
         frequencies.map { f in

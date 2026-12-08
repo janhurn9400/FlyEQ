@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
+import io.github.janhurn9400.flyeq.race.CloneModels
+import io.github.janhurn9400.flyeq.cloneModelKey
 import android.content.Intent
 import android.os.Build
 import androidx.compose.material.icons.rounded.BugReport
@@ -274,6 +276,10 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                     WriteAccess.EXPERIMENTAL -> R.string.access_experimental
                                     WriteAccess.READ_ONLY -> R.string.access_read_only
                                 }))
+                                // Always offered: besides the diagnostics report, the gallery's "My earbuds" filter goes by the model.
+                                if (buds.isReady) cloneModelKey(buds.chip?.name)?.let { key ->
+                                    Box(Modifier.padding(16.dp, 8.dp)) { ModelPicker(model, key, CloneModels.candidates(buds.chip?.name)) }
+                                }
                                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                                 if (buds.isReady || model.isDemo) DiagnosticsRow(model, enabled = buds.isReady)
                                 else UnknownDevicesRow(model)

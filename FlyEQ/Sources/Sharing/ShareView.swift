@@ -20,7 +20,7 @@ struct ShareView: View {
 
     var body: some View {
         if let eq = model.customEQ(id) {
-            let preset = eq.shared(author: author)
+            let preset = eq.shared(author: author, origin: model.presetOrigin(base: eq.base))
             let valid = try? preset.validated()
             let link = valid.flatMap { try? $0.link().absoluteString }
             let theme = PresetTheme.at(eq.effectiveTheme)

@@ -548,6 +548,26 @@ class AppModel(private val app: Application) {
         ui.all.mapNotNull { (k, v) -> if (k.startsWith("cloneModel.") && v is String) k.removePrefix("cloneModel.") to v else null }.toMap()
     )
     val cloneModels: StateFlow<Map<String, String>> = _cloneModels.asStateFlow()
+    /**
+     * The model the user picked in the community table ([CloneModels] id), for the chip connected now or, offline, the
+     * only one ever picked.
+     */
+    fun myModel(): String? {
+        val picked = _cloneModels.value
+        cloneModelKey(buds.value.chip?.name)?.let { key -> return picked[key]?.takeIf { CloneModels.model(it) != null } }
+        return picked.values.filter { CloneModels.model(it) != null }.toSet().singleOrNull()
+    }
+
+    /**
+     * Where a shared EQ is made: the picked model's name, else the chip (never the Bluetooth name, which often holds the
+     * owner's name), and the fingerprint of the factory tuning it builds on. Null before the buds were read.
+     */
+    fun presetOrigin(base: EQPreset?): SharedPreset.Origin? {
+        val m = CloneModels.model(myModel())
+        val device = m?.name ?: cloneModelKey(buds.value.chip?.name) ?: return null
+        return SharedPreset.Origin(device, base?.let { _stockCurves.value[it]?.fingerprint }, m?.id)
+    }
+
     fun chooseCloneModel(key: String, id: String) {
         _cloneModels.value = _cloneModels.value + (key to id)
         ui.edit().putString("cloneModel.$key", id).apply()

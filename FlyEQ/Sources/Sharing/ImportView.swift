@@ -24,6 +24,23 @@ struct ImportView: View {
         #endif
     }
 
+    /// Where it was made and what that means here: the curve adds to a factory tuning, so it sounds as intended only on
+    /// the same tuning.
+    private var originNote: String? {
+        let device = preset.origin?.device
+        switch preset.tuningMatch(stock: model.stockCurves) {
+        case .flat:
+            return device.map { String(localized: "Made on \($0).") }
+        case .same:
+            return String(localized: "Made on \(device ?? ""), earbuds like yours: it sounds as intended.")
+        case .different:
+            return String(localized: "Made on \(device ?? ""), earbuds tuned differently from yours: same character, not quite the same sound.")
+        case .unknown:
+            return device.map { String(localized: "Made on \($0). It builds on a factory tuning and may sound different on other earbuds.") }
+                ?? String(localized: "The base is a factory tuning and may sound different on other earbuds.")
+        }
+    }
+
     private func stack(_ theme: PresetTheme) -> some View {
         VStack(spacing: 16) {
             VStack(spacing: 12) {
@@ -44,8 +61,8 @@ struct ImportView: View {
                     Label("Made for \(preset.chip). It may sound different on your earbuds.", systemImage: "exclamationmark.triangle")
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(AppColor.warn)
-                } else if preset.base != nil {
-                    Text("The base is a factory tuning and may sound different on other earbuds.")
+                } else if let note = originNote {
+                    Label(note, systemImage: "earbuds")
                         .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui.share
 
+import io.github.janhurn9400.flyeq.race.SharedPreset
 import androidx.compose.foundation.layout.offset
 import android.content.Context
 import android.graphics.ImageDecoder
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
@@ -171,8 +173,23 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                             Text(stringResource(R.string.import_other_chip, p.chip), color = AppColor.warn, style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(start = 6.dp))
                         }
-                    } else if (p.base != null) {
-                        Text(stringResource(R.string.import_base_note), color = secondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    } else {
+                        // Where it was made and what that means here: the curve adds to a factory tuning, so it sounds
+                        // as intended only on the same tuning.
+                        val stock by model.stockCurves.collectAsStateWithLifecycle()
+                        val device = p.origin?.device
+                        val note = when (p.tuningMatch(stock)) {
+                            SharedPreset.TuningMatch.FLAT -> device?.let { stringResource(R.string.import_made_on, it) }
+                            SharedPreset.TuningMatch.SAME -> stringResource(R.string.import_same_tuning, device.orEmpty())
+                            SharedPreset.TuningMatch.DIFFERENT -> stringResource(R.string.import_other_tuning, device.orEmpty())
+                            SharedPreset.TuningMatch.UNKNOWN -> device?.let { stringResource(R.string.import_made_on_base, it) }
+                                ?: stringResource(R.string.import_base_note)
+                        }
+                        if (note != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Earbuds, null, Modifier.size(16.dp), tint = secondary)
+                            Text(note, color = secondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(start = 6.dp))
+                        }
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = model::dismissIncoming, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel), maxLines = 1) }

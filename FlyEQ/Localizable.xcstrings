@@ -2929,16 +2929,6 @@
         }
       }
     },
-    "Models with this chip, as the AirReps community lists them. Your choice only goes into the diagnostics report and helps to sort it; it unlocks nothing. If you are not sure, pick “I don't know”.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modelle mit diesem Chip, wie die AirReps-Community sie auflistet. Deine Auswahl landet nur im Diagnose-Bericht und hilft beim Einordnen; sie schaltet nichts frei. Wenn du unsicher bist, nimm „Weiß ich nicht“."
-          }
-        }
-      }
-    },
     "More": {
       "localizations": {
         "de": {
@@ -7045,6 +7035,156 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld EQs und Personal Tuning hinzugefügt"
+          }
+        }
+      }
+    },
+    "Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery; it unlocks nothing. If you are not sure, pick “I don't know”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelle mit diesem Chip, wie die AirReps-Community sie auflistet. Deine Auswahl landet im Diagnose-Bericht und in den EQs, die du teilst, und filtert die Galerie; sie schaltet nichts frei. Wenn du unsicher bist, nimm „Weiß ich nicht“."
+          }
+        }
+      }
+    },
+    "All Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Earbuds"
+          }
+        }
+      }
+    },
+    "My Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Earbuds"
+          }
+        }
+      }
+    },
+    "Filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeigen"
+          }
+        }
+      }
+    },
+    "Show All Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Earbuds zeigen"
+          }
+        }
+      }
+    },
+    "EQs made on %@ or on earbuds with the same factory tunings as yours.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQs, die auf %@ oder auf Earbuds mit denselben Werks-Abstimmungen wie deine gemacht wurden."
+          }
+        }
+      }
+    },
+    "Connect your earbuds once so FlyEQ knows their factory tuning. Picking your model in Settings finds more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde deine Earbuds einmal, damit FlyEQ ihre Werks-Abstimmung kennt. Wenn du dein Modell in den Einstellungen wählst, findest du mehr."
+          }
+        }
+      }
+    },
+    "EQs made on earbuds with the same factory tunings as yours. Pick your model in Settings to also see EQs from the same model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQs, die auf Earbuds mit denselben Werks-Abstimmungen wie deine gemacht wurden. Wähle dein Modell in den Einstellungen, um auch EQs vom gleichen Modell zu sehen."
+          }
+        }
+      }
+    },
+    "No EQs made on your earbuds yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine EQs, die auf deinen Earbuds gemacht wurden."
+          }
+        }
+      }
+    },
+    "Made on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemacht auf %@"
+          }
+        }
+      }
+    },
+    "Made on %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemacht auf %@."
+          }
+        }
+      }
+    },
+    "Made on %@. It builds on a factory tuning and may sound different on other earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemacht auf %@. Baut auf einer Werks-Abstimmung auf und kann auf anderen Earbuds anders klingen."
+          }
+        }
+      }
+    },
+    "Made on %@, earbuds like yours: it sounds as intended.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemacht auf %@, Earbuds wie deine: klingt wie gedacht."
+          }
+        }
+      }
+    },
+    "Made on %@, earbuds tuned differently from yours: same character, not quite the same sound.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemacht auf %@, Earbuds mit anderer Abstimmung als deine: gleicher Charakter, nicht ganz derselbe Klang."
           }
         }
       }

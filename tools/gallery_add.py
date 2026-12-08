@@ -41,6 +41,13 @@ def check_preset(p):
     else:
         raise AssertionError(f"unknown mode {mode!r}")
     assert p.get("theme", 0) in range(10), "theme: 0-9"
+    # Origin (optional): where it was made; the apps' "My Earbuds" filter goes by model and tuning.
+    device = p.get("device")
+    assert device is None or (isinstance(device, str) and 1 <= len(device.strip()) <= 40), "device: 1-40 characters"
+    model = p.get("model")
+    assert model is None or (isinstance(model, str) and re.fullmatch(r"[a-z0-9.-]{1,40}", model)), "model: a-z 0-9 . -"
+    tuning = p.get("tuning")
+    assert tuning is None or (isinstance(tuning, str) and re.fullmatch(r"[0-9a-f]{8}", tuning)), "tuning: 8 hex digits"
 
 
 LOGIN = re.compile(r"^(?!-)(?!.*--)[A-Za-z0-9-]{1,39}(?<!-)$")

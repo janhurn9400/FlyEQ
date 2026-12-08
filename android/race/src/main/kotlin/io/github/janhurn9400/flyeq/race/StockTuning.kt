@@ -39,6 +39,27 @@ data class StockCurve(val stages: List<Stage>, val gain: Double, val sampleRate:
             if (!band.frequency.isFinite() || !band.gain.isFinite() || !band.q.isFinite()) null else band.clamped
         }
 
+    /**
+     * Identifies this tuning in shared presets ([SharedPreset.Origin]): FNV-1a 32 over the sample rate (u32 LE), the
+     * stage count (u8), each stage's b0 b1 b2 a1 a2 as stored (i32 LE: b0, b2, a2 × 2³¹; b1, a1 × 2³⁰) and the master
+     * gain (i32 LE, × 2²⁶). Mirror of RaceKit `StockCurve.fingerprint`.
+     */
+    val fingerprint: Long
+        get() {
+            var h = 0x811C9DC5L
+            fun add(x: Int) { h = ((h xor (x.toLong() and 0xFF)) * 0x01000193L) and 0xFFFFFFFFL }
+            fun i32(v: Double) { val x = Math.round(v).toInt(); for (k in 0 until 4) add(x shr (8 * k)) }
+            val rate = Math.round(sampleRate).toInt()
+            for (k in 0 until 4) add(rate shr (8 * k))
+            add(stages.size)
+            for (st in stages) {
+                i32(st.b0 * 2147483648.0); i32(st.b1 * 1073741824.0); i32(st.b2 * 2147483648.0)
+                i32(st.a1 * 1073741824.0); i32(st.a2 * 2147483648.0)
+            }
+            i32(gain * 67108864.0)
+            return h
+        }
+
     /** Magnitude response in dB (master gain included). */
     fun responseDB(frequencies: DoubleArray): DoubleArray = DoubleArray(frequencies.size) { i ->
         val w = 2 * Math.PI * frequencies[i] / sampleRate

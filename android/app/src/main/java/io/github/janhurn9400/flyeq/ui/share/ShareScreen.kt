@@ -163,7 +163,7 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
             },
         ) { padding ->
             if (eq == null) return@Scaffold
-            val preset = eq.shared(author.ifBlank { null })
+            val preset = eq.shared(author.ifBlank { null }, model.presetOrigin(eq.base))
             val valid = runCatching { preset.validated() }.getOrNull()
             val link = valid?.let { runCatching { it.link() }.getOrNull() }
             val shown = valid ?: preset

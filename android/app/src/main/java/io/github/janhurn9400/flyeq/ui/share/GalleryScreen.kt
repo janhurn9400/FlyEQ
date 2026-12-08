@@ -46,6 +46,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Earbuds
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.FilterChip
+import io.github.janhurn9400.flyeq.race.CloneModels
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -105,6 +109,13 @@ private object GalleryLoader {
         runCatching { PresetGallery.parse(cache(context).readBytes()) }.getOrNull()
 
     suspend fun load(context: Context): State = withContext(Dispatchers.IO) {
+        // Debug builds: a local index (cache/gallery-test.json) instead of the download, to try entries before they
+        // are published.
+        if (io.github.janhurn9400.flyeq.BuildConfig.DEBUG) {
+            File(context.cacheDir, "gallery-test.json").takeIf { it.exists() }
+                ?.let { f -> runCatching { PresetGallery.parse(f.readBytes()) }.getOrNull() }
+                ?.let { return@withContext State.Loaded(it, offline = false) }
+        }
         runCatching {
             val c = URL(PresetGallery.URL).openConnection() as HttpURLConnection
             c.connectTimeout = 15_000
@@ -138,6 +149,11 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
     // Newest first, or closest to the user's own sound first (kept like the iPhone's setting).
     val ui = remember { context.getSharedPreferences("ui", 0) }
     var bestMatch by remember { mutableStateOf(ui.getBoolean("gallery.bestMatch", false)) }
+    // Every EQ, or only those made on the user's model or on the same factory tuning.
+    var mineOnly by remember { mutableStateOf(ui.getBoolean("gallery.mine", false)) }
+    val picked by model.cloneModels.collectAsStateWithLifecycle()
+    val buds by model.buds.collectAsStateWithLifecycle()
+    val myModel = remember(picked, buds.chip) { model.myModel() }
     // The user's own sound: the newest EQ "Find My Sound" made, as it is now (adjustments included).
     val mine = remember(custom) {
         custom.filter { it.found != null }.maxByOrNull { it.found!!.date }?.let { SoundMatch.Sound(it.bands, it.base) }
@@ -172,8 +188,8 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                         SoundMatch.distance(mine, SoundMatch.Sound(eq.bands, eq.base), stock)?.let { e.id to it }
                     }.toMap()
                 }
-                val entries = remember(s.gallery, query, bestMatch, distances) {
-                    val found = PresetGallery(s.gallery.search(query))
+                val entries = remember(s.gallery, query, bestMatch, distances, mineOnly, myModel, stock) {
+                    val found = PresetGallery(s.gallery.search(query).filter { !mineOnly || it.preset.isMadeFor(myModel, stock) })
                     if (bestMatch) found.ranked(distances) else found.entries
                 }
                 LazyVerticalGrid(
@@ -198,19 +214,30 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                             }
                         }
                     }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(contentAlignment = Alignment.CenterStart) { FilterChip(mineOnly, {
+                            mineOnly = !mineOnly
+                            ui.edit().putBoolean("gallery.mine", mineOnly).apply()
+                        }, { Text(stringResource(R.string.gallery_my_earbuds)) },
+                            leadingIcon = { Icon(if (mineOnly) Icons.Rounded.Check else Icons.Rounded.Earbuds, null, Modifier.size(18.dp)) }) }
+                    }
                     if (bestMatch && mine == null) item(span = { GridItemSpan(maxLineSpan) }) {
                         FindMySoundHint(onFindSound)
+                    }
+                    if (mineOnly) item(span = { GridItemSpan(maxLineSpan) }) {
+                        MineHint(CloneModels.model(myModel)?.name, stock.isEmpty())
                     }
                     if (s.offline) item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.gallery_offline), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (entries.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(stringResource(R.string.gallery_no_match), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(stringResource(if (mineOnly && query.isEmpty()) R.string.gallery_none_mine else R.string.gallery_no_match), color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 32.dp), textAlign = TextAlign.Center)
                     }
                     items(entries, key = { it.id }) { e ->
                         GalleryTile(e, matches = (distances[e.id] ?: Double.MAX_VALUE) <= SoundMatch.CLOSE,
+                            mine = e.preset.isMadeFor(myModel, stock),
                             enabled = custom.size < 30, modifier = Modifier.animateItem()) { model.showIncoming(e.preset) }
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -226,7 +253,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
 
 /** A tile: badge (community or FlyEQ), the curve, name, what it is for, and who shared it. */
 @Composable
-private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, mine: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val preset = entry.preset
     val db = remember(preset) { AirohaPEQ.responseDB(preset.displayBands, miniFreqs).toList() }
     val dark = io.github.janhurn9400.flyeq.ui.LocalAppLook.current.dark
@@ -277,9 +304,36 @@ private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, enabled: B
             Text(preset.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(entry.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 minLines = 3, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            entry.preset.origin?.device?.let { device ->
+                // Where it was made: on other earbuds the same curve keeps its character but sounds a little different.
+                val color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Earbuds, null, Modifier.size(14.dp), tint = color)
+                    Text(device, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
+                }
+            }
             Text("@${entry.github}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        }
+    }
+}
+
+/**
+ * "My earbuds": what the filter goes by. Same chip is not enough: earbuds with one chip are often tuned differently, so it
+ * takes the same model or exactly the same factory tuning.
+ */
+@Composable
+private fun MineHint(modelName: String?, noTuning: Boolean) {
+    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Rounded.Earbuds, null, tint = MaterialTheme.colorScheme.primary)
+            Text(when {
+                modelName != null -> stringResource(R.string.gallery_mine_model, modelName)
+                noTuning -> stringResource(R.string.gallery_mine_connect)
+                else -> stringResource(R.string.gallery_mine_tuning)
+            }, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

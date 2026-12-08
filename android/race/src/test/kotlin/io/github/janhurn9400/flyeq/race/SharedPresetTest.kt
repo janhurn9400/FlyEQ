@@ -64,9 +64,9 @@ class SharedPresetTest {
 
     @Test fun rejectsWrongVersionAndCounts() {
         val bytes = samples[0].binary()
-        bytes[0] = 2
+        bytes[0] = 3
         bytes[bytes.size - 1] = SharedPreset.crc8(bytes.copyOf(bytes.size - 1))
-        assertEquals(PresetError.UnsupportedVersion(2), runCatching { SharedPreset.fromBinary(bytes) }.exceptionOrNull())
+        assertEquals(PresetError.UnsupportedVersion(3), runCatching { SharedPreset.fromBinary(bytes) }.exceptionOrNull())
         assertEquals(PresetError.Invalid("10-band needs 10 values, not 3"), runCatching {
             SharedPreset.fromFileData(json("""{"format":"flyeq-preset","version":1,"name":"x","mode":"graphic","gains":[1,2,3]}"""))
         }.exceptionOrNull())

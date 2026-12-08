@@ -23,6 +23,27 @@ Implementation: `RaceKit/Sources/RaceKit/SharedPreset.swift`, tests in `RaceKit/
 The base is only a reference: the factory curve itself is not in the preset. On earbuds with a different tuning the
 same curve therefore sounds different; with "Flat" a preset is independent of the buds.
 
+## Origin (optional)
+
+Where a preset was made, so the receiver can tell whether it sounds as intended on their earbuds. Added by the share
+panel only (not by library transfers); presets without it stay valid.
+
+| Field | Meaning | Limits |
+|---|---|---|
+| Device | the picked model's name from the community table (`CloneModels`), else the chip family (e.g. `AB1571AM`). Never the Bluetooth name, which often holds the owner's name | 1–40 characters; empty → no origin |
+| Model | `CloneModels` id (e.g. `tb-pro3-v7`) when the user picked one | `a-z 0-9 . -`, up to 40; unknown ids are kept |
+| Tuning | fingerprint of the base's factory curve on those earbuds | u32, none for flat presets or when the curve was not read |
+
+**Fingerprint:** FNV-1a 32 over the factory curve as stored in NVKEY `0xE410 + base` (48 kHz block, else the first):
+sample rate (u32 LE), stage count (u8), per stage b0 b1 b2 a1 a2 (i32 LE as stored), master gain (i32 LE). Every bud
+stores all five factory curves, so the comparison works whatever preset the receiver plays: same fingerprint for
+the preset's base → the same factory tuning, the EQ sounds as intended; different → same character, not the same
+sound. Vectors: `shared/fixtures/preset-origin.json` (from `tools/make_origin_fixture.py`).
+
+**Gallery filter "My Earbuds":** an entry counts when its model id equals the user's picked model, or when its
+fingerprint equals the user's factory curve for that base. The chip alone is not enough: clones with one chip are
+often tuned differently.
+
 ## File `.flyeq` (JSON, UTType `io.github.flyeq.preset`)
 
 ```json
@@ -35,10 +56,15 @@ same curve therefore sounds different; with "Flat" a preset is independent of th
   "base": 2,
   "mode": "basic",
   "tone": [2, 1, -1],
-  "theme": 3
+  "theme": 3,
+  "device": "Pro 3 V7 TB",
+  "model": "tb-pro3-v7",
+  "tuning": "81f668bb"
 }
 ```
 - `base`: number 0–4 or `null` (flat).
+- `device`, `model`, `tuning`: the optional origin; `tuning` as 8 hex digits. A malformed `tuning` only drops the
+  comparison, never the preset.
 - `theme`: card background 0–9. 0–7 colour auras, 8 plain light, 9 plain dark (without aura). Older versions clamp 8 and 9 to 7.
 - `mode: "graphic"` → `"gains": [10 numbers]`; `mode: "parametric"` → `"bands": [{"frequency": 120, "gain": 4.5, "q": 0.8}, …]`.
 - On import: unknown `format`, higher `version`, wrong count or non-finite numbers → rejected.
@@ -50,14 +76,18 @@ same curve therefore sounds different; with "Flat" a preset is independent of th
 
 | Byte | Content |
 |---|---|
-| 0 | version (`01`) |
+| 0 | version (`01`, or `02` when an origin block follows the curve) |
 | 1 | bits 0–1 level (0 basic, 1 graphic, 2 parametric), bits 2–4 base (0–4, 7 = flat), bits 5–7 chip family (0 = AB157x) |
 | 2 | colour theme (0–7) |
 | 3 | name length n (1–120 bytes UTF-8) |
 | 4… | name |
 | | author length m (0–120), author |
 | | basic: 3 × int8 dB · graphic: 10 × int8 dB · parametric: count (1–10), per band frequency u16 Hz, gain int8 (0.1 dB), Q u16 (×100) |
+| | version 2 only: device length (1–120) + UTF-8, model length (0–120) + ASCII, tuning u32 (0 = unknown) |
 | last | CRC-8 (polynomial 0x07) over all bytes before |
+
+A preset without origin is still written as version 1, so older apps read it; older apps reject version 2 links.
+This preset version is its own counter: the library link below has a version 2 of its own (Personal Tuning block).
 
 Largest case (10 parametric bands, 40-character name, no author) ≈ 100 bytes ≈ 140 characters of Base64URL:
 a QR code of version 7–8, easy to scan even from a screen.

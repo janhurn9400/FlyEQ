@@ -23,6 +23,14 @@ final class GalleryLoader {
     }
 
     func load() async {
+        #if DEBUG
+        // `-galleryFile <path>`: a local index instead of the download, to try entries before they are published.
+        if let path = UserDefaults.standard.string(forKey: "galleryFile"),
+           let g = try? PresetGallery(data: Data(contentsOf: URL(filePath: path))) {
+            state = .loaded(g)
+            return
+        }
+        #endif
         if case .failed = state { state = .loading }
         do {
             var request = URLRequest(url: PresetGallery.url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
@@ -48,6 +56,8 @@ struct GalleryView: View {
     @State private var query = ""
     /// Newest first, or closest to the user's own sound first.
     @AppStorage("gallery.bestMatch") private var bestMatch = false
+    /// Every EQ, or only those made on the user's model or on the same factory tuning.
+    @AppStorage("gallery.mine") private var mineOnly = false
     /// Mac: the gallery is its own window; a chosen preset opens in the menu bubble.
     var onChoose: ((SharedPreset) -> Void)?
 
@@ -55,6 +65,19 @@ struct GalleryView: View {
         content
             .navigationTitle("Preset Gallery")
             .searchable(text: $query, prompt: Text("Name, author or description"))
+            .toolbar {
+                ToolbarItem {
+                    Menu {
+                        Picker("Show", selection: $mineOnly.animation(.smooth)) {
+                            Label("All Earbuds", systemImage: "square.grid.2x2").tag(false)
+                            Label("My Earbuds", systemImage: "earbuds").tag(true)
+                        }
+                    } label: {
+                        Label("Filter", systemImage: mineOnly ? "line.3.horizontal.decrease.circle.fill"
+                                                              : "line.3.horizontal.decrease.circle")
+                    }
+                }
+            }
             .task { await loader.load() }
             .refreshable { await loader.load() }
     }
@@ -96,7 +119,10 @@ struct GalleryView: View {
 
     private func list(_ gallery: PresetGallery) -> some View {
         let distances = distances(gallery)
-        let found = PresetGallery(entries: gallery.search(query))
+        let myModel = model.myModel
+        let found = PresetGallery(entries: gallery.search(query).filter {
+            !mineOnly || $0.preset.isMade(forModel: myModel, stock: model.stockCurves)
+        })
         let entries = bestMatch ? found.ranked(by: distances) : found.entries
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -109,19 +135,24 @@ struct GalleryView: View {
                 if bestMatch && mySound == nil {
                     findMySoundHint
                 }
+                if mineOnly {
+                    mineHint(myModel)
+                }
                 if loader.offline {
                     Label("Offline: the last loaded gallery", systemImage: "wifi.slash")
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
                 if entries.isEmpty {
-                    Text("No EQ matches your search.").foregroundStyle(.secondary).padding(.vertical, 30)
+                    Text(mineOnly && query.isEmpty ? "No EQs made on your earbuds yet." : "No EQ matches your search.")
+                        .foregroundStyle(.secondary).padding(.vertical, 30)
                         .frame(maxWidth: .infinity)
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
                     ForEach(entries) { entry in
                         Button { choose(entry.preset) } label: {
-                            GalleryTile(entry: entry, matches: distances[entry.id].map { $0 <= SoundMatch.close } ?? false)
+                            GalleryTile(entry: entry, matches: distances[entry.id].map { $0 <= SoundMatch.close } ?? false,
+                                        mine: entry.preset.isMade(forModel: myModel, stock: model.stockCurves))
                         }
                         .buttonStyle(TileButtonStyle())
                         .disabled(model.customEQs.count >= 30)
@@ -141,6 +172,34 @@ struct GalleryView: View {
         #if os(iOS)
         .auraPage()
         #endif
+    }
+
+    /// "My Earbuds": what the filter goes by, and how to widen it. Same chip is not enough: earbuds with one chip are
+    /// often tuned differently, so it takes the same model or exactly the same factory tuning.
+    private func mineHint(_ myModel: String?) -> some View {
+        let text: String = if let name = CloneModels.model(id: myModel)?.name {
+            String(localized: "EQs made on \(name) or on earbuds with the same factory tunings as yours.")
+        } else if model.stockCurves.isEmpty {
+            String(localized: "Connect your earbuds once so FlyEQ knows their factory tuning. Picking your model in Settings finds more.")
+        } else {
+            String(localized: "EQs made on earbuds with the same factory tunings as yours. Pick your model in Settings to also see EQs from the same model.")
+        }
+        return HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "earbuds")
+                .font(.title3)
+                .foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(text)
+                    .font(.app(.footnote))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Show All Earbuds") { withAnimation(.smooth) { mineOnly = false } }
+                    .font(.app(.footnote, weight: .demiBold))
+                    .buttonStyle(.borderless)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.secondary.opacity(0.7), in: .rect(cornerRadius: 16, style: .continuous))
     }
 
     /// "Best Match" before there is a sound to match: what it needs, and the way there.
@@ -180,6 +239,8 @@ private struct GalleryTile: View {
     let entry: PresetGallery.Entry
     /// Close to the user's own sound ("Find My Sound").
     var matches = false
+    /// Made on the user's model or factory tuning.
+    var mine = false
     @Environment(\.colorScheme) private var scheme
 
     private static let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -215,6 +276,14 @@ private struct GalleryTile: View {
                 .lineLimit(3, reservesSpace: true)
                 .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
+            if let device = entry.preset.origin?.device {
+                // Where it was made: on other earbuds the same curve keeps its character but sounds a little different.
+                Label(device, systemImage: "earbuds")
+                    .font(.app(.caption, weight: .medium))
+                    .foregroundStyle(mine ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .lineLimit(1)
+                    .accessibilityLabel(Text("Made on \(device)"))
+            }
             Label("@\(entry.github)", systemImage: "person.crop.circle")
                 .font(.app(.caption, weight: .medium))
                 .foregroundStyle(.secondary)

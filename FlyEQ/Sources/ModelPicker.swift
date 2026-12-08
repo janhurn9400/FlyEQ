@@ -46,7 +46,7 @@ struct ModelPicker: View {
             let list = m.features.map(Self.label).formatted(.list(type: .and))
             return String(localized: "According to the community: \(list). Only goes into the report.")
         }
-        return String(localized: "Models with this chip, as the AirReps community lists them. Your choice only goes into the diagnostics report and helps to sort it; it unlocks nothing. If you are not sure, pick “I don't know”.")
+        return String(localized: "Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery; it unlocks nothing. If you are not sure, pick “I don't know”.")
     }
 
     static func label(_ f: CloneModel.Feature) -> String {

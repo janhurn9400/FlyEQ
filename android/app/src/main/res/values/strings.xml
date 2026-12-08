@@ -413,7 +413,7 @@
     <string name="model_pick_title">Which model do you have?</string>
     <string name="model_pick">Choose …</string>
     <string name="model_unknown">I don\'t know</string>
-    <string name="model_pick_hint">Models with this chip, as the AirReps community lists them. Your choice only goes into the diagnostics report and helps to sort it; it unlocks nothing. If you are not sure, pick “I don\'t know”.</string>
+    <string name="model_pick_hint">Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery; it unlocks nothing. If you are not sure, pick “I don\'t know”.</string>
     <string name="model_expected">According to the community: %1$s. Only goes into the report.</string>
     <string name="feature_eq">EQ presets</string>
     <string name="feature_custom_eq">custom EQ on the earbuds</string>
@@ -630,6 +630,15 @@
     <string name="gallery_best_match">Best match</string>
     <string name="gallery_fits_you">Fits you</string>
     <string name="gallery_fits_you_detail">Close to your sound</string>
+    <string name="gallery_my_earbuds">My earbuds</string>
+    <string name="gallery_none_mine">No EQs made on your earbuds yet.</string>
+    <string name="gallery_mine_model">EQs made on %1$s or on earbuds with the same factory tunings as yours.</string>
+    <string name="gallery_mine_connect">Connect your earbuds once so FlyEQ knows their factory tuning. Picking your model in Settings › About these earbuds finds more.</string>
+    <string name="gallery_mine_tuning">EQs made on earbuds with the same factory tunings as yours. Pick your model in Settings › About these earbuds to also see EQs from the same model.</string>
+    <string name="import_made_on">Made on %1$s.</string>
+    <string name="import_same_tuning">Made on %1$s, earbuds like yours: it sounds as intended.</string>
+    <string name="import_other_tuning">Made on %1$s, earbuds tuned differently from yours: same character, not quite the same sound.</string>
+    <string name="import_made_on_base">Made on %1$s. It builds on a factory tuning and may sound different on other earbuds.</string>
     <string name="gallery_match_hint">Find your sound first: a few A/B comparisons with your own music. Then the EQs closest to it come first and are marked.</string>
     <string name="found_tuning_added">You found this sound without Personal Tuning; it is on now and adds to it. Find your sound again so the two fit together.</string>
     <string name="found_tuning_changed">Personal Tuning has changed since you found this sound, so the two no longer fit together. Find your sound again with the tuning as it is now.</string>

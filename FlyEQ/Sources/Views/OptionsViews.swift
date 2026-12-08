@@ -345,8 +345,8 @@ struct BudsSettingsView: View {
             LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
             LabeledContent("Access", value: accessText)
             LabeledContent("App version", value: Self.appVersion)
-            if model.isReady, model.session.writeAccess != .verified,
-               let key = CloneModels.key(chipName: model.session.chip?.name) {
+            // Always offered: besides the diagnostics report, the gallery's "My Earbuds" filter goes by the model.
+            if model.isReady, let key = CloneModels.key(chipName: model.session.chip?.name) {
                 ModelPicker(key: key, candidates: CloneModels.candidates(chipName: model.session.chip?.name))
             }
             DiagnosticsExportRow()

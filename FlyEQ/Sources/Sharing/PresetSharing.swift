@@ -13,13 +13,14 @@ extension CustomEQ {
     }
 
     /// Only parameters of the active editing mode go into the preset, so it opens in the same mode.
-    func shared(author: String?) -> SharedPreset {
+    /// As a shared preset; `origin` says which earbuds it was made on (only for presets shared with others).
+    func shared(author: String?, origin: SharedPreset.Origin? = nil) -> SharedPreset {
         let curve: SharedPreset.Curve = switch mode {
         case .basic: .basic(tone.map { Int($0.rounded()) })
         case .graphic: .graphic(bands.map { Int($0.gain.rounded()) })
         case .parametric: .parametric(bands)
         }
-        return SharedPreset(name: name, author: author, base: base?.rawValue, curve: curve, theme: effectiveTheme)
+        return SharedPreset(name: name, author: author, base: base?.rawValue, curve: curve, theme: effectiveTheme, origin: origin)
     }
 
     init(_ p: SharedPreset) {

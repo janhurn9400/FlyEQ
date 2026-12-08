@@ -31,14 +31,70 @@ public struct SharedPreset: Equatable, Sendable {
     public var curve: Curve
     public var theme: Int
     public var chip: String
+    /// The earbuds the EQ was made on, when the sharing device knew them.
+    public var origin: Origin?
 
-    public init(name: String, author: String? = nil, base: UInt8?, curve: Curve, theme: Int = 0, chip: String = SharedPreset.chipFamily) {
+    /// Where a preset was made: the earbuds' name and a fingerprint of the factory tuning it builds on. A curve is
+    /// added to that tuning, so on earbuds tuned differently it keeps its character but does not sound the same.
+    public struct Origin: Equatable, Sendable {
+        /// Model or Bluetooth name, 1–40 characters.
+        public var device: String
+        /// Model id from the community table (`CloneModels`, e.g. "tb-pro3-v7") when the user picked one: earbuds with
+        /// the same chip can still be tuned differently, so the gallery filters by model. Lowercase a–z, 0–9, "." and
+        /// "-", up to 40 characters; ids the app does not know are kept (newer tables).
+        public var model: String?
+        /// `StockCurve.fingerprint` of the base's factory tuning on those earbuds; nil when unknown or flat.
+        public var tuning: UInt32?
+
+        public init(device: String, model: String? = nil, tuning: UInt32?) {
+            self.device = device
+            self.model = model
+            self.tuning = tuning
+        }
+
+        static func cleanModel(_ s: String?) -> String? {
+            guard let s else { return nil }
+            let id = String(s.lowercased().unicodeScalars.filter { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "." || $0 == "-" }
+                .map(Character.init).prefix(40))
+            return id.isEmpty ? nil : id
+        }
+    }
+
+    public init(name: String, author: String? = nil, base: UInt8?, curve: Curve, theme: Int = 0, chip: String = SharedPreset.chipFamily,
+                origin: Origin? = nil) {
         self.name = name
         self.author = author
         self.base = base
         self.curve = curve
         self.theme = theme
         self.chip = chip
+        self.origin = origin
+    }
+
+    /// How the preset's base tuning compares with the user's own earbuds.
+    public enum TuningMatch: Equatable, Sendable {
+        /// Flat: the curve does not build on a factory tuning.
+        case flat
+        /// Made on the same factory tuning: sounds as intended.
+        case same
+        /// Made on earbuds tuned differently: same character, not the same sound.
+        case different
+        /// Not known (no origin, older preset, or the user's own tuning not read yet).
+        case unknown
+    }
+
+    /// Compares the origin's tuning with the user's factory tunings (read from their earbuds).
+    public func tuningMatch(stock: [EQPreset: StockCurve]) -> TuningMatch {
+        guard let base else { return .flat }
+        guard let theirs = origin?.tuning, let preset = EQPreset(rawValue: base), let mine = stock[preset] else { return .unknown }
+        return mine.fingerprint == theirs ? .same : .different
+    }
+
+    /// Made for the user's earbuds: on the same model (their pick in the community table) or on exactly the same
+    /// factory tuning. The tuning catches users who never picked a model and models the table lists twice.
+    public func isMade(forModel model: String?, stock: [EQPreset: StockCurve]) -> Bool {
+        if let model, origin?.model == model { return true }
+        return tuningMatch(stock: stock) == .same
     }
 
     /// Every value inside the format's limits; names cleaned. Throws for things that cannot be repaired.
@@ -49,6 +105,11 @@ public struct SharedPreset: Equatable, Sendable {
         p.author = author.map(Self.clean).flatMap { $0.isEmpty ? nil : $0 }
         if let b = base, b > 4 { throw .invalid("unknown base \(b)") }
         p.theme = min(max(theme, 0), Self.themeCount - 1)
+        p.origin = origin.flatMap { o in
+            let device = Self.clean(o.device)
+            return device.isEmpty ? nil : Origin(device: device, model: Origin.cleanModel(o.model),
+                                                 tuning: p.base == nil ? nil : o.tuning)
+        }
         switch curve {
         case .basic(let tone):
             guard tone.count == 3 else { throw .invalid("basic needs 3 values, not \(tone.count)") }
@@ -90,7 +151,8 @@ public enum PresetError: Error, Equatable, Sendable {
 
 extension SharedPreset {
     public static let linkScheme = "flyeq"
-    static let binaryVersion: UInt8 = 1
+    /// Version 1 without, version 2 with an origin block; a preset without origin stays version 1, so older apps read it.
+    static let binaryVersion: UInt8 = 2
 
     /// `flyeq://preset?d=…` for QR codes and links.
     public func link() throws(PresetError) -> URL {
@@ -108,7 +170,7 @@ extension SharedPreset {
 
     public func binary() throws(PresetError) -> [UInt8] {
         let p = try validated()
-        var out: [UInt8] = [Self.binaryVersion]
+        var out: [UInt8] = [p.origin == nil ? 1 : 2]
         let mode: UInt8 = switch p.curve { case .basic: 0; case .graphic: 1; case .parametric: 2 }
         out.append(mode | (p.base ?? 7) << 2)
         out.append(UInt8(p.theme))
@@ -127,6 +189,15 @@ extension SharedPreset {
                 out += [UInt8(f & 0xFF), UInt8(f >> 8), UInt8(bitPattern: Int8((b.gain * 10).rounded())), UInt8(q & 0xFF), UInt8(q >> 8)]
             }
         }
+        if let o = p.origin {
+            for text in [o.device, o.model ?? ""] {
+                let bytes = Array(text.utf8.prefix(120))
+                out.append(UInt8(bytes.count))
+                out += bytes
+            }
+            let t = o.tuning ?? 0
+            out += [UInt8(t & 0xFF), UInt8(t >> 8 & 0xFF), UInt8(t >> 16 & 0xFF), UInt8(t >> 24)]
+        }
         out.append(Self.crc8(out))
         return out
     }
@@ -134,7 +205,7 @@ extension SharedPreset {
     public init(binary b: [UInt8]) throws(PresetError) {
         guard b.count >= 6 else { throw .notAPreset }
         guard Self.crc8(Array(b.dropLast())) == b.last else { throw .checksum }
-        guard b[0] == Self.binaryVersion else { throw .unsupportedVersion(Int(b[0])) }
+        guard (1...Self.binaryVersion).contains(b[0]) else { throw .unsupportedVersion(Int(b[0])) }
         var i = 1
         func take(_ n: Int) throws(PresetError) -> ArraySlice<UInt8> {
             guard n >= 0, i + n <= b.count - 1 else { throw .invalid("data too short") }
@@ -165,10 +236,20 @@ extension SharedPreset {
             curve = .parametric(bands)
         default: throw .invalid("unknown mode")
         }
+        var origin: Origin?
+        if b[0] >= 2 {
+            let deviceLength = Int(try take(1).first!)
+            let device = String(decoding: try take(deviceLength), as: UTF8.self)
+            let modelLength = Int(try take(1).first!)
+            let model = String(decoding: try take(modelLength), as: UTF8.self)
+            let t = Array(try take(4))
+            let tuning = UInt32(t[0]) | UInt32(t[1]) << 8 | UInt32(t[2]) << 16 | UInt32(t[3]) << 24
+            origin = Origin(device: device, model: model.isEmpty ? nil : model, tuning: tuning == 0 ? nil : tuning)
+        }
         guard i == b.count - 1 else { throw .invalid("extra data") }
         guard baseBits <= 4 || baseBits == 7 else { throw .invalid("unknown base \(baseBits)") }
         self = try SharedPreset(name: name, author: author.isEmpty ? nil : author, base: baseBits == 7 ? nil : baseBits,
-                                curve: curve, theme: theme, chip: chip).validated()
+                                curve: curve, theme: theme, chip: chip, origin: origin).validated()
     }
 
     /// CRC-8, polynomial 0x07, init 0.
@@ -201,12 +282,19 @@ extension SharedPreset {
         var gains: [Int]?
         var bands: [Band]?
         var theme: Int?
+        /// Origin (optional): the earbuds' name, the model id and the tuning fingerprint as 8 hex digits.
+        var device: String?
+        var model: String?
+        var tuning: String?
     }
 
     func fileModel() throws(PresetError) -> FileModel {
         let p = try validated()
         var m = FileModel(format: "flyeq-preset", version: 1, chip: p.chip, name: p.name, author: p.author,
                           base: p.base.map(Int.init), mode: "", theme: p.theme)
+        m.device = p.origin?.device
+        m.model = p.origin?.model
+        m.tuning = p.origin?.tuning.map { String(format: "%08x", $0) }
         switch p.curve {
         case .basic(let t): m.mode = "basic"; m.tone = t
         case .graphic(let g): m.mode = "graphic"; m.gains = g
@@ -240,8 +328,11 @@ extension SharedPreset {
         case "parametric": curve = .parametric((m.bands ?? []).map { PEQBand(frequency: $0.frequency, gain: $0.gain, q: $0.q) })
         default: throw .invalid("unknown mode “\(m.mode)”")
         }
+        // A broken fingerprint only loses the comparison, never the preset.
+        let tuning = m.tuning.flatMap { $0.count == 8 ? UInt32($0, radix: 16) : nil }
+        let origin = m.device.map { Origin(device: $0, model: m.model, tuning: tuning) }
         self = try SharedPreset(name: m.name, author: m.author, base: m.base.map { UInt8($0) }, curve: curve,
-                                theme: m.theme ?? 0, chip: m.chip ?? Self.chipFamily).validated()
+                                theme: m.theme ?? 0, chip: m.chip ?? Self.chipFamily, origin: origin).validated()
     }
 }
 
