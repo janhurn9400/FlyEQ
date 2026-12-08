@@ -72,6 +72,14 @@ FIT_TEST_APPROVED = False
 # LE. Approved by the maintainer 2026-12-08 for a CLI test on the buds.
 ID_A2DP_INFO = 0x0CCF
 CODECS = {0: "SBC", 2: "AAC"}
+# Further read-only queries from the Airoha SDK (protocol.md, "Read-only SDK commands"), approved by the maintainer
+# 2026-12-08 for one CLI test each: build version info (StageGetBuildInfo), key actions from RAM
+# (MmiStageGetKeyActionFromRam), transparency gain (MmiStageGetPassThruGain: 0x0901 with module 7).
+SDK_READS = {
+    "build": (0x1E08, b""),
+    "keys": (0x0A0B, b""),
+    "transparency": (0x0901, b"\x07\x00"),
+}
 
 ON_OFF = {0: "off", 1: "on"}
 # Flycc Android capture 2026-12-05: percent as one byte (75 = default, "Reset"). Only the range Flycc was seen using.
@@ -205,6 +213,9 @@ def check_outgoing(frame: bytes) -> tuple[bool, str]:
         return True, "read MMI configuration"
     if p.cmd_id == ID_A2DP_INFO and not p.payload:
         return True, "read codec info"
+    for name, (cid, pl) in SDK_READS.items():
+        if p.cmd_id == cid and bytes(p.payload) == pl:
+            return True, f"read {name} (SDK query)"
     if p.cmd_id == ID_FIT_TEST:
         if FIT_TEST_APPROVED and bytes(p.payload) == b"\x00\x01":
             return True, "ear tip fit test (approved)"
@@ -711,6 +722,45 @@ async def cmd_codec_info(args) -> int:
                 return 1
             log("INFO", "Settings array unchanged.")
             return 0 if rsp is not None else 1
+    except Exception as e:  # noqa: BLE001
+        log("ERR", f"{type(e).__name__}: {e}")
+        return 1
+    finally:
+        log.close()
+        print(f"\nLog saved: {log.path}")
+
+
+async def cmd_sdk_read(args) -> int:
+    """One read-only SDK query (SDK_READS); logs the raw answer and compares the settings before and after."""
+    cid, pl = SDK_READS[args.what]
+    log = _open_log(args)
+    try:
+        async with Session(args, log) as s:
+            await s.read_info()
+            before = await s.read_settings()
+            answers = []
+            try:
+                rsp = await s.request(encode(CMD, cid, pl), lambda p: p.cmd_id == cid, timeout=5)
+                answers.append(rsp)
+                # Some queries answer in more than one frame: collect for another second.
+                loop = asyncio.get_running_loop()
+                entry = (lambda p: p.cmd_id == cid and answers.append(p) and False, loop.create_future())
+                s.waiters.append(entry)
+                await asyncio.sleep(1)
+                s.waiters.remove(entry)
+            except asyncio.TimeoutError:
+                log("WARN", f"No answer to 0x{cid:04X}: the chip probably does not support it.")
+            for a in answers:
+                d = bytes(a.payload)
+                log("INFO", f"0x{cid:04X} {TYPE_NAMES.get(a.rtype, '?')}: {len(d)} bytes {hexs(d)}")
+                text = "".join(chr(b) if 32 <= b < 127 else "." for b in d)
+                log("INFO", f"  as text: {text}")
+            after = await s.read_settings()
+            if after != before:
+                log("ERR", "Settings array changed.")
+                return 1
+            log("INFO", "Settings array unchanged.")
+            return 0 if answers else 1
     except Exception as e:  # noqa: BLE001
         log("ERR", f"{type(e).__name__}: {e}")
         return 1
@@ -1287,6 +1337,10 @@ def main(argv: list[str] | None = None) -> int:
     ci = sub.add_parser("codec-info", help="READ ONLY: audio codec, bit rate and latency (0x0CCF)")
     _add_conn_args(ci)
 
+    sr = sub.add_parser("sdk-read", help="READ ONLY: one Airoha SDK query (build, keys, transparency)")
+    _add_conn_args(sr)
+    sr.add_argument("what", choices=list(SDK_READS))
+
     ft = sub.add_parser("fit-test", help="WRITE TEST: ear tip fit test (0x0E13), log the answer")
     _add_conn_args(ft)
     ft.add_argument("--yes", action="store_true", help="do not ask")
@@ -1294,7 +1348,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     fn = {"scan": cmd_scan, "listen": cmd_listen, "set-noise": cmd_set_noise, "set-eq": cmd_set_eq, "set-option": cmd_set_option,
           "peq-read": cmd_peq_read, "peq-save": cmd_peq_save,
-          "peq-realtime": cmd_peq_realtime, "fit-test": cmd_fit_test, "codec-info": cmd_codec_info}[args.cmd]
+          "peq-realtime": cmd_peq_realtime, "fit-test": cmd_fit_test, "codec-info": cmd_codec_info, "sdk-read": cmd_sdk_read}[args.cmd]
     try:
         return asyncio.run(fn(args))
     except KeyboardInterrupt:

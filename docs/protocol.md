@@ -429,9 +429,9 @@ after the maintainer's yes, like the fit test.
 | ID | Request | Answer (SDK parser) | Use for FlyEQ |
 |---|---|---|---|
 | `0x0CCF` GET_A2DP_PARAMETER | no payload | `0x5B`, 13 payload bytes: status, preferred rate, latency u32, codec type, min/max bitpool, bit rate u32 | **verified 2026-12-08, see below** |
-| `0x1E08` GET_BUILD_VERSION_INFO | no payload | status, CPU id, 16-byte and two 48-byte strings (version, build) | firmware build in the diagnostics export; tells firmware revisions of one model apart |
-| `0x0901` HOSTAUDIO_MMI_GET_ENUM | u16 LE module: 5 ANC status + gain, 6 game mode, 7 transparency gain, 10 audio path, 12 share mode, 2/3 voice prompt language/index | module echo, status, value(s) | transparency gain is the only value the `0x2100` settings do not show; the rest repeats them |
-| `0x0A0B` READ_KEY_ACTION_NVKEY_FROM_RAM | no payload | key action table (tap, double, long, triple per side) | shows the touch assignment, which Flycc hides on AB1571AM (it runs over Apple's AAP there); read only, changing it would need writes |
+| `0x1E08` GET_BUILD_VERSION_INFO | no payload | status, CPU id, 16-byte and two 48-byte strings (version, build) | **verified 2026-12-08, see below** |
+| `0x0901` HOSTAUDIO_MMI_GET_ENUM | u16 LE module: 5 ANC status + gain, 6 game mode, 7 transparency gain, 10 audio path, 12 share mode, 2/3 voice prompt language/index | module echo, status, value(s) | module 7 answers, gain 0 (2026-12-08, see below) |
+| `0x0A0B` READ_KEY_ACTION_NVKEY_FROM_RAM | no payload | key action table (tap, double, long, triple per side) | **no answer on AB1571AM** (2026-12-08) |
 | `0x2C11` GET_IN_EAR_ON_OFF | no payload | 1 byte on/off | repeats the `0x2100` setting "wear"; no use |
 
 **`0x0CCF` on AB1571AM (CLI `race_cli.py codec-info`, approved, 2026-12-08):** CMD `05 5A 02 00 CF 0C`, answer
@@ -449,6 +449,18 @@ after the maintainer's yes, like the fit test.
 Without an audio stream the status is `01` and the other bytes are left over from the previous answer (here the tail
 of the `0x2100/09` device info), so they must be ignored (`live-20261208-162446.jsonl`). Settings array unchanged in
 both runs. Read only; usable in the apps (show codec, bit rate and latency while music plays).
+
+**Further queries on AB1571AM (CLI `race_cli.py sdk-read`, approved, 2026-12-08), settings array unchanged in every run:**
+
+- **`0x1E08` build info** (`live-20261208-162754.jsonl`): CMD `05 5A 02 00 08 1E`, answer 113 bytes: `00`, then three
+  NUL-padded ASCII fields of 16, 48 and 48 bytes. Here: `ab157x_evk` (board), `IoT_SDK_for_BT_Audio_V3.10.0.c43sp_YFY_1`
+  (Airoha SDK version plus the maker's tag), `2026/06/15 15:05:39 GMT +08:00` (build time). Useful in the diagnostics
+  export: tells firmware builds of one model apart.
+- **`0x0A0B` key actions** (`live-20261208-162810.jsonl`): no answer within 5 s. Not supported, as expected while the
+  touch controls run over Apple's AAP.
+- **`0x0901` module 7, transparency gain** (`live-20261208-162823.jsonl`): CMD `05 5A 04 00 01 09 07 00`, answer
+  `07 00 00 00 00` = module 7, status 0, gain 0 (s16 LE). Only readable; setting it would be a write (`0x0900`
+  module 7) and is not approved. Little use while it cannot be changed.
 
 **Left out on purpose:** `0x0E14` ANC adaptive result (its stages update the ANC calibration, "ANC_K"), the FOTA
 group `0x1Cxx`, storage/flash `0x04xx`/`0x07xx`, NVKEY reclaim/reload `0x0A03`/`0x0A09`, DSP suspend/resume
