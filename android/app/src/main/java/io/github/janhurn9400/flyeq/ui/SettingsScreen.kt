@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.janhurn9400.flyeq.BuildConfig
 import io.github.janhurn9400.flyeq.ui.share.shareFile
@@ -84,6 +85,7 @@ import io.github.janhurn9400.flyeq.race.BudsState
 import io.github.janhurn9400.flyeq.race.OutgoingGuard
 import io.github.janhurn9400.flyeq.race.WriteAccess
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /** Shown while not connected (as placeholders); once connected only if the buds report a known value. */
 private fun BudsState.shows(vararg options: BudsOption) = options.any { o ->
@@ -270,6 +272,17 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 InfoRow(R.string.info_device, device)
                                 InfoRow(R.string.info_chip, buds.chip?.name)
                                 InfoRow(R.string.info_firmware, buds.chip?.firmware)
+                                buds.buildInfo?.summary?.takeIf(String::isNotEmpty)?.let { InfoRow(R.string.info_firmware_build, it) }
+                                if (buds.isReady) {
+                                    // The codec answer is only valid while audio plays, so ask again now and then.
+                                    LaunchedEffect(Unit) {
+                                        while (true) {
+                                            model.session.readAudioLink()
+                                            delay(5_000)
+                                        }
+                                    }
+                                    InfoRow(R.string.info_audio, buds.audioLink?.summary ?: stringResource(R.string.info_audio_idle))
+                                }
                                 InfoRow(R.string.info_app_version, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                                 InfoRow(R.string.info_access, if (!buds.isReady) null else stringResource(when (buds.writeAccess) {
                                     WriteAccess.VERIFIED -> R.string.access_verified

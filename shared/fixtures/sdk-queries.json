@@ -1,0 +1,51 @@
+{
+ "about": "Read-only Airoha SDK queries, real answers from AB1571AM (CLI race_cli.py, 2026-12-08, captures/live-20261208-162446/162558/162754.jsonl). Payloads in hex, after the 6-byte RACE header. audioLink = 0x0CCF, buildInfo = 0x1E08. expect null: the parser must reject it.",
+ "requests": {
+  "audioLink": "055a0200cf0c",
+  "buildInfo": "055a0200081e"
+ },
+ "audioLink": [
+  {
+   "name": "music playing (Mac)",
+   "payload": "0000e022020002ffff00e80300",
+   "expect": {
+    "codec": "AAC",
+    "bitRate": 256000,
+    "latency": 140000,
+    "summary": "AAC · 256 kbit/s · 140 ms"
+   }
+  },
+  {
+   "name": "nothing playing: status 1, stale bytes",
+   "payload": "01040000b056db600064632105",
+   "expect": null
+  },
+  {
+   "name": "too short",
+   "payload": "0000e022",
+   "expect": null
+  }
+ ],
+ "buildInfo": [
+  {
+   "name": "AB1571AM cc ultimate",
+   "payload": "006162313537785f65766b000000000000496f545f53444b5f666f725f42545f417564696f5f56332e31302e302e63343373705f5946595f310000000000000000323032362f30362f31352031353a30353a333920474d54202b30383a3030000000000000000000000000000000000000",
+   "expect": {
+    "board": "ab157x_evk",
+    "sdk": "IoT_SDK_for_BT_Audio_V3.10.0.c43sp_YFY_1",
+    "buildTime": "2026/06/15 15:05:39 GMT +08:00",
+    "summary": "2026-06-15 · SDK 3.10.0"
+   }
+  },
+  {
+   "name": "status not 0",
+   "payload": "016162313537785f65766b000000000000496f545f53444b5f666f725f42545f417564696f5f56332e31302e302e63343373705f5946595f310000000000000000323032362f30362f31352031353a30353a333920474d54202b30383a3030000000000000000000000000000000000000",
+   "expect": null
+  },
+  {
+   "name": "too short",
+   "payload": "006162313537785f65766b000000000000496f54",
+   "expect": null
+  }
+ ]
+}

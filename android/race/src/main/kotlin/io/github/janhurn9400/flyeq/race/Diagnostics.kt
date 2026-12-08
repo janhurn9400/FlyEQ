@@ -30,6 +30,8 @@ data class Diagnostics(
     val nvkeys: Map<String, String> = emptyMap(),
     /** `0x2C83` module → answer payload (hex) or "no answer". */
     val mmiConfig: Map<String, String> = emptyMap(),
+    /** Further read-only SDK queries (`0x1E08` build info, `0x0CCF` audio link) → answer payload (hex) or "no answer". */
+    val queries: Map<String, String>? = null,
     val log: List<String> = emptyList(),
     /** Where the report was made, e.g. "Android 16, Pixel 9". */
     val platform: String? = null,
@@ -51,6 +53,7 @@ data class Diagnostics(
         info?.let { put("info", it) }
         putJsonArray("log") { log.forEach { add(JsonPrimitive(it)) } }
         putJsonObject("mmiConfig") { mmiConfig.toSortedMap().forEach { (k, v) -> put(k, v) } }
+        queries?.let { q -> putJsonObject("queries") { q.toSortedMap().forEach { (k, v) -> put(k, v) } } }
         model?.let { put("model", CloneModels.report(it)) }
         putJsonObject("nvkeys") { nvkeys.toSortedMap().forEach { (k, v) -> put(k, v) } }
         platform?.let { put("platform", it) }

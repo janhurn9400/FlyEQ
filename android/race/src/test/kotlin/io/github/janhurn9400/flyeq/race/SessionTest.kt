@@ -196,7 +196,7 @@ class SessionTest {
         assertTrue(buds.written.isNotEmpty())
         for (f in buds.written) {
             val id = RaceFrame.decodeOrNull(f)!!.id
-            assertTrue("%04X".format(id), id in setOf(RaceID.VENDOR, RaceID.NVKEY_READ, RaceID.MMI_CONFIG_GET))
+            assertTrue("%04X".format(id), id in setOf(RaceID.VENDOR, RaceID.NVKEY_READ, RaceID.MMI_CONFIG_GET, RaceID.BUILD_INFO, RaceID.AUDIO_LINK))
             assertTrue(OutgoingGuard.check(f).allowed)
         }
         val json = String(d.jsonData())

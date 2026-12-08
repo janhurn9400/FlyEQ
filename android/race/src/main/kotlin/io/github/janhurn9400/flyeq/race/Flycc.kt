@@ -14,6 +14,12 @@ object RaceID {
     /** Airoha SDK RACE_GET_MMI_COMMON_CONFIG (AB1568 branch), read only. Payload: module id u16 LE. */
     const val MMI_CONFIG_GET = 0x2C83
 
+    /** Airoha SDK RACE_GET_A2DP_PARAMETER: codec, bit rate, latency of the audio stream (read only, [AudioLink]). */
+    const val AUDIO_LINK = 0x0CCF
+
+    /** Airoha SDK RACE_GET_BUILD_VERSION_INFO: board, SDK version, build time (read only, [BuildInfo]). */
+    const val BUILD_INFO = 0x1E08
+
     // Custom EQ slots, as Flycc Android saves them (verified with the CLI 2026-12-05, PeqSlots.kt).
     const val NVKEY_WRITE = 0x0A01
     const val NVKEY_PREPARE = 0x0A03
@@ -263,6 +269,12 @@ object FlyccCommand {
 
     /** `0x2C83`: read one MMI config module (SDK AB1568 branch, read only). */
     fun requestMMIConfig(module: Int): ByteArray = RaceFrame.encode(RaceType.COMMAND, RaceID.MMI_CONFIG_GET, le16(module))
+
+    /** `0x0CCF`: audio stream info (read only, no payload). */
+    fun requestAudioLink(): ByteArray = RaceFrame.encode(RaceType.COMMAND, RaceID.AUDIO_LINK, ByteArray(0))
+
+    /** `0x1E08`: firmware build info (read only, no payload). */
+    fun requestBuildInfo(): ByteArray = RaceFrame.encode(RaceType.COMMAND, RaceID.BUILD_INFO, ByteArray(0))
 
     /**
      * `0x0E03`: custom EQ curve (DSP realtime PEQ, RAM only). Coefficients for 44.1 and 48 kHz.

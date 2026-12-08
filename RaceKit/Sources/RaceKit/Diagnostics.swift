@@ -17,6 +17,8 @@ public struct Diagnostics: Codable, Sendable {
     public var nvkeys: [String: String] = [:]
     /// `0x2C83` module → answer payload (hex) or "keine Antwort".
     public var mmiConfig: [String: String] = [:]
+    /// Further read-only SDK queries (`0x1E08` build info, `0x0CCF` audio link) → answer payload (hex) or "no answer".
+    public var queries: [String: String]?
     public var log: [String] = []
     /// Results of the guided function test, when the user ran it.
     public var functionTest: FunctionTestReport?

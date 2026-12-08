@@ -100,6 +100,10 @@ data class BudsState(
      * Flycc) holds their control channel. Clears itself, and everything is read, as soon as anything arrives.
      */
     val isSilent: Boolean = false,
+    /** Firmware build (`0x1E08`), read once per connection after the chip; null when the buds do not answer it. */
+    val buildInfo: BuildInfo? = null,
+    /** The audio stream as last read ([BudsSession.readAudioLink]); null while nothing plays or when not answered. */
+    val audioLink: AudioLink? = null,
 ) {
     val noiseControl: NoiseControl? get() = settings?.noiseControl
     val eqPreset: EQPreset? get() = settings?.eqPreset
@@ -173,6 +177,7 @@ class BudsSession(
             ensureChip()
             readBattery()
             readSettings()
+            readBuildInfoOnce()
             Unit
         }
         refreshTask = task
@@ -195,6 +200,32 @@ class BudsSession(
         val msg = request(FlyccCommand.requestSettings()) { it is FlyccMessage.Settings } as FlyccMessage.Settings
         _state.update { it.copy(settings = msg.settings) }
         return msg.settings
+    }
+
+    private var buildInfoRead = false
+
+    /** Reads the firmware build once per connection (read only; buds that do not answer it are asked once). */
+    private suspend fun readBuildInfoOnce() {
+        if (buildInfoRead || _state.value.chip == null) return
+        buildInfoRead = true
+        val msg = runCatching {
+            request(FlyccCommand.requestBuildInfo(), 1_500) { it is FlyccMessage.Other && it.packet.id == RaceID.BUILD_INFO }
+        }.getOrNull() as? FlyccMessage.Other
+        msg?.let { m -> _state.update { it.copy(buildInfo = BuildInfo.parse(m.packet.payload)) } }
+    }
+
+    /**
+     * Reads codec, bit rate and latency of the audio stream (read only). Null while nothing plays (the buds answer
+     * with status 1 then) or when they do not support it.
+     */
+    suspend fun readAudioLink(): AudioLink? {
+        if (!_state.value.isReady) return null
+        val msg = runCatching {
+            request(FlyccCommand.requestAudioLink(), 1_500) { it is FlyccMessage.Other && it.packet.id == RaceID.AUDIO_LINK }
+        }.getOrNull() as? FlyccMessage.Other
+        val link = msg?.let { AudioLink.parse(it.packet.payload) }
+        _state.update { it.copy(audioLink = link) }
+        return link
     }
 
     /** Reads the chip once per connection; concurrent callers share one read. */
@@ -462,13 +493,24 @@ class BudsSession(
                 "no answer"
             }
         }
+        val queries = linkedMapOf<String, String>()
+        for ((name, frame, id) in listOf(Triple("0x1E08 Build info", FlyccCommand.requestBuildInfo(), RaceID.BUILD_INFO),
+                Triple("0x0CCF Audio link", FlyccCommand.requestAudioLink(), RaceID.AUDIO_LINK))) {
+            queries[name] = try {
+                (request(frame, short) { it is FlyccMessage.Other && it.packet.id == id } as FlyccMessage.Other).packet.payload.hex()
+            } catch (e: BudsError.NotConnected) {
+                throw e
+            } catch (_: Exception) {
+                "no answer"
+            }
+        }
         val s = _state.value
         val log = _log.value.takeLast(200).map { e ->
             "${java.time.Instant.ofEpochMilli(e.time)} ${e.direction.name} ${e.text}" + if (e.bytes.isEmpty()) "" else " | " + e.bytes.hex()
         }
         return Diagnostics(
             created = java.time.Instant.now(), chip = s.chip?.name, firmware = s.chip?.firmware,
-            access = s.writeAccess.rawName, info = info, settings = settings, nvkeys = nvkeys, mmiConfig = mmi,
+            access = s.writeAccess.rawName, info = info, settings = settings, nvkeys = nvkeys, mmiConfig = mmi, queries = queries,
             log = log, platform = platform,
         )
     }
@@ -601,8 +643,10 @@ class BudsSession(
     private fun linkLost() {
         // Custom curve unknown after a reconnect (RAM only), other buds may connect next.
         _state.update {
-            it.copy(isReady = false, isSilent = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false)
+            it.copy(isReady = false, isSilent = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false,
+                buildInfo = null, audioLink = null)
         }
+        buildInfoRead = false
         keepAlive?.cancel()
         append(LogEntry.Direction.INFO, "Disconnected")
         for (w in waiters.toList()) w.result.completeExceptionally(BudsError.NotConnected)

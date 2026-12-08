@@ -80,6 +80,11 @@ public final class BudsSession {
     public private(set) var chip: ChipInfo?
     /// Set when the chip could not be read; writes stay blocked then as well.
     public private(set) var chipUnknown = false
+    /// Firmware build (`0x1E08`), read once per connection after the chip; nil when the buds do not answer it.
+    public private(set) var buildInfo: BuildInfo?
+    @ObservationIgnored private var buildInfoRead = false
+    /// The audio stream as last read (`readAudioLink`); nil while nothing plays or when the buds do not answer.
+    public private(set) var audioLink: AudioLink?
     /// Connected, but the buds answered nothing since: usually another device (FlyEQ on a Mac or iPad, or Flycc)
     /// holds their control channel. Clears itself, and reads everything, as soon as anything arrives.
     public private(set) var isSilent = false
@@ -130,6 +135,28 @@ public final class BudsSession {
         await ensureChip()
         try await readBattery()
         try await readSettings()
+        await readBuildInfoOnce()
+    }
+
+    /// Reads the firmware build once per connection (read only; buds that do not answer it are asked once).
+    private func readBuildInfoOnce() async {
+        guard !buildInfoRead, chip != nil else { return }
+        buildInfoRead = true
+        if case .other(let p)? = try? await request(FlyccCommand.requestBuildInfo(), timeout: .milliseconds(1500), matching: {
+            if case .other(let p) = $0 { p.id == RaceID.buildInfo } else { false }
+        }) { buildInfo = BuildInfo(payload: p.payload) }
+    }
+
+    /// Reads codec, bit rate and latency of the audio stream (read only). Nil while nothing plays (the buds answer
+    /// with status 1 then) or when they do not support it.
+    @discardableResult
+    public func readAudioLink() async -> AudioLink? {
+        guard isReady else { audioLink = nil; return nil }
+        let msg = try? await request(FlyccCommand.requestAudioLink(), timeout: .milliseconds(1500)) {
+            if case .other(let p) = $0 { p.id == RaceID.audioLink } else { false }
+        }
+        if case .other(let p)? = msg { audioLink = AudioLink(payload: p.payload) } else { audioLink = nil }
+        return audioLink
     }
 
     /// Reads only the device info (battery levels and the case lid), read-only.
@@ -244,6 +271,15 @@ public final class BudsSession {
                 report.nvkeys[name] = "no answer"
             }
         }
+        var queries: [String: String] = [:]
+        for (name, frame, id) in [("0x1E08 Build info", FlyccCommand.requestBuildInfo(), RaceID.buildInfo),
+                                  ("0x0CCF Audio link", FlyccCommand.requestAudioLink(), RaceID.audioLink)] {
+            let msg = try? await request(frame, timeout: short) {
+                if case .other(let p) = $0 { p.id == id } else { false }
+            }
+            queries[name] = if case .other(let p)? = msg { hexString(p.payload) } else { "no answer" }
+        }
+        report.queries = queries
         for (module, label) in Self.diagnosticMMIModules {
             let name = "Module \(module) \(label)"
             do {
@@ -477,6 +513,9 @@ public final class BudsSession {
         customSlots = nil
         chip = nil  // other buds may connect next
         chipUnknown = false
+        buildInfo = nil
+        buildInfoRead = false
+        audioLink = nil
         keepAlive?.cancel()
         append(.info, "Disconnected", [])
         for w in waiters { w.cont.resume(throwing: BudsError.notConnected) }

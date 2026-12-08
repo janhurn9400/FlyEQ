@@ -9,6 +9,10 @@ public enum RaceID {
     public static let peqRealtime: UInt16 = 0x0E03
     /// Airoha SDK RACE_GET_MMI_COMMON_CONFIG (AB1568 branch), read only. Payload: module id u16 LE.
     public static let mmiConfigGet: UInt16 = 0x2C83
+    /// Airoha SDK RACE_GET_A2DP_PARAMETER: codec, bit rate, latency of the audio stream (read only, `AudioLink`).
+    public static let audioLink: UInt16 = 0x0CCF
+    /// Airoha SDK RACE_GET_BUILD_VERSION_INFO: board, SDK version, build time (read only, `BuildInfo`).
+    public static let buildInfo: UInt16 = 0x1E08
     // Custom EQ slots, as Flycc Android saves them (verified with the CLI 2026-12-05, PEQSlots.swift).
     public static let nvkeyWrite: UInt16 = 0x0A01
     public static let nvkeyPrepare: UInt16 = 0x0A03
@@ -322,6 +326,12 @@ public enum FlyccCommand {
     public static func requestMMIConfig(_ module: UInt16) -> [UInt8] {
         RaceFrame.encode(type: .command, id: RaceID.mmiConfigGet, payload: [UInt8(module & 0xFF), UInt8(module >> 8)])
     }
+
+    /// `0x0CCF`: audio stream info (read only, no payload).
+    public static func requestAudioLink() -> [UInt8] { RaceFrame.encode(type: .command, id: RaceID.audioLink, payload: []) }
+
+    /// `0x1E08`: firmware build info (read only, no payload).
+    public static func requestBuildInfo() -> [UInt8] { RaceFrame.encode(type: .command, id: RaceID.buildInfo, payload: []) }
 
     /// `0x0E03`: custom EQ curve (DSP realtime PEQ, RAM only). Coefficients for 44.1 and 48 kHz.
     /// Replaces the active preset curve until a preset is selected again.

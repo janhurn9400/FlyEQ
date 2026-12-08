@@ -42,6 +42,15 @@ final class DemoBuds: RaceTransport {
             return
         }
         if Self.foreign { return }
+        // Real answers of AB1571AM (shared/fixtures/sdk-queries.json): build info, and the audio link while music plays.
+        if p.id == RaceID.buildInfo {
+            reply(bytes(fromHex: "006162313537785f65766b000000000000496f545f53444b5f666f725f42545f417564696f5f56332e31302e302e63343373705f5946595f310000000000000000323032362f30362f31352031353a30353a333920474d54202b30383a3030000000000000000000000000000000000000") ?? [], id: RaceID.buildInfo)
+            return
+        }
+        if p.id == RaceID.audioLink {
+            reply(bytes(fromHex: "0000e022020002ffff00e80300") ?? [], id: RaceID.audioLink)
+            return
+        }
         if p.id == RaceID.peqRealtime {
             reply([0x00], id: RaceID.peqRealtime)
             return

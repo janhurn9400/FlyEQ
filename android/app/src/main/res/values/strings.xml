@@ -82,6 +82,9 @@
     <string name="info_device">Device</string>
     <string name="info_chip">Chip</string>
     <string name="info_firmware">Firmware</string>
+    <string name="info_firmware_build">Firmware build</string>
+    <string name="info_audio">Audio</string>
+    <string name="info_audio_idle">Only while audio plays</string>
     <string name="info_access">Access</string>
     <string name="access_verified">Tested</string>
     <string name="access_experimental">Experimental</string>

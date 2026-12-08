@@ -343,6 +343,13 @@ struct BudsSettingsView: View {
             LabeledContent("Device", value: model.deviceName)
             LabeledContent("Chip", value: model.session.chip?.name ?? "–")
             LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
+            if let build = model.session.buildInfo, !build.summary.isEmpty {
+                LabeledContent("Firmware build", value: build.summary)
+                    .help(build.sdk)
+            }
+            if model.isReady {
+                AudioLinkRow()
+            }
             LabeledContent("Access", value: accessText)
             LabeledContent("App version", value: Self.appVersion)
             // Always offered: besides the diagnostics report, the gallery's "My Earbuds" filter goes by the model.
@@ -438,3 +445,29 @@ private struct LiveActivitySection: View {
     }
 }
 #endif
+
+/// Codec, bit rate and latency of the Bluetooth audio stream, as the earbuds report them (`0x0CCF`, read only).
+/// Read while the row is on screen; the buds know it only while audio plays.
+private struct AudioLinkRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        LabeledContent("Audio") {
+            if let link = model.session.audioLink {
+                Text(link.summary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            } else {
+                Text("Only while audio plays")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .animation(.smooth, value: model.session.audioLink)
+        .task {
+            while !Task.isCancelled {
+                await model.session.readAudioLink()
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
+    }
+}

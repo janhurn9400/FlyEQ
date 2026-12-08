@@ -61,6 +61,9 @@ public enum OutgoingGuard {
         if p.id == RaceID.mmiConfigGet, d.count == 2, mmiReadModules.contains(UInt16(d[0]) | UInt16(d[1]) << 8) {
             return Verdict(allowed: true, reason: "Read MMI config")
         }
+        // Read only, verified with the CLI on AB1571AM 2026-12-08 (protocol.md, "Read-only SDK commands").
+        if p.id == RaceID.audioLink, d.isEmpty { return Verdict(allowed: true, reason: "Read audio link") }
+        if p.id == RaceID.buildInfo, d.isEmpty { return Verdict(allowed: true, reason: "Read build info") }
         if p.id == RaceID.vendor, let sub = d.first {
             if sub == VendorSub.settings, d.count == 1 { return Verdict(allowed: true, reason: "Read settings") }
             if sub == VendorSub.info, d.count == 7 { return Verdict(allowed: true, reason: "Read device info") }

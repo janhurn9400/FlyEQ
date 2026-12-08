@@ -80,6 +80,9 @@
     <string name="info_device">Gerät</string>
     <string name="info_chip">Chip</string>
     <string name="info_firmware">Firmware</string>
+    <string name="info_firmware_build">Firmware-Build</string>
+    <string name="info_audio">Audio</string>
+    <string name="info_audio_idle">Nur während Audio läuft</string>
     <string name="info_access">Zugriff</string>
     <string name="access_verified">Getestet</string>
     <string name="access_experimental">Experimentell</string>

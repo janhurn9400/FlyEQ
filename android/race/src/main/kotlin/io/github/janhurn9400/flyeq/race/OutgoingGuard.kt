@@ -57,6 +57,9 @@ object OutgoingGuard {
         if (p.id == RaceID.MMI_CONFIG_GET && d.size == 2 && d.u16(0) in mmiReadModules) {
             return Verdict(true, "Read MMI config")
         }
+        // Read only, verified with the CLI on AB1571AM 2026-12-08 (protocol.md, "Read-only SDK commands").
+        if (p.id == RaceID.AUDIO_LINK && d.isEmpty()) return Verdict(true, "Read audio link")
+        if (p.id == RaceID.BUILD_INFO && d.isEmpty()) return Verdict(true, "Read build info")
         if (p.id == RaceID.VENDOR && d.isNotEmpty()) {
             val sub = d.u8(0)
             if (sub == VendorSub.SETTINGS && d.size == 1) return Verdict(true, "Read settings")
