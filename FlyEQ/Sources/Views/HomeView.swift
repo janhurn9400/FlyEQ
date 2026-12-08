@@ -267,11 +267,14 @@ struct HomeView: View {
             }
             .navigationDestination(isPresented: $showGallery) { GalleryView() }
             .navigationDestination(item: $editing) { id in
-                // The tab bar stays: hiding it on a zoomed page left it gone (or late) after going back.
                 EQEditorView(id: id)
                     .zoomed(from: id.uuidString)
             }
         }
+        // A focused editor: the tab bar goes away while it is open, like Photos' detail view. Driven from the stack by
+        // `editing`, not from the zoomed page itself: there it came back late, or not at all, after going back.
+        .toolbar(editing == nil ? .automatic : .hidden, for: .tabBar)
+        .animation(.smooth, value: editing == nil)
     }
 
     /// "+" in the toolbar: a new EQ, one found by ear, or one from a file, QR code or link.
