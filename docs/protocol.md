@@ -459,7 +459,8 @@ both runs. Read only; usable in the apps (show codec, bit rate and latency while
 - **`0x0A0B` key actions** (`live-20261208-162810.jsonl`): no answer within 5 s. Not supported, as expected while the
   touch controls run over Apple's AAP.
 - **`0x0901` module 7, transparency gain** (`live-20261208-162823.jsonl`): CMD `05 5A 04 00 01 09 07 00`, answer
-  `07 00 00 00 00` = module 7, status 0, gain 0 (s16 LE). Only readable; setting it would be a write (`0x0900`
+  `07 00 00 00 00` = module 7, status 0, gain 0 (s16 LE). The same with transparency on
+  (`live-20261208-162920.jsonl`, settings confirm "Transparency"), so the value does not follow the mode. Only readable; setting it would be a write (`0x0900`
   module 7) and is not approved. Little use while it cannot be changed.
 
 **Left out on purpose:** `0x0E14` ANC adaptive result (its stages update the ANC calibration, "ANC_K"), the FOTA
