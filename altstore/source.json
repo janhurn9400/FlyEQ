@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.0",
+          "buildVersion": "31",
+          "date": "2026-12-08",
+          "localizedDescription": "**The preset gallery: EQs from other FlyEQ users, and the ones made for your earbuds.**\n\n- **Preset gallery** (Equalizer › Preset Gallery): community EQs as tiles with curve, description and author. Tap one to preview, listen and add it. Share your own via Share › \"Submit to Gallery\".\n- **Best Match:** orders the gallery by how close each EQ is to your sound from Find My Sound and marks the ones that fit you.\n- **Made for your earbuds:** shared EQs now say which earbuds they were made on. The import preview tells you whether an EQ sounds as intended on yours, and the gallery filter \"My Earbuds\" shows only EQs from your model or from earbuds with the same factory tuning. FlyEQ asks once which model you have when your chip is used in several.\n- **Battery history:** time left, full charge per side, a health trend and charge cycles, kept on your device only.\n- **Find My Sound:** every step now compares against what plays right now; a found sound remembers the Personal Tuning it was found with and suggests finding again when that changes.\n- **Moving to another device** takes your Personal Tuning along.\n\n**Install:** Android → `FlyEQ-0.9.0.apk`, Mac → `FlyEQ-0.9.0.dmg`, iPhone → `FlyEQ-0.9.0.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.0/FlyEQ-0.9.0.ipa",
+          "size": 7274068,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.4",
           "buildVersion": "30",
           "date": "2026-12-07",
