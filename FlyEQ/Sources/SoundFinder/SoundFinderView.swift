@@ -181,6 +181,22 @@ struct SoundFinderView: View {
 
     // MARK: Comparisons
 
+    static func listenFor(_ axis: Int) -> String {
+        switch axis {
+        case 0: String(localized: "Listen to the bass: a part with drums or a bassline works best.")
+        case 1: String(localized: "Listen to the mids: a part with vocals or guitar works best.")
+        default: String(localized: "Listen to the treble: a part with cymbals, hi-hats or clear vocals works best.")
+        }
+    }
+
+    static func listenSymbol(_ axis: Int) -> String {
+        switch axis {
+        case 0: "speaker.wave.1"
+        case 1: "music.mic"
+        default: "sparkles"
+        }
+    }
+
     private var running: some View {
         VStack(spacing: 22) {
             VStack(alignment: .leading, spacing: 6) {
@@ -198,6 +214,16 @@ struct SoundFinderView: View {
                 ProgressView(value: finder.progress).tint(AppColor.accent)
             }
             .animation(.smooth, value: finder.comparison)
+
+            if let axis = finder.axis {
+                // What to listen for, and the kind of passage that has it (blind: not which side has more).
+                Label(Self.listenFor(axis), systemImage: Self.listenSymbol(axis))
+                    .font(.app(.callout, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentTransition(.opacity)
+                    .animation(.smooth, value: axis)
+            }
 
             GlassGroup(spacing: 18) {
                 HStack(spacing: 14) {
@@ -228,15 +254,29 @@ struct SoundFinderView: View {
                 }
                 .prominentButton()
                 .controlSize(.large)
-                Button { finder.choose(nil) } label: {
-                    Text("No difference").frame(maxWidth: .infinity)
+                .disabled(!finder.canAnswer)
+                HStack(spacing: 10) {
+                    Button { finder.choose(nil) } label: {
+                        Text("No difference").frame(maxWidth: .infinity)
+                    }
+                    .disabled(!finder.canAnswer)
+                    .opacity(finder.canAnswer ? 1 : 0.45)  // the glass style keeps full text colour when disabled
+                    if finder.canSkip {
+                        // A quiet passage or one without this control: set the pair aside, it comes again later.
+                        Button { finder.skip() } label: {
+                            Text("Ask Again Later").frame(maxWidth: .infinity)
+                        }
+                        .help(String(localized: "Hard to hear with this part of the song. The comparison comes again later; meanwhile skip to a part that suits it."))
+                        .transition(.opacity)
+                    }
                 }
                 .glassButton()
                 .controlSize(.large)
-                .opacity(finder.canAnswer ? 1 : 0.45)  // the glass style keeps full text colour when disabled
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             }
-            .disabled(!finder.canAnswer)
             .animation(.smooth, value: finder.canAnswer)
+            .animation(.smooth, value: finder.canSkip)
             .sensoryFeedback(.success, trigger: finder.comparison)
 
             HStack {

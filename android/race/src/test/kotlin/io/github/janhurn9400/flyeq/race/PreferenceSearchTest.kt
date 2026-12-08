@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -67,8 +68,8 @@ class PreferenceSearchTest {
             while (!s.isFinished) {
                 val before = s.remainingAtMost
                 assertTrue(before >= 1)
-                s.answer(options[rng % 3])
-                rng = rng / 3 + seed * 7 + steps
+                s.answer(options[rng % 4])
+                rng = rng / 4 + seed * 7 + steps
                 steps++
                 assertTrue(s.remainingAtMost <= before - 1)
             }
@@ -102,5 +103,20 @@ class PreferenceSearchTest {
         val u = PreferenceSearch.levelTrims(lowOnly, DoubleArray(n))
         assertEquals(0.0, u.first, 1e-9)
         assertEquals(0.0, u.second, 1e-9)
+    }
+
+    @Test
+    fun skipOncePerControlNotOnChecks() {
+        val s = PreferenceSearch(emptyList())
+        assertTrue(s.canSkip)
+        s.answer(PreferenceSearch.Choice.SKIP) // bass set aside: mids come first
+        assertEquals(1, s.current?.axis)
+        s.answer(PreferenceSearch.Choice.SECOND) // mids +6
+        s.answer(PreferenceSearch.Choice.SAME) // treble neutral
+        assertEquals(listOf(6.0, 6.0, 0.0), s.current?.second)
+        assertFalse(s.canSkip)
+        s.answer(PreferenceSearch.Choice.SAME) // bass neutral
+        s.answer(PreferenceSearch.Choice.SAME) // mids: 6 kept
+        assertTrue(s.current?.isCheck == true && !s.canSkip)
     }
 }

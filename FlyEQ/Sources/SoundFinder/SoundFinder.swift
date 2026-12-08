@@ -39,6 +39,10 @@ final class SoundFinder {
     var maxComparisons: Int { search.answered + search.remainingAtMost }
     var progress: Double { Double(search.answered) / Double(max(maxComparisons, 1)) }
     var isCheck: Bool { search.current?.isCheck == true }
+    /// The control the current pair is about (0 bass, 1 mids, 2 treble): the passage should have it.
+    var axis: Int? { search.current?.axis }
+    /// "Hard to hear right now" is still possible for this pair (once per control, not for the checks).
+    var canSkip: Bool { search.canSkip }
     var isFlat: Bool { tone.allSatisfy { $0 == 0 } }
     /// Some preference changed when its pair played again (that control was softened).
     var hadInconsistency: Bool { search.checks.contains(false) }
@@ -71,6 +75,13 @@ final class SoundFinder {
         case let s?: (s == .a) == !pair.swapped ? .first : .second
         }
         search.answer(choice)
+        next()
+    }
+
+    /// The passage playing does not show this control: the pair comes again later. Needs no listening first.
+    func skip() {
+        guard search.current != nil, canSkip else { return }
+        search.answer(.skip)
         next()
     }
 

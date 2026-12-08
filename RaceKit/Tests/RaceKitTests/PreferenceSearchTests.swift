@@ -66,7 +66,7 @@ struct PreferenceSearchTests {
 
     @Test func neverMoreThanTheMaximumAndAlwaysInRange() {
         // Every answer sequence ends within the maximum, inside ±6 dB, with an honest progress bound.
-        let options: [PreferenceSearch.Choice] = [.first, .second, .same]
+        let options: [PreferenceSearch.Choice] = [.first, .second, .same, .skip]
         for seed in 0..<3000 {
             var rng = seed
             var s = PreferenceSearch(sides: [])
@@ -74,8 +74,8 @@ struct PreferenceSearchTests {
             while !s.isFinished {
                 let before = s.remainingAtMost
                 #expect(before >= 1)
-                s.answer(options[rng % 3])
-                rng = rng / 3 + seed * 7 + steps
+                s.answer(options[rng % 4])
+                rng = rng / 4 + seed * 7 + steps
                 steps += 1
                 #expect(s.remainingAtMost <= before - 1)
             }
@@ -88,6 +88,19 @@ struct PreferenceSearchTests {
         let s = PreferenceSearch(sides: [])
         #expect(s.current?.first == [0, 0, 0] && s.current?.second == [6, 0, 0])
         #expect(s.remainingAtMost == PreferenceSearch.maxComparisons)
+    }
+
+    @Test func skipOncePerControlNotOnChecks() {
+        var s = PreferenceSearch(sides: [])
+        #expect(s.canSkip)
+        s.answer(.skip)  // bass set aside: mids come first
+        #expect(s.current?.axis == 1 && s.canSkip)
+        s.answer(.second)  // mids +6
+        s.answer(.same)    // treble neutral
+        #expect(s.current?.axis == 0 && s.current?.second == [6, 6, 0] && !s.canSkip)
+        s.answer(.same)    // bass neutral
+        s.answer(.same)    // mids: 6 kept
+        #expect(s.current?.isCheck == true && !s.canSkip)
     }
 
     @Test func undoReplays() {

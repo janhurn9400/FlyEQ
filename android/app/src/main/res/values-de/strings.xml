@@ -655,4 +655,8 @@
         <item quantity="other">%1$d EQs auf den Earbuds haben noch das vorherige Personal Tuning. Ohne FlyEQ spielen sie so.</item>
     </plurals>
     <string name="slots_update_tuning">Earbuds aktualisieren</string>
+    <string name="sound_finder_listen_bass">Achte auf den Bass: Am besten eine Stelle mit Drums oder Bassline.</string>
+    <string name="sound_finder_listen_mids">Achte auf die Mitten: Am besten eine Stelle mit Gesang oder Gitarre.</string>
+    <string name="sound_finder_listen_treble">Achte auf die Höhen: Am besten eine Stelle mit Becken, Hi-Hats oder klarem Gesang.</string>
+    <string name="sound_finder_skip">Später nochmal</string>
 </resources>

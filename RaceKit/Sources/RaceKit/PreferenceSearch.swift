@@ -18,6 +18,10 @@ import Foundation
 /// 4. Only when 0 won: 0 against −3 dB. −3 wins: −3. Otherwise 0.
 /// Refine: 6 against 3 dB in the chosen direction. 3 wins: 3. 6 wins or "no difference": 6.
 ///
+/// "Hard to hear right now" (`skip`, once per control): the passage playing may not show that control (a quiet part
+/// and a bass comparison). The comparison is set aside, the other controls go first, and it comes again later
+/// unchanged. A second skip of the same control counts as "no difference".
+///
 /// Then up to two consistency checks: the first two comparisons that moved a control away from 0 are played again,
 /// exactly as before but with the sides swapped. A different answer means that preference was not reliable, and the
 /// control is halved toward 0.
@@ -31,6 +35,8 @@ public struct PreferenceSearch: Sendable, Equatable {
         case second
         /// No audible difference, or no preference.
         case same
+        /// Cannot tell with what plays right now: ask again later (once per control, then it counts as `same`).
+        case skip
     }
 
     /// One comparison. `first` is the current tone setting, `second` the change to try (bass, mids, treble in dB).
@@ -47,8 +53,10 @@ public struct PreferenceSearch: Sendable, Equatable {
     public static let range: ClosedRange<Double> = -6...6
     /// Consistency checks at the end.
     public static let checkCount = 2
-    /// Most comparisons a search can take: four per control plus the checks.
-    public static let maxComparisons = 4 * axes + checkCount
+    /// How often each control's comparison may be set aside.
+    public static let skipsPerAxis = 1
+    /// Most comparisons a search can take: four per control, the skips, plus the checks.
+    public static let maxComparisons = (4 + skipsPerAxis) * axes + checkCount
 
     private enum Stage: Sendable, Equatable {
         /// 0 against ±6 dB.
@@ -102,6 +110,7 @@ public struct PreferenceSearch: Sendable, Equatable {
     public private(set) var choices: [Choice] = []
     private var stages: [Stage] = Array(repeating: .full(sign: 1), count: axes)
     private var answeredPerAxis = [0, 0, 0]
+    private var skipsLeft = Array(repeating: skipsPerAxis, count: axes)
     /// The comparisons that moved a control away from 0, in order: what the checks play again.
     private var moves: [Answered] = []
 
@@ -114,10 +123,16 @@ public struct PreferenceSearch: Sendable, Equatable {
 
     /// Upper bound of the comparisons still to come (for the progress bar).
     public var remainingAtMost: Int {
-        let perAxis = stages.reduce(0) { $0 + $1.remaining }
+        let perAxis = zip(stages, skipsLeft).reduce(0) { $0 + $1.0.remaining + ($1.0 == .done ? 0 : $1.1) }
         let open = stages.filter(\.canMove).count
         let possibleChecks = min(Self.checkCount, moves.count + open)
         return perAxis + max(0, possibleChecks - checks.count)
+    }
+
+    /// The comparison playing now may be set aside ("hard to hear right now"); not for the checks.
+    public var canSkip: Bool {
+        guard let pair = current, !pair.isCheck else { return false }
+        return skipsLeft[pair.axis] > 0
     }
 
     /// The comparison to play now; nil when finished.
@@ -142,12 +157,23 @@ public struct PreferenceSearch: Sendable, Equatable {
         let axis = pair.axis
         if pair.isCheck {
             let original = moves[checks.count]
-            let consistent = original.choice == choice
+            // Not judged: no evidence against the first answer.
+            let consistent = choice == .skip || original.choice == choice
             checks.append(consistent)
             if !consistent { tone[axis] = (tone[axis] / 2).rounded(.towardZero) }
             return
         }
         answeredPerAxis[axis] += 1
+        if choice == .skip {
+            // Set aside: the others go first (more answers = later), the stage stays as it is.
+            guard skipsLeft[axis] > 0 else { return answerStage(axis, pair, .same) }
+            skipsLeft[axis] -= 1
+            return
+        }
+        answerStage(axis, pair, choice)
+    }
+
+    private mutating func answerStage(_ axis: Int, _ pair: Pair, _ choice: Choice) {
         switch (stages[axis], choice) {
         case (.full(let s), .second):
             tone[axis] = 6 * s; stages[axis] = .refine(sign: s)
@@ -161,7 +187,7 @@ public struct PreferenceSearch: Sendable, Equatable {
             stages[axis] = .full(sign: -1)
         case (.refine(let s), .second):
             tone[axis] = 3 * s; stages[axis] = .done
-        case (.full, .same), (.gentle, _), (.refine, _):
+        case (.full, .same), (.full, .skip), (.gentle, _), (.refine, _):
             stages[axis] = .done
         case (.done, _):
             break

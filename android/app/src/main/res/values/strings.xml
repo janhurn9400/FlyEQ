@@ -657,4 +657,8 @@
         <item quantity="other">%1$d EQs on the earbuds still have the previous Personal Tuning. Without FlyEQ they play that way.</item>
     </plurals>
     <string name="slots_update_tuning">Update earbuds</string>
+    <string name="sound_finder_listen_bass">Listen to the bass: a part with drums or a bassline works best.</string>
+    <string name="sound_finder_listen_mids">Listen to the mids: a part with vocals or guitar works best.</string>
+    <string name="sound_finder_listen_treble">Listen to the treble: a part with cymbals, hi-hats or clear vocals works best.</string>
+    <string name="sound_finder_skip">Ask again later</string>
 </resources>

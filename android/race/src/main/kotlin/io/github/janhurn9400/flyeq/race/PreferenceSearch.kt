@@ -20,7 +20,8 @@ import kotlin.math.truncate
  * [sides]: side assignment per comparison (true: swapped, side A plays `second`), random in the app.
  */
 class PreferenceSearch(val sides: List<Boolean>) {
-    enum class Choice(val key: String) { FIRST("first"), SECOND("second"), SAME("same") }
+    /** SKIP: cannot tell with what plays right now; asked again later (once per control, then it counts as SAME). */
+    enum class Choice(val key: String) { FIRST("first"), SECOND("second"), SAME("same"), SKIP("skip") }
 
     data class Pair(
         val axis: Int,
@@ -64,6 +65,7 @@ class PreferenceSearch(val sides: List<Boolean>) {
     private val choiceList = mutableListOf<Choice>()
     private val stages = MutableList<Stage>(AXES) { Stage.Full(1.0) }
     private val answeredPerAxis = IntArray(AXES)
+    private val skipsLeft = IntArray(AXES) { SKIPS_PER_AXIS }
     /** The comparisons that moved a control away from 0, in order: what the checks play again. */
     private val moves = mutableListOf<Answered>()
 
@@ -78,10 +80,17 @@ class PreferenceSearch(val sides: List<Boolean>) {
     /** Upper bound of the comparisons still to come (for the progress bar). */
     val remainingAtMost: Int
         get() {
-            val perAxis = stages.sumOf { it.remaining }
+            val perAxis = stages.indices.sumOf { stages[it].remaining + if (stages[it] == Stage.Done) 0 else skipsLeft[it] }
             val open = stages.count { it is Stage.Full || it is Stage.Gentle }
             val possibleChecks = min(CHECK_COUNT, moves.size + open)
             return perAxis + maxOf(0, possibleChecks - checkList.size)
+        }
+
+    /** The comparison playing now may be set aside ("hard to hear right now"); not for the checks. */
+    val canSkip: Boolean
+        get() {
+            val pair = current ?: return false
+            return !pair.isCheck && skipsLeft[pair.axis] > 0
         }
 
     /** The comparison to play now; null when finished. */
@@ -104,12 +113,19 @@ class PreferenceSearch(val sides: List<Boolean>) {
         choiceList.add(choice)
         val axis = pair.axis
         if (pair.isCheck) {
-            val consistent = moves[checkList.size].choice == choice
+            // A skipped check is not judged: no evidence against the first answer.
+            val consistent = choice == Choice.SKIP || moves[checkList.size].choice == choice
             checkList.add(consistent)
             if (!consistent) toneValues[axis] = truncate(toneValues[axis] / 2) + 0.0
             return
         }
         answeredPerAxis[axis]++
+        var choice = choice
+        if (choice == Choice.SKIP) {
+            // Set aside: the others go first (more answers = later), the stage stays as it is.
+            if (skipsLeft[axis] > 0) { skipsLeft[axis]--; return }
+            choice = Choice.SAME
+        }
         when (val s = stages[axis]) {
             is Stage.Full -> when (choice) {
                 Choice.SECOND -> {
@@ -117,7 +133,7 @@ class PreferenceSearch(val sides: List<Boolean>) {
                 }
                 Choice.FIRST -> stages[axis] = Stage.Gentle(s.sign)
                 // Not even 6 dB made a difference: the control stays where it is.
-                Choice.SAME -> stages[axis] = Stage.Done
+                Choice.SAME, Choice.SKIP -> stages[axis] = Stage.Done
             }
             is Stage.Gentle -> when {
                 choice == Choice.SECOND -> {
@@ -155,8 +171,10 @@ class PreferenceSearch(val sides: List<Boolean>) {
         const val MIN = -6.0
         const val MAX = 6.0
         const val CHECK_COUNT = 2
-        /** Most comparisons a search can take: four per control plus the checks. */
-        const val MAX_COMPARISONS = 4 * AXES + CHECK_COUNT
+        /** How often each control's comparison may be set aside. */
+        const val SKIPS_PER_AXIS = 1
+        /** Most comparisons a search can take: four per control, the skips, plus the checks. */
+        const val MAX_COMPARISONS = (4 + SKIPS_PER_AXIS) * AXES + CHECK_COUNT
 
         /** Rough loudness of a curve (dB on [PEQFit.grid]): its mean over 100 Hz … 10 kHz. */
         fun loudness(responseDB: DoubleArray): Double {

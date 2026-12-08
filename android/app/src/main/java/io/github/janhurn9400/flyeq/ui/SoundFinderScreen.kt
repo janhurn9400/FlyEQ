@@ -115,6 +115,10 @@ class SoundFinderRunner(private val model: AppModel) {
     val maxComparisons get() = search.answered + search.remainingAtMost
     val progress get() = search.answered.toFloat() / maxOf(maxComparisons, 1)
     val isCheck get() = search.current?.isCheck == true
+    /** The control the current pair is about (0 bass, 1 mids, 2 treble): the passage should have it. */
+    val axis get() = search.current?.axis
+    /** "Hard to hear right now" is still possible for this pair (once per control, not for the checks). */
+    val canSkip get() = search.canSkip
     val isFlat get() = tone.all { it == 0.0 }
     val hadInconsistency get() = search.checks.contains(false)
 
@@ -143,6 +147,13 @@ class SoundFinderRunner(private val model: AppModel) {
             else -> if ((side == Side.A) == !pair.swapped) PreferenceSearch.Choice.FIRST else PreferenceSearch.Choice.SECOND
         }
         search = search.copy().also { it.answer(choice) }
+        next()
+    }
+
+    /** The passage playing does not show this control: the pair comes again later. Needs no listening first. */
+    fun skip() {
+        if (search.current == null || !canSkip) return
+        search = search.copy().also { it.answer(PreferenceSearch.Choice.SKIP) }
         next()
     }
 
@@ -349,6 +360,12 @@ private fun Comparisons(model: AppModel, finder: SoundFinderRunner) {
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     LinearWavyProgressIndicator(progress = { finder.progress }, modifier = Modifier.fillMaxWidth())
+    finder.axis?.let { axis ->
+        // What to listen for, and the kind of passage that has it (blind: not which side has more).
+        Text(stringResource(when (axis) { 0 -> R.string.sound_finder_listen_bass; 1 -> R.string.sound_finder_listen_mids
+            else -> R.string.sound_finder_listen_treble }),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
     // Each new pair fades through in place.
     val motion = MaterialTheme.motionScheme
@@ -376,8 +393,14 @@ private fun Comparisons(model: AppModel, finder: SoundFinderRunner) {
             Text(stringResource(R.string.sound_finder_b_better))
         }
     }
-    OutlinedButton(onClick = { finder.choose(null) }, enabled = finder.canAnswer, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text(stringResource(R.string.sound_finder_same))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = { finder.choose(null) }, enabled = finder.canAnswer, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.sound_finder_same), maxLines = 1)
+        }
+        // A quiet passage or one without this control: set the pair aside, it comes again later.
+        if (finder.canSkip) OutlinedButton(onClick = finder::skip, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.sound_finder_skip), maxLines = 1)
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (finder.search.answered > 0) {

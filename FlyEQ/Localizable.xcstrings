@@ -7228,6 +7228,56 @@
           }
         }
       }
+    },
+    "Listen to the bass: a part with drums or a bassline works best.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achte auf den Bass: Am besten eine Stelle mit Drums oder Bassline."
+          }
+        }
+      }
+    },
+    "Listen to the mids: a part with vocals or guitar works best.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achte auf die Mitten: Am besten eine Stelle mit Gesang oder Gitarre."
+          }
+        }
+      }
+    },
+    "Listen to the treble: a part with cymbals, hi-hats or clear vocals works best.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achte auf die Höhen: Am besten eine Stelle mit Becken, Hi-Hats oder klarem Gesang."
+          }
+        }
+      }
+    },
+    "Ask Again Later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später nochmal"
+          }
+        }
+      }
+    },
+    "Hard to hear with this part of the song. The comparison comes again later; meanwhile skip to a part that suits it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei dieser Stelle im Song schwer zu hören. Der Vergleich kommt später nochmal; spul bis dahin zu einer passenden Stelle."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
