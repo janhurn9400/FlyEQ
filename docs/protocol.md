@@ -420,6 +420,24 @@ it for these screens, since the SDK already shows the commands.
   in RaceKit. No other IDs are tried (no fuzzing). A fit test stays open only if a capture from an app that offers
   one on AB157x turns up.
 
+### Read-only SDK commands: candidates for AB157x (SDK review 2026-12-08, nothing sent)
+
+From the Airoha SDK in AirReps156X 1.5.0 (`RaceId`, 113 IDs; chip branches AB155x, AB1562, AB1568, none for
+AB157x). Only queries whose request and answer layout the SDK shows. **None is approved**; each would be one CLI run
+after the maintainer's yes, like the fit test.
+
+| ID | Request | Answer (SDK parser) | Use for FlyEQ |
+|---|---|---|---|
+| `0x0CCF` GET_A2DP_PARAMETER | no payload | `0x5B`, 13 payload bytes: status, preferred rate, latency u32, codec type, min/max bitpool, bit rate u32 | show the audio codec (SBC/AAC), bit rate and latency; diagnostics |
+| `0x1E08` GET_BUILD_VERSION_INFO | no payload | status, CPU id, 16-byte and two 48-byte strings (version, build) | firmware build in the diagnostics export; tells firmware revisions of one model apart |
+| `0x0901` HOSTAUDIO_MMI_GET_ENUM | u16 LE module: 5 ANC status + gain, 6 game mode, 7 transparency gain, 10 audio path, 12 share mode, 2/3 voice prompt language/index | module echo, status, value(s) | transparency gain is the only value the `0x2100` settings do not show; the rest repeats them |
+| `0x0A0B` READ_KEY_ACTION_NVKEY_FROM_RAM | no payload | key action table (tap, double, long, triple per side) | shows the touch assignment, which Flycc hides on AB1571AM (it runs over Apple's AAP there); read only, changing it would need writes |
+| `0x2C11` GET_IN_EAR_ON_OFF | no payload | 1 byte on/off | repeats the `0x2100` setting "wear"; no use |
+
+**Left out on purpose:** `0x0E14` ANC adaptive result (its stages update the ANC calibration, "ANC_K"), the FOTA
+group `0x1Cxx`, storage/flash `0x04xx`/`0x07xx`, NVKEY reclaim/reload `0x0A03`/`0x0A09`, DSP suspend/resume
+`0x0E01`/`0x0E02`, log dump `0x1Exx` except the build query, reboot/key `0x1101`, ANC gain writes `0x1203`/`0x1205`.
+
 ### Apple-side stem settings (observed 2026-12-06, read only)
 
 Test: CLI `listen --status --poll 2` (read only, log `captures/live-press-hold.jsonl`) while the user changed the earbuds' settings in macOS System Settings › Bluetooth. Result:
