@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.2",
+          "buildVersion": "33",
+          "date": "2026-12-08",
+          "localizedDescription": "**Find My Sound, rethought: a vocals control, fair loudness, and hints for what to listen for.**\n\n- **Vocals instead of mids:** Find My Sound now asks about bass, vocals and treble. Vocals is the presence range around 2 kHz, so you decide whether voices sound close and clear or more relaxed. The broad mids it replaces sounded almost like less bass and treble once both versions were equally loud. The result is saved as a 10-band EQ; sounds you found before stay as they are.\n- **Fair comparisons:** both versions are now matched by how loud they sound, with bass counted properly. Before, the bassier version could play a little louder, and louder tends to win.\n- **What to listen for:** each pair says which part of the sound changes. If the passage playing doesn't have it right now, \"Ask Again Later\" brings the pair back later.\n- **iPhone:** the tab bar hides in the EQ editor again.\n\n**Install:** Android → `FlyEQ-0.9.2.apk`, Mac → `FlyEQ-0.9.2.dmg`, iPhone → `FlyEQ-0.9.2.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.2/FlyEQ-0.9.2.ipa",
+          "size": 7304434,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.1",
           "buildVersion": "32",
           "date": "2026-12-08",
