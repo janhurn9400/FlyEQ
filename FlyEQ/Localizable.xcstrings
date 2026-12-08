@@ -7318,6 +7318,66 @@
           }
         }
       }
+    },
+    "Make Room": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platz schaffen"
+          }
+        }
+      }
+    },
+    "FlyEQ keeps up to %lld EQs. Choose one to delete and the new EQ is saved in its place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ behält bis zu %lld EQs. Wähle einen zum Löschen, dann wird der neue an seiner Stelle gespeichert."
+          }
+        }
+      }
+    },
+    "FlyEQ keeps up to %lld EQs. Delete %lld more, one at a time, to save the new EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ behält bis zu %1$lld EQs. Lösche noch %2$lld, einen nach dem anderen, um den neuen zu speichern."
+          }
+        }
+      }
+    },
+    "Delete and Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen und speichern"
+          }
+        }
+      }
+    },
+    "Playing now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft gerade"
+          }
+        }
+      }
+    },
+    "On the earbuds: its slot is freed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf den Earbuds: sein Platz wird frei"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

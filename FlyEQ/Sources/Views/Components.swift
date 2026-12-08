@@ -322,19 +322,18 @@ struct EQPresetList: View {
                 .disabled(!model.canAddEQ)
             if let onFind {
                 EQMenuRow(title: String(localized: "Find My Sound …"), symbol: "music.note.list", selected: false, action: onFind)
-                    .disabled(!model.canAddEQ || !model.canUseHearing)
+                    // A full list is handled on the result (pick an EQ to make room), so the search is never lost.
+                    .disabled(!model.canUseHearing)
                     .help(String(localized: "Compares two versions of your music at a time and makes an EQ from what you like."))
             }
             if let onGallery {
                 EQMenuRow(title: String(localized: "Preset Gallery …"), symbol: "square.grid.2x2", selected: false,
                           action: onGallery)
-                    .disabled(!model.canAddEQ)
                     .help(String(localized: "EQs shared by other FlyEQ users: listen, then add the ones you like."))
             }
             if let onImport {
                 EQMenuRow(title: String(localized: "Import Preset …"), symbol: "square.and.arrow.down", selected: false,
                           action: onImport)
-                    .disabled(!model.canAddEQ)
                     .help(String(localized: "Open a .flyeq file or a picture with a FlyEQ QR code. You can also drag either onto the menu bar symbol."))
             }
             if !model.canAddEQ {

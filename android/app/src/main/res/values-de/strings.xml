@@ -246,6 +246,12 @@
     <string name="import_invalid">Das Preset ist ungültig: %1$s.</string>
     <string name="import_not_transfer">Das ist keine FlyEQ-Übertragung. Einzelne Presets importierst du im Equalizer über das QR-Symbol.</string>
     <string name="import_full">Höchstens %1$d eigene EQs. Lösche erst einen.</string>
+    <string name="make_room_title">Platz schaffen</string>
+    <string name="make_room_text">FlyEQ behält bis zu %1$d EQs. Wähle einen zum Löschen, dann wird der neue an seiner Stelle gespeichert.</string>
+    <string name="make_room_text_more">FlyEQ behält bis zu %1$d EQs. Lösche noch %2$d, einen nach dem anderen, um den neuen zu speichern.</string>
+    <string name="make_room_confirm">Löschen und speichern</string>
+    <string name="make_room_playing">Läuft gerade</string>
+    <string name="make_room_on_buds">Auf den Earbuds: sein Platz wird frei</string>
     <string name="import_note">Wird als eigener EQ gespeichert. Das Preset enthält nur EQ-Werte; FlyEQ prüft und begrenzt sie vor dem Senden.</string>
     <string name="import_other_chip">Erstellt für %1$s. Auf deinen Earbuds kann es anders klingen.</string>
     <string name="import_base_note">Die Basis ist eine Werks-Abstimmung und kann auf anderen Earbuds anders klingen.</string>

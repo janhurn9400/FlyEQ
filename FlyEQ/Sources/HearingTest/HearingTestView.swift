@@ -325,25 +325,23 @@ struct HearingTestView: View {
                     Button("Keep", systemImage: "checkmark") { onClose() }
                         .prominentButton()
                 }
-                if test.model.canAddEQ {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Button("Keep and Find My Sound", systemImage: "music.note.list") {
-                            // The test shrinks back into its row in Settings; Find my sound grows out of the row below.
-                            #if os(iOS)
-                            let source = test.model.sheetSource == "hearing.settings" ? "sound.settings" : nil
-                            #else
-                            let source: String? = nil
-                            #endif
-                            onClose()
-                            SoundFinder.open(test.model, from: source, after: .milliseconds(700))
-                        }
-                        .glassButton()
-                        Text(test.model.customEQs.contains { $0.found != nil }
-                             ? String(localized: "You found your sound before this test. Find it again with the new tuning on top, so the two don't add up.")
-                             : String(localized: "Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with your personal tuning on top."))
-                            .font(.app(.caption)).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Button("Keep and Find My Sound", systemImage: "music.note.list") {
+                        // The test shrinks back into its row in Settings; Find my sound grows out of the row below.
+                        #if os(iOS)
+                        let source = test.model.sheetSource == "hearing.settings" ? "sound.settings" : nil
+                        #else
+                        let source: String? = nil
+                        #endif
+                        onClose()
+                        SoundFinder.open(test.model, from: source, after: .milliseconds(700))
                     }
+                    .glassButton()
+                    Text(test.model.customEQs.contains { $0.found != nil }
+                         ? String(localized: "You found your sound before this test. Find it again with the new tuning on top, so the two don't add up.")
+                         : String(localized: "Optional next step with your own music: compare two versions at a time and get an EQ to your taste, with your personal tuning on top."))
+                        .font(.app(.caption)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 HStack(spacing: 10) {

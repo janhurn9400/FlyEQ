@@ -142,6 +142,8 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
     val preset by model.incomingPreset.collectAsStateWithLifecycle()
     val library by model.incomingLibrary.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
+    // With the list full: pick an EQ to delete first, the preview stays until then.
+    val makeRoom = io.github.janhurn9400.flyeq.ui.rememberMakeRoom(model)
 
     preset?.let { p ->
         val theme = PresetTheme.at(p.theme)
@@ -193,9 +195,9 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = model::dismissIncoming, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel), maxLines = 1) }
-                        FilledTonalButton(onClick = { model.importPreset(p) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.import_add), maxLines = 1) }
+                        FilledTonalButton(onClick = { makeRoom { model.importPreset(p) } }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.import_add), maxLines = 1) }
                         Button(
-                            onClick = { model.importPreset(p)?.let(model::applyCustom) },
+                            onClick = { makeRoom { model.importPreset(p)?.let(model::applyCustom) } },
                             enabled = AppModel.canWrite(buds),
                             modifier = Modifier.weight(1.15f),
                         ) {

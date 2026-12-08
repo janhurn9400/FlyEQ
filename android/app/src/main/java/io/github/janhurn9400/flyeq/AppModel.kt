@@ -895,7 +895,11 @@ class AppModel(private val app: Application) {
         send(CustomEQ(name = "", bands = emptyList(), mode = EQMode.GRAPHIC, base = preset))
     }
 
-    fun deleteCustom(id: String) {
+    /**
+     * [undoable] false (making room for a new EQ, confirmed in its own dialog): gone at once, as undo would bring the
+     * list over the limit again.
+     */
+    fun deleteCustom(id: String, undoable: Boolean = true) {
         val list = _customEQs.value
         val index = list.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
         val eq = list[index]
@@ -905,11 +909,13 @@ class AppModel(private val app: Application) {
         // Back to its factory tuning (a slot reports no preset), else the preset the buds report.
         if (playing && canWrite(buds.value)) setEQ(eq.base ?: buds.value.eqPreset ?: EQPreset.SL_EQ)
         else if (_activeCustomID.value == id) setActive(null) // not connected: the live curve was RAM only
-        offerUndo(getApplication<Application>().getString(R.string.eq_deleted, eq.name), commit = {
-            // The slot is freed (flat curve) only when the undo time is up, and only if it still holds this curve.
+        // The slot is freed (flat curve) only when the undo time is up, and only if it still holds this curve.
+        val commit = {
             val now = buds.value.customSlots?.firstOrNull { it.index == slot?.index }
             if (slot != null && canUseSlots(buds.value) && now?.content == slot.content && slotOwner(now) == null) freeSlot(slot.index)
-        }) {
+        }
+        if (!undoable) return commit()
+        offerUndo(getApplication<Application>().getString(R.string.eq_deleted, eq.name), commit = commit) {
             if (_customEQs.value.any { it.id == id }) return@offerUndo
             setList(_customEQs.value.toMutableList().also { it.add(minOf(index, it.size), eq) })
             if (playing) applyCustom(id)

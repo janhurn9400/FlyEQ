@@ -15,6 +15,8 @@ struct HomeView: View {
     #else
     @State private var showGallery = false
     #endif
+    /// "New EQ" with the list full: pick an EQ to delete first.
+    @State private var makeRoomForNew = false
     @State private var sharing: UUID?
     @State private var importRoute: PresetImportRoute?
     @State private var tab = HomeTab.overview
@@ -266,6 +268,7 @@ struct HomeView: View {
                 ToolbarItem(placement: .topBarTrailing) { addMenu }
             }
             .navigationDestination(isPresented: $showGallery) { GalleryView() }
+            .makeRoom($makeRoomForNew) { editing = model.newCustom() }
             .navigationDestination(item: $editing) { id in
                 EQEditorView(id: id)
                     .zoomed(from: id.uuidString)
@@ -280,7 +283,9 @@ struct HomeView: View {
     /// "+" in the toolbar: a new EQ, one found by ear, or one from a file, QR code or link.
     private var addMenu: some View {
         Menu {
-            Button("New EQ", systemImage: "plus") { editing = model.newCustom() }
+            Button("New EQ", systemImage: "plus") {
+                if model.canAddEQ { editing = model.newCustom() } else { makeRoomForNew = true }
+            }
             Button("Find My Sound", systemImage: "music.note.list") { SoundFinder.open(model, from: "sound.list") }
                 .disabled(!model.canUseHearing)
             Menu {
@@ -292,7 +297,8 @@ struct HomeView: View {
         } label: {
             Label("Add EQ", systemImage: "plus")
         }
-        .disabled(!model.canAddEQ)
+        // Not disabled when the list is full: each way in asks which EQ makes room (found sounds and imports on their
+        // result or preview), so the user learns why instead of finding a dead button.
         .zoomSource("sound.list")
     }
 

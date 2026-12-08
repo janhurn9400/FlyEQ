@@ -44,7 +44,7 @@ struct HearingSettingsSection: View {
                     .zoomSource("hearing.settings")
             }
             Button { SoundFinder.open(model, from: "sound.settings") } label: { row("Find My Sound …", "music.note.list") }
-                .disabled(!model.canUseHearing || !model.canAddEQ)
+                .disabled(!model.canUseHearing)
                 .zoomSource("sound.settings")
         } header: {
             Text("Sound")

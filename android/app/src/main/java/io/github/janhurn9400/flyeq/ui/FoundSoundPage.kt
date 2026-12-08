@@ -106,8 +106,8 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, on
         val hearing by model.hearing.collectAsStateWithLifecycle()
         if (remember(found, hearing) { model.tuningChanged(found) }) {
             FoundNote(Icons.Rounded.Hearing, stringResource(if (found.tuning?.isEmpty() == true) R.string.found_tuning_added else R.string.found_tuning_changed))
-            val eqs by model.customEQs.collectAsStateWithLifecycle()
-            OutlinedButton(onClick = onFindSound, enabled = model.canUseHearing(buds) && eqs.size < AppModel.MAX_EQS) {
+            // A full list is handled on the result (pick an EQ to make room), so the search is never lost.
+            OutlinedButton(onClick = onFindSound, enabled = model.canUseHearing(buds)) {
                 Text(stringResource(R.string.found_find_again))
             }
         }

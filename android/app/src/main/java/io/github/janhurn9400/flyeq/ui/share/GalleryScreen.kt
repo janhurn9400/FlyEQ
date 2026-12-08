@@ -230,10 +230,6 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                     if (mineOnly) item(span = { GridItemSpan(maxLineSpan) }) {
                         MineHint(CloneModels.model(myModel)?.name, stock.isEmpty())
                     }
-                    if (custom.size >= AppModel.MAX_EQS) item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(stringResource(R.string.import_full, AppModel.MAX_EQS), style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
                     if (s.offline) item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.gallery_offline), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -245,7 +241,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                     items(entries, key = { it.id }) { e ->
                         GalleryTile(e, matches = (distances[e.id] ?: Double.MAX_VALUE) <= SoundMatch.CLOSE,
                             mine = e.preset.isMadeFor(myModel, stock),
-                            enabled = custom.size < AppModel.MAX_EQS, modifier = Modifier.animateItem()) { model.showIncoming(e.preset) }
+                            modifier = Modifier.animateItem()) { model.showIncoming(e.preset) }
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.gallery_footer) + "\n\n" + stringResource(R.string.gallery_share_hint),
@@ -260,7 +256,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
 
 /** A tile: badge (community or FlyEQ), the curve, name, what it is for, and who shared it. */
 @Composable
-private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, mine: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, mine: Boolean, enabled: Boolean = true, modifier: Modifier, onClick: () -> Unit) {
     val preset = entry.preset
     val db = remember(preset) { AirohaPEQ.responseDB(preset.displayBands, miniFreqs).toList() }
     val dark = io.github.janhurn9400.flyeq.ui.LocalAppLook.current.dark

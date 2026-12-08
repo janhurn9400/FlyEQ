@@ -7,8 +7,16 @@ struct ImportView: View {
     @Environment(AppModel.self) private var model
     let preset: SharedPreset
     var onDone: () -> Void
+    /// The list is full: pick an EQ to delete, then the preset is added (and played, if `listenAfter`).
+    @State private var makeRoom = false
+    @State private var listenAfter = false
 
     var body: some View {
+        content
+            .makeRoom($makeRoom) { add(listen: listenAfter) }
+    }
+
+    @ViewBuilder private var content: some View {
         let theme = PresetTheme.at(preset.theme)
         #if os(macOS)
         stack(theme)
@@ -22,6 +30,18 @@ struct ImportView: View {
         }
         .scrollIndicators(.hidden)
         #endif
+    }
+
+    /// Add, or Listen (live only: asked about the buds when its editor closes or later). With the list full, asks
+    /// first which EQ makes room.
+    private func add(listen: Bool) {
+        guard model.canAddEQ else {
+            listenAfter = listen
+            makeRoom = true
+            return
+        }
+        if let id = model.importPreset(preset), listen { model.applyCustom(id) }
+        onDone()
     }
 
     /// Where it was made and what that means here: the curve adds to a factory tuning, so it sounds as intended only on
@@ -57,9 +77,6 @@ struct ImportView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                if !model.canAddEQ {
-                    EQLimitNote()
-                }
                 if !preset.matchesChip {
                     Label("Made for \(preset.chip). It may sound different on your earbuds.", systemImage: "exclamationmark.triangle")
                         .font(.app(.footnote, weight: .medium))
@@ -81,17 +98,13 @@ struct ImportView: View {
                     }
                     .glassButton()
                     Button {
-                        model.importPreset(preset)
-                        onDone()
+                        add(listen: false)
                     } label: {
                         Text("Add").frame(maxWidth: .infinity)
                     }
                     .glassButton()
-                    .disabled(!model.canAddEQ)
                     Button {
-                        // live only: asked about the buds when its editor closes or later
-                        if let id = model.importPreset(preset) { model.applyCustom(id) }
-                        onDone()
+                        add(listen: true)
                     } label: {
                         Label("Listen", systemImage: "play.fill")
                             .foregroundStyle(.white)
@@ -100,7 +113,7 @@ struct ImportView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .prominentButton()
-                    .disabled(!model.canWrite || !model.canAddEQ)
+                    .disabled(!model.canWrite)
                 }
                 .controlSize(.large)
                 .font(.app(.body, weight: .demiBold))

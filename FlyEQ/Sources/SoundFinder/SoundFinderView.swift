@@ -8,9 +8,12 @@ struct SoundFinderView: View {
     var onClose: () -> Void
     @Namespace private var glass
     @State private var confirmClose = false
+    /// The list is full: pick an EQ to delete, then the result is saved.
+    @State private var makeRoom = false
 
     var body: some View {
         page
+        .makeRoom($makeRoom) { finder.save(); onClose() }
         // Swipe to close: at the start nothing is lost. Later, ask first: stop the comparisons, or save the result.
         .sheetDismissal(allowed: finder.phase == .intro) {
             confirmClose = true
@@ -30,7 +33,7 @@ struct SoundFinderView: View {
         NavigationStack {
             scroll
                 // On the result there is no close button: the question about saving comes up over the page.
-                .modifier(SaveQuestion(finder: finder, isPresented: confirming(.result), onClose: onClose))
+                .modifier(SaveQuestion(finder: finder, isPresented: confirming(.result), save: save, onClose: onClose))
                 .navigationTitle("Find My Sound")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -63,6 +66,16 @@ struct SoundFinderView: View {
             .scrollBounceBehavior(.basedOnSize)
     }
 
+    /// Saves the result and closes; with the list full, asks which EQ makes room first.
+    private func save() {
+        if model.canAddEQ {
+            finder.save()
+            onClose()
+        } else {
+            makeRoom = true
+        }
+    }
+
     /// The swipe's question, shown only by the view that belongs to `phase`.
     private func confirming(_ phase: SoundFinder.Phase) -> Binding<Bool> {
         finder.phase == phase ? $confirmClose : .constant(false)
@@ -72,7 +85,7 @@ struct SoundFinderView: View {
         HStack {
             Text("Find My Sound").font(.app(.headline, weight: .bold))
                 // On the result there is no Cancel button: the question about saving grows out of the title.
-                .modifier(SaveQuestion(finder: finder, isPresented: confirming(.result), onClose: onClose))
+                .modifier(SaveQuestion(finder: finder, isPresented: confirming(.result), save: save, onClose: onClose))
             Spacer()
             if finder.phase != .result { cancelButton }
         }
@@ -396,9 +409,8 @@ struct SoundFinderView: View {
                 Button("Discard") { finder.cancel(); onClose() }.glassButton()
                 Button("Back", systemImage: "arrow.uturn.backward") { finder.back() }.glassButton()
                 Spacer(minLength: 0)
-                Button("Save as EQ", systemImage: "checkmark") { finder.save(); onClose() }
+                Button("Save as EQ", systemImage: "checkmark") { save() }
                     .prominentButton()
-                    .disabled(!model.canAddEQ)
             }
         }
     }
@@ -440,12 +452,12 @@ extension View {
 private struct SaveQuestion: ViewModifier {
     let finder: SoundFinder
     let isPresented: Binding<Bool>
+    let save: () -> Void
     let onClose: () -> Void
 
     func body(content: Content) -> some View {
         content.confirmationDialog("Save your sound?", isPresented: isPresented, titleVisibility: .visible) {
-            Button("Save as EQ") { finder.save(); onClose() }
-                .disabled(!finder.model.canAddEQ)
+            Button("Save as EQ") { save() }
             Button("Discard", role: .destructive) { finder.cancel(); onClose() }
             Button("Keep Editing", role: .cancel) {}
         } message: {

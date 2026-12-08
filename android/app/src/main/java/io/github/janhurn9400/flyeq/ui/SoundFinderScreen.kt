@@ -233,6 +233,9 @@ fun SoundFinderScreen(model: AppModel, sheet: SheetClose = SheetClose(), onBack:
     // Back (gesture or arrow): at the start it just closes. Later it asks first (stop the comparisons, or save the
     // result); the gesture then shows no preview, the page stays.
     var confirm by remember { mutableStateOf(false) }
+    // With the list full: pick an EQ to delete first, the result stays until then.
+    val makeRoom = rememberMakeRoom(model)
+    val save = { makeRoom { finder.save(); close(cancel = false) } }
     fun requestClose() { if (finder.phase == SoundFinderRunner.Phase.INTRO) close(cancel = true) else confirm = true }
     BackHandler(enabled = finder.phase != SoundFinderRunner.Phase.INTRO) { requestClose() }
     // The sheet closes on a swipe at the start; later it springs back and asks (stop, or save the result).
@@ -252,7 +255,6 @@ fun SoundFinderScreen(model: AppModel, sheet: SheetClose = SheetClose(), onBack:
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.hearing_continue)) } },
         )
     } else if (confirm && finder.phase == SoundFinderRunner.Phase.RESULT) {
-        val eqs by model.customEQs.collectAsStateWithLifecycle()
         AlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.sound_finder_save_title)) },
@@ -263,8 +265,7 @@ fun SoundFinderScreen(model: AppModel, sheet: SheetClose = SheetClose(), onBack:
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                         Text(stringResource(R.string.hearing_discard))
                     }
-                    TextButton(onClick = { confirm = false; finder.save(); close(cancel = false) },
-                        enabled = eqs.size < AppModel.MAX_EQS) {
+                    TextButton(onClick = { confirm = false; save() }) {
                         Text(stringResource(R.string.sound_finder_save))
                     }
                 }
@@ -303,7 +304,7 @@ fun SoundFinderScreen(model: AppModel, sheet: SheetClose = SheetClose(), onBack:
                 when (phase) {
                     SoundFinderRunner.Phase.INTRO -> Intro(model, finder)
                     SoundFinderRunner.Phase.RUNNING -> Comparisons(model, finder)
-                    SoundFinderRunner.Phase.RESULT -> Result(model, finder, onSave = { finder.save(); close(cancel = false) },
+                    SoundFinderRunner.Phase.RESULT -> Result(model, finder, onSave = save,
                         onDiscard = { close(cancel = true) })
                 }
             }
@@ -491,8 +492,7 @@ private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Uni
         OutlinedButton(onClick = onDiscard) { Text(stringResource(R.string.hearing_discard)) }
         TextButton(onClick = finder::back) { Text(stringResource(R.string.back)) }
         Spacer(Modifier.weight(1f))
-        val eqs by model.customEQs.collectAsStateWithLifecycle()
-        Button(onClick = onSave, enabled = eqs.size < AppModel.MAX_EQS) {
+        Button(onClick = onSave) {
             Icon(Icons.Rounded.Check, null)
             Text(stringResource(R.string.sound_finder_save), Modifier.padding(start = 8.dp))
         }

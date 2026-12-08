@@ -248,6 +248,12 @@
     <string name="import_invalid">The preset is invalid: %1$s.</string>
     <string name="import_not_transfer">This is not a FlyEQ transfer. Import single presets with the QR button in the equalizer.</string>
     <string name="import_full">At most %1$d custom EQs. Delete one first.</string>
+    <string name="make_room_title">Make room</string>
+    <string name="make_room_text">FlyEQ keeps up to %1$d EQs. Choose one to delete and the new EQ is saved in its place.</string>
+    <string name="make_room_text_more">FlyEQ keeps up to %1$d EQs. Delete %2$d more, one at a time, to save the new EQ.</string>
+    <string name="make_room_confirm">Delete and save</string>
+    <string name="make_room_playing">Playing now</string>
+    <string name="make_room_on_buds">On the earbuds: its slot is freed</string>
     <string name="import_note">Saved as a custom EQ. The preset contains EQ values only; FlyEQ checks and limits them before sending.</string>
     <string name="import_other_chip">Made for %1$s. It may sound different on your earbuds.</string>
     <string name="import_base_note">The base is a factory tuning and may sound different on other earbuds.</string>

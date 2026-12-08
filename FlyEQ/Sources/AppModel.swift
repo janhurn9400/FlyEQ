@@ -684,7 +684,9 @@ final class AppModel {
 
     /// Deletes a curve; undoable for a while. Its slot on the buds is freed (flat curve) only when that time is up.
     /// If it was playing, the buds go back to its factory tuning (a slot reports none), else the preset they report.
-    func deleteCustom(_ id: UUID) {
+    /// `undoable: false` (making room for a new EQ, confirmed in its own sheet): gone at once, as undo would bring
+    /// the list over the limit again.
+    func deleteCustom(_ id: UUID, undoable: Bool = true) {
         guard let index = customEQs.firstIndex(where: { $0.id == id }) else { return }
         let eq = customEQs[index]
         let playing = eqChoice == .custom(id)
@@ -695,17 +697,19 @@ final class AppModel {
         } else if activeCustomID == id {
             activeCustomID = nil  // not connected: the live curve was RAM only
         }
-        offerUndo(String(localized: "“\(eq.name)” deleted")) { [weak self] in
-            guard let self, !self.customEQs.contains(where: { $0.id == id }) else { return }
-            self.customEQs.insert(eq, at: min(index, self.customEQs.count))
-            if playing { self.applyCustom(id) }
-        } commit: { [weak self] in
+        let commit: @MainActor () -> Void = { [weak self] in
             guard let self, let slot, self.canUseSlots,
                   // still holding the deleted EQ's curve (not replaced meanwhile)
                   self.slots.first(where: { $0.index == slot.index })?.content == slot.content,
                   self.slotOwner(slot) == nil else { return }
             self.freeSlot(slot.index)
         }
+        guard undoable else { return commit() }
+        offerUndo(String(localized: "“\(eq.name)” deleted"), undo: { [weak self] in
+            guard let self, !self.customEQs.contains(where: { $0.id == id }) else { return }
+            self.customEQs.insert(eq, at: min(index, self.customEQs.count))
+            if playing { self.applyCustom(id) }
+        }, commit: commit)
     }
 
     /// Writes a flat curve: the slot counts as free again (the buds cannot delete a slot).

@@ -135,9 +135,6 @@ struct GalleryView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                if !model.canAddEQ {
-                    EQLimitNote()
-                }
                 if bestMatch && mySound == nil {
                     findMySoundHint
                 }
@@ -162,7 +159,6 @@ struct GalleryView: View {
                                         mine: entry.preset.isMade(forModel: myModel, stock: model.stockCurves))
                         }
                         .buttonStyle(TileButtonStyle())
-                        .disabled(!model.canAddEQ)
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {

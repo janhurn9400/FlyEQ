@@ -129,6 +129,8 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                     onShare: (String) -> Unit, onScan: () -> Unit,
                     onFindSound: () -> Unit, onGallery: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
+    // "New EQ" with the list full: pick an EQ to delete first.
+    val makeRoom = rememberMakeRoom(model)
     val pending by model.pendingEQ.collectAsStateWithLifecycle()
     val curves by model.stockCurves.collectAsStateWithLifecycle()
     val custom by model.customEQs.collectAsStateWithLifecycle()
@@ -284,7 +286,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
             ExtendedFloatingActionButton(
                 text = { Text(stringResource(R.string.new_eq)) },
                 icon = { Icon(Icons.Rounded.Add, null) },
-                onClick = { model.newCustom()?.let(onNew) },
+                onClick = { makeRoom { model.newCustom()?.let(onNew) } },
                 expanded = !list.canScrollBackward || !list.isScrollInProgress,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).containerTransform("new-eq"),
             )
