@@ -796,7 +796,8 @@ class AppModel(private val app: Application) {
         getApplication<Application>().getSystemService(AudioManager::class.java).isMusicActive
 
     /** Stores the result of "Find my sound" ([SoundAxes]) as a graphic EQ on [base] and plays it. */
-    fun addFoundEQ(tone: List<Double>, base: EQPreset): String {
+    fun addFoundEQ(tone: List<Double>, base: EQPreset): String? {
+        if (!checkRoom()) return null
         val c = getApplication<Application>()
         fun name(n: Int) = if (n == 1) c.getString(R.string.my_sound) else c.getString(R.string.my_sound_n, n)
         var n = 1

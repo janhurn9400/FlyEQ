@@ -167,6 +167,7 @@ struct SoundFinderView: View {
             Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                 .foregroundStyle(ok ? AppColor.good : AppColor.warn)
                 .contentTransition(.symbolEffect(.replace))
+                .frame(width: 28)
         }
         .animation(.smooth, value: ok)
     }
@@ -175,7 +176,8 @@ struct SoundFinderView: View {
         Label {
             Text(text).font(.app(.callout)).fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: symbol).foregroundStyle(AppColor.accent)
+            // One width for every symbol, so all texts start in one line.
+            Image(systemName: symbol).foregroundStyle(AppColor.accent).frame(width: 28)
         }
     }
 

@@ -21,7 +21,10 @@ struct FlyEQApp: App {
         LiveEQController.shared.attach(model)
         // Segmented controls (noise control): the selected icon takes the accent colour, the others stay neutral.
         let segmented = UISegmentedControl.appearance()
-        segmented.setTitleTextAttributes([.foregroundColor: UIColor(AppColor.accent)], for: .selected)
+        // In dark mode the selected segment is a grey pill that the accent barely stands out from: label colour there.
+        let accent = UIColor(AppColor.accent)
+        segmented.setTitleTextAttributes([.foregroundColor: UIColor { $0.userInterfaceStyle == .dark ? .label : accent }],
+                                         for: .selected)
         segmented.setTitleTextAttributes([.foregroundColor: UIColor.secondaryLabel], for: .normal)
         if #unavailable(iOS 26) {
             // iOS 18: the tab bar turns transparent at the end of a list, so on the aura the selected tab vanishes.

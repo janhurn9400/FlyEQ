@@ -181,7 +181,8 @@ struct HearingTestView: View {
         Label {
             Text(text).font(.app(.callout)).fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: symbol).foregroundStyle(AppColor.accent)
+            // One width for every symbol, so all texts start in one line.
+            Image(systemName: symbol).foregroundStyle(AppColor.accent).frame(width: 28)
         }
     }
 

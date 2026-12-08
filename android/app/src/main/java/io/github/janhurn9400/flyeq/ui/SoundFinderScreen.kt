@@ -491,7 +491,8 @@ private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Uni
         OutlinedButton(onClick = onDiscard) { Text(stringResource(R.string.hearing_discard)) }
         TextButton(onClick = finder::back) { Text(stringResource(R.string.back)) }
         Spacer(Modifier.weight(1f))
-        Button(onClick = onSave) {
+        val eqs by model.customEQs.collectAsStateWithLifecycle()
+        Button(onClick = onSave, enabled = eqs.size < AppModel.MAX_EQS) {
             Icon(Icons.Rounded.Check, null)
             Text(stringResource(R.string.sound_finder_save), Modifier.padding(start = 8.dp))
         }
