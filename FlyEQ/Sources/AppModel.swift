@@ -717,6 +717,10 @@ final class AppModel {
             do {
                 await sendLoop?.value
                 try await session.resetSlot(index)
+                // Writing switches to the slot and back, which drops a live curve (own EQ, compensated preset):
+                // send what should play again.
+                pendingSlot = nil
+                resendLiveCurve()
             } catch {
                 errorMessage = Self.message(for: error)
             }

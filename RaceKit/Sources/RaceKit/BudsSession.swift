@@ -544,7 +544,7 @@ public final class BudsSession {
             }
         }
         if p.type == .command {
-            switch p.payload.first {
+            switch p.id == RaceID.vendor ? p.payload.first : nil {
             case VendorSub.info: return "\(prefix) Request device info"
             case VendorSub.settings: return "\(prefix) Read settings"
             default: break

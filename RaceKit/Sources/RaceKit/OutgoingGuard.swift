@@ -78,7 +78,7 @@ public enum OutgoingGuard {
     /// Structure check for `0x0E03` payloads, mirror of check_peq_realtime() in tools/race_cli.py.
     /// Returns the reason it is refused, or nil.
     static func checkRealtimePEQ(_ payload: [UInt8]) -> String? {
-        guard let blocks = AirohaPEQ.parseRealtimePayload(payload) else { return "Aufbau" }
+        guard let blocks = AirohaPEQ.parseRealtimePayload(payload) else { return "layout" }
         let allowedRates = Set(AirohaPEQ.realtimeRates.compactMap { AirohaPEQ.rateIDs[$0] })
         guard (1...allowedRates.count).contains(blocks.count) else { return "\(blocks.count) blocks" }
         let rates = blocks.map(\.rateID)

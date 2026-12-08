@@ -1300,6 +1300,10 @@ class AppModel(private val app: Application) {
             try {
                 sendJob?.join()
                 session.resetSlot(index)
+                // Writing switches to the slot and back, which drops a live curve (own EQ, compensated preset):
+                // send what should play again.
+                _pendingSlot.value = null
+                resendLiveCurve()
             } catch (e: Exception) {
                 report(e)
             } finally {

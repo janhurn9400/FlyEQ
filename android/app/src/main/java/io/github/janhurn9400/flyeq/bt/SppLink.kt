@@ -93,7 +93,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     /** Sends one frame. The guard runs here as well as in the session: nothing else reaches the socket. */
     override fun write(frame: ByteArray) {
         val verdict = OutgoingGuard.check(frame)
-        if (!verdict.allowed) throw TransportException("blockiert: ${verdict.reason}")
+        if (!verdict.allowed) throw TransportException("blocked: ${verdict.reason}")
         if (!isReady) throw TransportException("not connected")
         writes.trySend(frame)
     }

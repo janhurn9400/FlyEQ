@@ -90,7 +90,7 @@ class DemoBuds(
 
     override fun write(frame: ByteArray) {
         val verdict = OutgoingGuard.check(frame)
-        if (!verdict.allowed) throw TransportException("blockiert: ${verdict.reason}")
+        if (!verdict.allowed) throw TransportException("blocked: ${verdict.reason}")
         if (!isReady) throw TransportException("not connected")
         written += frame
         val p = RaceFrame.decodeOrNull(frame) ?: return

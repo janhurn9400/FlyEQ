@@ -482,7 +482,7 @@ class BudsSession(
         }
         val mmi = linkedMapOf<String, String>()
         for ((module, label) in Diagnostics.mmiModules) {
-            mmi["Modul $module $label"] = try {
+            mmi["Module $module $label"] = try {
                 val msg = request(FlyccCommand.requestMMIConfig(module), short) {
                     it is FlyccMessage.Other && it.packet.id == RaceID.MMI_CONFIG_GET
                 }
@@ -550,7 +550,7 @@ class BudsSession(
         try {
             transport.write(frame)
         } catch (e: TransportException) {
-            throw if (e.message?.startsWith("blockiert") == true) BudsError.Blocked(e.message!!) else BudsError.NotConnected
+            throw if (e.message?.startsWith("blocked") == true) BudsError.Blocked(e.message!!) else BudsError.NotConnected
         } catch (_: Exception) {
             throw BudsError.NotConnected
         }

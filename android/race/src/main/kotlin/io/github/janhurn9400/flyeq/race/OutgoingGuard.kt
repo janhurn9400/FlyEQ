@@ -75,7 +75,7 @@ object OutgoingGuard {
 
     /** Structure check for `0x0E03` payloads, mirror of check_peq_realtime() in tools/race_cli.py. Null = allowed. */
     internal fun checkRealtimePEQ(payload: ByteArray): String? {
-        val blocks = AirohaPEQ.parseRealtimePayload(payload) ?: return "Aufbau"
+        val blocks = AirohaPEQ.parseRealtimePayload(payload) ?: return "layout"
         val allowedRates = AirohaPEQ.realtimeRates.mapNotNull { AirohaPEQ.rateIDs[it] }.toSet()
         if (blocks.size !in 1..allowedRates.size) return "${blocks.size} blocks"
         val rates = blocks.map { it.rateID }
