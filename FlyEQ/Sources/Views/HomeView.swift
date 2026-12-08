@@ -264,12 +264,9 @@ struct HomeView: View {
             }
             .navigationDestination(isPresented: $showGallery) { GalleryView() }
             .navigationDestination(item: $editing) { id in
+                // The tab bar stays: hiding it on a zoomed page left it gone (or late) after going back.
                 EQEditorView(id: id)
                     .zoomed(from: id.uuidString)
-                    #if os(iOS)
-                    // A focused editor: the tab bar slides away while it is open, like Photos' detail view.
-                    .toolbar(.hidden, for: .tabBar)
-                    #endif
             }
         }
     }
