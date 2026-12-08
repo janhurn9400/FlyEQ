@@ -62,6 +62,11 @@ SUB_INFO, SUB_SETTINGS, SUB_STATUS, SUB_CHALLENGE, SUB_SET = 0x09, 0x0A, 0x0D, 0
 # 2 in-ear/auto pause, 12 share mode. The SET counterpart 0x2C82 stays blocked.
 ID_MMI_CONFIG_GET = 0x2C83
 MMI_READ_MODULES = {0, 1, 2, 12}
+# Ear tip fit test (Airoha SDK MmiStageLeakageDetecttion, RaceId DSP_REALTIME_ANC_ADAPTIVE_CHECK): payload
+# [mode 00][enable 01]; the result comes within 15 s as a 0x5D frame, per bud 0 = sealed. In the SDK for AB155x and
+# AB1568, not AB157x. Tested on AB1571AM 2026-12-08 (approved for that run): no answer, so blocked again.
+ID_FIT_TEST = 0x0E13
+FIT_TEST_APPROVED = False
 
 ON_OFF = {0: "off", 1: "on"}
 # Flycc Android capture 2026-12-05: percent as one byte (75 = default, "Reset"). Only the range Flycc was seen using.
@@ -193,6 +198,10 @@ def check_outgoing(frame: bytes) -> tuple[bool, str]:
     if p.cmd_id == ID_MMI_CONFIG_GET and len(p.payload) == 2 \
             and struct.unpack_from("<H", bytes(p.payload))[0] in MMI_READ_MODULES:
         return True, "read MMI configuration"
+    if p.cmd_id == ID_FIT_TEST:
+        if FIT_TEST_APPROVED and bytes(p.payload) == b"\x00\x01":
+            return True, "ear tip fit test (approved)"
+        return False, f"fit test: not approved: {hexs(frame)}"
     if p.cmd_id == ID_PEQ_REALTIME:
         if not PEQ_REALTIME_APPROVED:
             return False, "custom EQ (0x0E03) not approved yet"
@@ -655,6 +664,62 @@ async def cmd_set_noise(args) -> int:
                 ok = ok and ok2
             log("INFO" if ok else "ERR", "Test passed." if ok else "Test with deviations, see above.")
             return 0 if ok else 1
+    except Exception as e:  # noqa: BLE001
+        log("ERR", f"{type(e).__name__}: {e}")
+        return 1
+    finally:
+        log.close()
+        print(f"\nLog saved: {log.path}")
+
+
+async def cmd_fit_test(args) -> int:
+    """Ear tip fit test (0x0E13 00 01): back up the settings, start the test, log every 0x0E13 answer for up to
+    20 s, read the settings back and compare. Nothing else is sent."""
+    frame = encode(CMD, ID_FIT_TEST, b"\x00\x01")
+    print("Write test: ear tip fit test (0x0E13), from the Airoha SDK (AB155x/AB1568, untested on AB157x)")
+    print(f"  Frame: {hexs(frame)}")
+    print("  Both earbuds in your ears, music paused, sit still; you may hear a short tone.")
+    if not args.yes and input("Continue? [y/N] ").strip().lower() not in ("j", "ja", "y", "yes"):
+        print("Cancelled, nothing sent.")
+        return 1
+    log = _open_log(args)
+    answers = []
+    loop = asyncio.get_running_loop()
+    try:
+        async with Session(args, log) as s:
+            await s.read_info()
+            before = await s.read_settings()
+
+            def collect(p):
+                if p.cmd_id == ID_FIT_TEST:
+                    answers.append(p)
+                return False  # never completes: only collects
+
+            entry = (collect, loop.create_future())
+            s.waiters.append(entry)
+            await s.send(frame)
+            deadline = loop.time() + 20
+            while loop.time() < deadline and not s.disconnected.is_set():
+                # Done once a long result frame came (the SDK waits for 15 payload bytes).
+                if any(a.rtype == RSP and len(a.payload) >= 15 for a in answers):
+                    break
+                await asyncio.sleep(0.2)
+            if entry in s.waiters:
+                s.waiters.remove(entry)
+            for a in answers:
+                d = bytes(a.payload)
+                log("INFO", f"0x0E13 {TYPE_NAMES.get(a.rtype, '?')}: {len(d)} bytes {hexs(d)}")
+                if len(d) >= 15:
+                    log("INFO", f"  status {d[1]:02x}, sealing agent {d[13]:02x}, partner {d[14]:02x} (0 = sealed)")
+            if not answers:
+                log("WARN", "No answer to 0x0E13: the chip probably does not support it.")
+            after = await s.read_settings()
+            if after != before:
+                log("ERR", "Settings array changed: " + ", ".join(
+                    f"[{i}] {a:02x}→{b:02x}" for i, (a, b) in enumerate(zip(before, after)) if a != b))
+                return 1
+            log("INFO", "Settings array unchanged.")
+            return 0 if answers else 1
     except Exception as e:  # noqa: BLE001
         log("ERR", f"{type(e).__name__}: {e}")
         return 1
@@ -1172,10 +1237,14 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--new", action="store_true", help="create a free slot (extend the group list, like Flycc)")
     ps.add_argument("--yes", action="store_true", help="do not ask")
 
+    ft = sub.add_parser("fit-test", help="WRITE TEST: ear tip fit test (0x0E13), log the answer")
+    _add_conn_args(ft)
+    ft.add_argument("--yes", action="store_true", help="do not ask")
+
     args = ap.parse_args(argv)
     fn = {"scan": cmd_scan, "listen": cmd_listen, "set-noise": cmd_set_noise, "set-eq": cmd_set_eq, "set-option": cmd_set_option,
           "peq-read": cmd_peq_read, "peq-save": cmd_peq_save,
-          "peq-realtime": cmd_peq_realtime}[args.cmd]
+          "peq-realtime": cmd_peq_realtime, "fit-test": cmd_fit_test}[args.cmd]
     try:
         return asyncio.run(fn(args))
     except KeyboardInterrupt:

@@ -407,6 +407,19 @@ appended AES/XOR payload, length in the last 4 bytes). Flycc's `classes.dex` is 
 at run time. Only a run-time dump (e.g. frida-dexdump on a rooted device or emulator) would show the code; not worth
 it for these screens, since the SDK already shows the commands.
 
+### Ear tip fit test `0x0E13`: not supported on AB1571AM (tested 2026-12-08)
+
+- **Source:** Airoha SDK in AirReps156X 1.5.0, `MmiStageLeakageDetecttion` (`RaceId.DSP_REALTIME_ANC_ADAPTIVE_CHECK`
+  = `0x0E13`): CMD `05 5A 04 00 13 0E 00 01` (mode 0, enable 1). The SDK waits up to 15 s for a `0x5D` answer with
+  15 payload bytes; payload bytes 13 and 14 are the sealing of agent and partner, 0 = sealed. Its test view offers it
+  for AB155x and AB1568 only (hidden for AB1562); AB157x does not appear. Flycc does not offer it.
+- **Test on the buds** (approved by the maintainer for one CLI run, `race_cli.py fit-test`, log
+  `captures/live-20261208-162018.jsonl`): buds in the ears, ANC on. **No answer to `0x0E13` within 20 s**; the only
+  frame was the usual `0D 04 00` that also follows a settings read. Settings array identical before and after.
+- **Result:** the AB1571AM firmware does not answer this command. Blocked again (`FIT_TEST_APPROVED = False`), not
+  in RaceKit. No other IDs are tried (no fuzzing). A fit test stays open only if a capture from an app that offers
+  one on AB157x turns up.
+
 ### Apple-side stem settings (observed 2026-12-06, read only)
 
 Test: CLI `listen --status --poll 2` (read only, log `captures/live-press-hold.jsonl`) while the user changed the earbuds' settings in macOS System Settings › Bluetooth. Result:
