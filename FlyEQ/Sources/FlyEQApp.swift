@@ -70,11 +70,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let raw = UserDefaults.standard.string(forKey: AppearanceMode.key) ?? ""
             (AppearanceMode(rawValue: raw) ?? .system).apply()
             AppUpdates.shared.start()
+            DockPresence.shared.start()
         }
+    }
+
+    /// Click on the Dock icon: bring the open windows to the front.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        MainActor.assumeIsolated {
+            for window in DockPresence.windows where window.isMiniaturized { window.deminiaturize(nil) }
+            DockPresence.windows.last?.makeKeyAndOrderFront(nil)
+        }
+        return false
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         MainActor.assumeIsolated { MenuBarController.shared?.handleOpen(urls) }
     }
 }
+/// A menu bar app has no Dock icon, so a window behind others (settings, Find My Sound, the hearing test …) was
+/// hard to get back. While such a window is open FlyEQ shows in the Dock and the app switcher; with the last one
+/// closed it is a menu bar item again. The menu bubble is a panel and does not count.
+@MainActor
+final class DockPresence {
+    static let shared = DockPresence()
+    private var observers: [NSObjectProtocol] = []
+
+    /// FlyEQ's own windows that count: titled, normal level, not panels, shown or in the Dock as minimized.
+    static var windows: [NSWindow] {
+        NSApp.windows.filter { w in
+            !(w is NSPanel) && w.styleMask.contains(.titled) && w.level == .normal && (w.isVisible || w.isMiniaturized)
+        }
+    }
+
+    func start() {
+        let names: [Notification.Name] = [NSWindow.didBecomeKeyNotification, NSWindow.willCloseNotification,
+                                          NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification,
+                                          // Shown without becoming key (the app was not active yet).
+                                          NSWindow.didChangeOcclusionStateNotification]
+        observers = names.map {
+            NotificationCenter.default.addObserver(forName: $0, object: nil, queue: .main) { _ in
+                // After the close has happened: during `willClose` the window is still visible.
+                DispatchQueue.main.async { MainActor.assumeIsolated { DockPresence.shared.update() } }
+            }
+        }
+    }
+
+    private func update() {
+        let wanted: NSApplication.ActivationPolicy = Self.windows.isEmpty ? .accessory : .regular
+        guard NSApp.activationPolicy() != wanted else { return }
+        let key = NSApp.keyWindow
+        NSApp.setActivationPolicy(wanted)
+        if wanted == .regular {
+            // Switching the policy can leave the app inactive: keep the window that was just opened in front.
+            NSApp.activate()
+            key?.makeKeyAndOrderFront(nil)
+        }
+    }
+}
 #endif
+
