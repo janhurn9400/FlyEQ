@@ -9,10 +9,14 @@ import Foundation
 /// overdone side: on a bassy factory tuning +3 dB sounded far too much, −3 won, and −3 against −6 then drove the
 /// bass down to −6 although neither was wanted.)
 ///
-/// Per control, at most three comparisons, interleaved over the controls so no single one is judged for long:
-/// 1. Up: 0 against +3 dB. +3 wins: go to 3. "No difference": the control stays at 0.
-/// 2. Only when 0 won: 0 against −3 dB. −3 wins: go to 3 (downwards). 0 wins or "no difference": stays at 0.
-/// 3. Amount: 3 against 6 dB in the chosen direction. 6 wins: 6. 3 wins or "no difference": 3.
+/// The first step of each direction is a full 6 dB, so A and B clearly differ (3 dB steps were too close to hear,
+/// especially after level matching, and most searches ended with no preference). Per control, at most four
+/// comparisons, interleaved over the controls so no single one is judged for long:
+/// 1. Up: 0 against +6 dB. +6 wins: go to 6, then refine. "No difference": the control stays at 0.
+/// 2. Only when 0 won: 0 against +3 dB (+6 may just have been too much). +3 wins: 3, done.
+/// 3. Otherwise: 0 against −6 dB. −6 wins: go to −6, then refine. "No difference": stays at 0.
+/// 4. Only when 0 won: 0 against −3 dB. −3 wins: −3. Otherwise 0.
+/// Refine: 6 against 3 dB in the chosen direction. 3 wins: 3. 6 wins or "no difference": 6.
 ///
 /// Then up to two consistency checks: the first two comparisons that moved a control away from 0 are played again,
 /// exactly as before but with the sides swapped. A different answer means that preference was not reliable, and the
@@ -43,21 +47,42 @@ public struct PreferenceSearch: Sendable, Equatable {
     public static let range: ClosedRange<Double> = -6...6
     /// Consistency checks at the end.
     public static let checkCount = 2
-    /// Most comparisons a search can take: three per control plus the checks.
-    public static let maxComparisons = 3 * axes + checkCount
+    /// Most comparisons a search can take: four per control plus the checks.
+    public static let maxComparisons = 4 * axes + checkCount
 
     private enum Stage: Sendable, Equatable {
-        case up
-        case down
-        case amount(sign: Double)
+        /// 0 against ±6 dB.
+        case full(sign: Double)
+        /// 0 against ±3 dB, after the full step lost.
+        case gentle(sign: Double)
+        /// 6 against 3 dB in the chosen direction.
+        case refine(sign: Double)
         case done
 
         /// Comparisons this control may still take.
         var remaining: Int {
             switch self {
-            case .up: 3
-            case .down: 2
-            case .amount: 1
+            case .full(let s): s > 0 ? 4 : 2
+            case .gentle(let s): s > 0 ? 3 : 1
+            case .refine: 1
+            case .done: 0
+            }
+        }
+
+        /// A comparison that can still move the control away from 0.
+        var canMove: Bool {
+            switch self {
+            case .full, .gentle: true
+            case .refine, .done: false
+            }
+        }
+
+        /// The change this stage plays against the current setting.
+        var change: Double {
+            switch self {
+            case .full(let s): 6 * s
+            case .gentle(let s): 3 * s
+            case .refine(let s): 3 * s
             case .done: 0
             }
         }
@@ -75,7 +100,7 @@ public struct PreferenceSearch: Sendable, Equatable {
     /// Outcome of each consistency check so far (true: same answer as the first time).
     public private(set) var checks: [Bool] = []
     public private(set) var choices: [Choice] = []
-    private var stages: [Stage] = Array(repeating: .up, count: axes)
+    private var stages: [Stage] = Array(repeating: .full(sign: 1), count: axes)
     private var answeredPerAxis = [0, 0, 0]
     /// The comparisons that moved a control away from 0, in order: what the checks play again.
     private var moves: [Answered] = []
@@ -90,7 +115,7 @@ public struct PreferenceSearch: Sendable, Equatable {
     /// Upper bound of the comparisons still to come (for the progress bar).
     public var remainingAtMost: Int {
         let perAxis = stages.reduce(0) { $0 + $1.remaining }
-        let open = stages.filter { $0 == .up || $0 == .down }.count
+        let open = stages.filter(\.canMove).count
         let possibleChecks = min(Self.checkCount, moves.count + open)
         return perAxis + max(0, possibleChecks - checks.count)
     }
@@ -101,13 +126,8 @@ public struct PreferenceSearch: Sendable, Equatable {
         let swapped = step < sides.count ? sides[step] : false
         // Next control: the one with the fewest answers (ties: bass, mids, treble).
         if let axis = (0..<Self.axes).filter({ stages[$0] != .done }).min(by: { answeredPerAxis[$0] < answeredPerAxis[$1] }) {
-            let change: Double = switch stages[axis] {
-            case .up: 3
-            case .down: -3
-            case .amount(let s): 6 * s
-            case .done: 0
-            }
-            return Pair(axis: axis, first: tone, second: with(axis, change), isCheck: false, swapped: swapped)
+            return Pair(axis: axis, first: tone, second: with(axis, stages[axis].change), isCheck: false,
+                        swapped: swapped)
         }
         // Checks: the first comparisons that moved a control, exactly as played, sides swapped.
         guard checks.count < min(Self.checkCount, moves.count) else { return nil }
@@ -129,19 +149,19 @@ public struct PreferenceSearch: Sendable, Equatable {
         }
         answeredPerAxis[axis] += 1
         switch (stages[axis], choice) {
-        case (.up, .second):
-            tone[axis] = 3; stages[axis] = .amount(sign: 1)
+        case (.full(let s), .second):
+            tone[axis] = 6 * s; stages[axis] = .refine(sign: s)
             moves.append(Answered(pair: pair, choice: choice))
-        case (.up, .first):
-            stages[axis] = .down
-        case (.down, .second):
-            tone[axis] = -3; stages[axis] = .amount(sign: -1)
+        case (.full(let s), .first):
+            stages[axis] = .gentle(sign: s)
+        case (.gentle(let s), .second):
+            tone[axis] = 3 * s; stages[axis] = .done
             moves.append(Answered(pair: pair, choice: choice))
-        case (.up, .same), (.down, .first), (.down, .same):
-            stages[axis] = .done
-        case (.amount(let s), .second):
-            tone[axis] = 6 * s; stages[axis] = .done
-        case (.amount, _):
+        case (.gentle(let s), _) where s > 0:
+            stages[axis] = .full(sign: -1)
+        case (.refine(let s), .second):
+            tone[axis] = 3 * s; stages[axis] = .done
+        case (.full, .same), (.gentle, _), (.refine, _):
             stages[axis] = .done
         case (.done, _):
             break

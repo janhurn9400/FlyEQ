@@ -55,7 +55,7 @@ class PreferenceSearchTest {
         assertTrue(s.current!!.isCheck && s.current!!.axis == 1 && s.current!!.swapped)
         s.answer(PreferenceSearch.Choice.SECOND)
         assertTrue(s.isFinished)
-        assertEquals(listOf(6.0, 6.0, 0.0), s.tone)
+        assertEquals(listOf(3.0, 3.0, 0.0), s.tone)
     }
 
     @Test fun neverMoreThanTheMaximumAndAlwaysInRange() {
@@ -77,13 +77,19 @@ class PreferenceSearchTest {
         }
     }
 
+    @Test fun firstStepIsAFullSixDecibels() {
+        val s = PreferenceSearch(emptyList())
+        assertEquals(listOf(6.0, 0.0, 0.0), s.current!!.second)
+        assertEquals(PreferenceSearch.MAX_COMPARISONS, s.remainingAtMost)
+    }
+
     @Test fun undoReplays() {
         val s = PreferenceSearch(listOf(false, true, false))
         s.answer(PreferenceSearch.Choice.SECOND)
         s.answer(PreferenceSearch.Choice.FIRST)
         val u = s.undone()
         assertEquals(listOf(PreferenceSearch.Choice.SECOND), u.choices)
-        assertEquals(listOf(3.0, 0.0, 0.0), u.tone)
+        assertEquals(listOf(6.0, 0.0, 0.0), u.tone)
         assertEquals(0, u.undone().undone().answered)
     }
 

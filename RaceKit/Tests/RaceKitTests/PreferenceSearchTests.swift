@@ -51,17 +51,17 @@ struct PreferenceSearchTests {
     @Test func checksSwapTheSides() {
         var s = PreferenceSearch(sides: [true, false, false, false, false, false, false, false])
         #expect(s.current?.swapped == true)
-        s.answer(.second)  // bass up
-        s.answer(.second)  // mids up
+        s.answer(.second)  // bass +6
+        s.answer(.second)  // mids +6
         s.answer(.same)    // treble neutral
-        s.answer(.second)  // bass 6
-        s.answer(.second)  // mids 6
+        s.answer(.second)  // bass refined to 3
+        s.answer(.second)  // mids refined to 3
         let first = s.current
         #expect(first?.isCheck == true && first?.axis == 0 && first?.swapped == false)
         s.answer(.second)
         #expect(s.current?.isCheck == true && s.current?.axis == 1 && s.current?.swapped == true)
         s.answer(.second)
-        #expect(s.isFinished && s.tone == [6, 6, 0] && s.checks == [true, true])
+        #expect(s.isFinished && s.tone == [3, 3, 0] && s.checks == [true, true])
     }
 
     @Test func neverMoreThanTheMaximumAndAlwaysInRange() {
@@ -82,6 +82,12 @@ struct PreferenceSearchTests {
             #expect(steps <= PreferenceSearch.maxComparisons)
             #expect(s.tone.allSatisfy { PreferenceSearch.range.contains($0) && $0 == $0.rounded() })
         }
+    }
+
+    @Test func firstStepIsAFullSixDecibels() {
+        let s = PreferenceSearch(sides: [])
+        #expect(s.current?.first == [0, 0, 0] && s.current?.second == [6, 0, 0])
+        #expect(s.remainingAtMost == PreferenceSearch.maxComparisons)
     }
 
     @Test func undoReplays() {
