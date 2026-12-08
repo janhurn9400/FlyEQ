@@ -230,6 +230,10 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                     if (mineOnly) item(span = { GridItemSpan(maxLineSpan) }) {
                         MineHint(CloneModels.model(myModel)?.name, stock.isEmpty())
                     }
+                    if (custom.size >= AppModel.MAX_EQS) item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(R.string.import_full, AppModel.MAX_EQS), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (s.offline) item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.gallery_offline), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -241,7 +245,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                     items(entries, key = { it.id }) { e ->
                         GalleryTile(e, matches = (distances[e.id] ?: Double.MAX_VALUE) <= SoundMatch.CLOSE,
                             mine = e.preset.isMadeFor(myModel, stock),
-                            enabled = custom.size < 30, modifier = Modifier.animateItem()) { model.showIncoming(e.preset) }
+                            enabled = custom.size < AppModel.MAX_EQS, modifier = Modifier.animateItem()) { model.showIncoming(e.preset) }
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.gallery_footer) + "\n\n" + stringResource(R.string.gallery_share_hint),

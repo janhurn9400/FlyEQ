@@ -21,6 +21,21 @@ struct HearingSettingsSection: View {
                     Text("Strength \(Int((hearing.strength * 100).rounded())) %")
                 }
                 .disabled(!hearing.enabled || !model.canUseHearing)
+                let old = model.slotsWithOldTuning
+                if !old.isEmpty {
+                    // Switching or changing the tuning leaves the slots on the buds as they were written; without
+                    // the app they keep playing the old one.
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(old.count) EQs on the earbuds still have the previous Personal Tuning. Without FlyEQ they play it that way.")
+                            .font(.app(.footnote))
+                            .foregroundStyle(.secondary)
+                        Button("Update Earbuds") { model.updateSlotsForTuning() }
+                            .font(.app(.footnote, weight: .demiBold))
+                            .buttonStyle(.borderless)
+                            .disabled(model.pendingSlot != nil)
+                    }
+                    .transition(.opacity)
+                }
                 Button { open(adjust: true) } label: { row("Adjust or Retake …", "ear") }
                     .zoomSource("hearing.settings")
             } else {
@@ -29,7 +44,7 @@ struct HearingSettingsSection: View {
                     .zoomSource("hearing.settings")
             }
             Button { SoundFinder.open(model, from: "sound.settings") } label: { row("Find My Sound …", "music.note.list") }
-                .disabled(!model.canUseHearing || model.customEQs.count >= 30)
+                .disabled(!model.canUseHearing || !model.canAddEQ)
                 .zoomSource("sound.settings")
         } header: {
             Text("Sound")

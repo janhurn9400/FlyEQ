@@ -22,6 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -135,6 +138,8 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
     val savingEQ by model.savingEQ.collectAsStateWithLifecycle()
     val slotChoice by model.slotChoice.collectAsStateWithLifecycle()
     val hearing by model.hearing.collectAsStateWithLifecycle()
+    // Personal Tuning switched or changed: the slots keep the old one until written again.
+    val oldTuning = remember(custom, buds, hearing, pendingSlot) { model.slotsWithOldTuning(buds) }
     // Recomputed whenever one of the collected states above changes.
     val choice = model.choice(buds).also { pending; active; custom; pendingSlot; hearing }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -179,6 +184,17 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                 item {
                     Text(stringResource(R.string.stock_eq_footer), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+                if (oldTuning.isNotEmpty()) item(key = "old-tuning") {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                        modifier = Modifier.animateItem()) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp, 14.dp, 16.dp, 6.dp)) {
+                            Text(pluralStringResource(R.plurals.slots_old_tuning, oldTuning.size, oldTuning.size),
+                                style = MaterialTheme.typography.bodyMedium)
+                            TextButton(onClick = model::updateSlotsForTuning, enabled = pendingSlot == null,
+                                modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.slots_update_tuning)) }
+                        }
+                    }
                 }
                 // Own EQs: those saved on the buds first (at most four), then the ones only in the app.
                 val entries = model.slotEntries(buds)
@@ -268,7 +284,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
             ExtendedFloatingActionButton(
                 text = { Text(stringResource(R.string.new_eq)) },
                 icon = { Icon(Icons.Rounded.Add, null) },
-                onClick = { onNew(model.newCustom()) },
+                onClick = { model.newCustom()?.let(onNew) },
                 expanded = !list.canScrollBackward || !list.isScrollInProgress,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).containerTransform("new-eq"),
             )

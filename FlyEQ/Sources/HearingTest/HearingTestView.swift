@@ -324,7 +324,7 @@ struct HearingTestView: View {
                     Button("Keep", systemImage: "checkmark") { onClose() }
                         .prominentButton()
                 }
-                if test.model.customEQs.count < 30 {
+                if test.model.canAddEQ {
                     VStack(alignment: .leading, spacing: 6) {
                         Button("Keep and Find My Sound", systemImage: "music.note.list") {
                             // The test shrinks back into its row in Settings; Find my sound grows out of the row below.

@@ -231,7 +231,10 @@ struct HomeView: View {
                 } header: {
                     Label(model.budsEQs.isEmpty ? LocalizedStringKey("Custom Equalizer · Only in the App") : LocalizedStringKey("Only in the App"), systemImage: "iphone")
                 } footer: {
-                    Text("To try out: not saved on the earbuds, they play only while FlyEQ is connected. The icon on the right moves an EQ to the earbuds or swaps it with one there. Swipe left to delete, right to edit or share.")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("To try out: not saved on the earbuds, they play only while FlyEQ is connected. The icon on the right moves an EQ to the earbuds or swaps it with one there. Swipe left to delete, right to edit or share.")
+                        if !model.canAddEQ { EQLimitNote() }
+                    }
                 }
                 .auraRows()
                 }
@@ -286,7 +289,7 @@ struct HomeView: View {
         } label: {
             Label("Add EQ", systemImage: "plus")
         }
-        .disabled(model.customEQs.count >= 30)
+        .disabled(!model.canAddEQ)
         .zoomSource("sound.list")
     }
 
@@ -304,7 +307,7 @@ struct HomeView: View {
                     .glassButton()
                     .buttonBorderShape(.circle)
                     .controlSize(.small)
-                    .disabled(model.customEQs.count >= 30)
+                    .disabled(!model.canAddEQ)
             }
         }
         .contextMenu {
@@ -338,6 +341,7 @@ struct HomeView: View {
         .contextMenu {
             Button("Edit", systemImage: "slider.horizontal.3") { editing = eq.id }
             Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
+                .disabled(!model.canAddEQ)
             Button("Share …", systemImage: "square.and.arrow.up") { sharing = eq.id }
             WriteToBudsButton(eq: eq)
             Divider()
@@ -359,6 +363,7 @@ struct HomeView: View {
                 .tint(.red)
             Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
                 .tint(.indigo)
+                .disabled(!model.canAddEQ)
         }
         .swipeActions(edge: .leading) {
             Button("Edit", systemImage: "slider.horizontal.3") { editing = eq.id }

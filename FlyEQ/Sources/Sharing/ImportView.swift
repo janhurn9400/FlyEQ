@@ -57,6 +57,9 @@ struct ImportView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                if !model.canAddEQ {
+                    EQLimitNote()
+                }
                 if !preset.matchesChip {
                     Label("Made for \(preset.chip). It may sound different on your earbuds.", systemImage: "exclamationmark.triangle")
                         .font(.app(.footnote, weight: .medium))
@@ -84,9 +87,10 @@ struct ImportView: View {
                         Text("Add").frame(maxWidth: .infinity)
                     }
                     .glassButton()
+                    .disabled(!model.canAddEQ)
                     Button {
-                        let id = model.importPreset(preset)
-                        model.applyCustom(id)  // live only: asked about the buds when its editor closes or later
+                        // live only: asked about the buds when its editor closes or later
+                        if let id = model.importPreset(preset) { model.applyCustom(id) }
                         onDone()
                     } label: {
                         Label("Listen", systemImage: "play.fill")
@@ -96,7 +100,7 @@ struct ImportView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .prominentButton()
-                    .disabled(!model.canWrite)
+                    .disabled(!model.canWrite || !model.canAddEQ)
                 }
                 .controlSize(.large)
                 .font(.app(.body, weight: .demiBold))

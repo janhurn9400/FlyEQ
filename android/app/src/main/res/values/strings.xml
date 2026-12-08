@@ -652,4 +652,9 @@
     <string name="tuning_taken">Personal Tuning taken over</string>
     <string name="library_tuning_foreign">It also holds a Personal Tuning (a hearing test result). Take it only if it is yours.</string>
     <string name="import_added_with_tuning">%d EQs and Personal Tuning added</string>
+    <plurals name="slots_old_tuning">
+        <item quantity="one">%1$d EQ on the earbuds still has the previous Personal Tuning. Without FlyEQ it plays that way.</item>
+        <item quantity="other">%1$d EQs on the earbuds still have the previous Personal Tuning. Without FlyEQ they play that way.</item>
+    </plurals>
+    <string name="slots_update_tuning">Update earbuds</string>
 </resources>

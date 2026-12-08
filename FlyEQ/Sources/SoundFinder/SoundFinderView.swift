@@ -356,7 +356,7 @@ struct SoundFinderView: View {
                 Spacer(minLength: 0)
                 Button("Save as EQ", systemImage: "checkmark") { finder.save(); onClose() }
                     .prominentButton()
-                    .disabled(model.customEQs.count >= 30)
+                    .disabled(!model.canAddEQ)
             }
         }
     }
@@ -403,7 +403,7 @@ private struct SaveQuestion: ViewModifier {
     func body(content: Content) -> some View {
         content.confirmationDialog("Save your sound?", isPresented: isPresented, titleVisibility: .visible) {
             Button("Save as EQ") { finder.save(); onClose() }
-                .disabled(finder.model.customEQs.count >= 30)
+                .disabled(!finder.model.canAddEQ)
             Button("Discard", role: .destructive) { finder.cancel(); onClose() }
             Button("Keep Editing", role: .cancel) {}
         } message: {

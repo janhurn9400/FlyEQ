@@ -7198,6 +7198,36 @@
           }
         }
       }
+    },
+    "%lld EQs on the earbuds still have the previous Personal Tuning. Without FlyEQ they play that way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld EQs auf den Earbuds haben noch das vorherige Personal Tuning. Ohne FlyEQ spielen sie so."
+          }
+        }
+      }
+    },
+    "Update Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earbuds aktualisieren"
+          }
+        }
+      }
+    },
+    "%lld EQs is the most FlyEQ keeps. Delete one to add another.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr als %lld EQs speichert FlyEQ nicht. Lösche einen, um einen neuen hinzuzufügen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

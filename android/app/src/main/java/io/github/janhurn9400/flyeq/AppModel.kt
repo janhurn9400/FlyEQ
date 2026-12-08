@@ -494,13 +494,38 @@ class AppModel(private val app: Application) {
         }
     }
 
-    /** A new flat EQ on top of what plays now (the active custom EQ's base, else the preset the buds report). */
-    fun newCustom(): String {
+    /** Room for one more own EQ; otherwise says why not (the one limit for every way of adding one). */
+    fun canAddEQ(): Boolean = _customEQs.value.size < MAX_EQS
+
+    private fun checkRoom(): Boolean {
+        if (canAddEQ()) return true
+        _error.value = getApplication<Application>().getString(R.string.import_full, MAX_EQS)
+        return false
+    }
+
+    /**
+     * The factory tuning that plays now, the starting point of a new EQ: the base of the EQ playing (live or from its
+     * slot), else the preset the buds report. Null (flat) when it plays without a base, or on chips whose factory
+     * tunings the app cannot read, where a base could not be sent anyway.
+     */
+    fun currentBase(): EQPreset? {
+        val s = buds.value
+        if (s.chip?.isVerified == false) return null
+        return when (val c = choice(s)) {
+            is Choice.Preset -> c.preset
+            is Choice.Custom -> customEQ(c.id)?.base
+            is Choice.Slot -> null // another app's curve, the factory tuning already inside
+            null -> EQPreset.SL_EQ
+        }
+    }
+
+    /** A new flat EQ on top of what plays now (also when an EQ plays from its slot). */
+    fun newCustom(): String? {
+        if (!checkRoom()) return null
         val c = getApplication<Application>()
         var n = _customEQs.value.size + 1
         while (_customEQs.value.any { it.name == c.getString(R.string.my_eq, n) }) n++
-        val base = _activeCustomID.value?.let(::customEQ)?.base ?: buds.value.eqPreset ?: EQPreset.SL_EQ
-        val eq = CustomEQ.new(c.getString(R.string.my_eq, n), base)
+        val eq = CustomEQ.new(c.getString(R.string.my_eq, n), currentBase())
         setList(_customEQs.value + eq)
         return eq.id
     }
@@ -671,7 +696,7 @@ class AppModel(private val app: Application) {
     /** Stores a confirmed preset as a new custom EQ (name made unique). */
     fun importPreset(p: SharedPreset): String? {
         _incomingPreset.value = null
-        if (_customEQs.value.size >= MAX_EQS) { _error.value = getApplication<Application>().getString(R.string.import_full, MAX_EQS); return null }
+        if (!checkRoom()) return null
         val eq = CustomEQ.from(p).let { it.copy(name = uniqueName(it.name)) }
         setList(_customEQs.value + eq)
         viewModelScope.launch { matchSlotsByCurve() }
@@ -688,7 +713,7 @@ class AppModel(private val app: Application) {
         if (tuning != null) setHearing(HearingCompensation.fromTransfer(tuning))
         val added = mutableListOf<String>()
         for (p in library.presets) {
-            if (hasEQ(p) || _customEQs.value.size >= MAX_EQS) continue
+            if (hasEQ(p) || !canAddEQ()) continue
             val eq = CustomEQ.from(p).let { it.copy(name = uniqueName(it.name)) }
             setList(_customEQs.value + eq)
             added += eq.id
@@ -709,12 +734,13 @@ class AppModel(private val app: Application) {
 
     fun duplicateCustom(id: String) {
         val eq = customEQ(id) ?: return
+        if (!checkRoom()) return
         val copy = CustomEQ(name = getApplication<Application>().getString(R.string.eq_copy, eq.name), bands = eq.bands,
             mode = eq.mode, tone = eq.tone, base = eq.base, theme = eq.theme)
         setList(_customEQs.value + copy)
     }
 
-    /** Deletes a curve; undoable for a while. If it was playing, the buds go back to the preset they report. */
+    /** Deletes a curve; undoable for a while. If it was playing, the buds go back to its factory tuning. */
     // ---- Hearing test
 
     /** The factory tuning the hearing test plays through: what plays now, without the user's own changes. */
@@ -874,7 +900,8 @@ class AppModel(private val app: Application) {
         val playing = choice(buds.value) == Choice.Custom(id)
         val slot = if (canUseSlots(buds.value)) savedSlot(eq, buds.value) else null
         setList(list - eq)
-        if (playing && canWrite(buds.value)) setEQ(buds.value.eqPreset ?: EQPreset.SL_EQ)
+        // Back to its factory tuning (a slot reports no preset), else the preset the buds report.
+        if (playing && canWrite(buds.value)) setEQ(eq.base ?: buds.value.eqPreset ?: EQPreset.SL_EQ)
         else if (_activeCustomID.value == id) setActive(null) // not connected: the live curve was RAM only
         offerUndo(getApplication<Application>().getString(R.string.eq_deleted, eq.name), commit = {
             // The slot is freed (flat curve) only when the undo time is up, and only if it still holds this curve.
@@ -1112,7 +1139,7 @@ class AppModel(private val app: Application) {
     fun importSlot(index: Int) {
         val slot = buds.value.customSlots?.firstOrNull { it.index == index } ?: return
         val bands = (slot.content as? CustomSlotContent.Bands)?.bands ?: return
-        if (_customEQs.value.size >= MAX_EQS) return
+        if (!checkRoom()) return
         val c = getApplication<Application>()
         var name = c.getString(R.string.slot_import_name, index + 1)
         var n = 2
@@ -1162,21 +1189,7 @@ class AppModel(private val app: Application) {
             try {
                 queuedCurve = null
                 sendJob?.join()
-                val base = eq.base?.let { _stockCurves.value[it] }
-                // The hearing compensation is baked in while it is on (the slot then plays it without the app).
-                val hearing = hearingBands()
-                val (fitted, master) = withContext(Dispatchers.Default) { curveToSend(eq.bands + hearing, base, null) }
-                // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
-                val stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) ?: throw BudsError.Rejected
-                session.saveSlot(index, stored, master)
-                setList(_customEQs.value.map {
-                    when {
-                        it.id == id -> it.copy(slotBands = stored, slotSource = eq.bands, slotBase = eq.base,
-                            slotHearing = hearing.ifEmpty { null })
-                        it.slotBands == stored -> it.copy(slotBands = null)
-                        else -> it
-                    }
-                })
+                storeInSlot(eq, index, select = true)
                 setActive(null)
                 _error.value = null
                 if (replaced != null) {
@@ -1184,6 +1197,72 @@ class AppModel(private val app: Application) {
                         saveToSlot(replaced.id, index)
                     }
                 }
+            } catch (e: Exception) {
+                report(e)
+            } finally {
+                _pendingSlot.value = null
+                _savingEQ.value = null
+            }
+        }
+    }
+
+    /**
+     * Writes [eq] to slot [index] as it sounds now (factory base, own bands and, while it is on, the hearing
+     * compensation baked in, so the slot plays it without the app) and records what the slot holds.
+     */
+    private suspend fun storeInSlot(eq: CustomEQ, index: Int, select: Boolean) {
+        val base = eq.base?.let { _stockCurves.value[it] }
+        val hearing = hearingBands()
+        val (fitted, master) = withContext(Dispatchers.Default) { curveToSend(eq.bands + hearing, base, null) }
+        // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
+        val stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) ?: throw BudsError.Rejected
+        session.saveSlot(index, stored, master, select)
+        setList(_customEQs.value.map {
+            when {
+                it.id == eq.id -> it.copy(slotBands = stored, slotSource = eq.bands, slotBase = eq.base,
+                    slotHearing = hearing.ifEmpty { null })
+                it.slotBands == stored -> it.copy(slotBands = null)
+                else -> it
+            }
+        })
+    }
+
+    /**
+     * EQs on the buds that are outdated only because Personal Tuning changed since they were written (switched,
+     * strength, new test): the buds play them with the old tuning when FlyEQ is not connected.
+     */
+    fun slotsWithOldTuning(s: BudsState): List<Pair<CustomEQ, Int>> {
+        if (!canUseSlots(s)) return emptyList()
+        return _customEQs.value.mapNotNull { eq ->
+            val st = budsState(eq, s) as? BudsSlotState.Outdated ?: return@mapNotNull null
+            if (eq.slotSource == eq.bands && eq.slotBase == eq.base) eq to st.slot else null
+        }
+    }
+
+    /** Writes those slots again with the tuning playing now. What plays stays: a slot that was playing is selected again. */
+    fun updateSlotsForTuning() {
+        val s = buds.value
+        val todo = slotsWithOldTuning(s)
+        if (todo.isEmpty() || _pendingSlot.value != null) return
+        val playing = (choice(s) as? Choice.Custom)?.let { c -> todo.firstOrNull { it.first.id == c.id }?.second }
+        _pendingSlot.value = todo.first().second
+        viewModelScope.launch {
+            try {
+                queuedCurve = null
+                sendJob?.join()
+                for ((eq, index) in todo) {
+                    _pendingSlot.value = index
+                    _savingEQ.value = eq.id
+                    storeInSlot(eq, index, select = false)
+                }
+                // Writing goes back to the selection the buds had, without the live curve: play on as before.
+                val active = _activeCustomID.value?.let(::customEQ)
+                when {
+                    playing != null -> { session.selectSlot(playing); setActive(null) }
+                    active != null -> send(active)
+                    else -> { _pendingSlot.value = null; applyHearing() }
+                }
+                _error.value = null
             } catch (e: Exception) {
                 report(e)
             } finally {

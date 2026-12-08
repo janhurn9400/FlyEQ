@@ -48,7 +48,7 @@ struct MenuBarView: View {
                     EQPresetList()
                 }
                 module(String(localized: "Custom Equalizer")) {
-                    EQPresetList(onEdit: onEdit, onNew: { onEdit(model.newCustom()) },
+                    EQPresetList(onEdit: onEdit, onNew: { if let id = model.newCustom() { onEdit(id) } },
                                  onFind: { MenuBarController.shared?.showSoundFinder() },
                                  onImport: { MenuBarController.shared?.showImportMenu() },
                                  onGallery: { MenuBarController.shared?.showGallery() }, custom: true)
@@ -522,7 +522,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 try? await Task.sleep(for: .seconds(1.5))
                 guard let self else { return }
                 self.open()
-                if args.contains("-showEditor"), let first = model.customEQs.first ?? model.customEQ(model.newCustom()) {
+                if args.contains("-showEditor"), let first = model.customEQs.first ?? model.newCustom().flatMap(model.customEQ) {
                     try? await Task.sleep(for: .seconds(1.5))
                     withAnimation(MenuPanelState.morph) { self.state.editing = first.id }
                 }

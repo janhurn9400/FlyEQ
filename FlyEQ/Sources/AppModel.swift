@@ -332,6 +332,23 @@ final class AppModel {
 
     func customEQ(_ id: UUID) -> CustomEQ? { customEQs.first { $0.id == id } }
 
+    /// At most this many own EQs (the same as a transfer carries), checked wherever one is added.
+    static let maxEQs = PresetLibrary.maxCount
+    var canAddEQ: Bool { customEQs.count < Self.maxEQs }
+
+    /// The factory tuning that plays now, the starting point of a new EQ: the base of the EQ playing (live or from its
+    /// slot), else the preset the buds report. Nil (flat) when it plays without a base, or on chips whose factory
+    /// tunings the app cannot read, where a base could not be sent anyway.
+    var currentBase: EQPreset? {
+        if let chip = session.chip, !chip.isVerified { return nil }
+        switch eqChoice {
+        case .preset(let p): return p
+        case .custom(let id): return customEQ(id)?.base
+        case .slot: return nil  // another app's curve, the factory tuning already inside
+        case nil: return .slEQ
+        }
+    }
+
     /// Makes a custom curve the active EQ and sends it.
     func applyCustom(_ id: UUID) {
         guard let eq = customEQ(id), pendingEQ == nil else { return }
@@ -358,12 +375,12 @@ final class AppModel {
     }
 
     @discardableResult
-    func newCustom() -> UUID {
+    func newCustom() -> UUID? {
+        guard canAddEQ else { return nil }
         var n = customEQs.count + 1
         while customEQs.contains(where: { $0.name == String(localized: "My EQ \(n)") }) { n += 1 }
-        // Same starting point as what plays now: the active custom EQ's base, else the preset the buds report.
-        let base = activeCustomID.flatMap { customEQ($0)?.base } ?? session.eqPreset ?? .slEQ
-        var eq = CustomEQ.new(named: String(localized: "My EQ \(n)"), base: base)
+        // Same starting point as what plays now (also when an EQ plays from its slot).
+        let eq = CustomEQ.new(named: String(localized: "My EQ \(n)"), base: currentBase)
         customEQs.append(eq)
         return eq.id
     }
@@ -421,7 +438,7 @@ final class AppModel {
     /// Stores the result of "Find my sound" as a basic-mode EQ on `base` and plays it.
     @discardableResult
     func addFoundEQ(tone: [Double], base: EQPreset) -> UUID? {
-        guard customEQs.count < 30 else { return nil }
+        guard canAddEQ else { return nil }
         var n = 1
         func name(_ n: Int) -> String { n == 1 ? String(localized: "Find My Sound") : String(localized: "Find My Sound \(n)") }
         while customEQs.contains(where: { $0.name == name(n) }) { n += 1 }
@@ -623,7 +640,7 @@ final class AppModel {
         let before = hearing
         if let tuning { hearing = HearingCompensation(transfer: tuning) }
         var added: [UUID] = []
-        for preset in library.presets where !hasEQ(preset) && customEQs.count < 30 {
+        for preset in library.presets where !hasEQ(preset) && canAddEQ {
             var eq = CustomEQ(preset)
             var name = eq.name, n = 2
             while customEQs.contains(where: { $0.name == name }) { name = "\(eq.name) \(n)"; n += 1 }
@@ -645,7 +662,8 @@ final class AppModel {
 
     /// Stores a confirmed preset as a new custom EQ (name made unique).
     @discardableResult
-    func importPreset(_ preset: SharedPreset) -> UUID {
+    func importPreset(_ preset: SharedPreset) -> UUID? {
+        guard canAddEQ else { return nil }
         var eq = CustomEQ(preset)
         var name = eq.name, n = 2
         while customEQs.contains(where: { $0.name == name }) { name = "\(eq.name) \(n)"; n += 1 }
@@ -657,14 +675,14 @@ final class AppModel {
     }
 
     func duplicateCustom(_ id: UUID) {
-        guard let eq = customEQ(id) else { return }
+        guard let eq = customEQ(id), canAddEQ else { return }
         var copy = CustomEQ(name: String(localized: "\(eq.name) Copy"), bands: eq.bands, mode: eq.mode, tone: eq.tone, base: eq.base)
         copy.theme = eq.theme
         customEQs.append(copy)
     }
 
     /// Deletes a curve; undoable for a while. Its slot on the buds is freed (flat curve) only when that time is up.
-    /// If it was playing, the buds go back to the preset they report.
+    /// If it was playing, the buds go back to its factory tuning (a slot reports none), else the preset they report.
     func deleteCustom(_ id: UUID) {
         guard let index = customEQs.firstIndex(where: { $0.id == id }) else { return }
         let eq = customEQs[index]
@@ -672,7 +690,7 @@ final class AppModel {
         let slot = canUseSlots ? savedSlot(eq) : nil
         customEQs.remove(at: index)
         if playing, canWrite {
-            setEQ(session.eqPreset ?? .slEQ)
+            setEQ(eq.base ?? session.eqPreset ?? .slEQ)
         } else if activeCustomID == id {
             activeCustomID = nil  // not connected: the live curve was RAM only
         }
@@ -840,7 +858,7 @@ final class AppModel {
     /// it is not added twice when the EQ plays. The slot then counts as this EQ with the compensation baked in.
     @discardableResult
     func adoptSlot(_ slot: CustomSlot) -> UUID? {
-        guard case .bands(let stored) = slot.content, customEQs.count < 30 else { return nil }
+        guard case .bands(let stored) = slot.content, canAddEQ else { return nil }
         var n = 1
         let name = { (n: Int) in String(localized: "EQ from the Earbuds \(n)") }
         while customEQs.contains(where: { $0.name == name(n) }) { n += 1 }
@@ -889,24 +907,7 @@ final class AppModel {
             do {
                 queuedCurve = nil
                 await sendLoop?.value
-                let base = eq.base.flatMap { stockCurves[$0] }
-                // The hearing compensation is baked in while it is on (the slot then plays it without the app).
-                let hearing = hearingBands
-                let (fitted, master) = await Task.detached(priority: .userInitiated) {
-                    Self.curveToSend(eq, base: base, extra: hearing, warmStart: nil)
-                }.value
-                // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
-                guard let stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) else { throw BudsError.rejected }
-                try await session.saveSlot(index, bands: stored, masterGain: master)
-                for i in customEQs.indices where customEQs[i].slotBands == stored && customEQs[i].id != id {
-                    customEQs[i].slotBands = nil
-                }
-                if let i = customEQs.firstIndex(where: { $0.id == id }) {
-                    customEQs[i].slotBands = stored
-                    customEQs[i].slotSource = eq.bands
-                    customEQs[i].slotBase = eq.base
-                    customEQs[i].slotHearing = hearing.isEmpty ? nil : hearing
-                }
+                try await storeInSlot(eq, index, select: true)
                 activeCustomID = nil
                 errorMessage = nil
                 if let replaced {
@@ -914,6 +915,74 @@ final class AppModel {
                         self?.saveToSlot(replaced.id, index)
                     }
                 }
+            } catch {
+                errorMessage = Self.message(for: error)
+            }
+        }
+    }
+
+    /// Writes `eq` to slot `index` as it sounds now (factory base, own bands and, while it is on, the hearing
+    /// compensation baked in, so the slot plays it without the app) and records what the slot holds.
+    private func storeInSlot(_ eq: CustomEQ, _ index: Int, select: Bool) async throws {
+        let base = eq.base.flatMap { stockCurves[$0] }
+        let hearing = hearingBands
+        let (fitted, master) = await Task.detached(priority: .userInitiated) {
+            Self.curveToSend(eq, base: base, extra: hearing, warmStart: nil)
+        }.value
+        // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
+        guard let stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) else { throw BudsError.rejected }
+        try await session.saveSlot(index, bands: stored, masterGain: master, select: select)
+        for i in customEQs.indices where customEQs[i].slotBands == stored && customEQs[i].id != eq.id {
+            customEQs[i].slotBands = nil
+        }
+        if let i = customEQs.firstIndex(where: { $0.id == eq.id }) {
+            customEQs[i].slotBands = stored
+            customEQs[i].slotSource = eq.bands
+            customEQs[i].slotBase = eq.base
+            customEQs[i].slotHearing = hearing.isEmpty ? nil : hearing
+        }
+    }
+
+    /// EQs on the buds that are outdated only because Personal Tuning changed since they were written (switched,
+    /// strength, new test): the buds play them with the old tuning when FlyEQ is not connected.
+    var slotsWithOldTuning: [(eq: CustomEQ, index: Int)] {
+        guard canUseSlots else { return [] }
+        return budsEQs.compactMap { eq in
+            guard case .outdated(let index) = budsState(eq), eq.slotSource == eq.bands, eq.slotBase == eq.base else { return nil }
+            return (eq, index)
+        }
+    }
+
+    /// Writes those slots again with the tuning playing now (the same slot write as "Write to Earbuds"). What plays
+    /// stays: a slot that was playing is selected again afterwards.
+    func updateSlotsForTuning() {
+        let todo = slotsWithOldTuning
+        guard let first = todo.first, pendingSlot == nil else { return }
+        let playing: Int? = switch eqChoice {
+        case .custom(let id): todo.first { $0.eq.id == id }?.index
+        default: nil
+        }
+        pendingSlot = first.index
+        Task {
+            defer { pendingSlot = nil; savingEQ = nil }
+            do {
+                queuedCurve = nil
+                await sendLoop?.value
+                for (eq, index) in todo {
+                    pendingSlot = index
+                    savingEQ = eq.id
+                    try await storeInSlot(eq, index, select: false)
+                }
+                // Writing goes back to the selection the buds had, without the live curve: play on as before.
+                if let playing {
+                    try await session.selectSlot(playing)
+                    activeCustomID = nil
+                } else if let id = activeCustomID, let eq = customEQ(id) {
+                    send(eq)
+                } else {
+                    applyHearing()
+                }
+                errorMessage = nil
             } catch {
                 errorMessage = Self.message(for: error)
             }

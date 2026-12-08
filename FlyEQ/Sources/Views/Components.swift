@@ -319,23 +319,26 @@ struct EQPresetList: View {
                 .help(String(localized: "To try out: not saved on the earbuds, they play only while FlyEQ is connected."))
             ForEach(model.appOnlyEQs) { eq in customRow(eq) }
             EQMenuRow(title: String(localized: "New EQ …"), symbol: "plus", selected: false, action: onNew)
-                .disabled(model.customEQs.count >= 30)
+                .disabled(!model.canAddEQ)
             if let onFind {
                 EQMenuRow(title: String(localized: "Find My Sound …"), symbol: "music.note.list", selected: false, action: onFind)
-                    .disabled(model.customEQs.count >= 30 || !model.canUseHearing)
+                    .disabled(!model.canAddEQ || !model.canUseHearing)
                     .help(String(localized: "Compares two versions of your music at a time and makes an EQ from what you like."))
             }
             if let onGallery {
                 EQMenuRow(title: String(localized: "Preset Gallery …"), symbol: "square.grid.2x2", selected: false,
                           action: onGallery)
-                    .disabled(model.customEQs.count >= 30)
+                    .disabled(!model.canAddEQ)
                     .help(String(localized: "EQs shared by other FlyEQ users: listen, then add the ones you like."))
             }
             if let onImport {
                 EQMenuRow(title: String(localized: "Import Preset …"), symbol: "square.and.arrow.down", selected: false,
                           action: onImport)
-                    .disabled(model.customEQs.count >= 30)
+                    .disabled(!model.canAddEQ)
                     .help(String(localized: "Open a .flyeq file or a picture with a FlyEQ QR code. You can also drag either onto the menu bar symbol."))
+            }
+            if !model.canAddEQ {
+                EQLimitNote().padding(.horizontal, 8).padding(.vertical, 4)
             }
         }
         .sensoryFeedback(.selection, trigger: model.eqChoice)
@@ -378,6 +381,7 @@ struct EQPresetList: View {
             .contextMenu {
                 Button("Edit …", systemImage: "slider.horizontal.3") { onEdit(eq.id) }
                 Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicateCustom(eq.id) }
+                    .disabled(!model.canAddEQ)
                 #if os(macOS)
                 Button("Share …", systemImage: "square.and.arrow.up") { MenuBarController.shared?.showShare(eq.id) }
                 #endif
@@ -603,3 +607,13 @@ extension View {
     func oneLine() -> some View { lineLimit(1).minimumScaleFactor(0.75) }
 }
 
+
+/// Shown where adding an EQ is turned off because the list is full, so the greyed-out buttons say why.
+struct EQLimitNote: View {
+    var body: some View {
+        Label("\(AppModel.maxEQs) EQs is the most FlyEQ keeps. Delete one to add another.", systemImage: "tray.full")
+            .font(.app(.footnote))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}

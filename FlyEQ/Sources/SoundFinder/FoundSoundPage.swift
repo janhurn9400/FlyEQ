@@ -50,7 +50,7 @@ struct FoundSoundPage: View {
                          : String(localized: "Personal Tuning has changed since you found this sound, so the two no longer fit together. Find your sound again with the tuning as it is now."))
                     Button("Find Again", systemImage: FoundSound.symbol) { SoundFinder.open(model) }
                         .glassButton()
-                        .disabled(!model.canUseHearing || model.customEQs.count >= 30)
+                        .disabled(!model.canUseHearing || !model.canAddEQ)
                 }
             }
 
