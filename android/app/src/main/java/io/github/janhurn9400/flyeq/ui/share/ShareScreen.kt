@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui.share
 
+import io.github.janhurn9400.flyeq.ui.ModelQuestion
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.rounded.GridView
 import android.content.ClipData
@@ -163,6 +164,8 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
             },
         ) { padding ->
             if (eq == null) return@Scaffold
+            // Recomposes when the model question is answered, so the preset carries the model at once.
+            @Suppress("UNUSED_VARIABLE") val picked by model.cloneModels.collectAsStateWithLifecycle()
             val preset = eq.shared(author.ifBlank { null }, model.presetOrigin(eq.base))
             val valid = runCatching { preset.validated() }.getOrNull()
             val link = valid?.let { runCatching { it.link() }.getOrNull() }
@@ -258,6 +261,8 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                         )
                     }
                 }
+
+                ModelQuestion(model)
 
                 // Image and file each open a small menu: share, or keep a copy (gallery, Files), as on the Mac.
                 var imageMenu by remember { mutableStateOf(false) }

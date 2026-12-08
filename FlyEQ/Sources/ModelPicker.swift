@@ -44,7 +44,7 @@ struct ModelPicker: View {
     private var footnote: String {
         if let m = CloneModels.model(id: choice), !m.features.isEmpty {
             let list = m.features.map(Self.label).formatted(.list(type: .and))
-            return String(localized: "According to the community: \(list). Only goes into the report.")
+            return String(localized: "According to the community: \(list).")
         }
         return String(localized: "Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery; it unlocks nothing. If you are not sure, pick “I don't know”.")
     }
@@ -58,6 +58,67 @@ struct ModelPicker: View {
         case .pressureSensitivity: String(localized: "pressure sensitivity")
         case .headTracking: String(localized: "Head Tracking")
         case .ancBalance: String(localized: "ANC balance left/right")
+        }
+    }
+}
+
+/// Asked once where the model matters (sharing, the gallery's "My Earbuds"), and only when the chip fits more than one
+/// model: a single one is taken without asking. Gone once answered ("I don't know" counts); Settings can change it.
+struct ModelQuestion: View {
+    @Environment(AppModel.self) private var model
+    /// Called after an answer, so the caller can use the model right away.
+    var onAnswer: () -> Void = {}
+
+    var body: some View {
+        if let q = model.modelQuestion {
+            Question(key: q.key, candidates: q.candidates, onAnswer: onAnswer)
+        }
+    }
+
+    private struct Question: View {
+        let candidates: [CloneModel]
+        let onAnswer: () -> Void
+        @AppStorage private var choice: String
+
+        init(key: String, candidates: [CloneModel], onAnswer: @escaping () -> Void) {
+            self.candidates = candidates
+            self.onAnswer = onAnswer
+            _choice = AppStorage(wrappedValue: "", ModelPicker.defaultsKey(key))
+        }
+
+        var body: some View {
+            if choice.isEmpty {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "earbuds")
+                        .font(.title3)
+                        .foregroundStyle(.tint)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Which model do you have?")
+                            .font(.app(.subheadline, weight: .demiBold))
+                        Text("Your chip is used in several models. Shared EQs then say which earbuds they were made on, and the gallery finds EQs for yours.")
+                            .font(.app(.footnote))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Menu {
+                            ForEach(candidates) { m in Button(m.name) { answer(m.id) } }
+                            Divider()
+                            Button("I don't know") { answer(CloneModels.unknown) }
+                        } label: {
+                            Text("Choose …").font(.app(.footnote, weight: .demiBold))
+                        }
+                        .fixedSize()
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.background.secondary.opacity(0.7), in: .rect(cornerRadius: 16, style: .continuous))
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
+        }
+
+        private func answer(_ id: String) {
+            withAnimation(.smooth) { choice = id }
+            onAnswer()
         }
     }
 }

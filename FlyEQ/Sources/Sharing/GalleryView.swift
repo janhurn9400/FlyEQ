@@ -58,6 +58,8 @@ struct GalleryView: View {
     @AppStorage("gallery.bestMatch") private var bestMatch = false
     /// Every EQ, or only those made on the user's model or on the same factory tuning.
     @AppStorage("gallery.mine") private var mineOnly = false
+    /// Bumped when the model question is answered, so the filter uses the model at once.
+    @State private var modelAnswers = 0
     /// Mac: the gallery is its own window; a chosen preset opens in the menu bubble.
     var onChoose: ((SharedPreset) -> Void)?
 
@@ -119,6 +121,7 @@ struct GalleryView: View {
 
     private func list(_ gallery: PresetGallery) -> some View {
         let distances = distances(gallery)
+        let _ = modelAnswers
         let myModel = model.myModel
         let found = PresetGallery(entries: gallery.search(query).filter {
             !mineOnly || $0.preset.isMade(forModel: myModel, stock: model.stockCurves)
@@ -136,6 +139,7 @@ struct GalleryView: View {
                     findMySoundHint
                 }
                 if mineOnly {
+                    ModelQuestion { modelAnswers += 1 }
                     mineHint(myModel)
                 }
                 if loader.offline {

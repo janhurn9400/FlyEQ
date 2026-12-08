@@ -12,6 +12,8 @@ struct ShareView: View {
     let id: UUID
     @AppStorage("shareAuthor") private var author = ""
     @State private var copied = false
+    /// Bumped when the model question is answered, so the preset picks up the model at once.
+    @State private var modelAnswers = 0
     #if os(iOS)
     /// The poster, rendered ahead (when the panel opens and after each change): the share sheet then gets a real
     /// picture, which shows as its preview and offers "Save Image" (Photos).
@@ -20,6 +22,7 @@ struct ShareView: View {
 
     var body: some View {
         if let eq = model.customEQ(id) {
+            let _ = modelAnswers
             let preset = eq.shared(author: author, origin: model.presetOrigin(base: eq.base))
             let valid = try? preset.validated()
             let link = valid.flatMap { try? $0.link().absoluteString }
@@ -38,6 +41,7 @@ struct ShareView: View {
         let stack = VStack(spacing: 16) {
             panel(eq: eq, preset: preset, link: link, theme: theme)
             themePicker(eq)
+            ModelQuestion { modelAnswers += 1 }
             shareButtons(preset: preset, link: link)
             GallerySubmitButton(preset: preset)
         }

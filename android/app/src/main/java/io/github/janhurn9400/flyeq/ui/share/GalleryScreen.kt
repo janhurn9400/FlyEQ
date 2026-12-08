@@ -225,6 +225,9 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                         FindMySoundHint(onFindSound)
                     }
                     if (mineOnly) item(span = { GridItemSpan(maxLineSpan) }) {
+                        io.github.janhurn9400.flyeq.ui.ModelQuestion(model)
+                    }
+                    if (mineOnly) item(span = { GridItemSpan(maxLineSpan) }) {
                         MineHint(CloneModels.model(myModel)?.name, stock.isEmpty())
                     }
                     if (s.offline) item(span = { GridItemSpan(maxLineSpan) }) {

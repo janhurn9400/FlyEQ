@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq
 
+import io.github.janhurn9400.flyeq.race.CloneModel
 import android.media.AudioPlaybackConfiguration
 import android.media.AudioManager
 import android.media.AudioAttributes
@@ -554,7 +555,11 @@ class AppModel(private val app: Application) {
      */
     fun myModel(): String? {
         val picked = _cloneModels.value
-        cloneModelKey(buds.value.chip?.name)?.let { key -> return picked[key]?.takeIf { CloneModels.model(it) != null } }
+        cloneModelKey(buds.value.chip?.name)?.let { key ->
+            picked[key]?.takeIf { CloneModels.model(it) != null }?.let { return it }
+            // A chip only one model uses needs no question.
+            return CloneModels.candidates(buds.value.chip?.name).singleOrNull()?.id
+        }
         return picked.values.filter { CloneModels.model(it) != null }.toSet().singleOrNull()
     }
 
@@ -562,6 +567,18 @@ class AppModel(private val app: Application) {
      * Where a shared EQ is made: the picked model's name, else the chip (never the Bluetooth name, which often holds the
      * owner's name), and the fingerprint of the factory tuning it builds on. Null before the buds were read.
      */
+    /**
+     * Which models to ask about where the model matters (sharing, the gallery's "My earbuds"): only while the user has not
+     * answered for this chip and the chip fits more than one model.
+     */
+    fun modelQuestion(): Pair<String, List<CloneModel>>? {
+        val chip = buds.value.chip?.name
+        if (!buds.value.isReady) return null
+        val key = cloneModelKey(chip) ?: return null
+        val candidates = CloneModels.candidates(chip)
+        return if (candidates.size > 1 && _cloneModels.value[key].isNullOrEmpty()) key to candidates else null
+    }
+
     fun presetOrigin(base: EQPreset?): SharedPreset.Origin? {
         val m = CloneModels.model(myModel())
         val device = m?.name ?: cloneModelKey(buds.value.chip?.name) ?: return null

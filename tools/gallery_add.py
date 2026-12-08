@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 INDEX = Path(__file__).resolve().parent.parent / "gallery/index.json"
+CLONE_MODELS = {m["id"]: m for m in json.loads((INDEX.parent.parent / "shared/fixtures/clone-models.json").read_text())["models"]}
 
 
 def check_preset(p):
@@ -46,6 +47,10 @@ def check_preset(p):
     assert device is None or (isinstance(device, str) and 1 <= len(device.strip()) <= 40), "device: 1-40 characters"
     model = p.get("model")
     assert model is None or (isinstance(model, str) and re.fullmatch(r"[a-z0-9.-]{1,40}", model)), "model: a-z 0-9 . -"
+    if model is not None:
+        # Must be in the community table: the apps only offer its models for the chip they read, so anything else was
+        # edited by hand. (The preset's chip family says nothing here: it is AB157x for every chip FlyEQ shares from.)
+        assert model in CLONE_MODELS, f"model {model!r} is not in shared/fixtures/clone-models.json"
     tuning = p.get("tuning")
     assert tuning is None or (isinstance(tuning, str) and re.fullmatch(r"[0-9a-f]{8}", tuning)), "tuning: 8 hex digits"
 

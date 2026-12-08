@@ -44,6 +44,11 @@ sound. Vectors: `shared/fixtures/preset-origin.json` (from `tools/make_origin_fi
 fingerprint equals the user's factory curve for that base. The chip alone is not enough: clones with one chip are
 often tuned differently.
 
+**Picking the model:** the buds report only the chip, so the model comes from the user. The apps offer only the
+models the community table lists for the chip read from the buds (plus "I don't know"). A chip with a single model
+is taken without asking; otherwise the apps ask once where it matters (share panel, "My Earbuds"), and Settings can
+change it later. `tools/gallery_add.py` rejects model ids that are not in `shared/fixtures/clone-models.json`.
+
 ## File `.flyeq` (JSON, UTType `io.github.flyeq.preset`)
 
 ```json

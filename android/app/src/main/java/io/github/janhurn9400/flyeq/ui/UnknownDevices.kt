@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -375,4 +376,33 @@ private fun featureLabel(key: String): Int = when (key) {
     CloneModels.F.pressureSensitivity -> R.string.feature_pressure
     CloneModels.F.headTracking -> R.string.feature_head_tracking
     else -> R.string.feature_anc_balance
+}
+
+/**
+ * Asked once where the model matters (sharing, the gallery's "My earbuds"), and only when the chip fits more than one
+ * model: a single one is taken without asking. Gone once answered ("I don't know" counts); Settings can change it.
+ */
+@Composable
+fun ModelQuestion(model: AppModel) {
+    val picked by model.cloneModels.collectAsStateWithLifecycle()
+    val buds by model.buds.collectAsStateWithLifecycle()
+    val question = remember(picked, buds.chip, buds.isReady) { model.modelQuestion() }
+    androidx.compose.animation.AnimatedVisibility(question != null) {
+        val q = question ?: return@AnimatedVisibility
+        var open by remember { mutableStateOf(false) }
+        androidx.compose.material3.Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = paneColor())) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.model_pick_title), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.model_question_detail), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Box {
+                    OutlinedButton(onClick = { open = true }) { Text(stringResource(R.string.model_pick)) }
+                    ExpressiveMenu(open, { open = false }, listOf(
+                        q.second.map { m -> MenuAction(m.name) { model.chooseCloneModel(q.first, m.id) } },
+                        listOf(MenuAction(stringResource(R.string.model_unknown)) { model.chooseCloneModel(q.first, CloneModels.UNKNOWN) }),
+                    ))
+                }
+            }
+        }
+    }
 }

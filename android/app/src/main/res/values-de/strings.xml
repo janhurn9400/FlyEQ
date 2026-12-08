@@ -412,7 +412,8 @@
     <string name="model_pick">Auswählen …</string>
     <string name="model_unknown">Weiß ich nicht</string>
     <string name="model_pick_hint">Modelle mit diesem Chip, wie die AirReps-Community sie auflistet. Deine Auswahl landet im Diagnose-Bericht und in den EQs, die du teilst, und filtert die Galerie; sie schaltet nichts frei. Wenn du unsicher bist, nimm „Weiß ich nicht“.</string>
-    <string name="model_expected">Laut Community: %1$s. Landet nur im Bericht.</string>
+    <string name="model_expected">Laut Community: %1$s.</string>
+    <string name="model_question_detail">Dein Chip steckt in mehreren Modellen. Geteilte EQs sagen dann, auf welchen Earbuds sie gemacht wurden, und die Galerie findet EQs für deine.</string>
     <string name="feature_eq">EQ-Presets</string>
     <string name="feature_custom_eq">eigener EQ auf den Earbuds</string>
     <string name="feature_anc">Noise Control</string>

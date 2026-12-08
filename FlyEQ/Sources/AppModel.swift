@@ -193,12 +193,24 @@ final class AppModel {
     var myModel: String? {
         let d = UserDefaults.standard
         if let key = CloneModels.key(chipName: session.chip?.name) {
-            return d.string(forKey: ModelPicker.defaultsKey(key)).flatMap { $0.isEmpty ? nil : $0 }
+            if let id = d.string(forKey: ModelPicker.defaultsKey(key)), CloneModels.model(id: id) != nil { return id }
+            // A chip only one model uses needs no question.
+            let candidates = CloneModels.candidates(chipName: session.chip?.name)
+            return candidates.count == 1 ? candidates[0].id : nil
         }
         let picked = Set(d.dictionaryRepresentation().compactMap { k, v in
             k.hasPrefix(ModelPicker.defaultsKey("")) ? (v as? String).flatMap { $0.isEmpty ? nil : $0 } : nil
         })
         return picked.count == 1 ? picked.first : nil
+    }
+
+    /// Which models to ask about, where the model matters (sharing, the gallery's "My Earbuds"): only while the user
+    /// has not answered for this chip and the chip fits more than one model.
+    var modelQuestion: (key: String, candidates: [CloneModel])? {
+        guard isReady, let key = CloneModels.key(chipName: session.chip?.name) else { return nil }
+        let candidates = CloneModels.candidates(chipName: session.chip?.name)
+        guard candidates.count > 1, (UserDefaults.standard.string(forKey: ModelPicker.defaultsKey(key)) ?? "").isEmpty else { return nil }
+        return (key, candidates)
     }
 
     /// Where a shared EQ is made: the picked model's name, else the chip (never the Bluetooth name, which often holds

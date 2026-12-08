@@ -451,16 +451,6 @@
         }
       }
     },
-    "According to the community: %@. Only goes into the report.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laut Community: %@. Landet nur im Bericht."
-          }
-        }
-      }
-    },
     "Adaptive": {
       "extractionState": "manual",
       "localizations": {
@@ -7185,6 +7175,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gemacht auf %@, Earbuds mit anderer Abstimmung als deine: gleicher Charakter, nicht ganz derselbe Klang."
+          }
+        }
+      }
+    },
+    "According to the community: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laut Community: %@."
+          }
+        }
+      }
+    },
+    "Your chip is used in several models. Shared EQs then say which earbuds they were made on, and the gallery finds EQs for yours.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Chip steckt in mehreren Modellen. Geteilte EQs sagen dann, auf welchen Earbuds sie gemacht wurden, und die Galerie findet EQs für deine."
           }
         }
       }
