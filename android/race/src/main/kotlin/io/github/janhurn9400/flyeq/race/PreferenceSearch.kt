@@ -1,6 +1,8 @@
 package io.github.janhurn9400.flyeq.race
 
+import kotlin.math.log10
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.round
 import kotlin.math.truncate
 
@@ -176,10 +178,27 @@ class PreferenceSearch(val sides: List<Boolean>) {
         /** Most comparisons a search can take: four per control, the skips, plus the checks. */
         const val MAX_COMPARISONS = (4 + SKIPS_PER_AXIS) * AXES + CHECK_COUNT
 
-        /** Rough loudness of a curve (dB on [PEQFit.grid]): its mean over 100 Hz … 10 kHz. */
+        /**
+         * How much a frequency counts for loudness (power, on [PEQFit.grid]): K-weighting as in ITU-R BS.1770 (the
+         * high-pass below ~40 Hz and the +4 dB shelf above ~1.7 kHz, as analog curves) times a music-like long-term
+         * spectrum (pink, first-order roll-off above 4 kHz). Mirror of the Swift version.
+         */
+        val loudnessWeights: DoubleArray = DoubleArray(PEQFit.grid.size) { i ->
+            val f = PEQFit.grid[i]
+            val x = f / 38.13547
+            val q = 0.500327
+            val highPass = 10 * log10(x.pow(4) / ((1 - x * x).pow(2) + (x / q).pow(2)))
+            val y = (f / 1681.97).pow(2)
+            val shelf = 3.99984 * y / (1 + y)
+            val music = -10 * log10(1 + (f / 4000).pow(2))
+            10.0.pow((highPass + shelf + music) / 10)
+        }
+
+        /** Loudness change of a curve (dB response on [PEQFit.grid]): the weighted power mean, in dB. */
         fun loudness(responseDB: DoubleArray): Double {
-            val values = PEQFit.grid.indices.filter { PEQFit.grid[it] in 100.0..10000.0 }.map { responseDB[it] }
-            return values.sum() / maxOf(values.size, 1)
+            var power = 0.0
+            for (i in responseDB.indices) power += loudnessWeights[i] * 10.0.pow(responseDB[i] / 10)
+            return 10 * log10(power / loudnessWeights.sum())
         }
 
         /** Extra master gain (≤ 0 dB) for each side so both play at the level of the quieter one. */

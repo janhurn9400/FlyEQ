@@ -210,11 +210,24 @@ public struct PreferenceSearch: Sendable, Equatable {
 
     // MARK: Level matching
 
-    /// Rough loudness of a curve (dB on `PEQFit.grid`): its mean over 100 Hz … 10 kHz, where the ear is most
-    /// sensitive to level (the same band `PEQFit.levelMatchedMaster` uses).
+    /// How much a frequency counts for loudness (power, on `PEQFit.grid`): K-weighting as in ITU-R BS.1770 (the
+    /// high-pass below ~40 Hz and the +4 dB shelf above ~1.7 kHz, as analog curves) times a music-like long-term
+    /// spectrum (pink, first-order roll-off above 4 kHz). A bass boost counts too now; the plain dB mean over
+    /// 100 Hz … 10 kHz it replaced left most of it out, so the bassier side played louder (and louder tends to win).
+    public static let loudnessWeights: [Double] = PEQFit.grid.map { f in
+        let x = f / 38.13547, q = 0.500327
+        let highPass = 10 * log10(pow(x, 4) / (pow(1 - x * x, 2) + pow(x / q, 2)))
+        let y = pow(f / 1681.97, 2)
+        let shelf = 3.99984 * y / (1 + y)
+        let music = -10 * log10(1 + pow(f / 4000, 2))
+        return pow(10, (highPass + shelf + music) / 10)
+    }
+
+    /// Loudness change of a curve (dB response on `PEQFit.grid`): the weighted power mean, in dB.
     public static func loudness(_ responseDB: [Double]) -> Double {
-        let values = zip(PEQFit.grid, responseDB).compactMap { f, db in (100...10000).contains(f) ? db : nil }
-        return values.reduce(0, +) / Double(max(values.count, 1))
+        let w = loudnessWeights
+        let power = zip(w, responseDB).reduce(0) { $0 + $1.0 * pow(10, $1.1 / 10) }
+        return 10 * log10(power / w.reduce(0, +))
     }
 
     /// Extra master gain (≤ 0 dB) for each side so both play at the level of the quieter one.

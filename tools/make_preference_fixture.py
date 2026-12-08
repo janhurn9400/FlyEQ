@@ -9,6 +9,10 @@ keeps 6). "No difference" against a full step ends the control at 0. Controls ar
 first, ties bass, mids, treble). "skip" (hard to hear right now) sets a control's comparison aside once: it counts as
 an answer for the order and comes again unchanged; a second skip of that control counts as "same". Then the first two comparisons that moved a control are played again; a different
 answer halves that control toward 0; a skipped check keeps it.
+
+Level matching: loudness = power mean of the curve weighted with K-weighting (ITU-R BS.1770 pre-filter as analog
+curves) times a music-like spectrum (pink, first-order roll-off above 4 kHz), on PEQFit's 96-point grid; the louder
+side of a pair is trimmed down to the quieter one (rounded to 0.01 dB).
 """
 import json
 import math
@@ -111,7 +115,51 @@ CASES = [
 ]
 
 
+GRID = [20 * 1000 ** (i / 95) for i in range(96)]
+
+
+def weight(f):
+    x, q = f / 38.13547, 0.500327
+    high_pass = 10 * math.log10(x ** 4 / ((1 - x * x) ** 2 + (x / q) ** 2))
+    y = (f / 1681.97) ** 2
+    shelf = 3.99984 * y / (1 + y)
+    music = -10 * math.log10(1 + (f / 4000) ** 2)
+    return 10 ** ((high_pass + shelf + music) / 10)
+
+
+def loudness(curve):
+    w = [weight(f) for f in GRID]
+    return 10 * math.log10(sum(a * 10 ** (g / 10) for a, g in zip(w, curve)) / sum(w))
+
+
+def trims(first, second):
+    d = loudness(first) - loudness(second)
+    r = lambda v: round(v * 100) / 100
+    return (r(-d), 0.0) if d > 0 else (0.0, r(d))
+
+
+def bell(center, gain, width_oct):
+    return [gain * math.exp(-0.5 * (math.log2(f / center) / width_oct) ** 2) for f in GRID]
+
+
+LOUDNESS = [
+    ("flat +2", [2.0] * 96),
+    ("bass bell +6", bell(60, 6, 1.2)),
+    ("mids bell +6", bell(1000, 6, 1.5)),
+    ("treble bell +6", bell(8000, 6, 1.2)),
+    ("sub-bass only +6", [6.0 if f < 40 else 0.0 for f in GRID]),
+    ("treble bell -6", bell(8000, -6, 1.2)),
+]
+
+
 def main():
+    flat = [0.0] * 96
+    level = []
+    for name, curve in LOUDNESS:
+        t = trims(curve, flat)
+        level.append({"name": name, "curve": [round(g, 6) for g in curve], "loudness": round(loudness(curve), 6),
+                      "trims": list(t)})
+        print(f"{name}: loudness {loudness(curve):.3f}, trims {t}")
     cases = []
     for name, answers in CASES:
         pairs, tone, checks = run(answers)
@@ -129,6 +177,7 @@ def main():
                  "hear, ask later), sides all unswapped. pairs: [axis, first, second, isCheck] in the order they are played. "
                  "Tone = bass, mids, treble in dB.",
         "cases": cases,
+        "loudness": level,
     }
     path = Path(__file__).resolve().parent.parent / "shared/fixtures/preference-search.json"
     path.write_text(json.dumps(out, indent=1) + "\n")

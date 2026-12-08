@@ -116,13 +116,19 @@ struct PreferenceSearchTests {
         #expect(s.answered == 0)
     }
 
-    @Test func levelTrimsMatchTheQuieterSide() {
+    @Test func levelTrimsMatchTheQuieterSide() throws {
         let n = PEQFit.grid.count
         let t = PreferenceSearch.levelTrims(firstDB: Array(repeating: 2, count: n), secondDB: Array(repeating: 0, count: n))
         #expect(t.first == -2 && t.second == 0)
-        // Outside 100 Hz … 10 kHz does not count.
-        let lowOnly = PEQFit.grid.map { $0 < 100 ? 6.0 : 0 }
-        let u = PreferenceSearch.levelTrims(firstDB: lowOnly, secondDB: Array(repeating: 0, count: n))
-        #expect(u.first == 0 && u.second == 0)
+        // Weighted loudness, same vectors as Kotlin: a bass boost counts, sub-bass hardly does.
+        let json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: Self.url)) as? [String: Any])
+        let level = try #require(json["loudness"] as? [[String: Any]])
+        #expect(level.count >= 4)
+        for v in level {
+            let curve = try #require(v["curve"] as? [Double]), trims = try #require(v["trims"] as? [Double])
+            #expect(abs(PreferenceSearch.loudness(curve) - (v["loudness"] as! Double)) < 1e-4, "\(v["name"] ?? "")")
+            let u = PreferenceSearch.levelTrims(firstDB: curve, secondDB: Array(repeating: 0, count: n))
+            #expect(u.first == trims[0] && u.second == trims[1], "\(v["name"] ?? "")")
+        }
     }
 }

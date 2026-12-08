@@ -99,10 +99,17 @@ class PreferenceSearchTest {
         val t = PreferenceSearch.levelTrims(DoubleArray(n) { 2.0 }, DoubleArray(n))
         assertEquals(-2.0, t.first, 1e-9)
         assertEquals(0.0, t.second, 1e-9)
-        val lowOnly = DoubleArray(n) { if (PEQFit.grid[it] < 100) 6.0 else 0.0 }
-        val u = PreferenceSearch.levelTrims(lowOnly, DoubleArray(n))
-        assertEquals(0.0, u.first, 1e-9)
-        assertEquals(0.0, u.second, 1e-9)
+        val level = fixture["loudness"]!!.jsonArray.map { it.jsonObject }
+        assertTrue(level.size >= 4)
+        for (v in level) {
+            val name = v["name"]!!.jsonPrimitive.content
+            val curve = v["curve"]!!.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray()
+            val trims = v["trims"]!!.jsonArray.map { it.jsonPrimitive.double }
+            assertEquals(name, v["loudness"]!!.jsonPrimitive.double, PreferenceSearch.loudness(curve), 1e-4)
+            val u = PreferenceSearch.levelTrims(curve, DoubleArray(n))
+            assertEquals(name, trims[0], u.first, 1e-9)
+            assertEquals(name, trims[1], u.second, 1e-9)
+        }
     }
 
     @Test
