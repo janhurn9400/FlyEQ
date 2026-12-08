@@ -27,6 +27,7 @@ import io.github.janhurn9400.flyeq.race.PEQFit
 import io.github.janhurn9400.flyeq.race.DemoStock
 import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.StockCurve
+import io.github.janhurn9400.flyeq.race.SoundAxes
 import io.github.janhurn9400.flyeq.race.ToneEQ
 import io.github.janhurn9400.flyeq.race.hex
 import io.github.janhurn9400.flyeq.race.hexBytes
@@ -763,11 +764,11 @@ class AppModel(private val app: Application) {
     // ---- Find my sound
 
     /**
-     * Plays a tone setting (bass, mids, treble) on the factory tuning [base] live, with the hearing compensation on
+     * Plays a "Find my sound" setting (bass, vocals, treble, [SoundAxes]) on the factory tuning [base] live, with the hearing compensation on
      * top, [trim] dB quieter (A/B level matching). Stays the live curve until [endPreview], also when audio starts.
      */
-    fun previewTone(tone: List<Double>, base: EQPreset, trim: Double = 0.0) {
-        val eq = CustomEQ(name = "", bands = ToneEQ.bands(tone), mode = EQMode.BASIC, tone = tone, base = base)
+    fun previewSound(tone: List<Double>, base: EQPreset, trim: Double = 0.0) {
+        val eq = CustomEQ(name = "", bands = SoundAxes.bands(tone), mode = EQMode.GRAPHIC, base = base)
         preview = eq to trim
         send(eq, trim)
     }
@@ -794,14 +795,14 @@ class AppModel(private val app: Application) {
     fun isMusicPlaying(): Boolean = DemoMode.screenshots ||
         getApplication<Application>().getSystemService(AudioManager::class.java).isMusicActive
 
-    /** Stores the result of "Find my sound" as a basic-mode EQ on [base] and plays it. */
+    /** Stores the result of "Find my sound" ([SoundAxes]) as a graphic EQ on [base] and plays it. */
     fun addFoundEQ(tone: List<Double>, base: EQPreset): String {
         val c = getApplication<Application>()
         fun name(n: Int) = if (n == 1) c.getString(R.string.my_sound) else c.getString(R.string.my_sound_n, n)
         var n = 1
         while (_customEQs.value.any { it.name == name(n) }) n++
-        val eq = CustomEQ(name = name(n), bands = ToneEQ.bands(tone), mode = EQMode.BASIC, tone = tone, base = base).sanitized
-            .let { it.copy(found = FoundSound(it.tone, base, System.currentTimeMillis(), tuningBands())) }
+        val eq = CustomEQ(name = name(n), bands = SoundAxes.bands(tone), mode = EQMode.GRAPHIC, base = base).sanitized
+            .copy(found = FoundSound(tone, base, System.currentTimeMillis(), tuningBands()))
         setList(_customEQs.value + eq)
         endPreview()
         applyCustom(eq.id)

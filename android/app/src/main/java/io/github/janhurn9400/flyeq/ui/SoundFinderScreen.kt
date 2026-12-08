@@ -87,6 +87,7 @@ import io.github.janhurn9400.flyeq.race.AirohaPEQ
 import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.PEQFit
 import io.github.janhurn9400.flyeq.race.PreferenceSearch
+import io.github.janhurn9400.flyeq.race.SoundAxes
 import io.github.janhurn9400.flyeq.race.ToneEQ
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -135,7 +136,7 @@ class SoundFinderRunner(private val model: AppModel) {
         heard = heard + side
         val (ta, tb) = trims(pair.first, pair.second)
         val isFirst = (side == Side.A) == !pair.swapped
-        model.previewTone(if (isFirst) pair.first else pair.second, base, if (isFirst) ta else tb)
+        model.previewSound(if (isFirst) pair.first else pair.second, base, if (isFirst) ta else tb)
     }
 
     /** The answer for the current pair; null: no difference. */
@@ -191,7 +192,7 @@ class SoundFinderRunner(private val model: AppModel) {
     private fun playResult() {
         val flat = listOf(0.0, 0.0, 0.0)
         val (ta, tb) = trims(tone, flat)
-        model.previewTone(if (comparing) flat else tone, base, if (comparing) tb else ta)
+        model.previewSound(if (comparing) flat else tone, base, if (comparing) tb else ta)
     }
 
     fun save() { model.addFoundEQ(tone, base) }
@@ -203,8 +204,8 @@ class SoundFinderRunner(private val model: AppModel) {
     }
 
     private fun trims(a: List<Double>, b: List<Double>): Pair<Double, Double> =
-        PreferenceSearch.levelTrims(AirohaPEQ.responseDB(ToneEQ.bands(a), PEQFit.grid),
-            AirohaPEQ.responseDB(ToneEQ.bands(b), PEQFit.grid))
+        PreferenceSearch.levelTrims(AirohaPEQ.responseDB(SoundAxes.bands(a), PEQFit.grid),
+            AirohaPEQ.responseDB(SoundAxes.bands(b), PEQFit.grid))
 }
 
 /** Keeps the search across rotation, like the hearing test. */
@@ -362,7 +363,7 @@ private fun Comparisons(model: AppModel, finder: SoundFinderRunner) {
     LinearWavyProgressIndicator(progress = { finder.progress }, modifier = Modifier.fillMaxWidth())
     finder.axis?.let { axis ->
         // What to listen for, and the kind of passage that has it (blind: not which side has more).
-        Text(stringResource(when (axis) { 0 -> R.string.sound_finder_listen_bass; 1 -> R.string.sound_finder_listen_mids
+        Text(stringResource(when (axis) { 0 -> R.string.sound_finder_listen_bass; 1 -> R.string.sound_finder_listen_vocals
             else -> R.string.sound_finder_listen_treble }),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -453,7 +454,7 @@ private fun SideCard(side: SoundFinderRunner.Side, playing: Boolean, heard: Bool
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Unit, onDiscard: () -> Unit) {
-    val names = toneNames.map { stringResource(it) }
+    val names = soundNames.map { stringResource(it) }
     val buds by model.buds.collectAsStateWithLifecycle()
     Text(stringResource(if (finder.isFlat) R.string.sound_finder_flat_title else R.string.sound_finder_result_title),
         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)

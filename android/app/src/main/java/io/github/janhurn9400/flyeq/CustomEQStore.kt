@@ -57,7 +57,7 @@ class CustomEQStore(context: Context, demo: Boolean) {
             e.slotBase?.let { put("slotBase", it.raw) }
             e.slotHearing?.let { put("slotHearing", bandsJSON(it)) }
             e.found?.let { f ->
-                put("found", JSONObject().put("tone", JSONArray(f.tone)).put("baseIndex", f.base.raw).put("date", f.date)
+                put("found", JSONObject().put("tone", JSONArray(f.tone)).put("baseIndex", f.base.raw).put("date", f.date).put("axes", f.axes)
                     .apply { f.tuning?.let { put("tuning", bandsJSON(it)) } })
             }
         }
@@ -80,7 +80,7 @@ class CustomEQStore(context: Context, demo: Boolean) {
             found = o.optJSONObject("found")?.let { f ->
                 val t = f.optJSONArray("tone") ?: return@let null
                 FoundSound((0 until t.length()).map { t.getDouble(it) }, EQPreset.of(f.optInt("baseIndex", 0)) ?: EQPreset.SL_EQ,
-                    f.optLong("date"), bands(f.optJSONArray("tuning")))
+                    f.optLong("date"), bands(f.optJSONArray("tuning")), f.optInt("axes", 1))
             },
         )
     }

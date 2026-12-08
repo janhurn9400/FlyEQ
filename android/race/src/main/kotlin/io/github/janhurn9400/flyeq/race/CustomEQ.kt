@@ -25,7 +25,19 @@ enum class EQMode(val raw: Int) {
  * The result of "Find my sound". [tuning]: the Personal Tuning that played on top during the search (empty: off; null:
  * found before this was recorded); a changed tuning adds to the found EQ or leaves a gap ([AppModel.tuningChanged]).
  */
-data class FoundSound(val tone: List<Double>, val base: EQPreset, val date: Long, val tuning: List<PEQBand>? = null)
+data class FoundSound(
+    /** The three controls in dB: bass, vocals, treble ([SoundAxes]), or bass, mids, treble ([ToneEQ]) when [axes] is 1. */
+    val tone: List<Double>,
+    val base: EQPreset,
+    val date: Long,
+    val tuning: List<PEQBand>? = null,
+    /** Which controls [tone] holds: 1 [ToneEQ] (basic-mode EQ, found before 2026-12-08), 2 [SoundAxes] (graphic EQ). */
+    val axes: Int = 2,
+) {
+    /** The EQ the test made from [tone]. */
+    val mode: EQMode get() = if (axes == 1) EQMode.BASIC else EQMode.GRAPHIC
+    val bands: List<PEQBand> get() = if (axes == 1) ToneEQ.bands(tone) else SoundAxes.bands(tone)
+}
 
 data class CustomEQ(
     val id: String = UUID.randomUUID().toString(),
@@ -50,7 +62,7 @@ data class CustomEQ(
 ) {
     /** Still exactly what "Find my sound" found (not adjusted since). */
     val isUnchangedFind: Boolean
-        get() = found != null && base == found.base && bands == ToneEQ.bands(found.tone)
+        get() = found != null && base == found.base && bands == found.bands
 
     /** Values clamped and band count limited, so a stored or edited curve is always sendable, and the mode consistent. */
     val sanitized: CustomEQ
@@ -116,6 +128,25 @@ data class CustomEQ(
 }
 
 /** Basic mode: three tone controls spread over the ten graphic bands with soft overlaps. */
+/**
+ * The three controls "Find my sound" compares (bass, vocals, treble). Not [ToneEQ]: its mids are so broad that after
+ * level matching "more mids" sounds like less bass and treble. Vocals is a narrower presence bump around 2 kHz
+ * (1–4 kHz). The result is a graphic EQ, so the test plays exactly what is saved. Mirror of `SoundAxes` (Swift).
+ */
+object SoundAxes {
+    val weights: List<DoubleArray> = listOf(
+        doubleArrayOf(0.85, 0.85, 0.65, 0.25, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.25, 0.8, 0.4, 0.0, 0.0),
+        doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 0.85, 0.85),
+    )
+
+    fun gains(tone: List<Double>): List<Double> = GraphicEQ.frequencies.indices.map { i ->
+        (0 until 3).fold(0.0) { acc, k -> acc + weights[k][i] * (tone.getOrNull(k) ?: 0.0) }.whole()
+    }
+
+    fun bands(tone: List<Double>): List<PEQBand> = GraphicEQ.bands(gains(tone))
+}
+
 object ToneEQ {
     const val MIN = -6.0
     const val MAX = 6.0

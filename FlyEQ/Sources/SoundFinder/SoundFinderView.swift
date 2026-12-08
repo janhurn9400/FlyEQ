@@ -184,8 +184,8 @@ struct SoundFinderView: View {
     static func listenFor(_ axis: Int) -> String {
         switch axis {
         case 0: String(localized: "Listen to the bass: a part with drums or a bassline works best.")
-        case 1: String(localized: "Listen to the mids: a part with vocals or guitar works best.")
-        default: String(localized: "Listen to the treble: a part with cymbals, hi-hats or clear vocals works best.")
+        case 1: String(localized: "Listen to the vocals: close and clear, or more relaxed? A part with singing works best.")
+        default: String(localized: "Listen to the treble: a part with cymbals or hi-hats works best.")
         }
     }
 
@@ -356,14 +356,14 @@ struct SoundFinderView: View {
                 .font(.app(.callout))
                 .fixedSize(horizontal: false, vertical: true)
 
-            ToneBlob(tone: finder.tone) { finder.adjust($0) }
+            ToneBlob(tone: finder.tone, names: SoundAxes.names) { finder.adjust($0) }
                 .frame(maxWidth: 380)
                 .frame(maxWidth: .infinity)
 
             HStack(spacing: 8) {
                 ForEach(0..<3, id: \.self) { i in
                     VStack(spacing: 2) {
-                        Text(ToneEQ.names[i]).font(.app(.caption, weight: .demiBold)).foregroundStyle(.secondary)
+                        Text(SoundAxes.names[i]).font(.app(.caption, weight: .demiBold)).foregroundStyle(.secondary)
                         Text(Self.db(finder.tone[i]))
                             .font(.app(.title3, weight: .bold))
                             .monospacedDigit()

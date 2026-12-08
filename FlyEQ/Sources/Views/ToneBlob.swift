@@ -7,6 +7,8 @@ import SwiftUI
 struct ToneBlob: View {
     /// Gains in dB for bass, mids, treble.
     let tone: [Double]
+    /// Rail labels (the three controls).
+    var names: [String] = ToneEQ.names
     /// Called with all three gains whenever the dragged rail crosses a whole-dB step.
     let onChange: ([Double]) -> Void
     /// The rail last grabbed (for the explanation below the control).
@@ -137,12 +139,12 @@ struct ToneBlob: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Tone"))
-        .accessibilityValue(Text((0..<3).map { "\(ToneEQ.names[$0]) \(Int(gain($0))) dB" }.joined(separator: ", ")))
+        .accessibilityValue(Text((0..<3).map { "\(names[$0]) \(Int(gain($0))) dB" }.joined(separator: ", ")))
         .accessibilityHint(Text("Drag along an axis, double-tap to reset."))
         .accessibilityActions {
             ForEach(0..<3, id: \.self) { i in
-                Button("More \(ToneEQ.names[i])") { set(i, gain(i) + 1) }
-                Button("Less \(ToneEQ.names[i])") { set(i, gain(i) - 1) }
+                Button("More \(names[i])") { set(i, gain(i) + 1) }
+                Button("Less \(names[i])") { set(i, gain(i) - 1) }
             }
         }
     }
@@ -187,7 +189,7 @@ struct ToneBlob: View {
             ForEach(0..<3, id: \.self) { i in
                 let g = gain(i)
                 VStack(spacing: 0) {
-                    Text(ToneEQ.names[i].uppercased())
+                    Text(names[i].uppercased())
                         .font(.app(.caption2, weight: .demiBold))
                         .tracking(1.2)
                         .foregroundStyle(i == active ? AnyShapeStyle(AppColor.accent) : AnyShapeStyle(.secondary))

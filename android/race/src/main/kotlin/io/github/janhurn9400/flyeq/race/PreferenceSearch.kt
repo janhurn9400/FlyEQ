@@ -7,7 +7,7 @@ import kotlin.math.round
 import kotlin.math.truncate
 
 /**
- * "Find my sound": a short A/B search over the three tone controls (bass, mids, treble, ±6 dB) while the user's own
+ * "Find my sound": a short A/B search over the three tone controls (bass, vocals, treble, ±6 dB; the app maps them to a curve) while the user's own
  * music plays. Mirror of RaceKit's `PreferenceSearch`, same vectors (shared/fixtures/preference-search.json, from
  * tools/make_preference_fixture.py).
  *
@@ -100,7 +100,7 @@ class PreferenceSearch(val sides: List<Boolean>) {
         get() {
             val step = choiceList.size
             val swapped = sides.getOrElse(step) { false }
-            // Next control: the one with the fewest answers (ties: bass, mids, treble).
+            // Next control: the one with the fewest answers (ties: bass, vocals, treble).
             val axis = (0 until AXES).filter { stages[it] != Stage.Done }.minByOrNull { answeredPerAxis[it] }
             if (axis != null) {
                 return Pair(axis, tone, with(axis, stages[axis].change), isCheck = false, swapped = swapped)

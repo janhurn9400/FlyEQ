@@ -154,6 +154,7 @@
     <string name="switch_basic_msg">Die Kurve wird durch Bass, Mitten und Höhen angenähert. Einstellungen einzelner Bänder gehen dabei verloren.</string>
     <string name="switch_graphic_msg">Die Kurve wird auf die 10 festen Bänder übertragen. Eigene Frequenzen und Güte gehen dabei verloren.</string>
     <string name="switch_mode">Wechseln</string>
+    <string name="tone_vocals">Stimmen</string>
     <string name="tone_bass">Bass</string>
     <string name="tone_mid">Mitten</string>
     <string name="tone_treble">Höhen</string>
@@ -656,7 +657,7 @@
     </plurals>
     <string name="slots_update_tuning">Earbuds aktualisieren</string>
     <string name="sound_finder_listen_bass">Achte auf den Bass: Am besten eine Stelle mit Drums oder Bassline.</string>
-    <string name="sound_finder_listen_mids">Achte auf die Mitten: Am besten eine Stelle mit Gesang oder Gitarre.</string>
-    <string name="sound_finder_listen_treble">Achte auf die Höhen: Am besten eine Stelle mit Becken, Hi-Hats oder klarem Gesang.</string>
+    <string name="sound_finder_listen_vocals">Achte auf die Stimmen: nah und klar oder eher entspannt? Am besten eine Stelle mit Gesang.</string>
+    <string name="sound_finder_listen_treble">Achte auf die Höhen: Am besten eine Stelle mit Becken oder Hi-Hats.</string>
     <string name="sound_finder_skip">Später nochmal</string>
 </resources>

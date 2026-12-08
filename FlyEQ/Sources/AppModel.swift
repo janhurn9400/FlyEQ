@@ -407,10 +407,11 @@ final class AppModel {
 
     // MARK: Find my sound
 
-    /// Plays a tone setting (bass, mids, treble) on the factory tuning `base` live, with the hearing compensation on
-    /// top, `trim` dB quieter (A/B level matching). Stays the live curve until `endPreview()`, also when audio starts.
-    func previewTone(_ tone: [Double], base: EQPreset, trim: Double = 0) {
-        let eq = CustomEQ(name: "", bands: ToneEQ.bands(tone), mode: .basic, tone: tone, base: base)
+    /// Plays a "Find my sound" setting (bass, vocals, treble, `SoundAxes`) on the factory tuning `base` live, with
+    /// the hearing compensation on top, `trim` dB quieter (A/B level matching). Stays the live curve until
+    /// `endPreview()`, also when audio starts.
+    func previewSound(_ tone: [Double], base: EQPreset, trim: Double = 0) {
+        let eq = CustomEQ(name: "", bands: SoundAxes.bands(tone), mode: .graphic, base: base)
         preview = (eq, trim)
         send(eq, trim: trim)
     }
@@ -435,15 +436,15 @@ final class AppModel {
     /// The A/B test is over; what plays next is up to the caller (`restore` or `applyCustom`).
     func endPreview() { preview = nil }
 
-    /// Stores the result of "Find my sound" as a basic-mode EQ on `base` and plays it.
+    /// Stores the result of "Find my sound" (`SoundAxes`) as a graphic EQ on `base` and plays it.
     @discardableResult
     func addFoundEQ(tone: [Double], base: EQPreset) -> UUID? {
         guard canAddEQ else { return nil }
         var n = 1
         func name(_ n: Int) -> String { n == 1 ? String(localized: "Find My Sound") : String(localized: "Find My Sound \(n)") }
         while customEQs.contains(where: { $0.name == name(n) }) { n += 1 }
-        var eq = CustomEQ(name: name(n), bands: ToneEQ.bands(tone), mode: .basic, tone: tone, base: base).sanitized
-        eq.found = FoundSound(tone: eq.tone, base: base, tuning: tuningBands)
+        var eq = CustomEQ(name: name(n), bands: SoundAxes.bands(tone), mode: .graphic, base: base).sanitized
+        eq.found = FoundSound(tone: tone, base: base, tuning: tuningBands)
         customEQs.append(eq)
         endPreview()
         applyCustom(eq.id)

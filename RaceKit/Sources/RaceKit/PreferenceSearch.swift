@@ -1,6 +1,6 @@
 import Foundation
 
-/// "Find my sound": a short A/B search over the three tone controls (bass, mids, treble, ±6 dB) while the user's
+/// "Find my sound": a short A/B search over the three tone controls (bass, vocals, treble, ±6 dB; the app maps them to a curve) while the user's
 /// own music plays. Pure logic; the app plays each pair through the approved live curve (`0x0E03`) and turns the
 /// result into a basic-mode custom EQ on the active factory tuning (the hearing compensation stays on top).
 ///
@@ -39,7 +39,7 @@ public struct PreferenceSearch: Sendable, Equatable {
         case skip
     }
 
-    /// One comparison. `first` is the current tone setting, `second` the change to try (bass, mids, treble in dB).
+    /// One comparison. `first` is the current tone setting, `second` the change to try (bass, vocals, treble in dB).
     /// When `swapped`, side A plays `second` and side B plays `first`.
     public struct Pair: Sendable, Equatable {
         public let axis: Int
@@ -139,7 +139,7 @@ public struct PreferenceSearch: Sendable, Equatable {
     public var current: Pair? {
         let step = choices.count
         let swapped = step < sides.count ? sides[step] : false
-        // Next control: the one with the fewest answers (ties: bass, mids, treble).
+        // Next control: the one with the fewest answers (ties: bass, vocals, treble).
         if let axis = (0..<Self.axes).filter({ stages[$0] != .done }).min(by: { answeredPerAxis[$0] < answeredPerAxis[$1] }) {
             return Pair(axis: axis, first: tone, second: with(axis, stages[axis].change), isCheck: false,
                         swapped: swapped)

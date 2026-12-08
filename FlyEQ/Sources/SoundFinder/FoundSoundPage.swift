@@ -21,7 +21,7 @@ struct FoundSoundPage: View {
             HStack(spacing: 8) {
                 ForEach(0..<3, id: \.self) { i in
                     VStack(spacing: 2) {
-                        Text(ToneEQ.names[i]).font(.app(.caption, weight: .demiBold)).foregroundStyle(.secondary)
+                        Text(found.names[safe: i] ?? "").font(.app(.caption, weight: .demiBold)).foregroundStyle(.secondary)
                         Text(Self.db(found.tone[safe: i] ?? 0))
                             .font(.app(.title3, weight: .bold))
                             .monospacedDigit()
@@ -87,9 +87,9 @@ struct FoundSoundPage: View {
     private func restore() {
         var c = eq
         c.base = found.base
-        c.mode = .basic
-        c.tone = found.tone
-        c.bands = ToneEQ.bands(found.tone)
+        c.mode = found.mode
+        if found.axes == 1 { c.tone = found.tone }
+        c.bands = found.bands
         comparing = false
         model.compareFound(eq.id, factory: nil)
         withAnimation(.smooth) { model.updateCustom(c) }

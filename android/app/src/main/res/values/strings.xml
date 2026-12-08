@@ -156,6 +156,7 @@
     <string name="switch_basic_msg">The curve is approximated by bass, mids and treble. Settings of single bands are lost.</string>
     <string name="switch_graphic_msg">The curve is moved onto the 10 fixed bands. Own frequencies and widths are lost.</string>
     <string name="switch_mode">Switch</string>
+    <string name="tone_vocals">Vocals</string>
     <string name="tone_bass">Bass</string>
     <string name="tone_mid">Mids</string>
     <string name="tone_treble">Treble</string>
@@ -658,7 +659,7 @@
     </plurals>
     <string name="slots_update_tuning">Update earbuds</string>
     <string name="sound_finder_listen_bass">Listen to the bass: a part with drums or a bassline works best.</string>
-    <string name="sound_finder_listen_mids">Listen to the mids: a part with vocals or guitar works best.</string>
-    <string name="sound_finder_listen_treble">Listen to the treble: a part with cymbals, hi-hats or clear vocals works best.</string>
+    <string name="sound_finder_listen_vocals">Listen to the vocals: close and clear, or more relaxed? A part with singing works best.</string>
+    <string name="sound_finder_listen_treble">Listen to the treble: a part with cymbals or hi-hats works best.</string>
     <string name="sound_finder_skip">Ask again later</string>
 </resources>

@@ -3,8 +3,11 @@ import RaceKit
 
 /// The result of "Find my sound" an EQ was made from.
 struct FoundSound: Codable, Hashable {
-    /// Bass, mids and treble in dB, as the test found them.
+    /// The three controls in dB, as the test found them: bass, vocals, treble (`SoundAxes`), or bass, mids,
+    /// treble (`ToneEQ`) for sounds found before 2026-12-08 (`axes` 1).
     var tone: [Double]
+    /// Which controls `tone` holds: 1 `ToneEQ` (a basic-mode EQ), 2 `SoundAxes` (a graphic EQ).
+    var axes = 2
     /// The factory tuning the test played on.
     var base: EQPreset
     var date: Date
@@ -15,10 +18,11 @@ struct FoundSound: Codable, Hashable {
     /// Marks these EQs in lists, the same symbol that starts "Find my sound".
     static let symbol = "music.note.list"
 
-    private enum CodingKeys: String, CodingKey { case tone, baseIndex, date, tuning }
+    private enum CodingKeys: String, CodingKey { case tone, axes, baseIndex, date, tuning }
 
-    init(tone: [Double], base: EQPreset, date: Date = .now, tuning: [PEQBand]? = nil) {
+    init(tone: [Double], axes: Int = 2, base: EQPreset, date: Date = .now, tuning: [PEQBand]? = nil) {
         self.tone = tone
+        self.axes = axes
         self.base = base
         self.date = date
         self.tuning = tuning
@@ -27,6 +31,7 @@ struct FoundSound: Codable, Hashable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         tone = try c.decode([Double].self, forKey: .tone)
+        axes = try c.decodeIfPresent(Int.self, forKey: .axes) ?? 1
         base = EQPreset(rawValue: UInt8(clamping: try c.decode(Int.self, forKey: .baseIndex))) ?? .slEQ
         date = try c.decode(Date.self, forKey: .date)
         tuning = try c.decodeIfPresent([PEQBand].self, forKey: .tuning)
@@ -35,17 +40,23 @@ struct FoundSound: Codable, Hashable {
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(tone, forKey: .tone)
+        try c.encode(axes, forKey: .axes)
         try c.encode(Int(base.rawValue), forKey: .baseIndex)
         try c.encode(date, forKey: .date)
         try c.encodeIfPresent(tuning, forKey: .tuning)
     }
+
+    var names: [String] { axes == 1 ? ToneEQ.names : SoundAxes.names }
+    /// The EQ the test made from `tone`.
+    var mode: EQMode { axes == 1 ? .basic : .graphic }
+    var bands: [PEQBand] { axes == 1 ? ToneEQ.bands(tone) : SoundAxes.bands(tone) }
 }
 
 extension CustomEQ {
     /// Still exactly what "Find my sound" found (not adjusted since).
     var isUnchangedFind: Bool {
         guard let found else { return false }
-        return base == found.base && bands == ToneEQ.bands(found.tone)
+        return base == found.base && bands == found.bands
     }
 }
 
@@ -214,6 +225,28 @@ enum EQMode: Int, CaseIterable, Identifiable, Hashable {
 }
 
 /// Basic mode: three tone controls spread over the ten graphic bands with soft overlaps.
+/// The three controls "Find my sound" compares. Not `ToneEQ`: its mids are so broad that after level matching
+/// "more mids" sounds like less bass and treble, a choice the other two already ask. Vocals instead is a narrower
+/// presence bump around 2 kHz (1–4 kHz), which bass and treble cannot make. The result is a graphic EQ (whole dB per
+/// band), so what plays in the test is exactly what is saved. Android mirror: `SoundAxes` in `CustomEq.kt`.
+enum SoundAxes {
+    static let names = [String(localized: "Bass"), String(localized: "Vocals"), String(localized: "Treble")]
+    /// Share of each control per graphic band (32 Hz … 16 kHz).
+    static let weights: [[Double]] = [
+        [0.85, 0.85, 0.65, 0.25, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0.25, 0.8, 0.4, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0.2, 0.85, 0.85],
+    ]
+
+    static func gains(_ tone: [Double]) -> [Double] {
+        (0..<GraphicEQ.frequencies.count).map { i in
+            (0..<3).reduce(0.0) { $0 + weights[$1][i] * (($1 < tone.count) ? tone[$1] : 0) }.rounded()
+        }
+    }
+
+    static func bands(_ tone: [Double]) -> [PEQBand] { GraphicEQ.bands(gains(tone)) }
+}
+
 enum ToneEQ {
     static let range: ClosedRange<Double> = -6...6
     static let names = [String(localized: "Bass"), String(localized: "Mids"), String(localized: "Treble")]

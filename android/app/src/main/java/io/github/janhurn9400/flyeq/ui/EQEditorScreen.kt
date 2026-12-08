@@ -80,6 +80,8 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 internal val toneNames = listOf(R.string.tone_bass, R.string.tone_mid, R.string.tone_treble)
+/** The controls of "Find my sound" ([io.github.janhurn9400.flyeq.race.SoundAxes]). */
+internal val soundNames = listOf(R.string.tone_bass, R.string.tone_vocals, R.string.tone_treble)
 private val toneRanges = listOf("20–250 Hz", "250 Hz–4 kHz", "4–16 kHz")
 private val toneDetails = listOf(R.string.tone_bass_detail, R.string.tone_mid_detail, R.string.tone_treble_detail)
 private val regions = listOf(R.string.region_sub, R.string.region_sub, R.string.region_bass, R.string.region_low_mid,

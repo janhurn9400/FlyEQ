@@ -7239,22 +7239,22 @@
         }
       }
     },
-    "Listen to the mids: a part with vocals or guitar works best.": {
+    "Listen to the vocals: close and clear, or more relaxed? A part with singing works best.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Achte auf die Mitten: Am besten eine Stelle mit Gesang oder Gitarre."
+            "value": "Achte auf die Stimmen: nah und klar oder eher entspannt? Am besten eine Stelle mit Gesang."
           }
         }
       }
     },
-    "Listen to the treble: a part with cymbals, hi-hats or clear vocals works best.": {
+    "Listen to the treble: a part with cymbals or hi-hats works best.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Achte auf die Höhen: Am besten eine Stelle mit Becken, Hi-Hats oder klarem Gesang."
+            "value": "Achte auf die Höhen: Am besten eine Stelle mit Becken oder Hi-Hats."
           }
         }
       }
@@ -7275,6 +7275,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bei dieser Stelle im Song schwer zu hören. Der Vergleich kommt später nochmal; spul bis dahin zu einer passenden Stelle."
+          }
+        }
+      }
+    },
+    "Vocals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimmen"
           }
         }
       }

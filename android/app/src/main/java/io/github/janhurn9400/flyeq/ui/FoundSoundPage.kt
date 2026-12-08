@@ -48,7 +48,6 @@ import io.github.janhurn9400.flyeq.R
 import io.github.janhurn9400.flyeq.race.CustomEQ
 import io.github.janhurn9400.flyeq.race.EQMode
 import io.github.janhurn9400.flyeq.race.FoundSound
-import io.github.janhurn9400.flyeq.race.ToneEQ
 import java.text.DateFormat
 import java.util.Date
 
@@ -83,7 +82,7 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, on
         }
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                toneNames.forEachIndexed { i, n ->
+                (if (found.axes == 1) toneNames else soundNames).forEachIndexed { i, n ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(stringResource(n), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
                         val v = (found.tone.getOrNull(i) ?: 0.0).toInt()
@@ -119,7 +118,7 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, on
             OutlinedButton(onClick = {
                 comparing = false
                 model.compareFound(eq.id, null)
-                model.updateCustom(eq.copy(base = found.base, mode = EQMode.BASIC, tone = found.tone, bands = ToneEQ.bands(found.tone)))
+                model.updateCustom(eq.copy(base = found.base, mode = found.mode, tone = if (found.axes == 1) found.tone else eq.tone, bands = found.bands))
             }) {
                 Icon(Icons.AutoMirrored.Rounded.Undo, null)
                 Text(stringResource(R.string.found_restore), Modifier.padding(start = 8.dp))

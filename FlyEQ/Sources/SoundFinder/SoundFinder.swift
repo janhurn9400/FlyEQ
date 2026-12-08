@@ -4,7 +4,7 @@ import RaceKit
 
 /// "Find my sound": the user's own music plays, FlyEQ plays two variants of the factory tuning that plays now (A and
 /// B, equally loud, sides random) and asks which sounds better. `PreferenceSearch` picks the pairs; the result is a
-/// basic-mode EQ (bass, mids, treble) on that factory tuning. The hearing compensation stays on top the whole time,
+/// graphic EQ from three controls (bass, vocals, treble: `SoundAxes`) on that factory tuning. The hearing compensation stays on top the whole time,
 /// so the variants sound the way the EQ will. Everything is sent live (`0x0E03`, approved); nothing is written to the
 /// earbuds, and Cancel or Discard plays what played before.
 @MainActor
@@ -39,7 +39,7 @@ final class SoundFinder {
     var maxComparisons: Int { search.answered + search.remainingAtMost }
     var progress: Double { Double(search.answered) / Double(max(maxComparisons, 1)) }
     var isCheck: Bool { search.current?.isCheck == true }
-    /// The control the current pair is about (0 bass, 1 mids, 2 treble): the passage should have it.
+    /// The control the current pair is about (0 bass, 1 vocals, 2 treble): the passage should have it.
     var axis: Int? { search.current?.axis }
     /// "Hard to hear right now" is still possible for this pair (once per control, not for the checks).
     var canSkip: Bool { search.canSkip }
@@ -64,7 +64,7 @@ final class SoundFinder {
         let firstOnA = !pair.swapped
         let trims = Self.trims(pair.first, pair.second)
         let isFirst = (side == .a) == firstOnA
-        model.previewTone(isFirst ? pair.first : pair.second, base: base, trim: isFirst ? trims.first : trims.second)
+        model.previewSound(isFirst ? pair.first : pair.second, base: base, trim: isFirst ? trims.first : trims.second)
     }
 
     /// The answer for the current pair; nil: no difference.
@@ -143,7 +143,7 @@ final class SoundFinder {
 
     private func playResult() {
         let trims = Self.trims(tone, [0, 0, 0])
-        model.previewTone(comparing ? [0, 0, 0] : tone, base: base, trim: comparing ? trims.second : trims.first)
+        model.previewSound(comparing ? [0, 0, 0] : tone, base: base, trim: comparing ? trims.second : trims.first)
     }
 
     /// Saves the result as a new EQ and plays it.
@@ -159,8 +159,8 @@ final class SoundFinder {
 
     /// Extra master gain for each tone setting so both play at the level of the quieter one.
     private static func trims(_ a: [Double], _ b: [Double]) -> (first: Double, second: Double) {
-        PreferenceSearch.levelTrims(firstDB: AirohaPEQ.responseDB(ToneEQ.bands(a), at: PEQFit.grid),
-                                    secondDB: AirohaPEQ.responseDB(ToneEQ.bands(b), at: PEQFit.grid))
+        PreferenceSearch.levelTrims(firstDB: AirohaPEQ.responseDB(SoundAxes.bands(a), at: PEQFit.grid),
+                                    secondDB: AirohaPEQ.responseDB(SoundAxes.bands(b), at: PEQFit.grid))
     }
 
     /// Opens "Find my sound" (iPhone: sheet from the root view; Mac: its own window). `after`: wait for another
