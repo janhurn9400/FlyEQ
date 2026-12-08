@@ -23,6 +23,13 @@ import Testing
         #expect(try SharedPreset(fileData: p.fileData()) == p)
     }
 
+    /// A long emoji name is cut between characters in the link (120 bytes), never inside one.
+    @Test func longNameCutsBetweenCharacters() throws {
+        let p = SharedPreset(name: String(repeating: "🎧", count: 40), base: nil, curve: .basic([1, 0, 0]))
+        let back = try SharedPreset(link: p.link())
+        #expect(back.name == String(repeating: "🎧", count: 30))
+    }
+
     @Test func largestLinkStaysSmall() throws {
         let bands = (0..<10).map { PEQBand(frequency: 20 * pow(1000, Double($0) / 9), gain: -11.9, q: 9.99) }
         let p = SharedPreset(name: String(repeating: "W", count: 40), base: 4, curve: .parametric(bands), theme: 5)

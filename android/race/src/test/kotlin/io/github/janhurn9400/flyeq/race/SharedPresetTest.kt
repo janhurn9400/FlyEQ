@@ -30,6 +30,12 @@ class SharedPresetTest {
         }
     }
 
+    /** A long emoji name is cut between characters in the link (120 bytes), never inside one. */
+    @Test fun longNameCutsBetweenCharacters() {
+        val p = SharedPreset("🎧".repeat(40), null, null, SharedPreset.Curve.Basic(listOf(1, 0, 0)), 0)
+        assertEquals("🎧".repeat(30), SharedPreset.fromLink(p.link()).name)
+    }
+
     @Test fun fileRoundTrip() {
         for (p in samples) assertEquals(p, SharedPreset.fromFileData(p.fileData()))
     }

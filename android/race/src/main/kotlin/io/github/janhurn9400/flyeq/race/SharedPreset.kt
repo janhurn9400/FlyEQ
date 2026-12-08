@@ -133,7 +133,7 @@ data class SharedPreset(
         out += (mode or ((p.base ?: 7) shl 2)).toByte()
         out += p.theme.toByte()
         for (text in listOf(p.name, p.author ?: "")) {
-            val bytes = text.toByteArray(Charsets.UTF_8).take(120)
+            val bytes = utf8Prefix(text, 120)
             out += bytes.size.toByte()
             out += bytes
         }
@@ -151,7 +151,7 @@ data class SharedPreset(
         }
         p.origin?.let { o ->
             for (text in listOf(o.device, o.model ?: "")) {
-                val bytes = text.toByteArray(Charsets.UTF_8).take(120)
+                val bytes = utf8Prefix(text, 120)
                 out += bytes.size.toByte()
                 out += bytes
             }
@@ -335,6 +335,17 @@ data class SharedPreset(
         }
 
         /** Control and format characters removed, trimmed, at most 40 characters (grapheme clusters, like Swift). */
+        /** UTF-8 of [text], cut to at most [max] bytes between code points (never inside a character's bytes). */
+        internal fun utf8Prefix(text: String, max: Int): List<Byte> {
+            val out = ArrayList<Byte>()
+            for (cp in text.codePoints().toArray()) {
+                val b = String(Character.toChars(cp)).toByteArray(Charsets.UTF_8)
+                if (out.size + b.size > max) break
+                b.forEach(out::add)
+            }
+            return out
+        }
+
         fun clean(s: String): String {
             val sb = StringBuilder()
             s.codePoints().forEach { cp ->

@@ -175,7 +175,7 @@ extension SharedPreset {
         out.append(mode | (p.base ?? 7) << 2)
         out.append(UInt8(p.theme))
         for text in [p.name, p.author ?? ""] {
-            let bytes = Array(text.utf8.prefix(120))
+            let bytes = Self.utf8Prefix(text, 120)
             out.append(UInt8(bytes.count))
             out += bytes
         }
@@ -191,7 +191,7 @@ extension SharedPreset {
         }
         if let o = p.origin {
             for text in [o.device, o.model ?? ""] {
-                let bytes = Array(text.utf8.prefix(120))
+                let bytes = Self.utf8Prefix(text, 120)
                 out.append(UInt8(bytes.count))
                 out += bytes
             }
@@ -250,6 +250,17 @@ extension SharedPreset {
         guard baseBits <= 4 || baseBits == 7 else { throw .invalid("unknown base \(baseBits)") }
         self = try SharedPreset(name: name, author: author.isEmpty ? nil : author, base: baseBits == 7 ? nil : baseBits,
                                 curve: curve, theme: theme, chip: chip, origin: origin).validated()
+    }
+
+    /// UTF-8 of `text`, cut to at most `max` bytes between code points (never inside a character's bytes).
+    static func utf8Prefix(_ text: String, _ max: Int) -> [UInt8] {
+        var out: [UInt8] = []
+        for scalar in text.unicodeScalars {
+            let b = Array(String(scalar).utf8)
+            guard out.count + b.count <= max else { break }
+            out += b
+        }
+        return out
     }
 
     /// CRC-8, polynomial 0x07, init 0.
