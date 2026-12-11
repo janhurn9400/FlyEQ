@@ -157,6 +157,18 @@ At init: CMD answer `0D 04 00`.
   test's custom EQ step sends its one bass boost (`0x0E03`, +9 dB at 80 Hz, master −6 dB, RAM only, the user's EQ
   restored after). The app's own custom EQs stay off on this model until the tester confirms the boost by ear. The table
   also lists its noise modes (off, ANC, transparency; no adaptive), and the apps show only those.
+- **The Airoha SDK's save path matches these keys exactly** (AirReps156X `libpeq`, read 2026-12-11, nothing sent):
+  `PeqStageReadAudiPath` reads `0xF233` (`count u16 | type u16 | 00 00 | key`, takes the entry with type 0 = A2DP, falls
+  back to `0xF234`), `PeqStageReadPeqSubset` reads that key (`count u16 | (01 00 00 00 | key)…`), the Max answers
+  `0xF233` = 1 entry, type 0 → `0xF234`, and `0xF234` = 4 entries `0xF260`–`0xF263` in that format. `genSaveCoefPayload`
+  writes `block count u16 | 00 00 | blocks`, the same as `0xF260`–`0xF263`. Custom slot n (1–4) goes to coefficient key
+  `0xF27C + n` (`0xF27D`–`0xF280`) and UI data `0xEF00 + n`; the steps are `0x0A03` RECLAIM, `0x0A01` WRITEFULLKEY of the
+  coefficients, the group list with the new entry appended, `0x09FD` save status, then `0x0900` group index. On AB1571AM
+  Flycc saves to `0xE42C + n` with group list `0xE402` instead (see "Approved write commands"). None of this is sent to the
+  Max: flash writes stay blocked until approved and tested (rules 1, 2, 3, 6). Device type: `CommonStageGetDeviceType`
+  reads NVKEY `0xF2B0`, byte 8 of the answer: 0 = headset, else earbuds; the SDK only uses it for key mapping. Model
+  name: the FOTA path reads NVKEY `0xF500` (company and model name as text) for display only. The SDK never tells models
+  of one chip apart; Flycc does that in its encrypted code.
 - **Flycc iOS on these headphones (tester's screenshots, 2026-12-11):** chip shown as "AB1562AE" (FlyEQ read `AB1562E`
   from NVKEY `0x1002`, so Flycc's label probably comes from its own model table), BLE name `cc ultra max`, one battery
   (79 %). EQ Select offers **3 presets: Z EQ, Ultra Bass, Pure Voice** (Z EQ selected, matches the EQ byte `0x30` =
