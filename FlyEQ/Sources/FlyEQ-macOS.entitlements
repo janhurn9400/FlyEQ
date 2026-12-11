@@ -8,6 +8,10 @@
 	<true/>
 	<key>com.apple.security.device.camera</key>
 	<true/>
+	<!-- Save and open panels (diagnostics, shared presets, library transfer, import). Without it the sandbox
+	     silently refuses NSSavePanel/NSOpenPanel and nothing appears. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
 	<!-- Updates (Sparkle): read the feed and download the DMG; talk to Sparkle's installer services. -->
 	<key>com.apple.security.network.client</key>
 	<true/>
