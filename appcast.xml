@@ -4,22 +4,22 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.8</title>
-      <sparkle:version>39</sparkle:version>
-      <sparkle:shortVersionString>0.9.8</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.9</title>
+      <sparkle:version>40</sparkle:version>
+      <sparkle:shortVersionString>0.9.9</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.8</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.9</link>
       <description><![CDATA[
-<p><b>Custom EQs for the Max V3 TB.</b></p>
+<p><b>Custom EQs reach the Max V3 TB on the Mac and iPhone.</b></p>
 <ul>
-<li><b>Max V3 TB (AB1562E):</b> custom EQs, Find My Sound and Personal Tuning now work on these headphones. They build on the headphones' own factory tunings (Z EQ, Ultra Bass, Pure Voice), so an unchanged EQ sounds just like its preset. The EQ plays while FlyEQ is connected; writing it to the headphones is not available on this model yet. Pick "Max V3 TB" as your model in Settings to use it.</li>
-<li><b>Diagnostics report:</b> also reads where the Airoha SDK would store custom EQs, the device type and the firmware's model name (read only), to prepare more models.</li>
-<li><b>Model picker:</b> the hint now says what the choice does: on a model whose custom EQs testers confirmed, it turns them on.</li>
+<li><b>Fix (Mac and iPhone):</b> long commands such as a full custom EQ are now sent in packet-sized pieces, the way Airoha's own SDK does it. The Max V3 TB did not answer a 10-band EQ sent in one piece ("The earbuds are not responding"). Short commands and other earbuds are unchanged.</li>
+<li><b>Function test:</b> the custom EQ step now sends a full-size EQ, so it tests exactly what a real custom EQ needs.</li>
+<li><b>Diagnostics report:</b> shows the Bluetooth packet size and the last write error, to find such problems faster.</li>
 </ul>
-<p><b>Install:</b> Android → <code>FlyEQ-0.9.8.apk</code>, Mac → <code>FlyEQ-0.9.8.dmg</code>, iPhone → <code>FlyEQ-0.9.8.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
+<p><b>Install:</b> Android → <code>FlyEQ-0.9.9.apk</code>, Mac → <code>FlyEQ-0.9.9.dmg</code>, iPhone → <code>FlyEQ-0.9.9.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
 <p>The APK is signed with FlyEQ's own key. Certificate SHA-256: <code>EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4</code></p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.8/FlyEQ-0.9.8.dmg" length="9053696" type="application/x-apple-diskimage" sparkle:edSignature="qX3257DTL/6n3xQ94eI3vGIUhLFI/EtOQAhZAeLQ+BdwfQtTDVx3BqUW74ni1z0qHUfsJEFag/WhMVMqKFGPBA=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.9/FlyEQ-0.9.9.dmg" length="9057280" type="application/x-apple-diskimage" sparkle:edSignature="ArdOUS1TkkahqrWQGYt6QQ7dx4/md4u1HBqXz6Oy2qSnJl9Z9q9bJ/vzfPRAQRtAPCVp0IX7Xm1ay8VnMga3BQ=="/>
     </item>
   </channel>
 </rss>

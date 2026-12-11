@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.9",
+          "buildVersion": "40",
+          "date": "2026-12-12",
+          "localizedDescription": "**Custom EQs reach the Max V3 TB on the Mac and iPhone.**\n\n- **Fix (Mac and iPhone):** long commands such as a full custom EQ are now sent in packet-sized pieces, the way Airoha's own SDK does it. The Max V3 TB did not answer a 10-band EQ sent in one piece (\"The earbuds are not responding\"). Short commands and other earbuds are unchanged.\n- **Function test:** the custom EQ step now sends a full-size EQ, so it tests exactly what a real custom EQ needs.\n- **Diagnostics report:** shows the Bluetooth packet size and the last write error, to find such problems faster.\n\n**Install:** Android → `FlyEQ-0.9.9.apk`, Mac → `FlyEQ-0.9.9.dmg`, iPhone → `FlyEQ-0.9.9.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.9/FlyEQ-0.9.9.ipa",
+          "size": 7384417,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.8",
           "buildVersion": "39",
           "date": "2026-12-11",
