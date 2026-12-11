@@ -144,7 +144,7 @@ struct HomeView: View {
                         Section { UnknownEarbudsCard().padding(.vertical, 6) }.auraRows()
                     }
                     Section("Battery") {
-                        BatteryRow(battery: model.session.battery)
+                        BatteryRow(battery: model.session.battery, headphones: model.isHeadphones)
                             .padding(.vertical, 6)
                         NavigationLink { BatteryView() } label: { BatteryRemainingLabel() }
                     }

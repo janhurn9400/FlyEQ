@@ -1,0 +1,12 @@
+{
+  "note": "Status pushes (0x2100 / 0D) as received, with the expected decoding. noise = NoiseControl raw value (1 off, 2 ANC, 3 transparency), status = undecoded status event code.",
+  "pushes": [
+    {"source": "AB1571AM, own buds", "hex": "055b050000210d0801", "expect": {"noise": 1}},
+    {"source": "AB1571AM, own buds", "hex": "055b050000210d0400", "expect": {"status": 4}},
+    {"source": "AB1562E Max V3 TB, Discord tester 2026-12-11, noise button", "hex": "055b0a0000210d014f5e00000200", "expect": {"noise": 2}},
+    {"source": "AB1562E Max V3 TB, Discord tester 2026-12-11, noise button", "hex": "055b0a0000210d014f5e00000300", "expect": {"noise": 3}},
+    {"source": "AB1562E Max V3 TB, after every settings read", "hex": "055b050000210d0404", "expect": {"status": 4}},
+    {"source": "AB1562E Max V3 TB, every 30 s", "hex": "055b080000210d004f5e0000", "expect": {"battery": [79, 94, 0, 0]}},
+    {"source": "synthetic: 0D 01 with an unknown mode byte stays a status event", "hex": "055b0a0000210d014f5e00000900", "expect": {"status": 1}}
+  ]
+}

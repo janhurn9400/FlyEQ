@@ -315,3 +315,24 @@ class PEQSlotTest {
         assertNotNull(PEQSlots.check(RaceID.EQ_SELECT, bytesOf(0, 0, 6), relayed = true))
     }
 }
+
+/** shared/fixtures/status-pushes.json: status pushes of several chips, as received. */
+class StatusPushTest {
+    @Test fun decodesEveryPush() {
+        val pushes = Fixtures.json("status-pushes.json").getValue("pushes").jsonArray.map { it.jsonObject }
+        for (p in pushes) {
+            val source = p.str("source")
+            val msg = FlyccMessage.of(RaceFrame.decode(hex(p.str("hex"))))
+            val e = p.getValue("expect").jsonObject
+            when {
+                "noise" in e -> assertEquals(source, FlyccMessage.NoiseControlChanged(NoiseControl.of(e.getValue("noise").jsonPrimitive.int)!!), msg)
+                "status" in e -> assertEquals(source, FlyccMessage.StatusEvent(e.getValue("status").jsonPrimitive.int), msg)
+                else -> {
+                    val b = (msg as? FlyccMessage.BatteryMsg)?.battery ?: return fail("no battery: $source")
+                    val want = e.getValue("battery").jsonArray.map { it.jsonPrimitive.int }
+                    assertEquals(source, want.take(3), listOf(b.right.percent, b.left.percent, b.case.percent))
+                }
+            }
+        }
+    }
+}

@@ -99,7 +99,7 @@ final class FunctionTest {
         case .preset:
             String(localized: "Play music. FlyEQ switches the preset and reads it back.")
         case .customEQ:
-            String(localized: "Play music. FlyEQ sends a clear bass boost (+9 dB around 80 Hz). Your EQ is restored at the end.")
+            String(localized: "Turn the volume down first, then play music. FlyEQ sends a clear bass boost (+9 dB around 80 Hz). Your EQ is restored at the end.")
         case .options:
             String(localized: "FlyEQ briefly switches each approved setting, reads it back and sets it back right away. Nothing to listen for here.")
         }
@@ -146,7 +146,16 @@ final class FunctionTest {
         case .touchNoise:
             await watch { if case .noiseControlChanged = $0 { true } else { false } }
         case .caseLid:
-            await watch { _ in true }
+            // Only a lid event or a battery push with the other lid state counts: these buds also push the battery
+            // every 30 s and a status event after each settings read, which said nothing about the lid.
+            let lidBefore = model.session.battery?.lidOpen
+            await watch {
+                switch $0 {
+                case .statusEvent(BudsSession.caseEvent): true
+                case .battery(let b): lidBefore != nil && b.lidOpen != lidBefore
+                default: false
+                }
+            }
         case .noise(let n):
             await write { try await self.model.session.setNoiseControl(n) }
         case .preset(let p):
@@ -216,23 +225,31 @@ final class FunctionTest {
         }
     }
 
-    /// Waits for a message the buds send on their own; records every such message in the detail.
+    /// Waits for a message the buds send on their own. The detail lists every such message with its raw bytes and
+    /// the settings bytes that changed meanwhile (read before and after), so a report shows what the buds did even
+    /// when FlyEQ cannot decode it yet.
     private func watch(_ match: (FlyccMessage) -> Bool) async {
+        let before = try? await model.session.readSettings()
         let start = Date()
         let deadline = start.addingTimeInterval(TimeInterval(Self.watchSeconds))
+        var matched = false
         while Date() < deadline, !Task.isCancelled {
-            let seen = model.session.unsolicited.filter { $0.date >= start }
-            if seen.contains(where: { match($0.message) }) {
+            if model.session.unsolicited.contains(where: { $0.date >= start && match($0.message) }) {
+                matched = true
                 // Give the buds a moment for follow-up messages (state pushes after the change).
                 try? await Task.sleep(for: .milliseconds(800))
-                let all = model.session.unsolicited.filter { $0.date >= start }.map(\.message)
-                set(.observed, all.map(Self.describe).joined(separator: "\n"))
-                return
+                break
             }
             try? await Task.sleep(for: .milliseconds(200))
         }
-        let other = model.session.unsolicited.filter { $0.date >= start }.map(\.message)
-        set(.notObserved, other.isEmpty ? nil : other.map(Self.describe).joined(separator: "\n"))
+        let seen = model.session.unsolicited.filter { $0.date >= start }
+        var lines = seen.map { "\(Self.describe($0.message)) | \(hexString($0.bytes))" }
+        if let before, let after = try? await model.session.readSettings() {
+            let changed = before.diff(to: after)
+            lines.append(changed.isEmpty ? "Settings unchanged"
+                         : "Settings changed: " + changed.map { String(format: "[%d] %02X→%02X", $0.index, $0.before, $0.after) }.joined(separator: ", "))
+        }
+        set(matched ? .observed : .notObserved, lines.isEmpty ? nil : lines.joined(separator: "\n"))
     }
 
     private func testOptions() async {

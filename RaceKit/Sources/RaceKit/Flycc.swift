@@ -277,6 +277,10 @@ public enum FlyccMessage: Equatable, Sendable {
             self = .battery(Battery(right: d[2], left: d[3], case: d[4], flags: d[5]))
         case VendorSub.status where d.count >= 3 && d[1] == 0x08:
             self = NoiseControl(rawValue: d[2]).map(FlyccMessage.noiseControlChanged) ?? .statusEvent(d[1])
+        case VendorSub.status where d.count >= 7 && d[1] == 0x01:
+            // AB1562E (Max V3 TB): `0D 01 <R> <L> <case> <flags> <mode> 00`, pushed when the mode changes on the
+            // headphones or from the phone's Control Center; Off is not pushed. AB1571AM never sends `0D 01`.
+            self = NoiseControl(rawValue: d[6]).map(FlyccMessage.noiseControlChanged) ?? .statusEvent(d[1])
         case VendorSub.status where d.count >= 3 && d[1] == 0x07:
             self = .gameModeChanged(d[2] != 0)
         case VendorSub.status where d.count >= 2:

@@ -277,8 +277,10 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                     // The codec answer is only valid while audio plays, so ask again now and then.
                                     LaunchedEffect(Unit) {
                                         while (true) {
-                                            model.session.readAudioLink()
-                                            delay(5_000)
+                                            // Slower while no codec is reported (no audio, or buds that answer FF),
+                                            // so the log in the diagnostics report is not filled with it.
+                                            val link = model.session.readAudioLink()
+                                            delay(if (link == null) 30_000 else 5_000)
                                         }
                                     }
                                     InfoRow(R.string.info_audio, buds.audioLink?.summary ?: stringResource(R.string.info_audio_idle))

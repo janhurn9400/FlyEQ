@@ -167,3 +167,31 @@ func hex(_ s: String) -> [UInt8] { bytes(fromHex: s)! }
         #expect(!OutgoingGuard.check([1, 2, 3]).allowed)
     }
 }
+
+/// `shared/fixtures/status-pushes.json`: status pushes of several chips, as received.
+@Suite struct StatusPushTests {
+    struct File: Decodable {
+        struct Push: Decodable {
+            struct Expect: Decodable { let noise: UInt8?; let status: UInt8?; let battery: [Int]? }
+            let source: String; let hex: String; let expect: Expect
+        }
+        let pushes: [Push]
+    }
+
+    @Test func decodesEveryPush() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: root.appending(path: "shared/fixtures/status-pushes.json")))
+        for p in file.pushes {
+            let msg = FlyccMessage(try RaceFrame.decode(hex(p.hex)))
+            if let n = p.expect.noise {
+                #expect(msg == .noiseControlChanged(NoiseControl(rawValue: n)!), "\(p.source)")
+            } else if let s = p.expect.status {
+                #expect(msg == .statusEvent(s), "\(p.source)")
+            } else if let b = p.expect.battery {
+                guard case .battery(let battery) = msg else { Issue.record("no battery: \(p.source)"); continue }
+                #expect([battery.right.percent, battery.left.percent, battery.caseLevel.percent] == Array(b.prefix(3)), "\(p.source)")
+            }
+        }
+    }
+}

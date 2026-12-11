@@ -23,6 +23,8 @@ data class CloneModel(
     val features: List<String>,
     /** [UnknownDevice.guess] that leads to this model. */
     val guess: String? = null,
+    /** Over-ear headphones (the "Max" replicas): one battery, no case lid. */
+    val headphones: Boolean = false,
 )
 
 object CloneModels {
@@ -49,8 +51,8 @@ object CloneModels {
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
         CloneModel("tb-pro2-v5.2", "Pro 2 V5.2 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
-        CloneModel("tb-max-v3", "Max V3 TB", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
-            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+        CloneModel("tb-max-v3", "Max V3 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E"), "FlyCC",
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), headphones = true),
         CloneModel("tb-pro1-v4.9", "Pro 1 V4.9", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
         CloneModel("tb-pro3-v6", "Pro 3 V6 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
@@ -60,9 +62,9 @@ object CloneModels {
         CloneModel("tb-2-v3e", "2 V3E", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
             listOf(F.eq, F.touch)),
         CloneModel("tb-max-v3p", "Max V3P", "TigerBuilder", listOf("AB1561M", "AB1562F"), "FlyCC",
-            listOf()),
+            listOf(), headphones = true),
         CloneModel("tb-max-v2-metal", "Max V2 Metal", "TigerBuilder", listOf("AB1561M", "AB1562F"), "FlyCC",
-            listOf()),
+            listOf(), headphones = true),
         CloneModel("hr-pro2-v5.3", "Pro 2 V5.3 HR", "HR", listOf("AB1562AE", "AB1562E"), "BullSuper",
             listOf()),
         CloneModel("hr-pro2-v5.2", "Pro 2 V5.2 HR", "HR", listOf("AB1562AE", "AB1562E"), "BullSuper",

@@ -126,6 +126,21 @@ For the EQ, the answer contains an extra byte (capture `52`, `51`, `51`, `52`, `
 - Important: the pushes arrive as type `0x5B` (response), not as `0x5D`.
 At init: CMD answer `0D 04 00`.
 
+**AB1562E (Max V3 TB over-ear, diagnostics from a tester on macOS, 2026-12-11):**
+- `0D 01 <R> <L> <case> <flags> <mode> 00`, e.g. `0D 01 4F 5E 00 00 02 00`: pushed when the noise mode changes, from the
+  headphones' button or from the Mac's Control Center. `mode` uses the Flycc values (`01` off, `02` ANC, `03`
+  transparency). A switch to Off was never pushed in the tester's logs (the button cycles ANC ↔ transparency; Off from
+  Control Center only showed in the settings array). AB1571AM never sends `0D 01` (247× `0D 04`, 5× `0D 08`, 16× `0D 00`
+  across our captures). Decoded as `noiseControlChanged`; an unknown mode stays a status event.
+- Battery: the headphones' one battery is the byte in the **right** slot (`4F` = 79 %, same as macOS showed and as
+  `0x0CD6` reports). The left slot (`5E`) has an unknown meaning; case `00` (the Smart Case has no battery). FlyEQ shows
+  one "Headphones" gauge when the user picked a model marked `headphones` in `clone-models.json`.
+- `0D 04` follows every settings read, like on AB1571AM.
+- Settings answer: 31 bytes, EQ byte `0x30` (3 groups), so `looksLikeFlycc` fails and the chip stays read-only.
+- Device info (`0x2100/09`): `09 81 AF 63 63 05 00 5C 00 | 4F 5E 00 00` vs AB1571AM `09 91 AD 63 63 21 00 1B 00 | 5C 5E 01 05`.
+  Bytes 1–2 or 5–8 may be a model code (Flycc picks its preset names somehow); not confirmed.
+- Test vectors: `shared/fixtures/status-pushes.json`.
+
 ### `0x0E`: challenge/response, probably authentication (observed)
 
 ```
@@ -509,7 +524,7 @@ Which table Flycc picks is decided by the code encrypted with 360 Jiagu; it cann
 - `experimental`: another chip, but the `0x2100/0A` answer has the Flycc layout (`DeviceSettings.looksLikeFlycc`: ≥ 34 bytes, noise control and EQ preset readable). Writes allowed, every change is read back. Neutral preset names ("Preset 1–5"), because Flycc picks the name table per product in its encrypted code. No factory curves (NVKEY layout only known for AB157x).
 - `readOnly`: chip unreadable or no Flycc layout. Display only.
 
-**Diagnostics export** (`BudsSession.collectDiagnostics`, read commands only): device info `09`, settings `0A`, NVKEYs `0x1002` chip, `0xFC06` firmware, `0xF202`/`0xF203` device name, `0xF2F0` ear detection, `0xF2F3` touch, `0xF2E7` key mapping, `0xF2EA` voice assistant, `0xE18C` configuration (all from the SDK, AB155x/1562), plus `0x2C83` GET_MMI_COMMON_CONFIG modules 0/1/2/12 and the last 200 log lines. JSON `flyeq-diagnose-1`. `0x2C83` is in both allowlists as a read command, `0x2C82` (SET) stays blocked.
+**Diagnostics export** (`BudsSession.collectDiagnostics`, read commands only): device info `09`, settings `0A`, NVKEYs `0x1002` chip, `0xFC06` firmware, `0xF202`/`0xF203` device name, `0xF2F0` ear detection, `0xF2F3` touch, `0xF2E7` key mapping, `0xF2EA` voice assistant, `0xE18C` configuration (all from the SDK, AB155x/1562), `0xE410`–`0xE414` factory EQ curves (since 2026-12-11, so a report shows how many presets a chip has and how they sound), plus `0x2C83` GET_MMI_COMMON_CONFIG modules 0/1/2/12 and the last 200 log lines. JSON `flyeq-diagnose-1`. `0x2C83` is in both allowlists as a read command, `0x2C82` (SET) stays blocked.
 
 **SDK commands per chip** (AirReps156X, read statically, not checked on any hardware):
 

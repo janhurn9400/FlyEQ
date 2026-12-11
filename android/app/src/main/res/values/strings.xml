@@ -34,6 +34,7 @@
     <string name="section_battery">Battery</string>
     <string name="battery_left">Left</string>
     <string name="battery_right">Right</string>
+    <string name="battery_headphones">Headphones</string>
     <string name="battery_case">Case</string>
     <string name="lid_open">open</string>
     <string name="lid_closed">closed</string>

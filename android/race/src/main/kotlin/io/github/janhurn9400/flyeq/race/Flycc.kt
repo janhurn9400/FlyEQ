@@ -230,6 +230,9 @@ sealed class FlyccMessage {
                         BatteryMsg(Battery.of(d.u8(2), d.u8(3), d.u8(4), d.u8(5)))
                     d.size >= 3 && d.u8(1) == 0x08 ->
                         NoiseControl.of(d.u8(2))?.let { NoiseControlChanged(it) } ?: StatusEvent(d.u8(1))
+                    // AB1562E (Max V3 TB): 0D 01 <R> <L> <case> <flags> <mode> 00; Off is not pushed.
+                    d.size >= 7 && d.u8(1) == 0x01 ->
+                        NoiseControl.of(d.u8(6))?.let { NoiseControlChanged(it) } ?: StatusEvent(d.u8(1))
                     d.size >= 3 && d.u8(1) == 0x07 -> GameModeChanged(d.u8(2) != 0)
                     d.size >= 2 -> StatusEvent(d.u8(1))
                     else -> Other(p)

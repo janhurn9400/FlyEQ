@@ -67,7 +67,8 @@ public final class BudsSession {
     public var onLog: ((LogEntry) -> Void)?
     /// Messages the buds sent on their own (no request was waiting for them), e.g. a mode changed on the bud or the
     /// case lid. Read only; the function test watches these.
-    public private(set) var unsolicited: [(date: Date, message: FlyccMessage)] = []
+    /// Messages the buds sent on their own (no request waiting for them), with the raw frame, newest last.
+    public private(set) var unsolicited: [(date: Date, message: FlyccMessage, bytes: [UInt8])] = []
 
     /// The custom EQ curve currently on the buds (sent with `0x0E03`), nil while a preset is active.
     /// Not readable from the buds: it is what this session last sent successfully.
@@ -244,7 +245,7 @@ public final class BudsSession {
         (0xF2E7, "Key mapping (SDK AB155x)"),
         (0xF2EA, "Voice assistant (SDK AB155x/1562)"),
         (0xE18C, "Configuration (SDK AB155x)"),
-    ]
+    ] + (0..<5).map { (StockCurve.nvkeyBase + UInt16($0), "Factory EQ \($0 + 1)") }
 
     /// Module ids for `0x2C83` GET_MMI_COMMON_CONFIG (SDK AB1568 branch; AB157x/158x reportedly use it too).
     public static let diagnosticMMIModules: [(module: UInt16, label: String)] = [
@@ -437,7 +438,7 @@ public final class BudsSession {
                 if let i = waiters.firstIndex(where: { $0.match(msg) }) {
                     waiters.remove(at: i).cont.resume(returning: msg)
                 } else {
-                    unsolicited.append((Date(), msg))
+                    unsolicited.append((Date(), msg, p.bytes))
                     if unsolicited.count > 50 { unsolicited.removeFirst(unsolicited.count - 50) }
                 }
             case .junk(let b), .incomplete(let b):
@@ -447,7 +448,7 @@ public final class BudsSession {
     }
 
     /// Status event `0D 06`: case lid / case state changed (sonabud).
-    static let caseEvent: UInt8 = 0x06
+    public static let caseEvent: UInt8 = 0x06
 
     private func apply(_ msg: FlyccMessage) {
         switch msg {

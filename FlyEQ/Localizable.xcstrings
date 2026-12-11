@@ -2315,6 +2315,16 @@
         }
       }
     },
+    "Headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfhörer"
+          }
+        }
+      }
+    },
     "Heard": {
       "localizations": {
         "de": {
@@ -3752,12 +3762,12 @@
         }
       }
     },
-    "Play music. FlyEQ sends a clear bass boost (+9 dB around 80 Hz). Your EQ is restored at the end.": {
+    "Turn the volume down first, then play music. FlyEQ sends a clear bass boost (+9 dB around 80 Hz). Your EQ is restored at the end.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spiel Musik ab. FlyEQ sendet einen deutlichen Bass-Boost (+9 dB um 80 Hz). Am Ende wird dein EQ wiederhergestellt."
+            "value": "Stell zuerst die Lautstärke leiser, dann spiel Musik ab. FlyEQ sendet einen deutlichen Bass-Boost (+9 dB um 80 Hz). Am Ende wird dein EQ wiederhergestellt."
           }
         }
       }

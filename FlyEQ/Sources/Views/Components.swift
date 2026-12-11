@@ -122,13 +122,20 @@ struct ErrorBanner: View {
 
 struct BatteryRow: View {
     let battery: Battery?
+    /// Over-ear headphones (model picked in the table): one battery, which the buds report in the right slot
+    /// (Max V3 TB, checked against the Mac's own reading); the other slot means something else, no case.
+    var headphones = false
 
     var body: some View {
         HStack(spacing: 8) {
-            BatteryGauge(label: String(localized: "Left"), symbol: "earbud.left", level: battery?.left)
-            BatteryGauge(label: String(localized: "Right"), symbol: "earbud.right", level: battery?.right)
-            BatteryGauge(label: String(localized: "Case"), symbol: "earbuds.case", level: battery?.caseLevel,
-                         detail: battery.map { $0.lidOpen ? String(localized: "open") : String(localized: "closed") })
+            if headphones {
+                BatteryGauge(label: String(localized: "Headphones"), symbol: "headphones", level: battery?.right)
+            } else {
+                BatteryGauge(label: String(localized: "Left"), symbol: "earbud.left", level: battery?.left)
+                BatteryGauge(label: String(localized: "Right"), symbol: "earbud.right", level: battery?.right)
+                BatteryGauge(label: String(localized: "Case"), symbol: "earbuds.case", level: battery?.caseLevel,
+                             detail: battery.map { $0.lidOpen ? String(localized: "open") : String(localized: "closed") })
+            }
         }
         .frame(maxWidth: .infinity)
     }

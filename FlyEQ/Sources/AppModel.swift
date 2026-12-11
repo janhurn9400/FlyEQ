@@ -181,6 +181,7 @@ final class AppModel {
         guard isReady else { return nil }
         var report = await session.collectDiagnostics()
         report.functionTest = functionTest
+        report.platform = Self.platformDescription
         if !CloneModels.candidates(chipName: session.chip?.name).isEmpty {
             report.model = ModelPicker.report(key: CloneModels.key(chipName: session.chip?.name))
         }
@@ -203,6 +204,22 @@ final class AppModel {
         })
         return picked.count == 1 ? picked.first : nil
     }
+
+    /// Where a report is made, e.g. "macOS 26.1, FlyEQ 0.9.3 (34)": transport and app version matter for reading it.
+    static var platformDescription: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        #if os(macOS)
+        let os = "macOS"
+        #else
+        let os = "iOS"
+        #endif
+        let info = Bundle.main.infoDictionary
+        let app = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        return "\(os) \(v.majorVersion).\(v.minorVersion).\(v.patchVersion), FlyEQ \(app)"
+    }
+
+    /// Over-ear headphones (a "Max" model picked in the table): one battery, no case lid.
+    var isHeadphones: Bool { CloneModels.model(id: myModel)?.headphones == true }
 
     /// Which models to ask about, where the model matters (sharing, the gallery's "My Earbuds"): only while the user
     /// has not answered for this chip and the chip fits more than one model.

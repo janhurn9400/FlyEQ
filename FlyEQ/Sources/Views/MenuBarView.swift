@@ -25,7 +25,7 @@ struct MenuBarView: View {
                 module { UnknownEarbudsCard(inMenuBar: true) }
             } else {
                 module {
-                    BatteryRow(battery: model.session.battery)
+                    BatteryRow(battery: model.session.battery, headphones: model.isHeadphones)
                     Divider()
                     Button { MenuBarController.shared?.showBattery() } label: {
                         HStack {
@@ -543,7 +543,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             image?.isTemplate = true
             button.image = image
             if let b = model.session.battery, model.isReady {
-                button.title = " \(min(b.left.percent, b.right.percent)) %"
+                button.title = " \(model.isHeadphones ? b.right.percent : min(b.left.percent, b.right.percent)) %"
             } else {
                 button.title = ""
             }

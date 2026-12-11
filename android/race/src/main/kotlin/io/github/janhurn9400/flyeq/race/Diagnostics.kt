@@ -97,7 +97,7 @@ data class Diagnostics(
             0xF2E7 to "Key mapping (SDK AB155x)",
             0xF2EA to "Voice assistant (SDK AB155x/1562)",
             0xE18C to "Configuration (SDK AB155x)",
-        )
+        ) + (0 until 5).map { (0xE410 + it) to "Factory EQ ${it + 1}" }
 
         /** Module ids for `0x2C83` GET_MMI_COMMON_CONFIG (SDK AB1568 branch). Mirror of RaceKit. */
         val mmiModules: List<Pair<Int, String>> = listOf(

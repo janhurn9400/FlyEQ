@@ -32,6 +32,7 @@
     <string name="section_battery">Akku</string>
     <string name="battery_left">Links</string>
     <string name="battery_right">Rechts</string>
+    <string name="battery_headphones">Kopfhörer</string>
     <string name="battery_case">Case</string>
     <string name="lid_open">offen</string>
     <string name="lid_closed">zu</string>

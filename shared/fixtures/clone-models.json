@@ -87,9 +87,11 @@
     {
       "id": "tb-max-v3",
       "name": "Max V3 TB",
+      "headphones": true,
       "builder": "TigerBuilder",
       "chips": [
-        "AB1562AE"
+        "AB1562AE",
+        "AB1562E"
       ],
       "app": "FlyCC",
       "features": [
@@ -165,6 +167,7 @@
     {
       "id": "tb-max-v3p",
       "name": "Max V3P",
+      "headphones": true,
       "builder": "TigerBuilder",
       "chips": [
         "AB1561M",
@@ -176,6 +179,7 @@
     {
       "id": "tb-max-v2-metal",
       "name": "Max V2 Metal",
+      "headphones": true,
       "builder": "TigerBuilder",
       "chips": [
         "AB1561M",

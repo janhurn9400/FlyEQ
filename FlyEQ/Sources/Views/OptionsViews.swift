@@ -465,8 +465,10 @@ private struct AudioLinkRow: View {
         .animation(.smooth, value: model.session.audioLink)
         .task {
             while !Task.isCancelled {
-                await model.session.readAudioLink()
-                try? await Task.sleep(for: .seconds(5))
+                // Every 5 s while the buds report a codec; otherwise (no audio, or buds without this query, which
+                // answer FF) every 30 s, so the log the diagnostics report carries is not filled with it.
+                let link = await model.session.readAudioLink()
+                try? await Task.sleep(for: .seconds(link == nil ? 30 : 5))
             }
         }
     }

@@ -9,6 +9,7 @@ import Testing
             let id, name, builder, app: String
             let chips, features: [String]
             let guess: String?
+            let headphones: Bool?
         }
         let models: [Model]
     }
@@ -19,7 +20,7 @@ import Testing
         #expect(f.models.count == CloneModels.all.count)
         for (j, m) in zip(f.models, CloneModels.all) {
             #expect(j.id == m.id && j.name == m.name && j.builder == m.builder && j.app == m.app)
-            #expect(j.chips == m.chips && j.guess == m.guess)
+            #expect(j.chips == m.chips && j.guess == m.guess && (j.headphones ?? false) == m.headphones)
             #expect(j.features == m.features.map(\.rawValue))
         }
         #expect(Set(CloneModels.all.map(\.id)).count == CloneModels.all.count)
@@ -31,6 +32,7 @@ import Testing
         #expect(!CloneModels.candidates(chipName: "AB1562AE").contains { $0.id == "tb-pro3-v6" })
         #expect(CloneModels.candidates(chipName: "ab1571am_earbuds").map(\.id) == ["tb-pro3-v7", "tb-pro2-v5.3", "tb-4-v3"])
         #expect(CloneModels.candidates(chipName: "AB1562E_Earbuds").first?.id == "tb-pro2-v5.2")  // Issue #1
+        #expect(CloneModels.candidates(chipName: "AB1562E").contains { $0.id == "tb-max-v3" && $0.headphones })  // Issue #5
         #expect(CloneModels.candidates(chipName: nil).isEmpty)
         #expect(CloneModels.candidates(chipName: "AB1585").isEmpty)
         #expect(CloneModels.candidates(guess: "huilian").count == 6)

@@ -593,6 +593,9 @@ class AppModel(private val app: Application) {
      * Where a shared EQ is made: the picked model's name, else the chip (never the Bluetooth name, which often holds the
      * owner's name), and the fingerprint of the factory tuning it builds on. Null before the buds were read.
      */
+    /** Over-ear headphones (a "Max" model picked in the table): one battery, no case lid. */
+    fun isHeadphones(): Boolean = CloneModels.model(myModel())?.headphones == true
+
     /**
      * Which models to ask about where the model matters (sharing, the gallery's "My earbuds"): only while the user has not
      * answered for this chip and the chip fits more than one model.

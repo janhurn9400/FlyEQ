@@ -154,7 +154,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                 item {
                     Section(stringResource(R.string.section_battery)) {
                         Column {
-                            BatteryRow(buds.battery)
+                            BatteryRow(buds.battery, model.isHeadphones())
                             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                             BatteryRemainingRow(model, onBattery)
                         }
@@ -279,12 +279,17 @@ fun Section(title: String?, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BatteryRow(battery: Battery?) {
+private fun BatteryRow(battery: Battery?, headphones: Boolean) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        BatteryGauge(stringResource(R.string.battery_left), battery?.left, null)
-        BatteryGauge(stringResource(R.string.battery_right), battery?.right, null)
-        BatteryGauge(stringResource(R.string.battery_case), battery?.case,
-            battery?.let { stringResource(if (it.lidOpen) R.string.lid_open else R.string.lid_closed) })
+        if (headphones) {
+            // Over-ear headphones report their one battery in the right slot (Max V3 TB, checked against macOS).
+            BatteryGauge(stringResource(R.string.battery_headphones), battery?.right, null)
+        } else {
+            BatteryGauge(stringResource(R.string.battery_left), battery?.left, null)
+            BatteryGauge(stringResource(R.string.battery_right), battery?.right, null)
+            BatteryGauge(stringResource(R.string.battery_case), battery?.case,
+                battery?.let { stringResource(if (it.lidOpen) R.string.lid_open else R.string.lid_closed) })
+        }
     }
 }
 

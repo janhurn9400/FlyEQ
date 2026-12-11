@@ -22,9 +22,11 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     public let features: [Feature]
     /// `UnknownDevice.guess` that leads to this model (earbuds without RACE).
     public let guess: String?
+    /// Over-ear headphones (the "Max" replicas): one battery, no case lid.
+    public let headphones: Bool
 
     public init(id: String, name: String, builder: String, chips: [String], app: String, features: [Feature],
-                guess: String? = nil) {
+                guess: String? = nil, headphones: Bool = false) {
         self.id = id
         self.name = name
         self.builder = builder
@@ -32,6 +34,7 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
         self.app = app
         self.features = features
         self.guess = guess
+        self.headphones = headphones
     }
 }
 
@@ -48,8 +51,8 @@ public enum CloneModels {
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-pro2-v5.2", name: "Pro 2 V5.2 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
-        .init(id: "tb-max-v3", name: "Max V3 TB", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
-              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+        .init(id: "tb-max-v3", name: "Max V3 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], headphones: true),
         .init(id: "tb-pro1-v4.9", name: "Pro 1 V4.9", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-pro3-v6", name: "Pro 3 V6 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
@@ -59,9 +62,9 @@ public enum CloneModels {
         .init(id: "tb-2-v3e", name: "2 V3E", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
               features: [.eq, .touch]),
         .init(id: "tb-max-v3p", name: "Max V3P", builder: "TigerBuilder", chips: ["AB1561M", "AB1562F"], app: "FlyCC",
-              features: []),
+              features: [], headphones: true),
         .init(id: "tb-max-v2-metal", name: "Max V2 Metal", builder: "TigerBuilder", chips: ["AB1561M", "AB1562F"], app: "FlyCC",
-              features: []),
+              features: [], headphones: true),
         .init(id: "hr-pro2-v5.3", name: "Pro 2 V5.3 HR", builder: "HR", chips: ["AB1562AE", "AB1562E"], app: "BullSuper",
               features: []),
         .init(id: "hr-pro2-v5.2", name: "Pro 2 V5.2 HR", builder: "HR", chips: ["AB1562AE", "AB1562E"], app: "BullSuper",
