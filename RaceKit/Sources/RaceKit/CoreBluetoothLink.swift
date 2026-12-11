@@ -90,13 +90,39 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
         let verdict = OutgoingGuard.check(frame)
         guard verdict.allowed else { throw .blocked(verdict.reason) }
         guard isReady, let p = peripheral, let tx else { throw .notReady }
-        // Without response when the characteristic allows it and the frame fits into one packet; a longer frame
-        // (custom EQ) goes as a write with response, which CoreBluetooth splits up (up to 512 bytes).
-        let fits = frame.count <= p.maximumWriteValueLength(for: .withoutResponse)
-        let type: CBCharacteristicWriteType =
-            tx.properties.contains(.writeWithoutResponse) && (fits || !tx.properties.contains(.write))
-                ? .withoutResponse : .withResponse
-        p.writeValue(Data(frame), for: tx, type: type)
+        // Without response when the characteristic allows it and the frame fits into one packet. A longer frame
+        // (custom EQ) is cut into packet-sized pieces written one after another, as the Airoha SDK does
+        // (`H4Transport.parseTxDataToPacket`, MTU − 3): the buds put the RACE frame back together from its length.
+        // CoreBluetooth's own long write (prepare/execute) worked on AB1571AM but went unanswered on the Max V3 TB.
+        let packet = p.maximumWriteValueLength(for: .withoutResponse)
+        if frame.count <= packet {
+            let type: CBCharacteristicWriteType =
+                tx.properties.contains(.writeWithoutResponse) || !tx.properties.contains(.write)
+                    ? .withoutResponse : .withResponse
+            p.writeValue(Data(frame), for: tx, type: type)
+            return
+        }
+        let type: CBCharacteristicWriteType = tx.properties.contains(.write) ? .withResponse : .withoutResponse
+        var at = 0
+        while at < frame.count {
+            let end = min(at + max(packet, 20), frame.count)
+            p.writeValue(Data(frame[at..<end]), for: tx, type: type)
+            at = end
+        }
+        splitFrames += 1
+    }
+
+    /// Frames sent in pieces since the link came up, and the last write error CoreBluetooth reported.
+    private var splitFrames = 0
+    private var lastWriteError: String?
+
+    public var linkInfo: String? {
+        guard let p = peripheral else { return nil }
+        var parts = ["packet \(p.maximumWriteValueLength(for: .withoutResponse)) bytes",
+                     "with response \(p.maximumWriteValueLength(for: .withResponse)) bytes",
+                     "split frames \(splitFrames)"]
+        if let lastWriteError { parts.append("last write error: \(lastWriteError)") }
+        return parts.joined(separator: ", ")
     }
 
     // MARK: - Connection flow
@@ -157,6 +183,8 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
         peripheral = nil
         tx = nil
         rx = nil
+        splitFrames = 0
+        lastWriteError = nil
     }
 
     /// The link is gone without a disconnect callback (Bluetooth off, permission revoked).
@@ -253,6 +281,10 @@ extension CoreBluetoothLink: @preconcurrency CBPeripheralDelegate {
         guard characteristic.uuid == rx?.uuid, characteristic.isNotifying, error == nil else { return }
         state = .ready(peripheral.name ?? "Earbuds")
         onReady?()
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        if let error { lastWriteError = error.localizedDescription }
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {

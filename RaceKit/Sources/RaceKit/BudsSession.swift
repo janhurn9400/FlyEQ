@@ -310,6 +310,7 @@ public final class BudsSession {
             }
             queries[name] = if case .other(let p)? = msg { hexString(p.payload) } else { "no answer" }
         }
+        if let info = transport.linkInfo { queries["Link"] = info }
         report.queries = queries
         for (module, label) in Self.diagnosticMMIModules {
             let name = "Module \(module) \(label)"

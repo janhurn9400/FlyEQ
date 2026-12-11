@@ -167,6 +167,16 @@ At init: CMD answer `0D 04 00`.
   With that model picked, custom EQs, Find My Sound and Personal Tuning play live through `0x0E03` on top of the
   factory tunings from `0xF260`–`0xF262` (fixture `shared/fixtures/stock-presets-ab1562e.json`). Nothing is stored on
   the headphones; the app sends the curve again on connect and when playback starts. Saving to slots stays blocked.
+- **Report 7 (FlyEQ 0.9.8, macOS, 2026-12-12):** factory tunings read; a flat custom EQ sounded the same as Z EQ, but
+  every 10-band `0x0E03` (frame 433 bytes, two rates) went **unanswered**, while the 1-band test frame (73 bytes) was
+  acked. The buds kept answering other requests. CoreBluetooth sent the long frame as one write with response (long
+  write, prepare/execute); the Airoha SDK instead cuts frames into MTU − 3 pieces (`H4Transport`) and the firmware
+  reassembles them. Since 2026-12-12 `CoreBluetoothLink` does the same for frames longer than one packet and reports
+  packet size, split frames and the last write error in the diagnostics (`queries.Link`). Same bytes, no new command.
+  Untested on the Max so far. New read-only keys: `0xF2B0` = `40 00 00 CE …` (22 bytes; the SDK's byte 8 = `0x40`, so
+  "earbuds", not usable to recognise headphones), `0xF500` = 32 zero bytes (no model name), `0xEF01`–`0xEF03` hold
+  default UI data, `0xF27D`–`0xF27F` = `00`, and **`0xF280` holds unrelated data** (not an EQ curve): the SDK's slot
+  keys are not free on this firmware, another reason to keep slot writes blocked.
 - **The Airoha SDK's save path matches these keys exactly** (AirReps156X `libpeq`, read 2026-12-11, nothing sent):
   `PeqStageReadAudiPath` reads `0xF233` (`count u16 | type u16 | 00 00 | key`, takes the entry with type 0 = A2DP, falls
   back to `0xF234`), `PeqStageReadPeqSubset` reads that key (`count u16 | (01 00 00 00 | key)…`), the Max answers

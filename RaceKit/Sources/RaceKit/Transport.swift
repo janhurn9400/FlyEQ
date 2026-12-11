@@ -10,6 +10,13 @@ public protocol RaceTransport: AnyObject {
 
     /// Sends one complete frame. Implementations must refuse frames the guard does not allow.
     func write(_ frame: [UInt8]) throws(TransportError)
+
+    /// Link details for the diagnostics report (packet size, split frames, write errors); nil when there are none.
+    var linkInfo: String? { get }
+}
+
+public extension RaceTransport {
+    var linkInfo: String? { nil }
 }
 
 public enum TransportError: Error, Equatable, Sendable {
