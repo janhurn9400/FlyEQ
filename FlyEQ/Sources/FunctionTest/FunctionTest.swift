@@ -77,7 +77,7 @@ final class FunctionTest {
     func title(_ kind: Kind) -> String {
         switch kind {
         case .battery: String(localized: "Battery level")
-        case .touchNoise: String(localized: "Switch the mode on the earbud")
+        case .touchNoise: String(localized: "Switch the mode by hand")
         case .caseLid: String(localized: "Open and close the case")
         case .noise(let n): String(localized: "Noise Control: \(L(n.displayName))")
         case .preset(let p): String(localized: "EQ preset: \(model.presetName(p))")
@@ -91,11 +91,11 @@ final class FunctionTest {
         case .battery:
             String(localized: "Compare the values with what you expect (e.g. freshly charged = nearly full).")
         case .touchNoise:
-            String(localized: "Tap “Watch”, then switch the noise mode on the earbud itself (e.g. long press). FlyEQ waits \(Self.watchSeconds) seconds for the earbuds to report it.")
+            String(localized: "Tap “Watch”, then switch the noise mode on the earbuds or headphones themselves (e.g. long press or the noise button). FlyEQ waits \(Self.watchSeconds) seconds for them to report it.")
         case .caseLid:
-            String(localized: "Put one earbud in the case, tap “Watch”, open and close the lid. FlyEQ waits \(Self.watchSeconds) seconds for a report.")
+            String(localized: "Put one earbud in the case, tap “Watch”, open and close the lid. FlyEQ waits \(Self.watchSeconds) seconds for a report. Headphones without a case lid: tap “Skip”.")
         case .noise:
-            String(localized: "Put the earbuds in and ideally play something. FlyEQ switches and reads back whether it was applied.")
+            String(localized: "Put the earbuds in or the headphones on and ideally play something. FlyEQ switches and reads back whether it was applied.")
         case .preset:
             String(localized: "Play music. FlyEQ switches the preset and reads it back.")
         case .customEQ:

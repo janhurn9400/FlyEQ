@@ -3933,22 +3933,22 @@
         }
       }
     },
-    "Put one earbud in the case, tap “Watch”, open and close the lid. FlyEQ waits %lld seconds for a report.": {
+    "Put one earbud in the case, tap “Watch”, open and close the lid. FlyEQ waits %lld seconds for a report. Headphones without a case lid: tap “Skip”.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lege einen Earbud ins Case, tippe auf „Beobachten“, öffne und schließe den Deckel. FlyEQ wartet %lld Sekunden auf eine Meldung."
+            "value": "Lege einen Earbud ins Case, tippe auf „Beobachten“, öffne und schließe den Deckel. FlyEQ wartet %lld Sekunden auf eine Meldung. Kopfhörer ohne Case-Deckel: tippe auf „Überspringen“."
           }
         }
       }
     },
-    "Put the earbuds in and ideally play something. FlyEQ switches and reads back whether it was applied.": {
+    "Put the earbuds in or the headphones on and ideally play something. FlyEQ switches and reads back whether it was applied.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setz die Earbuds auf und spiel am besten etwas ab. FlyEQ schaltet um und liest zurück, ob es übernommen wurde."
+            "value": "Setz die Earbuds ein oder den Kopfhörer auf und spiel am besten etwas ab. FlyEQ schaltet um und liest zurück, ob es übernommen wurde."
           }
         }
       }
@@ -5066,12 +5066,12 @@
         }
       }
     },
-    "Switch the mode on the earbud": {
+    "Switch the mode by hand": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modus am Earbud wechseln"
+            "value": "Modus von Hand wechseln"
           }
         }
       }
@@ -5196,12 +5196,12 @@
         }
       }
     },
-    "Tap “Watch”, then switch the noise mode on the earbud itself (e.g. long press). FlyEQ waits %lld seconds for the earbuds to report it.": {
+    "Tap “Watch”, then switch the noise mode on the earbuds or headphones themselves (e.g. long press or the noise button). FlyEQ waits %lld seconds for them to report it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe auf „Beobachten“ und wechsle dann am Earbud selbst den Noise-Modus (z. B. lang drücken). FlyEQ wartet %lld Sekunden, ob die Earbuds das melden."
+            "value": "Tippe auf „Beobachten“ und wechsle dann an den Earbuds oder am Kopfhörer selbst den Noise-Modus (z. B. lang drücken oder die Noise-Taste). FlyEQ wartet %lld Sekunden, ob sie das melden."
           }
         }
       }
