@@ -20,8 +20,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.9.6"
-    CURRENT_PROJECT_VERSION: "37"
+    MARKETING_VERSION: "0.9.7"
+    CURRENT_PROJECT_VERSION: "38"
 
 targets:
   FlyEQ:

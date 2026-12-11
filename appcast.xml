@@ -4,23 +4,22 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.6</title>
-      <sparkle:version>37</sparkle:version>
-      <sparkle:shortVersionString>0.9.6</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.7</title>
+      <sparkle:version>38</sparkle:version>
+      <sparkle:shortVersionString>0.9.7</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.6</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.7</link>
       <description><![CDATA[
-<p><b>First controls for the Max V3 TB and other earbuds with a shorter settings layout.</b></p>
+<p><b>A first custom EQ check for the Max V3 TB, and the function test on Android.</b></p>
 <ul>
-<li><b>Max V3 TB (AB1562E):</b> noise control and the three presets can now be switched from FlyEQ, experimentally: every change is read back. Custom EQ stays off for now, until its format is checked on these headphones.</li>
-<li><b>Preset lists</b> show only the presets your earbuds or headphones actually have.</li>
-<li><b>Function test:</b> on these headphones it now also switches the noise mode, a preset and the other settings, and restores everything at the end.</li>
-<li><b>Safer experimental writes:</b> on untested chips FlyEQ only changes a setting when it knows the current value, so it can always be put back.</li>
+<li><b>Max V3 TB (AB1562E):</b> the function test now sends one clear bass boost through the live EQ (RAM only, your sound is restored right after). If you hear it, custom EQs can be unlocked for these headphones next. Pick "Max V3 TB" as your model in Settings first, and turn the volume down before that step.</li>
+<li><b>Max V3 TB:</b> noise control shows only the modes the headphones have (ANC, transparency, off), and only the six settings Flycc offers.</li>
+<li><b>Android:</b> the guided function test is here too (Settings › About), with the same steps and report as on iPhone and Mac.</li>
 </ul>
-<p><b>Install:</b> Android → <code>FlyEQ-0.9.6.apk</code>, Mac → <code>FlyEQ-0.9.6.dmg</code>, iPhone → <code>FlyEQ-0.9.6.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
+<p><b>Install:</b> Android → <code>FlyEQ-0.9.7.apk</code>, Mac → <code>FlyEQ-0.9.7.dmg</code>, iPhone → <code>FlyEQ-0.9.7.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
 <p>The APK is signed with FlyEQ's own key. Certificate SHA-256: <code>EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4</code></p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.6/FlyEQ-0.9.6.dmg" length="9032704" type="application/x-apple-diskimage" sparkle:edSignature="kd1DERtdOcGRf9mUJkUFaeL4Zcd5RVjYJVPLyw2HRZsw+S0+AOs1lxEGv5g8ShOdDJZmrzumZwr5a0XvR+ZsCA=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.7/FlyEQ-0.9.7.dmg" length="9042944" type="application/x-apple-diskimage" sparkle:edSignature="f98WxR82hi9Xd9BPnAIZsKVJ3u4oU5ijQcnBJQKtQkv1VFTGrVYSOkG2TB4K8+OJldk+jozarwuz6NU4nOGECg=="/>
     </item>
   </channel>
 </rss>
