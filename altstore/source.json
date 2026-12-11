@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.5",
+          "buildVersion": "36",
+          "date": "2026-12-11",
+          "localizedDescription": "**Preset names for the Max V3 TB and a deeper diagnostics report.**\n\n- **Max V3 TB:** with the model picked under Settings › About, the presets show Flycc's names (Z EQ, Ultra Bass, Pure Voice) instead of numbers.\n- **Diagnostics report:** also reads where older Airoha chips (AB155x/AB1562) keep their EQ, read only. This is the next step towards EQ support for them.\n- **README:** the AltStore / SideStore source has its own section, so iPhone updates are easy to set up.\n\n**Install:** Android → `FlyEQ-0.9.5.apk`, Mac → `FlyEQ-0.9.5.dmg`, iPhone → `FlyEQ-0.9.5.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.5/FlyEQ-0.9.5.ipa",
+          "size": 7372356,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.4",
           "buildVersion": "35",
           "date": "2026-12-11",
