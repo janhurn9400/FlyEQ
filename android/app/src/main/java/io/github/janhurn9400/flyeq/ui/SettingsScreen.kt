@@ -297,6 +297,8 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 }
                                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                                 if (buds.isReady || model.isDemo) DiagnosticsRow(model, enabled = buds.isReady)
+                                // Earbuds not verified yet: the guided test (same steps and report as on iOS and the Mac).
+                                if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED) FunctionTestRow(model)
                                 else UnknownDevicesRow(model)
                                 ListItem(
                                     onClick = onShowLog,

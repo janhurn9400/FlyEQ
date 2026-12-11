@@ -1,0 +1,288 @@
+package io.github.janhurn9400.flyeq
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.janhurn9400.flyeq.race.BudsError
+import io.github.janhurn9400.flyeq.race.BudsOption
+import io.github.janhurn9400.flyeq.race.BudsSession
+import io.github.janhurn9400.flyeq.race.DeviceSettings
+import io.github.janhurn9400.flyeq.race.EQPreset
+import io.github.janhurn9400.flyeq.race.FlyccMessage
+import io.github.janhurn9400.flyeq.race.FunctionTestReport
+import io.github.janhurn9400.flyeq.race.NoiseControl
+import io.github.janhurn9400.flyeq.race.OutgoingGuard
+import io.github.janhurn9400.flyeq.race.PEQBand
+import io.github.janhurn9400.flyeq.race.WriteAccess
+import kotlinx.coroutines.delay
+
+/**
+ * Guided function test for earbuds that are not verified yet, mirror of the Apple app's `FunctionTest`. Each step is
+ * started by the user. Writes only use the commands the app sends anyway (allowlisted, read back), and only on
+ * experimental chips; read-only chips get the steps that just watch what the buds report. The state is saved first and
+ * set back at the end. Step ids, results and the report are the same as on iOS and the Mac.
+ */
+class FunctionTest(private val model: AppModel) {
+    sealed class Kind {
+        data object Battery : Kind()
+        data object TouchNoise : Kind()
+        data object CaseLid : Kind()
+        data class Noise(val mode: NoiseControl) : Kind()
+        data class Preset(val preset: EQPreset) : Kind()
+        data object CustomEQ : Kind()
+        data object Options : Kind()
+
+        val id: String
+            get() = when (this) {
+                Battery -> "battery"
+                TouchNoise -> "touchNoise"
+                CaseLid -> "caseLid"
+                is Noise -> "noise.${mode.raw}"
+                is Preset -> "preset.${preset.raw}"
+                CustomEQ -> "customEQ"
+                Options -> "options"
+            }
+    }
+
+    enum class Outcome(val raw: String) {
+        PENDING("pending"), RUNNING("running"), OK("ok"), NOT_APPLIED("notApplied"), REJECTED("rejected"),
+        NO_ANSWER("noAnswer"), BLOCKED("blocked"), OBSERVED("observed"), NOT_OBSERVED("notObserved"),
+        SKIPPED("skipped"), INFO("info"),
+    }
+
+    enum class Answer(val raw: String) { YES("yes"), NO("no"), UNSURE("unsure") }
+
+    data class Step(
+        val kind: Kind,
+        val outcome: Outcome = Outcome.PENDING,
+        val answer: Answer? = null,
+        val detail: String? = null,
+    )
+
+    private val session get() = model.session
+    private val state get() = model.buds.value
+
+    val writes: Boolean = state.writeAccess != WriteAccess.READ_ONLY
+    val steps = mutableStateListOf<Step>()
+    var index by mutableIntStateOf(0)
+        private set
+    var restored by mutableStateOf(true)
+        private set
+    var earbuds by mutableStateOf("")
+    var comment by mutableStateOf("")
+
+    private var backup: DeviceSettings? = null
+    private var backupCustom: String? = null
+    private var wrote = false
+
+    init {
+        val kinds = mutableListOf<Kind>(Kind.Battery, Kind.TouchNoise, Kind.CaseLid)
+        if (writes) {
+            val current = state.noiseControl
+            kinds += NoiseControl.entries.filter { it != current }.map { Kind.Noise(it) }
+            // A preset the buds have that is not playing (the Max V3 TB has only 3).
+            val count = state.settings?.eqPresetCount ?: EQPreset.entries.size
+            val playing = state.eqPreset
+            val preset = when {
+                playing == EQPreset.ULTRA_BASS -> EQPreset.SL_EQ
+                count >= 5 -> EQPreset.ULTRA_BASS
+                playing == EQPreset.SL_EQ -> EQPreset.entries[1]
+                else -> EQPreset.SL_EQ
+            }
+            kinds += Kind.Preset(preset)
+            if (state.allowsCustomEQ) kinds += Kind.CustomEQ
+            kinds += Kind.Options
+        }
+        steps.addAll(kinds.map { Step(it) })
+    }
+
+    val current: Step? get() = steps.getOrNull(index)
+    val isFinished: Boolean get() = index >= steps.size
+    val isRunning: Boolean get() = current?.outcome == Outcome.RUNNING
+
+    /** English step title for the report (the screen shows the localized one). */
+    fun reportTitle(kind: Kind): String = when (kind) {
+        Kind.Battery -> "Battery level"
+        Kind.TouchNoise -> "Switch the mode by hand"
+        Kind.CaseLid -> "Open and close the case"
+        is Kind.Noise -> "Noise Control: ${kind.mode.logName}"
+        is Kind.Preset -> "EQ preset: ${model.presetName(kind.preset, state)}"
+        Kind.CustomEQ -> "Custom EQ"
+        Kind.Options -> "More Settings"
+    }
+
+    // Running
+
+    suspend fun run() {
+        val step = current ?: return
+        if (step.outcome == Outcome.RUNNING) return
+        if (backup == null && writes) {
+            // Save the state before the first change (read, then write, then read back).
+            backup = runCatching { session.readSettings() }.getOrNull()
+            backupCustom = model.activeCustomID.value
+        }
+        set(Outcome.RUNNING, null)
+        when (val k = step.kind) {
+            Kind.Battery -> {
+                runCatching { session.readBattery() }
+                val b = state.battery
+                if (b != null) set(Outcome.INFO, "L ${b.left.percent} % · R ${b.right.percent} % · Case ${b.case.percent} %")
+                else set(Outcome.NO_ANSWER, null)
+            }
+            Kind.TouchNoise -> watch { it is FlyccMessage.NoiseControlChanged }
+            Kind.CaseLid -> {
+                // Only a lid event or a battery push with the other lid state counts: these buds also push the battery
+                // every 30 s and a status event after each settings read, which said nothing about the lid.
+                val lidBefore = state.battery?.lidOpen
+                watch {
+                    (it is FlyccMessage.StatusEvent && it.event == BudsSession.CASE_EVENT) ||
+                        (it is FlyccMessage.BatteryMsg && lidBefore != null && it.battery.lidOpen != lidBefore)
+                }
+            }
+            is Kind.Noise -> write { session.setNoiseControl(k.mode) }
+            is Kind.Preset -> write { session.setEQPreset(k.preset) }
+            Kind.CustomEQ -> write { session.setCustomEQ(listOf(PEQBand(80.0, 9.0, 0.8)), masterGain = -6.0) }
+            Kind.Options -> testOptions()
+        }
+    }
+
+    fun answer(a: Answer) {
+        if (index in steps.indices) steps[index] = steps[index].copy(answer = a)
+    }
+
+    fun next() {
+        if (index in steps.indices && steps[index].outcome == Outcome.PENDING) {
+            steps[index] = steps[index].copy(outcome = Outcome.SKIPPED)
+        }
+        index += 1
+    }
+
+    /** Sets back what the test changed. Called at the end and when the test is cancelled. */
+    suspend fun restore() {
+        if (!wrote) return
+        wrote = false
+        var ok = true
+        val b = backup
+        b?.noiseControl?.let { n ->
+            if (state.noiseControl != n) runCatching { session.setNoiseControl(n) }.onFailure { ok = false }
+        }
+        val custom = backupCustom
+        if (custom != null) {
+            model.applyCustom(custom)
+        } else {
+            b?.eqPreset?.let { p ->
+                if (state.customEQ != null || state.eqPreset != p) runCatching { session.setEQPreset(p) }.onFailure { ok = false }
+            }
+        }
+        restored = ok
+    }
+
+    val report: FunctionTestReport
+        get() = FunctionTestReport(
+            steps = steps.map {
+                FunctionTestReport.Step(it.kind.id, reportTitle(it.kind), it.outcome.raw, it.answer?.raw, it.detail)
+            },
+            earbuds = earbuds.trim().ifEmpty { null },
+            comment = comment.trim().ifEmpty { null },
+            restored = restored,
+        )
+
+    // Helpers
+
+    private fun set(outcome: Outcome, detail: String?) {
+        if (index in steps.indices) steps[index] = steps[index].copy(outcome = outcome, detail = detail)
+    }
+
+    private suspend fun write(action: suspend () -> Unit) {
+        wrote = true
+        try {
+            action()
+            set(Outcome.OK, null)
+        } catch (e: Exception) {
+            set(outcome(e), model.message(e))
+        }
+    }
+
+    /**
+     * Waits for a message the buds send on their own. The detail lists every such message with its raw bytes and the
+     * settings bytes that changed meanwhile (read before and after), so a report shows what the buds did even when
+     * FlyEQ cannot decode it yet.
+     */
+    private suspend fun watch(match: (FlyccMessage) -> Boolean) {
+        val before = runCatching { session.readSettings() }.getOrNull()
+        val start = System.currentTimeMillis()
+        val deadline = start + WATCH_SECONDS * 1000L
+        var matched = false
+        while (System.currentTimeMillis() < deadline) {
+            if (session.unsolicited.any { it.time >= start && match(it.message) }) {
+                matched = true
+                delay(800) // follow-up messages (state pushes after the change)
+                break
+            }
+            delay(200)
+        }
+        val lines = session.unsolicited.filter { it.time >= start }
+            .map { "${describe(it.message)} | ${it.bytes.joinToString(" ") { b -> "%02X".format(b) }}" }
+            .toMutableList()
+        val after = before?.let { runCatching { session.readSettings() }.getOrNull() }
+        if (before != null && after != null) {
+            val changed = before.diff(after)
+            lines += if (changed.isEmpty()) "Settings unchanged"
+            else "Settings changed: " + changed.joinToString(", ") { "[%d] %02X→%02X".format(it.index, it.before, it.after) }
+        }
+        set(if (matched) Outcome.OBSERVED else Outcome.NOT_OBSERVED, lines.joinToString("\n").ifEmpty { null })
+    }
+
+    private suspend fun testOptions() {
+        val lines = mutableListOf<String>()
+        var failed = false
+        for (option in BudsOption.entries) {
+            if (!OutgoingGuard.isApproved(option) || !model.optionShown(option)) continue
+            val old = state.settings?.value(option)
+            val other = option.values.firstOrNull { it != old }
+            if (old == null || old !in option.values || other == null) {
+                lines += "${option.logName}: not readable"
+                continue
+            }
+            wrote = true
+            try {
+                session.setOption(option, other)
+                session.setOption(option, old)
+                lines += "${option.logName}: OK"
+            } catch (e: Exception) {
+                failed = true
+                lines += "${option.logName}: ${outcome(e).raw}"
+                runCatching { session.setOption(option, old) }
+            }
+        }
+        set(if (failed) Outcome.NOT_APPLIED else Outcome.OK, lines.joinToString("\n"))
+    }
+
+    companion object {
+        /** How long the watching steps wait for the buds to report something. */
+        const val WATCH_SECONDS = 20
+
+        fun outcome(e: Throwable): Outcome = when (e) {
+            is BudsError.VerificationFailed -> Outcome.NOT_APPLIED
+            is BudsError.Rejected -> Outcome.REJECTED
+            is BudsError.Timeout, is BudsError.NotConnected -> Outcome.NO_ANSWER
+            is BudsError.Blocked, is BudsError.UnverifiedChip -> Outcome.BLOCKED
+            else -> Outcome.REJECTED
+        }
+
+        fun describe(m: FlyccMessage): String = when (m) {
+            is FlyccMessage.BatteryMsg -> "Battery L ${m.battery.left.percent} R ${m.battery.right.percent} Case ${m.battery.case.percent}"
+            is FlyccMessage.Settings -> "Settings"
+            is FlyccMessage.SetAck -> "Set 0x%02X %s".format(m.setting, if (m.ok) "OK" else "rejected")
+            is FlyccMessage.NoiseControlChanged -> "Noise Control → ${m.value.logName}"
+            is FlyccMessage.GameModeChanged -> "Gaming mode ${if (m.on) "on" else "off"}"
+            is FlyccMessage.StatusEvent -> "Status-Event 0x%02X".format(m.event)
+            is FlyccMessage.Info -> "Device info"
+            is FlyccMessage.NvkeyValue -> "NVKEY value"
+            is FlyccMessage.PeqAck -> "Custom EQ ${if (m.ok) "OK" else "rejected"}"
+            is FlyccMessage.Other -> "Packet 0x%04X: %s".format(m.packet.id, m.packet.payload.take(16).joinToString(" ") { "%02X".format(it) })
+        }
+    }
+}

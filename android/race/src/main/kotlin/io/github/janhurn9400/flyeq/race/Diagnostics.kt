@@ -41,6 +41,8 @@ data class Diagnostics(
     val hrProbe: Map<String, String>? = null,
     /** The model the user picked from [CloneModels] (id or [CloneModels.UNKNOWN]); null when not asked. */
     val model: String? = null,
+    /** Results of the guided function test, when the user ran it. */
+    val functionTest: FunctionTestReport? = null,
 ) {
     fun json(): JsonObject = buildJsonObject {
         // Sorted keys like RaceKit's encoder.
@@ -49,6 +51,7 @@ data class Diagnostics(
         put("created", DateTimeFormatter.ISO_INSTANT.format(created.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)))
         firmware?.let { put("firmware", it) }
         put("format", FORMAT)
+        functionTest?.let { put("functionTest", it.json()) }
         hrProbe?.let { p -> putJsonObject("hrProbe") { p.toSortedMap().forEach { (k, v) -> put(k, v) } } }
         info?.let { put("info", it) }
         putJsonArray("log") { log.forEach { add(JsonPrimitive(it)) } }
@@ -116,3 +119,40 @@ internal val WriteAccess.rawName: String
         WriteAccess.EXPERIMENTAL -> "experimental"
         WriteAccess.READ_ONLY -> "readOnly"
     }
+
+/** Results of the guided function test (same JSON as RaceKit's `FunctionTestReport`). */
+data class FunctionTestReport(
+    val steps: List<Step>,
+    /** Optional, typed by the user: model name, where bought. */
+    val earbuds: String? = null,
+    val comment: String? = null,
+    /** Whether everything changed during the test was set back. */
+    val restored: Boolean,
+) {
+    data class Step(
+        val id: String,
+        val title: String,
+        /** ok, notApplied, rejected, noAnswer, blocked, observed, notObserved, skipped, info */
+        val result: String,
+        /** yes, no, unsure, or null when not asked or not answered. */
+        val answer: String? = null,
+        val detail: String? = null,
+    )
+
+    fun json(): JsonObject = buildJsonObject {
+        comment?.let { put("comment", it) }
+        earbuds?.let { put("earbuds", it) }
+        put("restored", restored)
+        putJsonArray("steps") {
+            steps.forEach { s ->
+                add(buildJsonObject {
+                    s.answer?.let { put("answer", it) }
+                    s.detail?.let { put("detail", it) }
+                    put("id", s.id)
+                    put("result", s.result)
+                    put("title", s.title)
+                })
+            }
+        }
+    }
+}

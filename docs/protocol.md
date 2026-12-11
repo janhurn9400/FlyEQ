@@ -140,6 +140,19 @@ At init: CMD answer `0D 04 00`.
 - Device info (`0x2100/09`): `09 81 AF 63 63 05 00 5C 00 | 4F 5E 00 00` vs AB1571AM `09 91 AD 63 63 21 00 1B 00 | 5C 5E 01 05`.
   Bytes 1–2 or 5–8 may be a model code (Flycc picks its preset names somehow); not confirmed.
 - Test vectors: `shared/fixtures/status-pushes.json`.
+- **First writes (tester's function test, FlyEQ 0.9.6, 2026-12-11):** `0F 09` noise control ANC/transparency/off applied and
+  heard; adaptive (`04`) acked but not applied (the Max has three modes). `0F 0A 00 00 01` preset applied and heard, ack
+  `0F 0A 01 00 00 30` with the same extra byte as on AB1571AM. Options applied and read back: wear detection `0x01`, ANC
+  filter `0x08`, low latency `0x0B`, wind noise `0x10`, head tracking `0x14` (accepted although Flycc shows none), wind
+  sensitivity `0x16`, end call `0x1A`. Stem sensitivity `0x11`/`0x12` and press timing `0x13` acked but not applied. All
+  restored. Since then the model table limits the Max to Flycc's six settings.
+- **EQ keys (old layout, read 2026-12-11):** `0xE4xx` all empty; `0xF233` = `01 00 00 00 34 F2` (audio path → group list
+  `0xF234`), `0xF234` = 4 groups → `0xF260`–`0xF263`. Each holds `block count u16 | 00 00 | blocks`, blocks exactly as in
+  the `0x0E03` payload: rate 1 (44.1k) and rate 2 (48k), shorts `[n, b0 b1 b2 a1 a2 …, master gain]` (no length prefix,
+  unlike AB1571AM's `0xE410+n`). Stages: `F260` 10, `F261` 10, `F262` 5, `F263` 10. Decoded at 48k: `F261` lifts the low
+  end most (+12.8 dB at 32 Hz), `F262` lifts 1–4 kHz, which fits Flycc's order Z EQ, Ultra Bass, Pure Voice for groups
+  0–2; `F263` is a fourth set the settings byte (3 groups) does not announce. Same coefficient format as the `0x0E03`
+  encoder, so a live custom EQ is likely to work; untested.
 - **Flycc iOS on these headphones (tester's screenshots, 2026-12-11):** chip shown as "AB1562AE" (FlyEQ read `AB1562E`
   from NVKEY `0x1002`, so Flycc's label probably comes from its own model table), BLE name `cc ultra max`, one battery
   (79 %). EQ Select offers **3 presets: Z EQ, Ultra Bass, Pure Voice** (Z EQ selected, matches the EQ byte `0x30` =

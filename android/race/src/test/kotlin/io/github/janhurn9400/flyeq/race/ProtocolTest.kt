@@ -348,3 +348,21 @@ class ShortLayoutTest {
         assertNull(max.value(BudsOption.CONVERSATION_AWARENESS))
     }
 }
+
+/** The function test result in the report: same keys as RaceKit's `FunctionTestReport`. */
+class FunctionTestReportTest {
+    @Test fun reportCarriesTheTest() {
+        val test = FunctionTestReport(
+            steps = listOf(FunctionTestReport.Step("noise.2", "Noise Control: ANC", "ok", "yes"),
+                FunctionTestReport.Step("caseLid", "Open and close the case", "skipped")),
+            restored = true,
+        )
+        val json = Diagnostics(java.time.Instant.EPOCH, "AB1562E", null, "experimental", functionTest = test).json()
+        val ft = json.getValue("functionTest").jsonObject
+        assertEquals(listOf("restored", "steps"), ft.keys.toList())
+        val first = ft.getValue("steps").jsonArray[0].jsonObject
+        assertEquals(listOf("answer", "id", "result", "title"), first.keys.toList())
+        assertEquals("ok", first.str("result"))
+        assertFalse("answer" in ft.getValue("steps").jsonArray[1].jsonObject)
+    }
+}

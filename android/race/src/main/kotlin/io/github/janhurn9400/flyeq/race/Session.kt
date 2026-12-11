@@ -149,7 +149,10 @@ class BudsSession(
     var onConnected: (() -> Unit)? = null
 
     /** Messages the buds sent on their own (nothing was waiting for them), newest last. */
-    val unsolicited = ArrayDeque<Pair<Long, FlyccMessage>>()
+    /** Messages the buds sent on their own (no request waiting for them), with the raw frame, newest last. */
+    val unsolicited = ArrayDeque<Unsolicited>()
+
+    data class Unsolicited(val time: Long, val message: FlyccMessage, val bytes: ByteArray)
 
     private val stream = RaceStream()
 
@@ -593,7 +596,7 @@ class BudsSession(
                         waiters.remove(w)
                         w.result.complete(msg)
                     } else {
-                        unsolicited.addLast(System.currentTimeMillis() to msg)
+                        unsolicited.addLast(Unsolicited(System.currentTimeMillis(), msg, p.bytes))
                         while (unsolicited.size > 50) unsolicited.removeFirst()
                     }
                 }

@@ -284,13 +284,16 @@ class AppModel(private val app: Application) {
     }
 
     /** Read-only report for a GitHub issue (chip, firmware, raw answers, log); null when not connected. */
-    suspend fun makeDiagnostics(): io.github.janhurn9400.flyeq.race.Diagnostics? {
+    suspend fun makeDiagnostics(
+        functionTest: io.github.janhurn9400.flyeq.race.FunctionTestReport? = null,
+    ): io.github.janhurn9400.flyeq.race.Diagnostics? {
         if (!buds.value.isReady) return null
         val platform = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), " +
             "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, FlyEQ ${BuildConfig.VERSION_NAME}"
         return runCatching { session.collectDiagnostics(platform) }.onFailure { report(it) }.getOrNull()
             ?.let { d -> hrResultValue?.let { d.copy(hrProbe = it.report) } ?: d }
             ?.let { d -> d.copy(model = cloneModelKey(d.chip)?.let { _cloneModels.value[it] }) }
+            ?.copy(functionTest = functionTest)
     }
 
     /** Result of the HR check: whether the buds answered like BullSuper's HR builds, and what goes into the report. */
@@ -1426,7 +1429,7 @@ class AppModel(private val app: Application) {
         _error.value = message(e)
     }
 
-    private fun message(e: Throwable): String {
+    fun message(e: Throwable): String {
         val c = getApplication<Application>()
         return when (e) {
             is BudsError.NotConnected -> c.getString(R.string.error_not_connected)
