@@ -258,6 +258,19 @@ public final class BudsSession {
         + [(0xE401, "EQ audio path (v3)"), (0xE402, "EQ groups (v3)"), (0xF233, "EQ audio path (old)"),
            (0xF234, "EQ groups (old)")]
         + (0..<6).map { (0xF260 + UInt16($0), "EQ coefficients \($0) (old, assumed)") }
+        + sdkSaveTargetKeys
+
+    /// Where the Airoha SDK saves custom EQ n (1-4) on the old layout (coefficients 0xF27C + n, UI data 0xEF00 + n),
+    /// plus the SDK's device type (byte 0 = headset, else earbuds) and the firmware's company/model name (FOTA info).
+    /// Read only, to see whether these keys exist before any save path is considered.
+    private static let sdkSaveTargetKeys: [(key: UInt16, label: String)] = {
+        var keys: [(key: UInt16, label: String)] = []
+        for n in UInt16(1)...4 { keys.append((0xF27C + n, "Custom EQ \(n) coefficients (SDK, old layout)")) }
+        for n in UInt16(1)...4 { keys.append((0xEF00 + n, "Custom EQ \(n) UI data (SDK)")) }
+        keys.append((0xF2B0, "Device type (SDK)"))
+        keys.append((0xF500, "Model name (SDK FOTA)"))
+        return keys
+    }()
 
     /// Module ids for `0x2C83` GET_MMI_COMMON_CONFIG (SDK AB1568 branch; AB157x/158x reportedly use it too).
     public static let diagnosticMMIModules: [(module: UInt16, label: String)] = [

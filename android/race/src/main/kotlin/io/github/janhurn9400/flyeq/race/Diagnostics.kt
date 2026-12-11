@@ -104,7 +104,12 @@ data class Diagnostics(
             // Where the EQ lives on chips without the v3 keys (AB155x/1562, as in race_cli.py peq-read). Read only.
             listOf(0xE401 to "EQ audio path (v3)", 0xE402 to "EQ groups (v3)", 0xF233 to "EQ audio path (old)",
                 0xF234 to "EQ groups (old)") +
-            (0 until 6).map { (0xF260 + it) to "EQ coefficients $it (old, assumed)" }
+            (0 until 6).map { (0xF260 + it) to "EQ coefficients $it (old, assumed)" } +
+            // Where the Airoha SDK saves custom EQ n (1-4) on the old layout. Read only.
+            (1..4).map { (0xF27C + it) to "Custom EQ $it coefficients (SDK, old layout)" } +
+            (1..4).map { (0xEF00 + it) to "Custom EQ $it UI data (SDK)" } +
+            // SDK: device type (headset/earbuds) and the firmware's company/model name (FOTA info).
+            listOf(0xF2B0 to "Device type (SDK)", 0xF500 to "Model name (SDK FOTA)")
 
         /** Module ids for `0x2C83` GET_MMI_COMMON_CONFIG (SDK AB1568 branch). Mirror of RaceKit. */
         val mmiModules: List<Pair<Int, String>> = listOf(
