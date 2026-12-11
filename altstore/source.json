@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.3",
+          "buildVersion": "34",
+          "date": "2026-12-11",
+          "localizedDescription": "**Saving files works on the Mac again, plus a fuller EQ list that makes room instead of blocking.**\n\n- **Mac: save and open dialogs appear.** Exporting diagnostics, saving a function test report, saving a shared preset as a file or picture, transferring your library and importing a preset file opened nothing on the Mac. Now the Finder dialog shows up.\n- **Full EQ list:** with 30 EQs, saving a found sound, importing a preset or adding an EQ now asks which EQ makes room instead of silently doing nothing.\n- **About:** shows the firmware build and, while audio plays, the codec, bit rate and latency. Both also go into the diagnostics report.\n- **Mac:** while a FlyEQ window is open, FlyEQ shows in the Dock and the app switcher, so windows behind other apps are easy to get back.\n- **Fixes:** freeing a slot no longer drops the EQ that plays live; long preset names with emoji survive links; readable selected segments in dark mode on iPhone; Android's Find My Sound respects the 30-EQ limit.\n\n**Install:** Android → `FlyEQ-0.9.3.apk`, Mac → `FlyEQ-0.9.3.dmg`, iPhone → `FlyEQ-0.9.3.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.3/FlyEQ-0.9.3.ipa",
+          "size": 7366948,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.2",
           "buildVersion": "33",
           "date": "2026-12-08",

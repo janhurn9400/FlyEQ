@@ -4,23 +4,24 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.2</title>
-      <sparkle:version>33</sparkle:version>
-      <sparkle:shortVersionString>0.9.2</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.3</title>
+      <sparkle:version>34</sparkle:version>
+      <sparkle:shortVersionString>0.9.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.2</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.3</link>
       <description><![CDATA[
-<p><b>Find My Sound, rethought: a vocals control, fair loudness, and hints for what to listen for.</b></p>
+<p><b>Saving files works on the Mac again, plus a fuller EQ list that makes room instead of blocking.</b></p>
 <ul>
-<li><b>Vocals instead of mids:</b> Find My Sound now asks about bass, vocals and treble. Vocals is the presence range around 2 kHz, so you decide whether voices sound close and clear or more relaxed. The broad mids it replaces sounded almost like less bass and treble once both versions were equally loud. The result is saved as a 10-band EQ; sounds you found before stay as they are.</li>
-<li><b>Fair comparisons:</b> both versions are now matched by how loud they sound, with bass counted properly. Before, the bassier version could play a little louder, and louder tends to win.</li>
-<li><b>What to listen for:</b> each pair says which part of the sound changes. If the passage playing doesn't have it right now, "Ask Again Later" brings the pair back later.</li>
-<li><b>iPhone:</b> the tab bar hides in the EQ editor again.</li>
+<li><b>Mac: save and open dialogs appear.</b> Exporting diagnostics, saving a function test report, saving a shared preset as a file or picture, transferring your library and importing a preset file opened nothing on the Mac. Now the Finder dialog shows up.</li>
+<li><b>Full EQ list:</b> with 30 EQs, saving a found sound, importing a preset or adding an EQ now asks which EQ makes room instead of silently doing nothing.</li>
+<li><b>About:</b> shows the firmware build and, while audio plays, the codec, bit rate and latency. Both also go into the diagnostics report.</li>
+<li><b>Mac:</b> while a FlyEQ window is open, FlyEQ shows in the Dock and the app switcher, so windows behind other apps are easy to get back.</li>
+<li><b>Fixes:</b> freeing a slot no longer drops the EQ that plays live; long preset names with emoji survive links; readable selected segments in dark mode on iPhone; Android's Find My Sound respects the 30-EQ limit.</li>
 </ul>
-<p><b>Install:</b> Android → <code>FlyEQ-0.9.2.apk</code>, Mac → <code>FlyEQ-0.9.2.dmg</code>, iPhone → <code>FlyEQ-0.9.2.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
+<p><b>Install:</b> Android → <code>FlyEQ-0.9.3.apk</code>, Mac → <code>FlyEQ-0.9.3.dmg</code>, iPhone → <code>FlyEQ-0.9.3.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
 <p>The APK is signed with FlyEQ's own key. Certificate SHA-256: <code>EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4</code></p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.2/FlyEQ-0.9.2.dmg" length="8902144" type="application/x-apple-diskimage" sparkle:edSignature="pKP+fCeHP3BR4/a7LIH5hERRGx7nZWIandXeCsu5xxoJUX6dDbItKmmJgwFCSfSbyCtrcein6SL4ukg81M1dCA=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.3/FlyEQ-0.9.3.dmg" length="9019904" type="application/x-apple-diskimage" sparkle:edSignature="8xgY4+ZxlMx0KdWdJyHFWSD0eGaoTof0ylP0G5HzAK/angj0AO2/9nxf0POynkRVI9/gA45OIu28fnu8u386BQ=="/>
     </item>
   </channel>
 </rss>
