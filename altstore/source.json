@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.8",
+          "buildVersion": "39",
+          "date": "2026-12-11",
+          "localizedDescription": "**Custom EQs for the Max V3 TB.**\n\n- **Max V3 TB (AB1562E):** custom EQs, Find My Sound and Personal Tuning now work on these headphones. They build on the headphones' own factory tunings (Z EQ, Ultra Bass, Pure Voice), so an unchanged EQ sounds just like its preset. The EQ plays while FlyEQ is connected; writing it to the headphones is not available on this model yet. Pick \"Max V3 TB\" as your model in Settings to use it.\n- **Diagnostics report:** also reads where the Airoha SDK would store custom EQs, the device type and the firmware's model name (read only), to prepare more models.\n- **Model picker:** the hint now says what the choice does: on a model whose custom EQs testers confirmed, it turns them on.\n\n**Install:** Android → `FlyEQ-0.9.8.apk`, Mac → `FlyEQ-0.9.8.dmg`, iPhone → `FlyEQ-0.9.8.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.8/FlyEQ-0.9.8.ipa",
+          "size": 7383480,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.7",
           "buildVersion": "38",
           "date": "2026-12-11",
