@@ -246,6 +246,11 @@ public final class BudsSession {
         (0xF2EA, "Voice assistant (SDK AB155x/1562)"),
         (0xE18C, "Configuration (SDK AB155x)"),
     ] + (0..<5).map { (StockCurve.nvkeyBase + UInt16($0), "Factory EQ \($0 + 1)") }
+        // Where the EQ lives on chips without the v3 keys (AB155x/1562, PairFree's "old" layout, as in
+        // `race_cli.py peq-read`): AB1562E answered the v3 keys empty. Read only, to learn the layout before any EQ test.
+        + [(0xE401, "EQ audio path (v3)"), (0xE402, "EQ groups (v3)"), (0xF233, "EQ audio path (old)"),
+           (0xF234, "EQ groups (old)")]
+        + (0..<6).map { (0xF260 + UInt16($0), "EQ coefficients \($0) (old, assumed)") }
 
     /// Module ids for `0x2C83` GET_MMI_COMMON_CONFIG (SDK AB1568 branch; AB157x/158x reportedly use it too).
     public static let diagnosticMMIModules: [(module: UInt16, label: String)] = [
