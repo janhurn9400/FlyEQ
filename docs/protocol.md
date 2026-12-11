@@ -140,6 +140,15 @@ At init: CMD answer `0D 04 00`.
 - Device info (`0x2100/09`): `09 81 AF 63 63 05 00 5C 00 | 4F 5E 00 00` vs AB1571AM `09 91 AD 63 63 21 00 1B 00 | 5C 5E 01 05`.
   Bytes 1–2 or 5–8 may be a model code (Flycc picks its preset names somehow); not confirmed.
 - Test vectors: `shared/fixtures/status-pushes.json`.
+- **Flycc iOS on these headphones (tester's screenshots, 2026-12-11):** chip shown as "AB1562AE" (FlyEQ read `AB1562E`
+  from NVKEY `0x1002`, so Flycc's label probably comes from its own model table), BLE name `cc ultra max`, one battery
+  (79 %). EQ Select offers **3 presets: Z EQ, Ultra Bass, Pure Voice** (Z EQ selected, matches the EQ byte `0x30` =
+  3 groups, index 0); none of the known `EQ_Select_*` tables has this set, and there is no custom EQ on iOS. Further
+  pages: noise control (Noise Cancellation / Off / Transparency), ANC filter ("traffic"), ANC control mode
+  ("ANC/Transparent", the button's cycle, which explains why the button never reached Off), Digital Crown direction
+  ("Back to Front"), wearing detection, intelligent wearable linkage, EMP connect mode ("Smart EMP mode"), wind noise
+  reduction, sensitivity ("Medium"), call control ("Press Once"), voice control, game mode (triple click). Commands for
+  all of these unknown on this chip.
 
 ### `0x0E`: challenge/response, probably authentication (observed)
 
