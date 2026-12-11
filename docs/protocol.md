@@ -157,6 +157,12 @@ At init: CMD answer `0D 04 00`.
   test's custom EQ step sends its one bass boost (`0x0E03`, +9 dB at 80 Hz, master −6 dB, RAM only, the user's EQ
   restored after). The app's own custom EQs stay off on this model until the tester confirms the boost by ear. The table
   also lists its noise modes (off, ANC, transparency; no adaptive), and the apps show only those.
+- **Live EQ confirmed by ear (tester's report, FlyEQ 0.9.7, 2026-12-11):** the function test's `0x0E03` (1 band, 44.1k
+  and 48k blocks) was answered `00` and the tester heard clearly more bass. As on AB1571AM the settings EQ byte stays at
+  the preset (`0x31`) while the custom curve plays; setting a preset afterwards replaces it. Preset acks this time:
+  index 1 → extra byte `31`, index 0 → `30`. Build info `0x1E08`: `AB1562E_SDK_`, `2026/06/11 14:12:56`. Device name
+  NVKEYs hold a factory name, not the model. `StockCurve(nvkeyValue:)` parses `0xF260`–`0xF263` as they are (same block
+  layout as `0xE410 + n`), so the factory tunings can come from the keys `0xF233` → `0xF234` list.
 - **The Airoha SDK's save path matches these keys exactly** (AirReps156X `libpeq`, read 2026-12-11, nothing sent):
   `PeqStageReadAudiPath` reads `0xF233` (`count u16 | type u16 | 00 00 | key`, takes the entry with type 0 = A2DP, falls
   back to `0xF234`), `PeqStageReadPeqSubset` reads that key (`count u16 | (01 00 00 00 | key)…`), the Max answers
