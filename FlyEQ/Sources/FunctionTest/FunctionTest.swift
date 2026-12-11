@@ -61,13 +61,13 @@ final class FunctionTest {
         var kinds: [Kind] = [.battery, .touchNoise, .caseLid]
         if writes {
             let current = model.session.noiseControl
-            kinds += NoiseControl.allCases.filter { $0 != current }.map(Kind.noise)
+            kinds += model.noiseModes.filter { $0 != current }.map(Kind.noise)
             // A preset the buds have that is not playing (the Max V3 TB has only 3).
             let count = model.session.settings?.eqPresetCount ?? EQPreset.allCases.count
             let preset: EQPreset = model.session.eqPreset == .ultraBass ? .slEQ
                 : count >= 5 ? .ultraBass : (model.session.eqPreset == .slEQ ? EQPreset.allCases[1] : .slEQ)
             kinds += [.preset(preset)]
-            if model.session.allowsCustomEQ { kinds += [.customEQ] }
+            if model.allowsEQTrial { kinds += [.customEQ] }
             kinds += [.options]
         }
         steps = kinds.map { Step(kind: $0) }
@@ -167,7 +167,7 @@ final class FunctionTest {
             await write { try await self.model.session.setEQPreset(p) }
         case .customEQ:
             await write {
-                try await self.model.session.setCustomEQ([PEQBand(frequency: 80, gain: 9, q: 0.8)], masterGain: -6)
+                try await self.model.session.setCustomEQ([PEQBand(frequency: 80, gain: 9, q: 0.8)], masterGain: -6, trial: true)
             }
         case .options:
             await testOptions()

@@ -308,6 +308,16 @@ final class AppModel {
         CloneModels.model(id: myModel)?.options?.contains(option) ?? true
     }
 
+    /// The noise modes the picked model has (the Max V3 TB has no adaptive mode).
+    var noiseModes: [NoiseControl] { CloneModels.model(id: myModel)?.noiseModes ?? NoiseControl.allCases }
+
+    /// The function test may send its one live bass boost: custom EQ allowed anyway, or an experimental chip whose
+    /// picked model the table marks `eqTrial` (its EQ keys matched the `0x0E03` format in a report).
+    var allowsEQTrial: Bool {
+        session.allowsCustomEQ
+            || (session.writeAccess == .experimental && CloneModels.model(id: myModel)?.eqTrial == true)
+    }
+
     /// Further settings that are shown but cannot be changed yet.
     var unapprovedOptions: [BudsOption] { BudsOption.allCases.filter { !OutgoingGuard.isApproved($0) } }
 

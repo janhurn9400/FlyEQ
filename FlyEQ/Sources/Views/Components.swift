@@ -209,10 +209,10 @@ struct NoiseControlPicker: View {
     #if os(macOS)
     /// AppKit's own segmented control, stretched over the full width.
     private var bar: some View {
-        MacSegmentedControl(symbols: NoiseControl.allCases.map(\.symbol),
-                            labels: NoiseControl.allCases.map { L($0.displayName) },
-                            selected: current.flatMap { NoiseControl.allCases.firstIndex(of: $0) }) { i in
-            model.setNoise(NoiseControl.allCases[i])
+        MacSegmentedControl(symbols: model.noiseModes.map(\.symbol),
+                            labels: model.noiseModes.map { L($0.displayName) },
+                            selected: current.flatMap { model.noiseModes.firstIndex(of: $0) }) { i in
+            model.setNoise(model.noiseModes[i])
         }
         .frame(height: 30)
     }
@@ -222,7 +222,7 @@ struct NoiseControlPicker: View {
         Picker("Noise Control", selection: Binding<NoiseControl?>(
             get: { current },
             set: { if let option = $0 { model.setNoise(option) } })) {
-            ForEach(NoiseControl.allCases) { option in
+            ForEach(model.noiseModes) { option in
                 Image(systemName: option.symbol)
                     .accessibilityLabel(L(option.displayName))
                     .tag(Optional(option))

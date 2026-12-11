@@ -101,6 +101,12 @@
         "windSensitivity",
         "endCall"
       ],
+      "noiseModes": [
+        "off",
+        "anc",
+        "transparency"
+      ],
+      "eqTrial": true,
       "builder": "TigerBuilder",
       "chips": [
         "AB1562AE",

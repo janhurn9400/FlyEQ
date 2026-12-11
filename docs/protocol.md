@@ -153,6 +153,10 @@ At init: CMD answer `0D 04 00`.
   end most (+12.8 dB at 32 Hz), `F262` lifts 1–4 kHz, which fits Flycc's order Z EQ, Ultra Bass, Pure Voice for groups
   0–2; `F263` is a fourth set the settings byte (3 groups) does not announce. Same coefficient format as the `0x0E03`
   encoder, so a live custom EQ is likely to work; untested.
+- **Live EQ trial (approved by the maintainer 2026-12-11):** the model table marks the Max V3 TB `eqTrial`, so the function
+  test's custom EQ step sends its one bass boost (`0x0E03`, +9 dB at 80 Hz, master −6 dB, RAM only, the user's EQ
+  restored after). The app's own custom EQs stay off on this model until the tester confirms the boost by ear. The table
+  also lists its noise modes (off, ANC, transparency; no adaptive), and the apps show only those.
 - **Flycc iOS on these headphones (tester's screenshots, 2026-12-11):** chip shown as "AB1562AE" (FlyEQ read `AB1562E`
   from NVKEY `0x1002`, so Flycc's label probably comes from its own model table), BLE name `cc ultra max`, one battery
   (79 %). EQ Select offers **3 presets: Z EQ, Ultra Bass, Pure Voice** (Z EQ selected, matches the EQ byte `0x30` =

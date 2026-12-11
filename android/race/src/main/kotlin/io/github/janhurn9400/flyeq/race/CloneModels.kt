@@ -35,6 +35,13 @@ data class CloneModel(
      * stem or head-tracking settings on the Max V3 TB, whose bytes mean something unknown.
      */
     val options: List<BudsOption>? = null,
+    /** The noise modes Flycc offers for this model; null = all four. The Max V3 TB has no adaptive mode. */
+    val noiseModes: List<NoiseControl>? = null,
+    /**
+     * Unverified chip whose EQ format matched in a report: the function test may send its one live bass boost
+     * (`0x0E03`, RAM only). Not the app's custom EQs, which stay off until that step is confirmed by ear.
+     */
+    val eqTrial: Boolean = false,
 )
 
 object CloneModels {
@@ -65,7 +72,8 @@ object CloneModels {
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), headphones = true,
             presetNames = listOf("Z EQ", "Ultra Bass", "Pure Voice"),
             options = listOf(BudsOption.WEAR_DETECTION, BudsOption.ANC_FILTER, BudsOption.GAME_MODE, BudsOption.WIND_NOISE,
-                BudsOption.WIND_SENSITIVITY, BudsOption.END_CALL)),
+                BudsOption.WIND_SENSITIVITY, BudsOption.END_CALL),
+            noiseModes = listOf(NoiseControl.OFF, NoiseControl.ANC, NoiseControl.TRANSPARENCY), eqTrial = true),
         CloneModel("tb-pro1-v4.9", "Pro 1 V4.9", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
         CloneModel("tb-pro3-v6", "Pro 3 V6 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",

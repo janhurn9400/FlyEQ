@@ -385,7 +385,7 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             ) {
-                val all = NoiseControl.entries
+                val all = model.noiseModes()
                 all.forEachIndexed { i, mode ->
                     ToggleButton(
                         checked = current == mode,

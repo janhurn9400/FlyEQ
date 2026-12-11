@@ -356,9 +356,13 @@ public final class BudsSession {
 
     /// Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00.
     /// The coefficients are computed off the main actor.
-    public func setCustomEQ(_ bands: [PEQBand], masterGain: Double = 0) async throws {
+    /// `trial`: the function test's one bass boost on an experimental chip whose model the table marks `eqTrial`
+    /// (the app decides that; the session only allows it on experimental chips, through the same guard).
+    public func setCustomEQ(_ bands: [PEQBand], masterGain: Double = 0, trial: Bool = false) async throws {
         try await checkWritable()
-        guard allowsCustomEQ else { throw BudsError.unverifiedChip(chip?.shortName ?? "unknown") }
+        guard allowsCustomEQ || (trial && writeAccess == .experimental) else {
+            throw BudsError.unverifiedChip(chip?.shortName ?? "unknown")
+        }
         let frame = try await Task.detached(priority: .userInitiated) {
             try FlyccCommand.realtimePEQ(bands, masterGain: masterGain)
         }.value

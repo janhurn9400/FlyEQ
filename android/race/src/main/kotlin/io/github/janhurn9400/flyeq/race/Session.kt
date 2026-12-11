@@ -314,9 +314,13 @@ class BudsSession(
     }
 
     /** Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00. */
-    suspend fun setCustomEQ(bands: List<PEQBand>, masterGain: Double = 0.0) {
+    /**
+     * [trial]: the function test's one bass boost on an experimental chip whose model the table marks `eqTrial`
+     * (the app decides that; the session only allows it on experimental chips, through the same guard).
+     */
+    suspend fun setCustomEQ(bands: List<PEQBand>, masterGain: Double = 0.0, trial: Boolean = false) {
         checkWritable()
-        if (!_state.value.allowsCustomEQ) throw BudsError.UnverifiedChip(_state.value.chip?.shortName ?: "unknown")
+        if (!_state.value.allowsCustomEQ && !(trial && _state.value.writeAccess == WriteAccess.EXPERIMENTAL)) throw BudsError.UnverifiedChip(_state.value.chip?.shortName ?: "unknown")
         val frame = withContext(compute) { FlyccCommand.realtimePEQ(bands, masterGain) }
         val ack = request(frame) { it is FlyccMessage.PeqAck } as FlyccMessage.PeqAck
         if (!ack.ok) throw BudsError.Rejected

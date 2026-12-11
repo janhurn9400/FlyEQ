@@ -229,6 +229,9 @@ final class DeadLink: RaceTransport {
             try await s.setCustomEQ([PEQBand(frequency: 60, gain: 6, q: 1)])
         }
         #expect(buds.peqFrames.isEmpty)
+        // The function test's trial boost goes out on an experimental chip, RAM only.
+        try await s.setCustomEQ([PEQBand(frequency: 80, gain: 9, q: 0.8)], masterGain: -6, trial: true)
+        #expect(buds.peqFrames.count == 1)
     }
 
     @Test func unverifiedChipStaysReadOnly() async throws {
@@ -241,6 +244,9 @@ final class DeadLink: RaceTransport {
         await #expect(throws: BudsError.unverifiedChip("AB1565")) { try await s.setEQPreset(.hiFi) }
         await #expect(throws: BudsError.unverifiedChip("AB1565")) {
             try await s.setCustomEQ([PEQBand(frequency: 60, gain: 6, q: 1)])
+        }
+        await #expect(throws: BudsError.unverifiedChip("AB1565")) {
+            try await s.setCustomEQ([PEQBand(frequency: 80, gain: 9, q: 0.8)], trial: true)
         }
         // Nothing but read requests went out.
         #expect(buds.peqFrames.isEmpty)

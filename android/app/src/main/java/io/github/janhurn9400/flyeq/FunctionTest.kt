@@ -81,7 +81,7 @@ class FunctionTest(private val model: AppModel) {
         val kinds = mutableListOf<Kind>(Kind.Battery, Kind.TouchNoise, Kind.CaseLid)
         if (writes) {
             val current = state.noiseControl
-            kinds += NoiseControl.entries.filter { it != current }.map { Kind.Noise(it) }
+            kinds += model.noiseModes().filter { it != current }.map { Kind.Noise(it) }
             // A preset the buds have that is not playing (the Max V3 TB has only 3).
             val count = state.settings?.eqPresetCount ?: EQPreset.entries.size
             val playing = state.eqPreset
@@ -92,7 +92,7 @@ class FunctionTest(private val model: AppModel) {
                 else -> EQPreset.SL_EQ
             }
             kinds += Kind.Preset(preset)
-            if (state.allowsCustomEQ) kinds += Kind.CustomEQ
+            if (model.allowsEQTrial()) kinds += Kind.CustomEQ
             kinds += Kind.Options
         }
         steps.addAll(kinds.map { Step(it) })
@@ -143,7 +143,7 @@ class FunctionTest(private val model: AppModel) {
             }
             is Kind.Noise -> write { session.setNoiseControl(k.mode) }
             is Kind.Preset -> write { session.setEQPreset(k.preset) }
-            Kind.CustomEQ -> write { session.setCustomEQ(listOf(PEQBand(80.0, 9.0, 0.8)), masterGain = -6.0) }
+            Kind.CustomEQ -> write { session.setCustomEQ(listOf(PEQBand(80.0, 9.0, 0.8)), masterGain = -6.0, trial = true) }
             Kind.Options -> testOptions()
         }
     }

@@ -1399,6 +1399,19 @@ class AppModel(private val app: Application) {
     /** The picked model's settings as Flycc shows them (no stem or head-tracking settings on the Max V3 TB). */
     fun optionShown(option: BudsOption): Boolean = CloneModels.model(myModel())?.options?.contains(option) ?: true
 
+    /** The noise modes the picked model has (the Max V3 TB has no adaptive mode). */
+    fun noiseModes(): List<NoiseControl> = CloneModels.model(myModel())?.noiseModes ?: NoiseControl.entries
+
+    /**
+     * The function test may send its one live bass boost: custom EQ allowed anyway, or an experimental chip whose
+     * picked model the table marks `eqTrial` (its EQ keys matched the `0x0E03` format in a report).
+     */
+    fun allowsEQTrial(): Boolean {
+        val s = buds.value
+        return s.allowsCustomEQ ||
+            (s.writeAccess == WriteAccess.EXPERIMENTAL && CloneModels.model(myModel())?.eqTrial == true)
+    }
+
     fun setOption(option: BudsOption, value: Int) {
         val write = OptionWrite(option, value)
         if (_pendingOption.value != null) {
