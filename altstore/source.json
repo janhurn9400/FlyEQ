@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.4",
+          "buildVersion": "35",
+          "date": "2026-12-11",
+          "localizedDescription": "**Groundwork for over-ear headphones (Max V3 TB) and a sharper function test.**\n\n- **Max V3 TB (AB1562E):** FlyEQ now understands when the noise mode changes on the headphones or from Control Center. Pick \"Max V3 TB\" under Settings › About and FlyEQ shows one headphones battery instead of left, right and case. Control stays read only until the tests are done.\n- **Function test:** the case step only counts a real lid event, the \"switch by hand\" steps record exactly what the earbuds or headphones sent and which settings changed, texts fit headphones too (with a skip hint for the case step), and a volume hint comes before the bass boost.\n- **Diagnostics report:** now includes the built-in EQ curves (read only), the app version and the platform. The codec is asked less often while nothing plays, so the log stays readable.\n\n**Install:** Android → `FlyEQ-0.9.4.apk`, Mac → `FlyEQ-0.9.4.dmg`, iPhone → `FlyEQ-0.9.4.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.4/FlyEQ-0.9.4.ipa",
+          "size": 7371572,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.3",
           "buildVersion": "34",
           "date": "2026-12-11",
