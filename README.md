@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/iOS-18+-52B8F5" alt="iOS 18+">
   <img src="https://img.shields.io/badge/macOS-26-9A7BFF" alt="macOS 26">
   <img src="https://img.shields.io/badge/Android-12+-E57BDA" alt="Android 12+">
+  <a href="#altstore"><img src="https://img.shields.io/badge/AltStore%20%C2%B7%20SideStore-add%20source-52B8F5" alt="Add the AltStore / SideStore source"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/janhurn9400/FlyEQ?color=6B6B7E" alt="GPL-3.0"></a>
 </p>
 
@@ -158,12 +159,23 @@ Not a port: a native Kotlin app with Jetpack Compose and **Material 3 Expressive
 | | |
 |---|---|
 | **Mac** · macOS 26 | [`FlyEQ-<version>.dmg`](../../releases/latest). Not notarized: allow it once in System Settings › Privacy & Security › *Open Anyway*. Updates itself afterwards. |
-| **iPhone** · iOS 18+ | [`FlyEQ-<version>.ipa`](../../releases/latest) via [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or another signer. For updates, add the source below. Liquid Glass needs iOS 26; on iOS 18 the same features come with the classic look. |
+| **iPhone** · iOS 18+ | [`FlyEQ-<version>.ipa`](../../releases/latest) via [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or another signer. For updates, [add the FlyEQ source](#altstore). Liquid Glass needs iOS 26; on iOS 18 the same features come with the classic look. |
 | **Android** · 12+ | [`FlyEQ-<version>.apk`](../../releases/latest). Updates itself, checked against the release checksums and its signing key ([fingerprint](android/README.md)). |
+
+<a name="altstore"></a>
+### 📲 iPhone: add the FlyEQ source
+
+Add the source once and AltStore or SideStore shows FlyEQ in its library, installs it and offers every update by itself, no more downloading IPAs by hand.
 
 ```
 https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/altstore/source.json
 ```
+
+1. Copy the address above.
+2. In **AltStore** or **SideStore**, open the **Sources** tab and tap **+**.
+3. Paste the address, add the source, then install FlyEQ from it.
+
+With a free Apple ID, apps installed this way need a refresh in AltStore or SideStore every 7 days.
 
 <a name="earbuds"></a>
 <p align="center">
