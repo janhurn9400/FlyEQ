@@ -143,7 +143,7 @@ class FunctionTest(private val model: AppModel) {
             }
             is Kind.Noise -> write { session.setNoiseControl(k.mode) }
             is Kind.Preset -> write { session.setEQPreset(k.preset) }
-            Kind.CustomEQ -> write { session.setCustomEQ(listOf(PEQBand(80.0, 9.0, 0.8)), masterGain = -6.0) }
+            Kind.CustomEQ -> write { session.setCustomEQ(TRIAL_BANDS, masterGain = -6.0) }
             Kind.Options -> testOptions()
         }
     }
@@ -261,6 +261,13 @@ class FunctionTest(private val model: AppModel) {
     }
 
     companion object {
+        /**
+         * The bass boost (+9 dB around 80 Hz) padded with flat bands to the full 10, so the step sends a frame as long
+         * as a real custom EQ: the 1-band frame passed on the Max V3 TB while 10-band EQs went unanswered.
+         */
+        val TRIAL_BANDS: List<PEQBand> = listOf(PEQBand(80.0, 9.0, 0.8)) +
+            listOf(250, 500, 1000, 2000, 3000, 4000, 6000, 8000, 12000).map { PEQBand(it.toDouble(), 0.0, 1.4) }
+
         /** How long the watching steps wait for the buds to report something. */
         const val WATCH_SECONDS = 20
 

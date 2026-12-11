@@ -167,7 +167,7 @@ final class FunctionTest {
             await write { try await self.model.session.setEQPreset(p) }
         case .customEQ:
             await write {
-                try await self.model.session.setCustomEQ([PEQBand(frequency: 80, gain: 9, q: 0.8)], masterGain: -6)
+                try await self.model.session.setCustomEQ(Self.trialBands, masterGain: -6)
             }
         case .options:
             await testOptions()
@@ -305,6 +305,13 @@ final class FunctionTest {
         case .other(let p): String(format: "Packet 0x%04X: %@", p.id, p.payload.prefix(16).map { String(format: "%02X", $0) }.joined(separator: " "))
         }
     }
+}
+
+extension FunctionTest {
+    /// The bass boost (+9 dB around 80 Hz) padded with flat bands to the full 10, so the step sends a frame as long as
+    /// a real custom EQ: the 1-band frame passed on the Max V3 TB while 10-band EQs went unanswered.
+    static let trialBands: [PEQBand] = [PEQBand(frequency: 80, gain: 9, q: 0.8)]
+        + [250, 500, 1000, 2000, 3000, 4000, 6000, 8000, 12000].map { PEQBand(frequency: Double($0), gain: 0, q: 1.4) }
 }
 
 private extension String {
