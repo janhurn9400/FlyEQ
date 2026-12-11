@@ -92,7 +92,7 @@ class FunctionTest(private val model: AppModel) {
                 else -> EQPreset.SL_EQ
             }
             kinds += Kind.Preset(preset)
-            if (model.allowsEQTrial()) kinds += Kind.CustomEQ
+            if (state.allowsCustomEQ) kinds += Kind.CustomEQ
             kinds += Kind.Options
         }
         steps.addAll(kinds.map { Step(it) })
@@ -143,7 +143,7 @@ class FunctionTest(private val model: AppModel) {
             }
             is Kind.Noise -> write { session.setNoiseControl(k.mode) }
             is Kind.Preset -> write { session.setEQPreset(k.preset) }
-            Kind.CustomEQ -> write { session.setCustomEQ(listOf(PEQBand(80.0, 9.0, 0.8)), masterGain = -6.0, trial = true) }
+            Kind.CustomEQ -> write { session.setCustomEQ(listOf(PEQBand(80.0, 9.0, 0.8)), masterGain = -6.0) }
             Kind.Options -> testOptions()
         }
     }

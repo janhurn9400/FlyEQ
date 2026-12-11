@@ -2,8 +2,9 @@ import RaceKit
 import SwiftUI
 
 /// "Welches Modell hast du?" from the community table (`CloneModels`): the models that use the detected chip (or the
-/// detection guess), plus "Weiß ich nicht". The choice is kept per key (chip family or guess) and only goes into the
-/// diagnostics report; it never unlocks anything. Android: `ModelPicker` in UnknownDevices.kt, same keys.
+/// detection guess), plus "Weiß ich nicht". The choice is kept per key (chip family or guess) and goes into the
+/// diagnostics report; the only thing it unlocks is the live custom EQ on a model marked `liveEQ` (confirmed by a
+/// tester, e.g. the Max V3 TB). Android: `ModelPicker` in UnknownDevices.kt, same keys.
 struct ModelPicker: View {
     let key: String
     let candidates: [CloneModel]
@@ -46,7 +47,7 @@ struct ModelPicker: View {
             let list = m.features.map(Self.label).formatted(.list(type: .and))
             return String(localized: "According to the community: \(list).")
         }
-        return String(localized: "Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery; it unlocks nothing. If you are not sure, pick “I don't know”.")
+        return String(localized: "Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery. Only on a model whose custom EQ testers confirmed does it also turn custom EQs on. If you are not sure, pick “I don't know”.")
     }
 
     static func label(_ f: CloneModel.Feature) -> String {

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import RaceKit
 
@@ -16,6 +17,7 @@ final class MockBuds: RaceTransport {
     var rejectPEQ = false   // answer 0x0E03 with a non-zero status
     var peqFrames: [[UInt8]] = []
     var chipName = "AB1571AM_Earbuds"  // NVKEY 0x1002, as the real buds report it
+    var nvkeys: [UInt16: [UInt8]] = [:]  // further NVKEY values (anything else answers [0])
 
     func write(_ frame: [UInt8]) throws(TransportError) {
         let v = OutgoingGuard.check(frame)
@@ -25,7 +27,7 @@ final class MockBuds: RaceTransport {
         if p.id == RaceID.nvkeyRead, p.payload.count == 4 {
             let key = UInt16(p.payload[0]) | UInt16(p.payload[1]) << 8
             let value: [UInt8] = key == ChipInfo.nameKey ? Array(chipName.utf8)
-                : key == ChipInfo.firmwareKey ? Array("V310.1.705.59".utf8) : [0]
+                : key == ChipInfo.firmwareKey ? Array("V310.1.705.59".utf8) : nvkeys[key] ?? [0]
             let frame = RaceFrame.encode(type: .response, id: RaceID.nvkeyRead,
                                          payload: [UInt8(value.count & 0xFF), UInt8(value.count >> 8)] + value)
             Task { @MainActor in self.onData?(frame) }
@@ -229,9 +231,44 @@ final class DeadLink: RaceTransport {
             try await s.setCustomEQ([PEQBand(frequency: 60, gain: 6, q: 1)])
         }
         #expect(buds.peqFrames.isEmpty)
-        // The function test's trial boost goes out on an experimental chip, RAM only.
-        try await s.setCustomEQ([PEQBand(frequency: 80, gain: 9, q: 0.8)], masterGain: -6, trial: true)
+        // Once the app says the picked model has its live EQ confirmed, custom EQs go out (RAM only).
+        s.liveEQUnlocked = { true }
+        #expect(s.allowsCustomEQ)
+        try await s.setCustomEQ([PEQBand(frequency: 80, gain: 9, q: 0.8)], masterGain: -6)
         #expect(buds.peqFrames.count == 1)
+        await #expect(throws: BudsError.unverifiedChip("AB1562E")) {
+            try await s.saveSlot(1, bands: [PEQBand(frequency: 80, gain: 9, q: 0.8)])
+        }
+    }
+
+    /// Factory tunings of the Max V3 TB come from its old-layout keys (tester's report, shared fixture).
+    @Test func oldLayoutStockCurves() async throws {
+        struct Fixture: Decodable {
+            struct Preset: Decodable { let index: Int; let nvkey: String; let stages: Int }
+            let settings: String
+            let nvkeys: [String: String]
+            let presets: [Preset]
+        }
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let f = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: root.appending(path: "shared/fixtures/stock-presets-ab1562e.json")))
+        let (s, buds) = makeSession(chip: "AB1562E")
+        buds.settings = hex(f.settings)
+        for (k, v) in f.nvkeys { buds.nvkeys[UInt16(k.dropFirst(2), radix: 16)!] = hex(v) }
+        try await s.refresh()
+        s.liveEQUnlocked = { true }
+        for p in f.presets {
+            let curve = try await s.readStockCurve(EQPreset(rawValue: UInt8(p.index))!)
+            #expect(curve.stages.count == p.stages)
+            #expect(curve == StockCurve(nvkeyValue: hex(f.nvkeys[p.nvkey]!)))
+        }
+        // Only the three presets the settings announce, although the list holds a fourth curve.
+        await #expect(throws: BudsError.rejected) { try await s.readStockCurve(.hiFi) }
+        // Ultra Bass lifts the low end most, Pure Voice leans towards the presence range.
+        let bass = try await s.readStockCurve(EQPreset(rawValue: 1)!).responseDB(at: [32, 2000])
+        let voice = try await s.readStockCurve(EQPreset(rawValue: 2)!).responseDB(at: [32, 2000])
+        // (+12.8 dB at 32 Hz against +6.4 dB; relative to its low end Pure Voice keeps more at 2 kHz.)
+        #expect(bass[0] > voice[0] && voice[1] - voice[0] > bass[1] - bass[0])
     }
 
     @Test func unverifiedChipStaysReadOnly() async throws {
@@ -245,8 +282,9 @@ final class DeadLink: RaceTransport {
         await #expect(throws: BudsError.unverifiedChip("AB1565")) {
             try await s.setCustomEQ([PEQBand(frequency: 60, gain: 6, q: 1)])
         }
+        s.liveEQUnlocked = { true }  // never on a read-only chip
         await #expect(throws: BudsError.unverifiedChip("AB1565")) {
-            try await s.setCustomEQ([PEQBand(frequency: 80, gain: 9, q: 0.8)], trial: true)
+            try await s.setCustomEQ([PEQBand(frequency: 80, gain: 9, q: 0.8)])
         }
         // Nothing but read requests went out.
         #expect(buds.peqFrames.isEmpty)

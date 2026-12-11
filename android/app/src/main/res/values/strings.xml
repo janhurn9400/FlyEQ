@@ -424,7 +424,7 @@
     <string name="model_pick_title">Which model do you have?</string>
     <string name="model_pick">Choose …</string>
     <string name="model_unknown">I don\'t know</string>
-    <string name="model_pick_hint">Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery; it unlocks nothing. If you are not sure, pick “I don\'t know”.</string>
+    <string name="model_pick_hint">Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery. Only on a model whose custom EQ testers confirmed does it also turn custom EQs on. If you are not sure, pick “I don\'t know”.</string>
     <string name="model_expected">According to the community: %1$s.</string>
     <string name="model_question_detail">Your chip is used in several models. Shared EQs then say which earbuds they were made on, and the gallery finds EQs for yours.</string>
     <string name="feature_eq">EQ presets</string>

@@ -221,12 +221,17 @@ public final class BudsSession {
         return settings?.looksLikeFlycc == true ? .experimental : .readOnly
     }
 
-    /// Custom EQ (`0x0E03`): verified chips, or unverified ones with the full AB1571AM settings layout. Not yet on a
-    /// shorter layout such as the Max V3 TB's, whose EQ format is unknown.
+    /// Custom EQ (`0x0E03`): verified chips, unverified ones with the full AB1571AM settings layout, or an
+    /// experimental chip whose picked model has its live EQ confirmed (`liveEQUnlocked`, e.g. the Max V3 TB).
     public var allowsCustomEQ: Bool {
         guard let chip else { return false }
         return chip.isVerified || settings?.hasFullFlyccLayout == true
+            || (writeAccess == .experimental && liveEQUnlocked?() == true)
     }
+
+    /// Set by the app: whether the model the user picked has its live EQ confirmed (`CloneModel.liveEQ`). The model
+    /// is the user's choice, not something the buds report, so the session asks instead of storing it.
+    public var liveEQUnlocked: (@MainActor () -> Bool)?
 
     /// Writes go to a verified chip, or experimentally to another chip whose settings answer has the Flycc layout.
     func checkWritable() async throws {
@@ -369,13 +374,9 @@ public final class BudsSession {
 
     /// Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00.
     /// The coefficients are computed off the main actor.
-    /// `trial`: the function test's one bass boost on an experimental chip whose model the table marks `eqTrial`
-    /// (the app decides that; the session only allows it on experimental chips, through the same guard).
-    public func setCustomEQ(_ bands: [PEQBand], masterGain: Double = 0, trial: Bool = false) async throws {
+    public func setCustomEQ(_ bands: [PEQBand], masterGain: Double = 0) async throws {
         try await checkWritable()
-        guard allowsCustomEQ || (trial && writeAccess == .experimental) else {
-            throw BudsError.unverifiedChip(chip?.shortName ?? "unknown")
-        }
+        guard allowsCustomEQ else { throw BudsError.unverifiedChip(chip?.shortName ?? "unknown") }
         let frame = try await Task.detached(priority: .userInitiated) {
             try FlyccCommand.realtimePEQ(bands, masterGain: masterGain)
         }.value
@@ -384,9 +385,20 @@ public final class BudsSession {
         customEQ = bands
     }
 
-    /// Reads a preset's factory tuning (NVKEY `0xE410 + preset`, `0x0A00`, read only).
+    /// Reads a preset's factory tuning (`0x0A00`, read only): NVKEY `0xE410 + preset` on the AB1571AM layout, else
+    /// the preset's group in the old layout (`0xF233` audio path → group list, e.g. `0xF234` → `0xF260 + n` on the
+    /// Max V3 TB), only for presets the buds announce.
     public func readStockCurve(_ preset: EQPreset) async throws -> StockCurve {
-        let key = StockCurve.nvkeyBase + UInt16(preset.rawValue)
+        let key: UInt16
+        if chip?.isVerified == true || settings?.hasFullFlyccLayout == true {
+            key = StockCurve.nvkeyBase + UInt16(preset.rawValue)
+        } else {
+            guard Int(preset.rawValue) < (settings?.eqPresetCount ?? 0),
+                  let list = StockCurve.oldLayoutGroupList(try await readNVKey(StockCurve.oldAudioPathKey)),
+                  let keys = PEQSlots.parseGroupList(try await readNVKey(list))?.map({ $0.first?.key }),
+                  Int(preset.rawValue) < keys.count, let k = keys[Int(preset.rawValue)] else { throw BudsError.rejected }
+            key = k
+        }
         guard let curve = StockCurve(nvkeyValue: try await readNVKey(key)) else { throw BudsError.rejected }
         return curve
     }

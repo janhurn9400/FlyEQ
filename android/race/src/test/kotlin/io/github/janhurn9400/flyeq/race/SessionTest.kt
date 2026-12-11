@@ -204,3 +204,53 @@ class SessionTest {
         assertTrue(d.fileName.startsWith("FlyEQ-Diagnostics-AB1571AM-"))
     }
 }
+
+/** Max V3 TB (AB1562E): factory tunings from the old-layout keys, live EQ once the model unlocks it (shared fixture). */
+@OptIn(ExperimentalCoroutinesApi::class)
+class OldLayoutSessionTest {
+    private val fixture = kotlinx.serialization.json.Json.parseToJsonElement(
+        java.io.File(System.getProperty("fixtures") ?: "../../shared/fixtures", "stock-presets-ab1562e.json").readText(),
+    ).let { it as kotlinx.serialization.json.JsonObject }
+
+    private fun str(o: kotlinx.serialization.json.JsonElement?) = (o as kotlinx.serialization.json.JsonPrimitive).content
+
+    @Test fun readsFactoryTuningsAndUnlocksLiveEQ() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(dispatcher + SupervisorJob())
+        val keys = (fixture["nvkeys"] as kotlinx.serialization.json.JsonObject).mapKeys { it.key.removePrefix("0x").toInt(16) }
+            .mapValues { hexBytes(str(it.value))!! }
+        val buds = DemoBuds(scope, replyDelayMillis = 20, chipName = "AB1562E", nvkeys = keys).apply {
+            settings = hexBytes(str(fixture["settings"]))!!
+        }
+        val s = BudsSession(buds, scope, keepAliveMillis = 0, requestTimeoutMillis = 300, compute = dispatcher)
+        runCurrent()
+        s.refresh()
+        assertEquals(WriteAccess.EXPERIMENTAL, s.state.value.writeAccess)
+        assertFalse(s.state.value.allowsCustomEQ)
+        s.setLiveEQUnlocked(true)
+        assertTrue(s.state.value.allowsCustomEQ)
+
+        val presets = fixture["presets"] as kotlinx.serialization.json.JsonArray
+        for (p in presets) {
+            val o = p as kotlinx.serialization.json.JsonObject
+            val curve = s.readStockCurve(EQPreset.of(str(o["index"]).toInt())!!)
+            assertEquals(str(o["stages"]).toInt(), curve.stages.size)
+            assertEquals(StockCurve.parse(keys.getValue(str(o["nvkey"]).removePrefix("0x").toInt(16))), curve)
+        }
+        // Only the three presets the settings announce.
+        try {
+            s.readStockCurve(EQPreset.HIFI); fail("read a fourth preset")
+        } catch (_: BudsError.Rejected) {}
+        // Ultra Bass lifts the low end most, Pure Voice leans towards the presence range.
+        val f = doubleArrayOf(32.0, 2000.0)
+        val bass = s.readStockCurve(EQPreset.of(1)!!).responseDB(f)
+        val voice = s.readStockCurve(EQPreset.of(2)!!).responseDB(f)
+        assertTrue(bass[0] > voice[0] && voice[1] - voice[0] > bass[1] - bass[0])
+
+        s.setCustomEQ(listOf(PEQBand(80.0, 9.0, 0.8)), masterGain = -6.0)
+        // Slots stay locked: other keys on this layout.
+        try {
+            s.saveSlot(1, listOf(PEQBand(80.0, 9.0, 0.8))); fail("wrote a slot")
+        } catch (_: BudsError.UnverifiedChip) {}
+    }
+}

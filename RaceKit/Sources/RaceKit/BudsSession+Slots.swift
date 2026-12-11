@@ -29,6 +29,7 @@ extension BudsSession {
     /// With `select: false` the previous selection is restored afterwards (used for resetting a slot).
     public func saveSlot(_ slot: Int, bands: [PEQBand], masterGain: Double = 0, select: Bool = true) async throws {
         try await checkWritable()
+        try checkSlotsWritable()
         guard (0..<PEQSlots.count).contains(slot) else { throw BudsError.rejected }
         try AirohaPEQ.validate(bands)
         let keys = PEQSlots.keys(slot)
@@ -73,6 +74,7 @@ extension BudsSession {
     /// Activates a saved slot (`0x0900`, read back with `0x0901`).
     public func selectSlot(_ slot: Int) async throws {
         try await checkWritable()
+        try checkSlotsWritable()
         guard let index = customSlots?.first(where: { $0.index == slot })?.selection else { throw BudsError.rejected }
         try await selectEQ(index)
         customEQ = nil
@@ -152,5 +154,11 @@ extension BudsSession {
         }
         guard case .other(let p) = msg, let q = try? RaceFrame.decode(Array(p.payload[2...])) else { throw BudsError.rejected }
         return q.payload
+    }
+
+    /// Slots are written only on verified chips: other layouts keep their curves under other keys (the Max V3 TB
+    /// uses `0xF27C + n`, see docs/protocol.md), so FlyEQ's AB1571AM keys would land in the wrong place.
+    func checkSlotsWritable() throws {
+        guard chip?.isVerified == true else { throw BudsError.unverifiedChip(chip?.shortName ?? "unknown") }
     }
 }

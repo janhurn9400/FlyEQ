@@ -106,7 +106,7 @@
         "anc",
         "transparency"
       ],
-      "eqTrial": true,
+      "liveEQ": true,
       "builder": "TigerBuilder",
       "chips": [
         "AB1562AE",

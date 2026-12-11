@@ -7039,12 +7039,12 @@
         }
       }
     },
-    "Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery; it unlocks nothing. If you are not sure, pick “I don't know”.": {
+    "Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery. Only on a model whose custom EQ testers confirmed does it also turn custom EQs on. If you are not sure, pick “I don't know”.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modelle mit diesem Chip, wie die AirReps-Community sie auflistet. Deine Auswahl landet im Diagnose-Bericht und in den EQs, die du teilst, und filtert die Galerie; sie schaltet nichts frei. Wenn du unsicher bist, nimm „Weiß ich nicht“."
+            "value": "Modelle mit diesem Chip, wie die AirReps-Community sie auflistet. Deine Auswahl landet im Diagnose-Bericht und in den EQs, die du teilst, und filtert die Galerie. Nur bei einem Modell, dessen eigene EQs Tester bestätigt haben, schaltet sie zusätzlich eigene EQs frei. Wenn du unsicher bist, nimm „Weiß ich nicht“."
           }
         }
       }

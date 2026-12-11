@@ -29,7 +29,7 @@ class CloneModelsTest {
             assertEquals(o["presetNames"]?.jsonArray?.map { it.jsonPrimitive.content }, m.presetNames)
             assertEquals(o["options"]?.jsonArray?.map { it.jsonPrimitive.content }, m.options?.map { it.key })
             assertEquals(o["noiseModes"]?.jsonArray?.map { it.jsonPrimitive.content }, m.noiseModes?.map { it.name.lowercase() })
-            assertEquals(o["eqTrial"]?.jsonPrimitive?.content == "true", m.eqTrial)
+            assertEquals(o["liveEQ"]?.jsonPrimitive?.content == "true", m.liveEQ)
         }
         assertEquals(CloneModels.all.size, CloneModels.all.map { it.id }.toSet().size)
     }

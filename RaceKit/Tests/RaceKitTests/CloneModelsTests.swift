@@ -13,7 +13,7 @@ import Testing
             let presetNames: [String]?
             let options: [String]?
             let noiseModes: [String]?
-            let eqTrial: Bool?
+            let liveEQ: Bool?
         }
         let models: [Model]
     }
@@ -26,7 +26,7 @@ import Testing
             #expect(j.id == m.id && j.name == m.name && j.builder == m.builder && j.app == m.app)
             #expect(j.chips == m.chips && j.guess == m.guess && (j.headphones ?? false) == m.headphones && j.presetNames == m.presetNames)
             #expect(j.options == m.options?.map { "\($0)" })
-            #expect(j.noiseModes == m.noiseModes?.map { "\($0)" } && (j.eqTrial ?? false) == m.eqTrial)
+            #expect(j.noiseModes == m.noiseModes?.map { "\($0)" } && (j.liveEQ ?? false) == m.liveEQ)
             #expect(j.features == m.features.map(\.rawValue))
         }
         #expect(Set(CloneModels.all.map(\.id)).count == CloneModels.all.count)

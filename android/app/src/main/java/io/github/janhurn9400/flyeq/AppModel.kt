@@ -189,7 +189,8 @@ class AppModel(private val app: Application) {
     init {
         // Once per connection, after the chip is known: read the factory curves the app does not have yet.
         viewModelScope.launch {
-            buds.map { it.isReady && it.chip != null }.distinctUntilChanged().filter { it }.collect {
+            // Keyed on the live EQ too: picking a model that unlocks it (Max V3 TB) reads its factory tunings then.
+            buds.map { it.isReady && it.chip != null && it.allowsCustomEQ }.distinctUntilChanged().filter { it }.collect {
                 readStockCurves()
                 // The buds keep a custom curve in RAM only: send the active one again.
                 if (keepActiveCustom()) activeCustomID.value?.let(::customEQ)?.let(::send)
@@ -514,7 +515,7 @@ class AppModel(private val app: Application) {
      */
     fun currentBase(): EQPreset? {
         val s = buds.value
-        if (s.chip?.isVerified == false) return null
+        if (s.chip != null && !s.allowsCustomEQ) return null
         return when (val c = choice(s)) {
             is Choice.Preset -> c.preset
             is Choice.Custom -> customEQ(c.id)?.base
@@ -572,7 +573,8 @@ class AppModel(private val app: Application) {
 
     /**
      * The model the user picked from the community table ([CloneModels]) or [CloneModels.UNKNOWN], per key: the chip
-     * family (e.g. "AB1562AE") or the detection guess ("huilian"). Only goes into the diagnostics report.
+     * family (e.g. "AB1562AE") or the detection guess ("huilian"). Goes into the diagnostics report; on a model marked
+     * `liveEQ` it also unlocks the live custom EQ.
      */
     private val _cloneModels = MutableStateFlow(
         ui.all.mapNotNull { (k, v) -> if (k.startsWith("cloneModel.") && v is String) k.removePrefix("cloneModel.") to v else null }.toMap()
@@ -615,6 +617,16 @@ class AppModel(private val app: Application) {
         val m = CloneModels.model(myModel())
         val device = m?.name ?: cloneModelKey(buds.value.chip?.name) ?: return null
         return SharedPreset.Origin(device, base?.let { _stockCurves.value[it]?.fingerprint }, m?.id)
+    }
+
+    init {
+        // Declared after `_cloneModels`, which it reads. The session asks whether the picked model has its live EQ
+        // confirmed (Max V3 TB): follow chip and choice.
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(buds.map { it.chip?.name }.distinctUntilChanged(), _cloneModels) { _, _ ->
+                modelHasLiveEQ()
+            }.distinctUntilChanged().collect { session.setLiveEQUnlocked(it) }
+        }
     }
 
     fun chooseCloneModel(key: String, id: String) {
@@ -871,8 +883,11 @@ class AppModel(private val app: Application) {
         return a.indices.any { kotlin.math.abs(a[it] - b[it]) >= 1.0 }
     }
 
-    /** Hearing compensation needs the factory curves for presets (known on verified chips only). */
-    fun canUseHearing(s: BudsState) = canWrite(s) && s.chip?.isVerified == true
+    /**
+     * Hearing compensation needs the live EQ and the factory curves for presets: verified chips, and chips whose live
+     * EQ is unlocked (their factory tunings come from the old layout).
+     */
+    fun canUseHearing(s: BudsState) = canWrite(s) && s.allowsCustomEQ
 
     /** Sends what plays now again, with or without the hearing compensation (it was switched or changed). */
     fun applyHearing() {
@@ -957,7 +972,7 @@ class AppModel(private val app: Application) {
                 val base = next.base?.let { _stockCurves.value[it] }
                 if (next.base != null && base == null) {
                     _error.value = getApplication<Application>().getString(
-                        if (buds.value.chip?.isVerified == true) R.string.error_stock_pending else R.string.error_stock_unknown)
+                        if (buds.value.allowsCustomEQ) R.string.error_stock_pending else R.string.error_stock_unknown)
                 }
                 val warm = lastFit
                 val extra = hearingBands()
@@ -1370,17 +1385,18 @@ class AppModel(private val app: Application) {
 
     private suspend fun readStockCurves() {
         val chip = buds.value.chip ?: return
-        if (!chip.isVerified) return // NVKEY layout only known for AB157x
+        // AB157x keys on verified chips, the old layout on chips whose live EQ is unlocked (e.g. the Max V3 TB).
+        if (!buds.value.allowsCustomEQ) return
         // The cached curves belong to one pair of buds: other buds (or new firmware) may be tuned differently.
         val owner = "${chip.name} ${chip.firmware ?: "?"}"
         if (prefs.getString("owner", null) != owner) {
             prefs.edit().clear().putString("owner", owner).apply()
             _stockCurves.value = emptyMap()
         }
-        for (preset in EQPreset.entries) {
+        for (preset in availablePresets(buds.value)) {
             repeat(2) {
                 if (_stockCurves.value.containsKey(preset) || !buds.value.isReady) return@repeat
-                val data = runCatching { session.readNVKey(StockCurve.NVKEY_BASE + preset.raw) }.getOrNull() ?: return@repeat
+                val data = runCatching { session.readStockCurveData(preset) }.getOrNull() ?: return@repeat
                 val curve = StockCurve.parse(data) ?: return@repeat
                 _stockCurves.value += preset to curve
                 prefs.edit().putString(preset.name, data.hex()).apply()
@@ -1402,15 +1418,8 @@ class AppModel(private val app: Application) {
     /** The noise modes the picked model has (the Max V3 TB has no adaptive mode). */
     fun noiseModes(): List<NoiseControl> = CloneModels.model(myModel())?.noiseModes ?: NoiseControl.entries
 
-    /**
-     * The function test may send its one live bass boost: custom EQ allowed anyway, or an experimental chip whose
-     * picked model the table marks `eqTrial` (its EQ keys matched the `0x0E03` format in a report).
-     */
-    fun allowsEQTrial(): Boolean {
-        val s = buds.value
-        return s.allowsCustomEQ ||
-            (s.writeAccess == WriteAccess.EXPERIMENTAL && CloneModels.model(myModel())?.eqTrial == true)
-    }
+    /** The picked model has its live EQ confirmed (`CloneModel.liveEQ`); the session lets custom EQs through then. */
+    fun modelHasLiveEQ(): Boolean = CloneModels.model(myModel())?.liveEQ == true
 
     fun setOption(option: BudsOption, value: Int) {
         val write = OptionWrite(option, value)

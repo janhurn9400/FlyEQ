@@ -13,6 +13,22 @@ public struct StockCurve: Codable, Hashable, Sendable {
     public var sampleRate: Double
 
     public static let nvkeyBase: UInt16 = 0xE410
+    /// Old layout (AB155x/1562, Airoha SDK `PeqStageReadAudiPath`): audio path key pointing at the group list.
+    public static let oldAudioPathKey: UInt16 = 0xF233
+
+    /// The group list key from `0xF233`: `count u16 | (type u16 | key u16)…`, the entry with type 0 (A2DP); the SDK
+    /// falls back to `0xF234` when there is none or the key is empty. Nil when malformed.
+    public static func oldLayoutGroupList(_ d: [UInt8]) -> UInt16? {
+        if d.isEmpty || d.allSatisfy({ $0 == 0 }) { return 0xF234 }
+        guard d.count >= 2 else { return nil }
+        let n = Int(d[0]) | Int(d[1]) << 8
+        guard d.count >= 2 + 4 * n else { return nil }
+        for i in 0..<n {
+            let o = 2 + 4 * i
+            if (Int(d[o]) | Int(d[o + 1]) << 8) == 0 { return UInt16(d[o + 2]) | UInt16(d[o + 3]) << 8 }
+        }
+        return 0xF234
+    }
 
     /// Parses an NVKEY value (without the 2 length bytes): `block count u16 | 00 00 | blocks`.
     /// Uses the 48 kHz block, else the first one.

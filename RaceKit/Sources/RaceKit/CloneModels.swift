@@ -32,13 +32,14 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     public let options: [BudsOption]?
     /// The noise modes Flycc offers for this model; nil = all four. The Max V3 TB has no adaptive mode.
     public let noiseModes: [NoiseControl]?
-    /// Unverified chip whose EQ format matched in a report: the function test may send its one live bass boost
-    /// (`0x0E03`, RAM only). Not the app's custom EQs, which stay off until that step is confirmed by ear.
-    public let eqTrial: Bool
+    /// Unverified chip whose live custom EQ (`0x0E03`, RAM only) was confirmed by ear in a tester's report: custom EQs
+    /// play live on it, built on the factory tunings it stores in the old layout (`0xF233` → `0xF234`). Saving to the
+    /// buds' slots stays off (different keys there).
+    public let liveEQ: Bool
 
     public init(id: String, name: String, builder: String, chips: [String], app: String, features: [Feature],
                 guess: String? = nil, headphones: Bool = false, presetNames: [String]? = nil,
-                options: [BudsOption]? = nil, noiseModes: [NoiseControl]? = nil, eqTrial: Bool = false) {
+                options: [BudsOption]? = nil, noiseModes: [NoiseControl]? = nil, liveEQ: Bool = false) {
         self.id = id
         self.name = name
         self.builder = builder
@@ -50,7 +51,7 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
         self.presetNames = presetNames
         self.options = options
         self.noiseModes = noiseModes
-        self.eqTrial = eqTrial
+        self.liveEQ = liveEQ
     }
 }
 
@@ -71,7 +72,7 @@ public enum CloneModels {
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], headphones: true,
               presetNames: ["Z EQ", "Ultra Bass", "Pure Voice"],
               options: [.wearDetection, .ancFilter, .gameMode, .windNoise, .windSensitivity, .endCall],
-              noiseModes: [.off, .anc, .transparency], eqTrial: true),
+              noiseModes: [.off, .anc, .transparency], liveEQ: true),
         .init(id: "tb-pro1-v4.9", name: "Pro 1 V4.9", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-pro3-v6", name: "Pro 3 V6 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",

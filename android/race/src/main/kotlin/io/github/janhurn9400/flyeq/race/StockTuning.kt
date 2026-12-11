@@ -78,6 +78,26 @@ data class StockCurve(val stages: List<Stage>, val gain: Double, val sampleRate:
     companion object {
         const val NVKEY_BASE = 0xE410
 
+        /** Old layout (AB155x/1562, Airoha SDK `PeqStageReadAudiPath`): audio path key pointing at the group list. */
+        const val OLD_AUDIO_PATH_KEY = 0xF233
+
+        /**
+         * The group list key from `0xF233`: `count u16 | (type u16 | key u16)…`, the entry with type 0 (A2DP); the SDK
+         * falls back to `0xF234` when there is none or the key is empty. Null when malformed. Mirror of RaceKit.
+         */
+        fun oldLayoutGroupList(d: ByteArray): Int? {
+            if (d.isEmpty() || d.all { it.toInt() == 0 }) return 0xF234
+            if (d.size < 2) return null
+            val n = (d[0].toInt() and 0xFF) or ((d[1].toInt() and 0xFF) shl 8)
+            if (d.size < 2 + 4 * n) return null
+            for (i in 0 until n) {
+                val o = 2 + 4 * i
+                val type = (d[o].toInt() and 0xFF) or ((d[o + 1].toInt() and 0xFF) shl 8)
+                if (type == 0) return (d[o + 2].toInt() and 0xFF) or ((d[o + 3].toInt() and 0xFF) shl 8)
+            }
+            return 0xF234
+        }
+
         /** Parses an NVKEY value (without the 2 length bytes): `block count u16 | 00 00 | blocks`. 48 kHz block first. */
         fun parse(v: ByteArray): StockCurve? {
             fun u16(at: Int): Int? = if (at + 1 < v.size) v.u16(at) else null

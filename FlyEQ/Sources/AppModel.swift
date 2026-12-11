@@ -87,6 +87,7 @@ final class AppModel {
             link = nil
             session = BudsSession(transport: demo)
             session.onConnected = { [weak self] in self?.connected() }
+            session.liveEQUnlocked = { [weak self] in self?.modelHasLiveEQ ?? false }
             session.onBattery = { [weak self] in self?.logBattery($0) }
             return
         }
@@ -96,6 +97,10 @@ final class AppModel {
         transport = link
         session = BudsSession(transport: link)
         session.onConnected = { [weak self] in self?.connected() }
+        session.liveEQUnlocked = { [weak self] in self?.modelHasLiveEQ ?? false }
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) {
+            [weak self] _ in MainActor.assumeIsolated { self?.modelMayHaveChanged() }
+        }
         session.onBattery = { [weak self] in self?.logBattery($0) }
         link.onStateChange = { [weak self] in self?.linkChanged($0) }
     }
@@ -311,11 +316,18 @@ final class AppModel {
     /// The noise modes the picked model has (the Max V3 TB has no adaptive mode).
     var noiseModes: [NoiseControl] { CloneModels.model(id: myModel)?.noiseModes ?? NoiseControl.allCases }
 
-    /// The function test may send its one live bass boost: custom EQ allowed anyway, or an experimental chip whose
-    /// picked model the table marks `eqTrial` (its EQ keys matched the `0x0E03` format in a report).
-    var allowsEQTrial: Bool {
-        session.allowsCustomEQ
-            || (session.writeAccess == .experimental && CloneModels.model(id: myModel)?.eqTrial == true)
+    /// The picked model has its live EQ confirmed (`CloneModel.liveEQ`); the session lets custom EQs through on an
+    /// experimental chip then.
+    var modelHasLiveEQ: Bool { CloneModels.model(id: myModel)?.liveEQ == true }
+
+    /// Picking such a model while connected unlocks the live EQ: read its factory tunings then (the picker writes
+    /// the choice straight to the defaults, so the change comes in as a defaults notification).
+    @ObservationIgnored private var lastLiveEQ = false
+    private func modelMayHaveChanged() {
+        let now = modelHasLiveEQ
+        guard now != lastLiveEQ else { return }
+        lastLiveEQ = now
+        if now, isReady { Task { await readStockCurves() } }
     }
 
     /// Further settings that are shown but cannot be changed yet.
@@ -383,9 +395,9 @@ final class AppModel {
 
     /// The factory tuning that plays now, the starting point of a new EQ: the base of the EQ playing (live or from its
     /// slot), else the preset the buds report. Nil (flat) when it plays without a base, or on chips whose factory
-    /// tunings the app cannot read, where a base could not be sent anyway.
+    /// tunings the app cannot read (no live EQ there), where a base could not be sent anyway.
     var currentBase: EQPreset? {
-        if let chip = session.chip, !chip.isVerified { return nil }
+        if session.chip != nil, !session.allowsCustomEQ { return nil }
         switch eqChoice {
         case .preset(let p): return p
         case .custom(let id): return customEQ(id)?.base
@@ -533,8 +545,9 @@ final class AppModel {
         return zip(AirohaPEQ.responseDB(then, at: f), AirohaPEQ.responseDB(tuningBands, at: f)).contains { abs($0 - $1) >= 1 }
     }
 
-    /// Hearing compensation needs the factory curves for presets (known on verified chips only).
-    var canUseHearing: Bool { canWrite && session.chip?.isVerified == true }
+    /// Hearing compensation needs the live EQ and the factory curves for presets: verified chips, and chips whose
+    /// live EQ is unlocked (their factory tunings come from the old layout).
+    var canUseHearing: Bool { canWrite && session.allowsCustomEQ }
 
     /// Sends what plays now again, with or without the hearing compensation (it was switched or changed).
     func applyHearing() {
@@ -778,6 +791,7 @@ final class AppModel {
 
     private func connected() {
         if playback == nil { playback = PlaybackWatcher { [weak self] in self?.audioStarted() } }
+        lastLiveEQ = modelHasLiveEQ
         Task {
             await readStockCurves()
             if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) { send(eq) }
@@ -1063,14 +1077,15 @@ final class AppModel {
 
     /// Reads the factory tuning of every preset the app does not know yet (NVKEY `0xE410 + n`, read only).
     private func readStockCurves() async {
-        guard let chip = session.chip, chip.isVerified else { return }  // NVKEY layout only known for AB157x
+        // AB157x keys on verified chips, the old layout on chips whose live EQ is unlocked (e.g. the Max V3 TB).
+        guard let chip = session.chip, session.allowsCustomEQ else { return }
         // The cached curves belong to one pair of buds: other buds (or new firmware) may be tuned differently.
         let owner = "\(chip.name) \(chip.firmware ?? "?")"
         if store.stockOwner != owner {
             stockCurves = [:]
             store.stockOwner = owner
         }
-        for preset in EQPreset.allCases where stockCurves[preset] == nil {
+        for preset in availablePresets where stockCurves[preset] == nil {
             for _ in 0..<2 where stockCurves[preset] == nil {
                 if let curve = try? await session.readStockCurve(preset) { stockCurves[preset] = curve }
             }
@@ -1139,7 +1154,7 @@ final class AppModel {
                 queuedCurve = nil
                 let base = next.base.flatMap { stockCurves[$0] }
                 if next.base != nil, base == nil {
-                    errorMessage = session.chip?.isVerified == true
+                    errorMessage = session.allowsCustomEQ
                         ? String(localized: "The factory tuning has not been read yet. Only your curve is sent.")
                         : String(localized: "The factory tunings of these earbuds are unknown. Only your curve is sent (like “Flat”).")
                 }

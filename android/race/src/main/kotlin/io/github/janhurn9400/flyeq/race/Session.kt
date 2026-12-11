@@ -104,6 +104,8 @@ data class BudsState(
     val buildInfo: BuildInfo? = null,
     /** The audio stream as last read ([BudsSession.readAudioLink]); null while nothing plays or when not answered. */
     val audioLink: AudioLink? = null,
+    /** Set by the app: the model the user picked has its live EQ confirmed (`CloneModel.liveEQ`). */
+    val liveEQUnlocked: Boolean = false,
 ) {
     val noiseControl: NoiseControl? get() = settings?.noiseControl
     val eqPreset: EQPreset? get() = settings?.eqPreset
@@ -119,11 +121,12 @@ data class BudsState(
         }
 
     /**
-     * Custom EQ (`0x0E03`): verified chips, or unverified ones with the full AB1571AM settings layout. Not yet on a
-     * shorter layout such as the Max V3 TB's, whose EQ format is unknown.
+     * Custom EQ (`0x0E03`): verified chips, unverified ones with the full AB1571AM settings layout, or an
+     * experimental chip whose picked model has its live EQ confirmed ([liveEQUnlocked], e.g. the Max V3 TB).
      */
     val allowsCustomEQ: Boolean
-        get() = chip?.isVerified == true || (chip != null && settings?.hasFullFlyccLayout == true)
+        get() = chip?.isVerified == true || (chip != null && settings?.hasFullFlyccLayout == true) ||
+            (writeAccess == WriteAccess.EXPERIMENTAL && liveEQUnlocked)
 }
 
 /**
@@ -314,13 +317,10 @@ class BudsSession(
     }
 
     /** Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00. */
-    /**
-     * [trial]: the function test's one bass boost on an experimental chip whose model the table marks `eqTrial`
-     * (the app decides that; the session only allows it on experimental chips, through the same guard).
-     */
-    suspend fun setCustomEQ(bands: List<PEQBand>, masterGain: Double = 0.0, trial: Boolean = false) {
+    /** Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00. */
+    suspend fun setCustomEQ(bands: List<PEQBand>, masterGain: Double = 0.0) {
         checkWritable()
-        if (!_state.value.allowsCustomEQ && !(trial && _state.value.writeAccess == WriteAccess.EXPERIMENTAL)) throw BudsError.UnverifiedChip(_state.value.chip?.shortName ?: "unknown")
+        if (!_state.value.allowsCustomEQ) throw BudsError.UnverifiedChip(_state.value.chip?.shortName ?: "unknown")
         val frame = withContext(compute) { FlyccCommand.realtimePEQ(bands, masterGain) }
         val ack = request(frame) { it is FlyccMessage.PeqAck } as FlyccMessage.PeqAck
         if (!ack.ok) throw BudsError.Rejected
@@ -329,7 +329,27 @@ class BudsSession(
 
     /** Reads a preset's factory tuning (NVKEY `0xE410 + preset`, `0x0A00`, read only). */
     suspend fun readStockCurve(preset: EQPreset): StockCurve =
-        StockCurve.parse(readNVKey(StockCurve.NVKEY_BASE + preset.raw)) ?: throw BudsError.Rejected
+        StockCurve.parse(readStockCurveData(preset)) ?: throw BudsError.Rejected
+
+    /** The raw NVKEY value behind [readStockCurve] (the app caches it). */
+    suspend fun readStockCurveData(preset: EQPreset): ByteArray {
+        val s = _state.value
+        val key = if (s.chip?.isVerified == true || s.settings?.hasFullFlyccLayout == true) {
+            StockCurve.NVKEY_BASE + preset.raw
+        } else {
+            // Old layout (Max V3 TB): 0xF233 audio path → group list (0xF234) → 0xF260 + n, presets the buds announce.
+            if (preset.raw >= (s.settings?.eqPresetCount ?: 0)) throw BudsError.Rejected
+            val list = StockCurve.oldLayoutGroupList(readNVKey(StockCurve.OLD_AUDIO_PATH_KEY)) ?: throw BudsError.Rejected
+            val keys = PEQSlots.parseGroupList(readNVKey(list))?.map { it.firstOrNull()?.key } ?: throw BudsError.Rejected
+            keys.getOrNull(preset.raw) ?: throw BudsError.Rejected
+        }
+        return readNVKey(key)
+    }
+
+    /** Set by the app from the picked model (`CloneModel.liveEQ`); kept across reconnects. */
+    fun setLiveEQUnlocked(on: Boolean) {
+        _state.update { it.copy(liveEQUnlocked = on) }
+    }
 
     /** Forgets the custom curve marker (after another app or the buds changed the EQ). */
     fun clearCustomEQ() {
@@ -366,6 +386,7 @@ class BudsSession(
      */
     suspend fun saveSlot(slot: Int, bands: List<PEQBand>, masterGain: Double = 0.0, select: Boolean = true) {
         checkWritable()
+        checkSlotsWritable()
         if (slot !in 0 until PEQSlots.COUNT) throw BudsError.Rejected
         AirohaPEQ.validate(bands)
         val keys = PEQSlots.keys(slot)
@@ -403,9 +424,19 @@ class BudsSession(
     /** Writes the flat curve: the slot shows as free afterwards. */
     suspend fun resetSlot(slot: Int) = saveSlot(slot, PEQSlots.flatBands, select = false)
 
+    /**
+     * Slots are written only on verified chips: other layouts keep their curves under other keys (the Max V3 TB uses
+     * `0xF27C + n`, see docs/protocol.md), so FlyEQ's AB1571AM keys would land in the wrong place.
+     */
+    private fun checkSlotsWritable() {
+        val chip = _state.value.chip
+        if (chip?.isVerified != true) throw BudsError.UnverifiedChip(chip?.shortName ?: "unknown")
+    }
+
     /** Activates a saved slot (`0x0900`, read back with `0x0901`). */
     suspend fun selectSlot(slot: Int) {
         checkWritable()
+        checkSlotsWritable()
         val index = _state.value.customSlots?.firstOrNull { it.index == slot }?.selection ?: throw BudsError.Rejected
         selectEQ(index)
         _state.update { it.copy(customEQ = null) }
