@@ -303,9 +303,10 @@ class BudsSession(
     suspend fun setOption(option: BudsOption, value: Int) {
         checkWritable()
         if (value !in option.values) throw BudsError.Rejected
-        // Unverified chips: only settings their answer actually carries (the Max V3 TB's is shorter).
+        // Unverified chips: only settings their answer carries (the Max V3 TB's is shorter), and only from a value we
+        // know, so the old one can always be written back.
         val s = _state.value
-        if (s.chip?.isVerified != true && s.settings?.value(option) == null) throw BudsError.Rejected
+        if (s.chip?.isVerified != true && s.settings?.value(option)?.let { it in option.values } != true) throw BudsError.Rejected
         setAndVerify(FlyccCommand.set(option, value), option.raw, "${option.logName} → $value") { it.value(option) == value }
     }
 

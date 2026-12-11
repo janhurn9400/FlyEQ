@@ -262,7 +262,7 @@ final class FunctionTest {
         var lines: [String] = []
         var failed = false
         for option in BudsOption.allCases where OutgoingGuard.isApproved(option) {
-            guard let old = session.settings?.value(option),
+            guard let old = session.settings?.value(option), option.choices.contains(where: { $0.value == old }),
                   let other = option.choices.first(where: { $0.value != old })?.value else {
                 lines.append("\(option.title): " + String(localized: "not readable"))
                 continue

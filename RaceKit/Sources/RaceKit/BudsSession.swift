@@ -341,8 +341,13 @@ public final class BudsSession {
     public func setOption(_ option: BudsOption, value: UInt8) async throws {
         try await checkWritable()
         guard option.choices.contains(where: { $0.value == value }) else { throw BudsError.rejected }
-        // Unverified chips: only settings their answer actually carries (the Max V3 TB's is shorter).
-        if chip?.isVerified != true, settings?.value(option) == nil { throw BudsError.rejected }
+        // Unverified chips: only settings their answer carries (the Max V3 TB's is shorter), and only from a value we
+        // know, so the old one can always be written back.
+        if chip?.isVerified != true {
+            guard let current = settings?.value(option), option.choices.contains(where: { $0.value == current }) else {
+                throw BudsError.rejected
+            }
+        }
         let label = "\(option.title) → \(option.choices.first { $0.value == value }?.name ?? "\(value)")"
         try await setAndVerify(FlyccCommand.set(option, value: value), setting: option.rawValue, label: label) {
             $0.value(option) == value
