@@ -208,15 +208,29 @@ public struct DeviceSettings: Equatable, Sendable {
     public var eqSelection: Int? {
         guard let b = byte(Self.eqPresetIndex) else { return nil }
         let groups = Int(b >> 4), index = Int(b & 0x0F)
-        guard (5...9).contains(groups), index < groups else { return nil }
+        guard Self.groupRange.contains(groups), index < groups else { return nil }
         return index + 1
+    }
+
+    /// EQ groups the settings byte announces: AB1571AM 5 + 4 custom slots, the Max V3 TB (AB1562E) only 3.
+    static let groupRange = 3...9
+
+    /// How many factory presets the buds have (high nibble of the EQ byte, at most the five FlyEQ knows).
+    public var eqPresetCount: Int? {
+        guard let b = byte(Self.eqPresetIndex), Self.groupRange.contains(Int(b >> 4)) else { return nil }
+        return min(Int(b >> 4), EQPreset.allCases.count)
     }
 
     /// Layout of the Flycc settings answer as on AB1571AM: long enough for all known indices, noise control and
     /// EQ preset readable. Used to allow experimental writes on other chips.
     public var looksLikeFlycc: Bool {
-        raw.count > Int(BudsOption.conversationAwareness.rawValue) && raw.first == VendorSub.settings
-            && noiseControl != nil && eqSelection != nil
+        raw.count > Self.eqPresetIndex && raw.first == VendorSub.settings && noiseControl != nil && eqSelection != nil
+    }
+
+    /// The full AB1571AM layout (every known setting index present, 5 or more EQ groups). Custom EQ on unverified chips
+    /// needs it; a shorter layout such as the Max V3 TB's (31 bytes, 3 groups) only gets noise, presets and options.
+    public var hasFullFlyccLayout: Bool {
+        looksLikeFlycc && raw.count > Int(BudsOption.conversationAwareness.rawValue) && (eqPresetCount ?? 0) >= 5
     }
 
     /// Raw value of a further setting (index = setting id, see `BudsOption`).

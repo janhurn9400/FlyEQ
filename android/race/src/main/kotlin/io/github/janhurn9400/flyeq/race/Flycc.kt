@@ -152,14 +152,27 @@ class DeviceSettings(val raw: ByteArray) {
             val b = byte(EQ_PRESET_INDEX) ?: return null
             val groups = b shr 4
             val index = b and 0x0F
-            if (groups !in 5..9 || index >= groups) return null
+            if (groups !in GROUP_RANGE || index >= groups) return null
             return index + 1
+        }
+
+    /** How many factory presets the buds have (high nibble of the EQ byte, at most the five FlyEQ knows). */
+    val eqPresetCount: Int?
+        get() {
+            val groups = (byte(EQ_PRESET_INDEX) ?: return null) shr 4
+            return if (groups in GROUP_RANGE) minOf(groups, EQPreset.entries.size) else null
         }
 
     /** Layout of the Flycc settings answer as on AB1571AM. Used to allow experimental writes on other chips. */
     val looksLikeFlycc: Boolean
-        get() = raw.size > BudsOption.CONVERSATION_AWARENESS.raw && raw.isNotEmpty() && raw.u8(0) == VendorSub.SETTINGS &&
-            noiseControl != null && eqSelection != null
+        get() = raw.size > EQ_PRESET_INDEX && raw.u8(0) == VendorSub.SETTINGS && noiseControl != null && eqSelection != null
+
+    /**
+     * The full AB1571AM layout (every known setting index present, 5 or more EQ groups). Custom EQ on unverified chips
+     * needs it; a shorter layout such as the Max V3 TB's (31 bytes, 3 groups) only gets noise, presets and options.
+     */
+    val hasFullFlyccLayout: Boolean
+        get() = looksLikeFlycc && raw.size > BudsOption.CONVERSATION_AWARENESS.raw && (eqPresetCount ?: 0) >= 5
 
     /** Raw value of a further setting (index = setting id). */
     fun value(option: BudsOption): Int? = byte(option.raw)
@@ -199,6 +212,8 @@ class DeviceSettings(val raw: ByteArray) {
          * selected group, 0-based.
          */
         const val EQ_PRESET_INDEX = 10
+        /** EQ groups the settings byte announces: AB1571AM 5 + 4 custom slots, the Max V3 TB (AB1562E) only 3. */
+        val GROUP_RANGE = 3..9
     }
 }
 

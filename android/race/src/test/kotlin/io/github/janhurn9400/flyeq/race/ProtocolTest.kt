@@ -336,3 +336,15 @@ class StatusPushTest {
         }
     }
 }
+
+/** The Max V3 TB (AB1562E) settings answer from a tester's report: shorter, 3 EQ groups. */
+class ShortLayoutTest {
+    @Test fun maxCountsAsFlyccWithoutCustomEQ() {
+        val max = DeviceSettings(hex("0A01000002010202010130000101010101" + "4B4B000100010100020005FFFF01"))
+        assertTrue(max.looksLikeFlycc)
+        assertFalse(max.hasFullFlyccLayout)
+        assertEquals(3, max.eqPresetCount)
+        assertEquals(EQPreset.SL_EQ, max.eqPreset)
+        assertNull(max.value(BudsOption.CONVERSATION_AWARENESS))
+    }
+}

@@ -195,3 +195,16 @@ func hex(_ s: String) -> [UInt8] { bytes(fromHex: s)! }
         }
     }
 }
+
+/// The Max V3 TB (AB1562E) settings answer from a tester's report: shorter, 3 EQ groups.
+@Suite struct ShortLayoutTests {
+    let max = DeviceSettings(raw: hex("0A 01 00 00 02 01 02 02 01 01 30 00 01 01 01 01 01 4B 4B 00 01 00 01 01 00 02 00 05 FF FF 01".replacingOccurrences(of: " ", with: "")))
+
+    @Test func maxCountsAsFlyccWithoutCustomEQ() {
+        #expect(max.looksLikeFlycc && !max.hasFullFlyccLayout)
+        #expect(max.eqPresetCount == 3 && max.eqPreset == .slEQ && max.noiseControl == .off)
+        #expect(max.value(.conversationAwareness) == nil)
+        let ab1571 = DeviceSettings(raw: hex("0A 01 00 00 02 01 02 02 01 03 52 00 01 01 01 01 01 64 64 20 01 00 01 00 00 00 00 FF FF FF 01 FF FF 02 00 FF FF 00 FF".replacingOccurrences(of: " ", with: "")))
+        #expect(ab1571.hasFullFlyccLayout && ab1571.eqPresetCount == 5)
+    }
+}

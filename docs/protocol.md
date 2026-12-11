@@ -136,7 +136,7 @@ At init: CMD answer `0D 04 00`.
   `0x0CD6` reports). The left slot (`5E`) has an unknown meaning; case `00` (the Smart Case has no battery). FlyEQ shows
   one "Headphones" gauge when the user picked a model marked `headphones` in `clone-models.json`.
 - `0D 04` follows every settings read, like on AB1571AM.
-- Settings answer: 31 bytes, EQ byte `0x30` (3 groups), so `looksLikeFlycc` fails and the chip stays read-only.
+- Settings answer: 31 bytes, EQ byte `0x30` (3 groups). Read-only until 2026-12-11; since then experimental (the maintainer approved relaxing the layout rule, see the tiers below), without custom EQ.
 - Device info (`0x2100/09`): `09 81 AF 63 63 05 00 5C 00 | 4F 5E 00 00` vs AB1571AM `09 91 AD 63 63 21 00 1B 00 | 5C 5E 01 05`.
   Bytes 1–2 or 5–8 may be a model code (Flycc picks its preset names somehow); not confirmed.
 - Test vectors: `shared/fixtures/status-pushes.json`.
@@ -530,7 +530,7 @@ Which table Flycc picks is decided by the code encrypted with 360 Jiagu; it cann
 
 **Tiers** (`BudsSession.writeAccess`):
 - `verified`: chip name starts with `AB157` (tested on AB1571AM). Everything unlocked, factory curves are read.
-- `experimental`: another chip, but the `0x2100/0A` answer has the Flycc layout (`DeviceSettings.looksLikeFlycc`: ≥ 34 bytes, noise control and EQ preset readable). Writes allowed, every change is read back. Neutral preset names ("Preset 1–5"), because Flycc picks the name table per product in its encrypted code. No factory curves (NVKEY layout only known for AB157x).
+- `experimental`: another chip, but the `0x2100/0A` answer has the Flycc layout (`DeviceSettings.looksLikeFlycc`: noise control at index 9 and the EQ byte at index 10 readable, 3–9 EQ groups; until 2026-12-11 it also needed ≥ 34 bytes and 5–9 groups). Writes allowed, every change is read back: noise control, the presets the buds announce (`eqPresetCount`), and only the options present in their answer. Custom EQ (`0x0E03`) only with the full AB1571AM layout (`hasFullFlyccLayout`: ≥ 34 bytes, ≥ 5 groups), so not on the Max V3 TB (31 bytes, 3 groups) until its EQ format is checked. Preset names from the picked model (`CloneModel.presetNames`), otherwise neutral ("Preset 1–5"), because Flycc picks the name table per product in its encrypted code. No factory curves (NVKEY layout only known for AB157x).
 - `readOnly`: chip unreadable or no Flycc layout. Display only.
 
 **Diagnostics export** (`BudsSession.collectDiagnostics`, read commands only): device info `09`, settings `0A`, NVKEYs `0x1002` chip, `0xFC06` firmware, `0xF202`/`0xF203` device name, `0xF2F0` ear detection, `0xF2F3` touch, `0xF2E7` key mapping, `0xF2EA` voice assistant, `0xE18C` configuration (all from the SDK, AB155x/1562), `0xE410`–`0xE414` factory EQ curves (since 2026-12-11, so a report shows how many presets a chip has and how they sound), `0xE401`/`0xE402` and the old-layout EQ keys `0xF233`, `0xF234`, `0xF260`–`0xF265` (AB1562E answered `0xE410`–`0xE414` empty), plus `0x2C83` GET_MMI_COMMON_CONFIG modules 0/1/2/12 and the last 200 log lines. JSON `flyeq-diagnose-1`. `0x2C83` is in both allowlists as a read command, `0x2C82` (SET) stays blocked.

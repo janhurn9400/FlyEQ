@@ -185,7 +185,7 @@ struct HomeView: View {
                         .listRowInsets(EdgeInsets())
                 }
                 Section("Stock Equalizer") {
-                    ForEach(EQPreset.allCases) { preset in
+                    ForEach(model.availablePresets) { preset in
                         Button { model.setEQ(preset) } label: {
                             EQRowLabel(title: model.presetName(preset), symbol: preset.symbol,
                                        selected: model.eqChoice == .preset(preset), pending: model.pendingEQ == preset,

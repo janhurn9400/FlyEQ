@@ -215,9 +215,25 @@ final class DeadLink: RaceTransport {
         #expect(buds.written.contains(hex("055a070000210f09000003")))
     }
 
+    @Test func shortLayoutGetsNoisePresetsButNoCustomEQ() async throws {
+        let (s, buds) = makeSession(chip: "AB1562E")
+        // Max V3 TB settings from a tester's report: 31 bytes, 3 EQ groups.
+        buds.settings = hex("0a01000002010202010130000101010101" + "4b4b000100010100020005ffff01")
+        try await s.refresh()
+        #expect(s.writeAccess == .experimental && !s.allowsCustomEQ)
+        try await s.setNoiseControl(.anc)  // written and read back
+        #expect(s.noiseControl == .anc)
+        await #expect(throws: BudsError.rejected) { try await s.setEQPreset(.hiFi) }  // index 3 of only 3
+        await #expect(throws: BudsError.rejected) { try await s.setOption(.conversationAwareness, value: 1) }
+        await #expect(throws: BudsError.unverifiedChip("AB1562E")) {
+            try await s.setCustomEQ([PEQBand(frequency: 60, gain: 6, q: 1)])
+        }
+        #expect(buds.peqFrames.isEmpty)
+    }
+
     @Test func unverifiedChipStaysReadOnly() async throws {
         let (s, buds) = makeSession(chip: "AB1565")
-        buds.settings = hex("0a0100000201020201025400")  // not the Flycc layout (too short)
+        buds.settings = hex("0a0100000201020201021000")  // not the Flycc layout (one EQ group)
         try await s.refresh()
         #expect(s.writeAccess == .readOnly)
         #expect(s.settings != nil)  // reading still works

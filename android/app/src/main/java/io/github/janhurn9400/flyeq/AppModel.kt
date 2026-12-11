@@ -942,7 +942,8 @@ class AppModel(private val app: Application) {
 
     /** Sends the newest curve; while one is in flight only the latest waiting curve is kept. */
     private fun send(eq: CustomEQ, trim: Double = 0.0) {
-        if (!canWrite(buds.value)) return // re-sent on connect
+        // re-sent on connect; chips whose EQ format is unknown (Max V3 TB) get presets only, like read-only ones.
+        if (!canWrite(buds.value) || !buds.value.allowsCustomEQ) return
         queuedCurve = eq to trim
         if (sendJob?.isActive == true) return
         _isSendingCustom.value = true
@@ -1449,6 +1450,11 @@ class AppModel(private val app: Application) {
         const val MAX_EQS = 30
 
         fun canWrite(s: BudsState) = s.isReady && s.writeAccess != WriteAccess.READ_ONLY
+
+        /** The factory presets the buds have: all five on verified chips, else as many as their settings announce. */
+        fun availablePresets(s: BudsState): List<EQPreset> =
+            if (s.chip?.isVerified == true) EQPreset.entries
+            else EQPreset.entries.take(s.settings?.eqPresetCount ?: EQPreset.entries.size)
     }
 }
 

@@ -167,7 +167,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                 item {
                     Section(stringResource(R.string.section_stock_eq)) {
                         Column(Modifier.padding(vertical = 4.dp)) {
-                            EQPreset.entries.forEach { preset ->
+                            AppModel.availablePresets(buds).forEach { preset ->
                                 val selected = choice == AppModel.Choice.Preset(preset)
                                 val db = curves[preset]?.let { c -> remember(c) { c.responseDB(miniFreqs).toList() } }
                                 PresetRow(

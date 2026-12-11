@@ -117,6 +117,13 @@ data class BudsState(
             if (chip.isVerified) return WriteAccess.VERIFIED
             return if (settings?.looksLikeFlycc == true) WriteAccess.EXPERIMENTAL else WriteAccess.READ_ONLY
         }
+
+    /**
+     * Custom EQ (`0x0E03`): verified chips, or unverified ones with the full AB1571AM settings layout. Not yet on a
+     * shorter layout such as the Max V3 TB's, whose EQ format is unknown.
+     */
+    val allowsCustomEQ: Boolean
+        get() = chip?.isVerified == true || (chip != null && settings?.hasFullFlyccLayout == true)
 }
 
 /**
@@ -281,8 +288,10 @@ class BudsSession(
      */
     suspend fun setEQPreset(value: EQPreset) {
         checkWritable()
-        if (_state.value.customEQ != null && _state.value.settings?.eqPreset == value) {
-            val all = EQPreset.entries
+        val s = _state.value
+        val all = EQPreset.entries.take(if (s.chip?.isVerified == true) 5 else s.settings?.eqPresetCount ?: 5)
+        if (value !in all) throw BudsError.Rejected
+        if (s.customEQ != null && s.settings?.eqPreset == value) {
             val other = all[(all.indexOf(value) + 1) % all.size]
             setAndVerify(FlyccCommand.set(other), SettingID.EQ_PRESET, other.displayName) { it.eqPreset == other }
         }
@@ -294,12 +303,16 @@ class BudsSession(
     suspend fun setOption(option: BudsOption, value: Int) {
         checkWritable()
         if (value !in option.values) throw BudsError.Rejected
+        // Unverified chips: only settings their answer actually carries (the Max V3 TB's is shorter).
+        val s = _state.value
+        if (s.chip?.isVerified != true && s.settings?.value(option) == null) throw BudsError.Rejected
         setAndVerify(FlyccCommand.set(option, value), option.raw, "${option.logName} → $value") { it.value(option) == value }
     }
 
     /** Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00. */
     suspend fun setCustomEQ(bands: List<PEQBand>, masterGain: Double = 0.0) {
         checkWritable()
+        if (!_state.value.allowsCustomEQ) throw BudsError.UnverifiedChip(_state.value.chip?.shortName ?: "unknown")
         val frame = withContext(compute) { FlyccCommand.realtimePEQ(bands, masterGain) }
         val ack = request(frame) { it is FlyccMessage.PeqAck } as FlyccMessage.PeqAck
         if (!ack.ok) throw BudsError.Rejected

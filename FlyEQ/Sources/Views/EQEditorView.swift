@@ -123,7 +123,7 @@ struct EQEditorView: View {
             Picker("Sound base", selection: Binding(
                 get: { eq.base },
                 set: { var c = eq; c.base = $0; model.updateCustom(c) })) {
-                ForEach(EQPreset.allCases) { preset in
+                ForEach(model.availablePresets) { preset in
                     Label(model.presetName(preset), systemImage: preset.symbol).tag(Optional(preset))
                 }
                 Divider()

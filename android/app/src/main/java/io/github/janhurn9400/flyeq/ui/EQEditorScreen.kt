@@ -257,7 +257,7 @@ private fun BasePicker(model: AppModel, eq: CustomEQ, buds: io.github.janhurn940
                     Icon(Icons.Rounded.UnfoldMore, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 }
                 ExpressiveMenu(open, { open = false }, listOf(
-                    EQPreset.entries.map { p ->
+                    AppModel.availablePresets(buds).map { p ->
                         MenuAction(model.presetName(p, buds), p.icon(), selected = eq.base == p) { model.updateCustom(eq.copy(base = p)) }
                     },
                     listOf(MenuAction(stringResource(R.string.base_flat), Icons.Rounded.Remove, selected = eq.base == null) {

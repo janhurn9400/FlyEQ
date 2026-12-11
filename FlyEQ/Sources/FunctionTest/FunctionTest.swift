@@ -62,8 +62,13 @@ final class FunctionTest {
         if writes {
             let current = model.session.noiseControl
             kinds += NoiseControl.allCases.filter { $0 != current }.map(Kind.noise)
-            let preset: EQPreset = model.session.eqPreset == .ultraBass ? .slEQ : .ultraBass
-            kinds += [.preset(preset), .customEQ, .options]
+            // A preset the buds have that is not playing (the Max V3 TB has only 3).
+            let count = model.session.settings?.eqPresetCount ?? EQPreset.allCases.count
+            let preset: EQPreset = model.session.eqPreset == .ultraBass ? .slEQ
+                : count >= 5 ? .ultraBass : (model.session.eqPreset == .slEQ ? EQPreset.allCases[1] : .slEQ)
+            kinds += [.preset(preset)]
+            if model.session.allowsCustomEQ { kinds += [.customEQ] }
+            kinds += [.options]
         }
         steps = kinds.map { Step(kind: $0) }
     }

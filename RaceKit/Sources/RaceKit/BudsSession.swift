@@ -221,6 +221,13 @@ public final class BudsSession {
         return settings?.looksLikeFlycc == true ? .experimental : .readOnly
     }
 
+    /// Custom EQ (`0x0E03`): verified chips, or unverified ones with the full AB1571AM settings layout. Not yet on a
+    /// shorter layout such as the Max V3 TB's, whose EQ format is unknown.
+    public var allowsCustomEQ: Bool {
+        guard let chip else { return false }
+        return chip.isVerified || settings?.hasFullFlyccLayout == true
+    }
+
     /// Writes go to a verified chip, or experimentally to another chip whose settings answer has the Flycc layout.
     func checkWritable() async throws {
         await ensureChip()
@@ -315,8 +322,9 @@ public final class BudsSession {
     /// if the buds still report the same preset, it switches via a neighbour so the firmware reloads it.
     public func setEQPreset(_ value: EQPreset) async throws {
         try await checkWritable()
+        let all = Array(EQPreset.allCases.prefix(chip?.isVerified == true ? 5 : settings?.eqPresetCount ?? 5))
+        guard all.contains(value) else { throw BudsError.rejected }
         if customEQ != nil, settings?.eqPreset == value {
-            let all = EQPreset.allCases
             let other = all[(all.firstIndex(of: value)! + 1) % all.count]
             try await setAndVerify(FlyccCommand.set(other), setting: SettingID.eqPreset, label: other.displayName) {
                 $0.eqPreset == other
@@ -333,6 +341,8 @@ public final class BudsSession {
     public func setOption(_ option: BudsOption, value: UInt8) async throws {
         try await checkWritable()
         guard option.choices.contains(where: { $0.value == value }) else { throw BudsError.rejected }
+        // Unverified chips: only settings their answer actually carries (the Max V3 TB's is shorter).
+        if chip?.isVerified != true, settings?.value(option) == nil { throw BudsError.rejected }
         let label = "\(option.title) → \(option.choices.first { $0.value == value }?.name ?? "\(value)")"
         try await setAndVerify(FlyccCommand.set(option, value: value), setting: option.rawValue, label: label) {
             $0.value(option) == value
@@ -343,6 +353,7 @@ public final class BudsSession {
     /// The coefficients are computed off the main actor.
     public func setCustomEQ(_ bands: [PEQBand], masterGain: Double = 0) async throws {
         try await checkWritable()
+        guard allowsCustomEQ else { throw BudsError.unverifiedChip(chip?.shortName ?? "unknown") }
         let frame = try await Task.detached(priority: .userInitiated) {
             try FlyccCommand.realtimePEQ(bands, masterGain: masterGain)
         }.value

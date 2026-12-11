@@ -145,6 +145,14 @@ final class AppModel {
     /// Connected, and the chip is verified or speaks the Flycc channel (experimental). Everything else is read only.
     var canWrite: Bool { isReady && session.writeAccess != .readOnly }
 
+    /// The factory presets the connected buds have: all five on verified chips, else as many as their settings
+    /// announce (the Max V3 TB has 3).
+    var availablePresets: [EQPreset] {
+        let all = EQPreset.allCases
+        guard session.chip?.isVerified != true, let n = session.settings?.eqPresetCount else { return Array(all) }
+        return Array(all.prefix(n))
+    }
+
     /// Explains the read-only mode for buds whose chip could not be matched.
     var readOnlyNotice: String? {
         guard isReady else { return nil }
@@ -1105,7 +1113,8 @@ final class AppModel {
 
     /// Sends the newest curve; while one is in flight only the latest waiting curve is kept.
     private func send(_ eq: CustomEQ, trim: Double = 0) {
-        guard canWrite else { return }  // re-sent by connected()
+        // re-sent by connected(); chips whose EQ format is unknown (Max V3 TB) get presets only, like read-only ones.
+        guard canWrite, session.allowsCustomEQ else { return }
         queuedCurve = (eq, trim)
         guard sendLoop == nil else { return }
         isSendingCustom = true

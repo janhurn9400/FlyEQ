@@ -295,7 +295,7 @@ struct EQPresetList: View {
 
     private var stockList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(EQPreset.allCases) { preset in
+            ForEach(model.availablePresets) { preset in
                 EQMenuRow(title: model.presetName(preset), symbol: preset.symbol,
                           selected: model.eqChoice == .preset(preset),
                           curve: model.stockCurves[preset]?.responseDB(at: PEQFit.grid), centered: true) { model.setEQ(preset) }
