@@ -25,6 +25,11 @@ data class CloneModel(
     val guess: String? = null,
     /** Over-ear headphones (the "Max" replicas): one battery, no case lid. */
     val headphones: Boolean = false,
+    /**
+     * What Flycc calls the factory presets on this model, by preset index (the buds only report the index and how many
+     * there are). Null when unknown; FlyEQ then numbers them.
+     */
+    val presetNames: List<String>? = null,
 )
 
 object CloneModels {
@@ -52,7 +57,8 @@ object CloneModels {
         CloneModel("tb-pro2-v5.2", "Pro 2 V5.2 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
         CloneModel("tb-max-v3", "Max V3 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E"), "FlyCC",
-            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), headphones = true),
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), headphones = true,
+            presetNames = listOf("Z EQ", "Ultra Bass", "Pure Voice")),
         CloneModel("tb-pro1-v4.9", "Pro 1 V4.9", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
         CloneModel("tb-pro3-v6", "Pro 3 V6 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",

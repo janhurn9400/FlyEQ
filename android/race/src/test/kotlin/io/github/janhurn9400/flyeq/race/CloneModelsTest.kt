@@ -26,6 +26,7 @@ class CloneModelsTest {
             assertEquals(o["features"]!!.jsonArray.map { it.jsonPrimitive.content }, m.features)
             assertEquals(o["guess"]?.jsonPrimitive?.content, m.guess)
             assertEquals(o["headphones"]?.jsonPrimitive?.content == "true", m.headphones)
+            assertEquals(o["presetNames"]?.jsonArray?.map { it.jsonPrimitive.content }, m.presetNames)
         }
         assertEquals(CloneModels.all.size, CloneModels.all.map { it.id }.toSet().size)
     }

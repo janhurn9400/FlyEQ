@@ -24,9 +24,12 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     public let guess: String?
     /// Over-ear headphones (the "Max" replicas): one battery, no case lid.
     public let headphones: Bool
+    /// What Flycc calls the factory presets on this model, by preset index (the buds only report the index and how many
+    /// there are). Nil when unknown; FlyEQ then numbers them.
+    public let presetNames: [String]?
 
     public init(id: String, name: String, builder: String, chips: [String], app: String, features: [Feature],
-                guess: String? = nil, headphones: Bool = false) {
+                guess: String? = nil, headphones: Bool = false, presetNames: [String]? = nil) {
         self.id = id
         self.name = name
         self.builder = builder
@@ -35,6 +38,7 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
         self.features = features
         self.guess = guess
         self.headphones = headphones
+        self.presetNames = presetNames
     }
 }
 
@@ -52,7 +56,8 @@ public enum CloneModels {
         .init(id: "tb-pro2-v5.2", name: "Pro 2 V5.2 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-max-v3", name: "Max V3 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
-              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], headphones: true),
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], headphones: true,
+              presetNames: ["Z EQ", "Ultra Bass", "Pure Voice"]),
         .init(id: "tb-pro1-v4.9", name: "Pro 1 V4.9", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-pro3-v6", name: "Pro 3 V6 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",

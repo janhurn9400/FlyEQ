@@ -172,8 +172,12 @@ final class AppModel {
 
     /// Preset name: the Flycc table for the tested AB157x buds, neutral numbers for other chips
     /// (Flycc picks one of several name tables per product, see docs/protocol.md).
+    /// Names by the picked model where the table knows them (Flycc's names differ per model, the buds only report the
+    /// index), else Flycc's names on tested chips, else neutral numbers.
     func presetName(_ preset: EQPreset) -> String {
-        session.chip?.isVerified == true ? preset.displayName : String(localized: "Preset \(Int(preset.rawValue) + 1)")
+        let i = Int(preset.rawValue)
+        if let names = CloneModels.model(id: myModel)?.presetNames, i < names.count { return names[i] }
+        return session.chip?.isVerified == true ? preset.displayName : String(localized: "Preset \(i + 1)")
     }
 
     /// Diagnostic report (read only) as a JSON document for export.

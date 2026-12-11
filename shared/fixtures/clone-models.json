@@ -88,6 +88,11 @@
       "id": "tb-max-v3",
       "name": "Max V3 TB",
       "headphones": true,
+      "presetNames": [
+        "Z EQ",
+        "Ultra Bass",
+        "Pure Voice"
+      ],
       "builder": "TigerBuilder",
       "chips": [
         "AB1562AE",

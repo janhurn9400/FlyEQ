@@ -1355,10 +1355,14 @@ class AppModel(private val app: Application) {
         offer.commit?.invoke()
     }
 
-    /** Flycc's names are only known for tested chips; other chips get neutral numbers. */
+    /**
+     * Names by the picked model where the table knows them (Flycc's names differ per model, the buds only report the
+     * index), else Flycc's names on tested chips, else neutral numbers.
+     */
     fun presetName(preset: EQPreset, state: BudsState): String =
-        if (state.chip?.isVerified == true) preset.displayName
-        else getApplication<Application>().getString(io.github.janhurn9400.flyeq.R.string.preset_number, preset.raw + 1)
+        CloneModels.model(myModel())?.presetNames?.getOrNull(preset.raw)
+            ?: if (state.chip?.isVerified == true) preset.displayName
+            else getApplication<Application>().getString(io.github.janhurn9400.flyeq.R.string.preset_number, preset.raw + 1)
 
     private suspend fun readStockCurves() {
         val chip = buds.value.chip ?: return

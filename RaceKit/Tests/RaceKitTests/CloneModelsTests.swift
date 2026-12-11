@@ -10,6 +10,7 @@ import Testing
             let chips, features: [String]
             let guess: String?
             let headphones: Bool?
+            let presetNames: [String]?
         }
         let models: [Model]
     }
@@ -20,7 +21,7 @@ import Testing
         #expect(f.models.count == CloneModels.all.count)
         for (j, m) in zip(f.models, CloneModels.all) {
             #expect(j.id == m.id && j.name == m.name && j.builder == m.builder && j.app == m.app)
-            #expect(j.chips == m.chips && j.guess == m.guess && (j.headphones ?? false) == m.headphones)
+            #expect(j.chips == m.chips && j.guess == m.guess && (j.headphones ?? false) == m.headphones && j.presetNames == m.presetNames)
             #expect(j.features == m.features.map(\.rawValue))
         }
         #expect(Set(CloneModels.all.map(\.id)).count == CloneModels.all.count)
