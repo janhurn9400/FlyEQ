@@ -1391,7 +1391,10 @@ class AppModel(private val app: Application) {
 
     /** A further setting can be changed: buds writable and the command approved (tested with the CLI). */
     fun optionWritable(option: BudsOption, state: BudsState): Boolean =
-        canWrite(state) && OutgoingGuard.isApproved(option)
+        canWrite(state) && OutgoingGuard.isApproved(option) && optionShown(option)
+
+    /** The picked model's settings as Flycc shows them (no stem or head-tracking settings on the Max V3 TB). */
+    fun optionShown(option: BudsOption): Boolean = CloneModels.model(myModel())?.options?.contains(option) ?: true
 
     fun setOption(option: BudsOption, value: Int) {
         val write = OptionWrite(option, value)

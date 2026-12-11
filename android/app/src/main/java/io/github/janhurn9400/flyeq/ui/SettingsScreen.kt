@@ -88,8 +88,8 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /** Shown while not connected (as placeholders); once connected only if the buds report a known value. */
-private fun BudsState.shows(vararg options: BudsOption) = options.any { o ->
-    !isReady || settings?.value(o)?.let { it in o.values } == true
+private fun BudsState.shows(model: AppModel, vararg options: BudsOption) = options.any { o ->
+    model.optionShown(o) && (!isReady || settings?.value(o)?.let { it in o.values } == true)
 }
 
 /** The settings' sub-pages (back stack entries "settings:<name>"), as on the iPhone. */
@@ -104,11 +104,11 @@ enum class SettingsPage(val title: Int, val icon: ImageVector) {
     ABOUT(R.string.about_buds, Icons.Rounded.Info);
 
     /** The page has something to show for these buds (the buds' groups hide while they report none of their options). */
-    fun shows(buds: BudsState) = when (this) {
-        NOISE -> buds.shows(BudsOption.ANC_FILTER, BudsOption.CONVERSATION_AWARENESS, BudsOption.WIND_NOISE, BudsOption.WIND_SENSITIVITY)
-        PLAYBACK -> buds.shows(BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE)
-        CONTROLS -> buds.shows(BudsOption.PRESS_SENSITIVITY_LEFT, BudsOption.PRESS_SENSITIVITY_RIGHT, BudsOption.PRESS_TIMING, BudsOption.END_CALL)
-        SPATIAL -> buds.shows(BudsOption.HEAD_TRACKING)
+    fun shows(buds: BudsState, model: AppModel) = when (this) {
+        NOISE -> buds.shows(model, BudsOption.ANC_FILTER, BudsOption.CONVERSATION_AWARENESS, BudsOption.WIND_NOISE, BudsOption.WIND_SENSITIVITY)
+        PLAYBACK -> buds.shows(model, BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE)
+        CONTROLS -> buds.shows(model, BudsOption.PRESS_SENSITIVITY_LEFT, BudsOption.PRESS_SENSITIVITY_RIGHT, BudsOption.PRESS_TIMING, BudsOption.END_CALL)
+        SPATIAL -> buds.shows(model, BudsOption.HEAD_TRACKING)
         else -> true
     }
 }
@@ -141,7 +141,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             // Not an EQ: the result is worked into every EQ automatically, so it lives here.
             item { HearingSection(model, buds, onHearing, onFindSound) }
             val budsPages = listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.SPATIAL)
-                .filter { it.shows(buds) }
+                .filter { it.shows(buds, model) }
             if (budsPages.isNotEmpty()) item {
                 Section(stringResource(R.string.section_earbuds)) {
                     Column { budsPages.forEach { PageRow(it, onOpen) } }
@@ -218,13 +218,13 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                 SettingsPage.NOISE -> item {
                     Section(stringResource(R.string.section_mics)) {
                         Column {
-                            if (buds.shows(BudsOption.ANC_FILTER)) {
+                            if (buds.shows(model, BudsOption.ANC_FILTER)) {
                                 ChoiceRow(model, buds, BudsOption.ANC_FILTER, R.string.option_anc_filter, R.string.option_anc_filter_detail,
                                     ANCFilter.entries.map { it.raw to it.title() })
                             }
                             OptionSwitch(model, buds, BudsOption.CONVERSATION_AWARENESS, R.string.option_conversation, R.string.option_conversation_detail)
                             OptionSwitch(model, buds, BudsOption.WIND_NOISE, R.string.option_wind_noise, R.string.option_wind_noise_detail)
-                            if (buds.shows(BudsOption.WIND_SENSITIVITY)) {
+                            if (buds.shows(model, BudsOption.WIND_SENSITIVITY)) {
                                 ChoiceRow(model, buds, BudsOption.WIND_SENSITIVITY, R.string.option_wind_sensitivity, R.string.option_wind_sensitivity_detail,
                                     listOf(0 to R.string.wind_low, 1 to R.string.wind_medium, 2 to R.string.wind_high))
                             }
@@ -235,10 +235,10 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Section(null) {
                             Column {
-                                if (buds.shows(BudsOption.PRESS_SENSITIVITY_LEFT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_LEFT, R.string.option_press_left)
-                                if (buds.shows(BudsOption.PRESS_SENSITIVITY_RIGHT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_RIGHT, R.string.option_press_right)
-                                if (buds.shows(BudsOption.PRESS_TIMING)) PressTiming(model, buds)
-                                if (buds.shows(BudsOption.END_CALL)) {
+                                if (buds.shows(model, BudsOption.PRESS_SENSITIVITY_LEFT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_LEFT, R.string.option_press_left)
+                                if (buds.shows(model, BudsOption.PRESS_SENSITIVITY_RIGHT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_RIGHT, R.string.option_press_right)
+                                if (buds.shows(model, BudsOption.PRESS_TIMING)) PressTiming(model, buds)
+                                if (buds.shows(model, BudsOption.END_CALL)) {
                                     ChoiceRow(model, buds, BudsOption.END_CALL, R.string.option_end_call, R.string.option_end_call_detail,
                                         listOf(0 to R.string.end_call_once, 1 to R.string.end_call_twice))
                                 }

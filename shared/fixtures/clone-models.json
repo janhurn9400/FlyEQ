@@ -93,6 +93,14 @@
         "Ultra Bass",
         "Pure Voice"
       ],
+      "options": [
+        "wearDetection",
+        "ancFilter",
+        "gameMode",
+        "windNoise",
+        "windSensitivity",
+        "endCall"
+      ],
       "builder": "TigerBuilder",
       "chips": [
         "AB1562AE",

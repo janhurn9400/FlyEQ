@@ -30,6 +30,11 @@ data class CloneModel(
      * there are). Null when unknown; FlyEQ then numbers them.
      */
     val presetNames: List<String>? = null,
+    /**
+     * The further settings Flycc shows for this model; null = all FlyEQ knows. FlyEQ shows and writes only these, e.g. no
+     * stem or head-tracking settings on the Max V3 TB, whose bytes mean something unknown.
+     */
+    val options: List<BudsOption>? = null,
 )
 
 object CloneModels {
@@ -58,7 +63,9 @@ object CloneModels {
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
         CloneModel("tb-max-v3", "Max V3 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), headphones = true,
-            presetNames = listOf("Z EQ", "Ultra Bass", "Pure Voice")),
+            presetNames = listOf("Z EQ", "Ultra Bass", "Pure Voice"),
+            options = listOf(BudsOption.WEAR_DETECTION, BudsOption.ANC_FILTER, BudsOption.GAME_MODE, BudsOption.WIND_NOISE,
+                BudsOption.WIND_SENSITIVITY, BudsOption.END_CALL)),
         CloneModel("tb-pro1-v4.9", "Pro 1 V4.9", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
         CloneModel("tb-pro3-v6", "Pro 3 V6 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",

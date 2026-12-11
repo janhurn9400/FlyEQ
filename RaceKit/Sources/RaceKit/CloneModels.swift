@@ -27,9 +27,13 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     /// What Flycc calls the factory presets on this model, by preset index (the buds only report the index and how many
     /// there are). Nil when unknown; FlyEQ then numbers them.
     public let presetNames: [String]?
+    /// The further settings Flycc shows for this model (`BudsOption` names); nil = all FlyEQ knows. FlyEQ shows and
+    /// writes only these, e.g. no stem or head-tracking settings on the Max V3 TB, whose bytes mean something unknown.
+    public let options: [BudsOption]?
 
     public init(id: String, name: String, builder: String, chips: [String], app: String, features: [Feature],
-                guess: String? = nil, headphones: Bool = false, presetNames: [String]? = nil) {
+                guess: String? = nil, headphones: Bool = false, presetNames: [String]? = nil,
+                options: [BudsOption]? = nil) {
         self.id = id
         self.name = name
         self.builder = builder
@@ -39,6 +43,7 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
         self.guess = guess
         self.headphones = headphones
         self.presetNames = presetNames
+        self.options = options
     }
 }
 
@@ -57,7 +62,8 @@ public enum CloneModels {
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-max-v3", name: "Max V3 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], headphones: true,
-              presetNames: ["Z EQ", "Ultra Bass", "Pure Voice"]),
+              presetNames: ["Z EQ", "Ultra Bass", "Pure Voice"],
+              options: [.wearDetection, .ancFilter, .gameMode, .windNoise, .windSensitivity, .endCall]),
         .init(id: "tb-pro1-v4.9", name: "Pro 1 V4.9", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-pro3-v6", name: "Pro 3 V6 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",

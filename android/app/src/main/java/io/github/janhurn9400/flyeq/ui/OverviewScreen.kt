@@ -456,6 +456,7 @@ fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: In
     val on = shown?.let { it == option.onValue }
     // Connected but the buds report no known value (e.g. FF): the function is missing, so the row is hidden.
     if (buds.isReady && buds.settings?.value(option)?.let { it in option.values } != true) return
+    if (!model.optionShown(option)) return // not on this model (e.g. conversation awareness on the Max V3 TB)
     val enabled = model.optionWritable(option, buds) && on != null
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     ListItem(

@@ -17,6 +17,10 @@ struct OptionToggle: View {
     private var disabled: Bool { !model.optionWritable(option) || model.session.settings?.isOn(option) == nil }
 
     var body: some View {
+        if model.optionShown(option) { row }
+    }
+
+    @ViewBuilder private var row: some View {
         #if os(iOS)
         // The system row: title and caption on the left, the switch centred on the right; the whole row is one
         // control for VoiceOver.
@@ -55,6 +59,10 @@ struct OptionPicker: View {
     }
 
     var body: some View {
+        if model.optionShown(option) { row }
+    }
+
+    @ViewBuilder private var row: some View {
         #if os(iOS)
         // The system menu row: label on the left, the value with its chevrons on the right.
         Picker(selection: selection) { choices } label: { OptionLabel(option: option, showsDetail: showsDetail) }
@@ -85,6 +93,10 @@ struct PressSensitivitySlider: View {
     private var stored: Double? { model.session.settings?.value(option).map(Double.init) }
 
     var body: some View {
+        if model.optionShown(option) { row }
+    }
+
+    @ViewBuilder private var row: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 OptionLabel(option: option, showsDetail: false)
@@ -122,6 +134,10 @@ struct PressTimingPickers: View {
     private var raw: UInt8? { model.session.settings?.value(option) }
 
     var body: some View {
+        if model.optionShown(BudsOption.pressTiming) { row }
+    }
+
+    @ViewBuilder private var row: some View {
         row("Press Speed", Self.speeds, get: { $0 & 0x0F }) { BudsOption.pressTiming(speed: $1, longPress: $0 >> 4) }
         row("Press and Hold Duration", Self.holds, get: { $0 >> 4 }) { BudsOption.pressTiming(speed: $0 & 0x0F, longPress: $1) }
     }
@@ -248,7 +264,7 @@ struct BudsSettingsView: View {
                 page("Noise Control", symbol: "waveform") { noiseSection }
                 page("Playback", symbol: "play.fill") { playbackSection }
                 page("Controls", symbol: "hand.tap.fill") { controlsSection }
-                page("Spatial audio", symbol: "move.3d") { spatialSection }
+                if model.optionShown(.headTracking) { page("Spatial audio", symbol: "move.3d") { spatialSection } }
             }
             .auraRows()
             Section("App") {
@@ -272,7 +288,7 @@ struct BudsSettingsView: View {
                 playbackSection
                 noiseSection
                 controlsSection
-                spatialSection
+                if model.optionShown(.headTracking) { spatialSection }
             }
             if pane == nil || pane == .app {
                 AppearanceSection()
@@ -326,7 +342,9 @@ struct BudsSettingsView: View {
         } header: {
             Text("Controls")
         } footer: {
-            Text("Applies to pressing the stem. What a press does is set in your device's Bluetooth settings.")
+            if !model.isHeadphones {
+                Text("Applies to pressing the stem. What a press does is set in your device's Bluetooth settings.")
+            }
         }
         .auraRows()
     }

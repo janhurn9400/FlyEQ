@@ -300,7 +300,13 @@ final class AppModel {
     }
 
     /// A further setting can be changed: buds writable and the command approved (tested with the CLI).
-    func optionWritable(_ option: BudsOption) -> Bool { canWrite && OutgoingGuard.isApproved(option) }
+    func optionWritable(_ option: BudsOption) -> Bool { canWrite && OutgoingGuard.isApproved(option) && optionShown(option) }
+
+    /// The picked model's settings as Flycc shows them (the Max V3 TB has no stem or head-tracking settings); all
+    /// when no model is picked or the table lists none.
+    func optionShown(_ option: BudsOption) -> Bool {
+        CloneModels.model(id: myModel)?.options?.contains(option) ?? true
+    }
 
     /// Further settings that are shown but cannot be changed yet.
     var unapprovedOptions: [BudsOption] { BudsOption.allCases.filter { !OutgoingGuard.isApproved($0) } }

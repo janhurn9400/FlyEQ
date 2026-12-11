@@ -96,6 +96,10 @@ enum class BudsOption(val raw: Int, val logName: String) {
     END_CALL(0x1A, "End call");
 
     /** Allowed values. For on/off options the first value is "off", the second "on". */
+    /** Same spelling as the Swift case and shared/fixtures/clone-models.json, e.g. `wearDetection`. */
+    val key: String
+        get() = name.lowercase().split('_').let { p -> p.first() + p.drop(1).joinToString("") { it.replaceFirstChar(Char::uppercase) } }
+
     val values: List<Int>
         get() = when (this) {
             WEAR_DETECTION, GAME_MODE, WIND_NOISE -> listOf(0, 1)
