@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.10",
+          "buildVersion": "41",
+          "date": "2026-12-12",
+          "localizedDescription": "**Second try at custom EQs on the Max V3 TB.**\n\n- **Fix (Mac and iPhone):** 0.9.9 only split a long command when it was bigger than the Bluetooth packet. The Max V3 TB allows 512-byte packets, so a full custom EQ (433 bytes) still went out in one piece and got no answer. Now every command longer than 160 bytes is sent in pieces of at most 160 bytes, each one confirmed before the next, as Airoha's own SDK writes. Checked on AB1571AM earbuds: the full EQ is accepted and heard. Short commands are unchanged.\n- **Mac menu:** solid white (or dark) by default, like the iPhone app. A new \"See-through\" slider in Settings › Appearance turns it into clear glass.\n- **XiaoBai earbuds** (e.g. Jenny Pro 3 SE) are recognised and marked as not supported, instead of showing up as unknown.\n\n**Install:** Android → `FlyEQ-0.9.10.apk`, Mac → `FlyEQ-0.9.10.dmg`, iPhone → `FlyEQ-0.9.10.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.10/FlyEQ-0.9.10.ipa",
+          "size": 7388735,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.9",
           "buildVersion": "40",
           "date": "2026-12-12",
