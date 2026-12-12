@@ -90,12 +90,14 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
         let verdict = OutgoingGuard.check(frame)
         guard verdict.allowed else { throw .blocked(verdict.reason) }
         guard isReady, let p = peripheral, let tx else { throw .notReady }
-        // Without response when the characteristic allows it and the frame fits into one packet. A longer frame
-        // (custom EQ) is cut into packet-sized pieces written one after another, as the Airoha SDK does
-        // (`H4Transport.parseTxDataToPacket`, MTU − 3): the buds put the RACE frame back together from its length.
-        // CoreBluetooth's own long write (prepare/execute) worked on AB1571AM but went unanswered on the Max V3 TB.
+        // Short frames (everything but a custom EQ) go in one write, without response where the characteristic
+        // allows it. A long frame is cut into pieces of at most `Self.piece` bytes, written with response so
+        // CoreBluetooth sends them one at a time, as the Airoha SDK writes (`H4Transport` splits by MTU, writes use
+        // WRITE_TYPE_DEFAULT): the buds put the RACE frame back together from its length.
+        // Why: the Max V3 TB (AB1562E) never answered a 433-byte custom EQ sent as one 512-byte-capable write, while
+        // a 73-byte one was acked (reports 7 and 8, 2026-12-12).
         let packet = p.maximumWriteValueLength(for: .withoutResponse)
-        if frame.count <= packet {
+        if frame.count <= min(packet, Self.piece) {
             let type: CBCharacteristicWriteType =
                 tx.properties.contains(.writeWithoutResponse) || !tx.properties.contains(.write)
                     ? .withoutResponse : .withResponse
@@ -103,14 +105,19 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
             return
         }
         let type: CBCharacteristicWriteType = tx.properties.contains(.write) ? .withResponse : .withoutResponse
+        let size = max(20, min(packet, Self.piece))
         var at = 0
         while at < frame.count {
-            let end = min(at + max(packet, 20), frame.count)
+            let end = min(at + size, frame.count)
             p.writeValue(Data(frame[at..<end]), for: tx, type: type)
             at = end
         }
         splitFrames += 1
     }
+
+    /// Largest piece of a long frame. The Max V3 TB acked a 73-byte frame and dropped a 433-byte one; where its
+    /// limit lies in between is unknown, so the pieces stay small.
+    static let piece = 160
 
     /// Frames sent in pieces since the link came up, and the last write error CoreBluetooth reported.
     private var splitFrames = 0

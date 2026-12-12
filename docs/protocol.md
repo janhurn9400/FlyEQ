@@ -177,6 +177,13 @@ At init: CMD answer `0D 04 00`.
   "earbuds", not usable to recognise headphones), `0xF500` = 32 zero bytes (no model name), `0xEF01`–`0xEF03` hold
   default UI data, `0xF27D`–`0xF27F` = `00`, and **`0xF280` holds unrelated data** (not an EQ curve): the SDK's slot
   keys are not free on this firmware, another reason to keep slot writes blocked.
+- **Report 8 (FlyEQ 0.9.9, macOS, 2026-12-12):** still no answer to the 10-band `0x0E03`. The link info shows why
+  0.9.9 changed nothing: the Max allows **512-byte writes**, so the 433-byte frame still went out in one write without
+  response (no split, no write error). The earlier guess (CoreBluetooth long write) was wrong. What is known: 73 bytes
+  acked, 433 bytes dropped, both as single writes. Since 2026-12-12 `CoreBluetoothLink` cuts every frame longer than
+  160 bytes into pieces of at most 160 bytes, written with response one at a time, like the SDK's writes
+  (`WRITE_TYPE_DEFAULT`); the firmware reassembles RACE frames by length (the SDK relies on that at the default MTU).
+  Same bytes, no new command. To be confirmed on AB1571AM and on the Max.
 - **The Airoha SDK's save path matches these keys exactly** (AirReps156X `libpeq`, read 2026-12-11, nothing sent):
   `PeqStageReadAudiPath` reads `0xF233` (`count u16 | type u16 | 00 00 | key`, takes the entry with type 0 = A2DP, falls
   back to `0xF234`), `PeqStageReadPeqSubset` reads that key (`count u16 | (01 00 00 00 | key)…`), the Max answers
