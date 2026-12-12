@@ -394,6 +394,9 @@
     <string name="unknown_huilian_title">Huilian-Earbuds erkannt (StarFun-App)</string>
     <string name="unknown_huilian_detail">Dieser Chip wird noch nicht unterstützt. Du kannst helfen, ihn freizuschalten: Erstelle einen Bericht und schick ihn als GitHub-Issue.</string>
     <string name="unknown_huilian_guess">Huilian (StarFun) · noch nicht unterstützt</string>
+    <string name="unknown_xiaobai_title">Vermutlich XiaoBai-Earbuds (z. B. Pro 3 SE)</string>
+    <string name="unknown_xiaobai_detail">Diese Earbuds haben keinen Airoha-Chip und keine Begleit-App, FlyEQ kann sie deshalb nicht steuern.</string>
+    <string name="unknown_xiaobai_guess">XiaoBai · nicht unterstützt</string>
     <string name="unknown_probe">Lesetest</string>
     <string name="unknown_probe_title">Lesetest starten?</string>
     <string name="unknown_probe_hint">FlyEQ öffnet den Steuerkanal der Earbuds, fragt nur Modell, Firmware, Akku und Geräuschmodus ab und schließt ihn wieder. Es wird nichts geschrieben oder verändert. An echten Huilian-Earbuds ist das noch nicht getestet; schließ vorher die StarFun-App. Die Antworten kommen in den Bericht.</string>

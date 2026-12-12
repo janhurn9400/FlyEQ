@@ -88,6 +88,7 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (preview.any { it.guess == "huilian" }) HuilianNotice()
+                else if (preview.any { it.guess == "xiaobai" }) XiaoBaiNotice()
                 Text(stringResource(R.string.unknown_intro))
                 Text(stringResource(R.string.unknown_read_only), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -107,6 +108,9 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
                             Text("${d.name ?: "–"} · ${parts.joinToString(" · ")}", style = MaterialTheme.typography.bodyMedium)
                             if (d.guess == "huilian") {
                                 Text(stringResource(R.string.unknown_huilian_guess), color = AppColor.warn,
+                                    style = MaterialTheme.typography.labelLarge)
+                            } else if (d.guess == "xiaobai") {
+                                Text(stringResource(R.string.unknown_xiaobai_guess), color = AppColor.warn,
                                     style = MaterialTheme.typography.labelLarge)
                             }
                             // Read test only for connected devices with SPP and without the Airoha channel.
@@ -234,6 +238,9 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
 /** "Huilian earbuds detected (StarFun app): not supported yet, a report helps." */
 @Composable
 private fun HuilianNotice() = NotSupportedNotice(R.string.unknown_huilian_title, R.string.unknown_huilian_detail)
+
+@Composable
+private fun XiaoBaiNotice() = NotSupportedNotice(R.string.unknown_xiaobai_title, R.string.unknown_xiaobai_detail)
 
 /** Offer shown while no RACE earbuds are found; names Huilian earbuds when the system's cache points to them. */
 @Composable

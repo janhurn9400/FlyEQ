@@ -71,6 +71,9 @@ data class UnknownDevice(
     }
 
     companion object {
+        /** Own service of the XiaoBai earbuds (Jenny Pro 3 SE, issue #6): no RACE, no companion app, not supported. */
+        const val XIAOBAI_SERVICE = "4715650b-5e9d-4ac2-b898-a4fc0aa5df78"
+
         /** Airoha RACE GATT service and Airoha SPP UUID, normalized. */
         val raceUUIDs: Set<String> = setOf(
             normalizedUUID("5052494D-2DAB-0341-6972-6F6861424C45"),
@@ -116,7 +119,11 @@ data class UnknownDevice(
                     else -> "unknown"
                 },
                 uuids = normalized,
-                guess = if (Huilian.looksLikeHuilian(normalized)) "huilian" else null,
+                guess = when {
+                    Huilian.looksLikeHuilian(normalized) -> "huilian"
+                    normalized?.contains(XIAOBAI_SERVICE) == true -> "xiaobai"
+                    else -> null
+                },
             )
         }
     }

@@ -43,6 +43,7 @@ class CloneModelsTest {
         assertTrue(CloneModels.candidates(null).isEmpty())
         assertTrue(CloneModels.candidates("AB1585").isEmpty())
         assertEquals(6, CloneModels.candidatesForGuess("huilian").size)
+        assertEquals(listOf("jenny-pro3-se"), CloneModels.candidatesForGuess("xiaobai").map { it.id })
     }
 
     @Test fun reportEntry() {

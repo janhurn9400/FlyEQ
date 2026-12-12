@@ -14,7 +14,7 @@ import kotlinx.serialization.json.putJsonArray
 data class CloneModel(
     val id: String,
     val name: String,
-    /** TigerBuilder, HR, Huilian. */
+    /** TigerBuilder, HR, Huilian, Jenny. */
     val builder: String,
     /** Chip name prefixes as the buds report them (NVKEY 0x1002). Empty for non-Airoha chips. */
     val chips: List<String>,
@@ -103,6 +103,9 @@ object CloneModels {
             listOf(), guess = "huilian"),
         CloneModel("huilian-3-v1.2", "3 V1.2 Huilian (A10)", "Huilian", listOf(), "StarFun",
             listOf(), guess = "huilian"),
+        // XiaoBai chip, sold only by Jenny, no companion app (AirReps); recognised by its own GATT service (issue #6).
+        CloneModel("jenny-pro3-se", "Pro 3 SE (XiaoBai)", "Jenny", listOf(), "none",
+            listOf(), guess = "xiaobai"),
     )
 
     /** Models that use the chip the buds reported (e.g. "AB1562AE_Earbuds"), in table order. */

@@ -77,9 +77,14 @@ public struct UnknownDevice: Codable, Sendable, Equatable {
     public static let starFunService = "fff00000-e8a5-bfe5-ae89-e7bb85e8819a"
 
     /// Chip family guessed from GATT services or advertised UUIDs, without sending anything: `huilian` or nil.
+    /// Own service of the XiaoBai earbuds (Jenny Pro 3 SE, issue #6): no RACE, no companion app, not supported.
+    public static let xiaoBaiService = "4715650b-5e9d-4ac2-b898-a4fc0aa5df78"
+
     public static func gattGuess(services: [GATTService]?, uuids: [String]? = nil) -> String? {
-        let all = (services ?? []).map(\.uuid) + (uuids ?? [])
-        return all.contains { normalizedUUID($0) == starFunService } ? "huilian" : nil
+        let all = Set(((services ?? []).map(\.uuid) + (uuids ?? [])).map(normalizedUUID))
+        if all.contains(starFunService) { return "huilian" }
+        if all.contains(xiaoBaiService) { return "xiaobai" }
+        return nil
     }
 
     /// Lowercase 128-bit form; 16- and 32-bit short forms are expanded with the Bluetooth base UUID.

@@ -12,11 +12,11 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
 
     public let id: String
     public let name: String
-    /// TigerBuilder, HR, Huilian.
+    /// TigerBuilder, HR, Huilian, Jenny.
     public let builder: String
     /// Chip name prefixes as the buds report them (NVKEY 0x1002), e.g. "AB1562AE". Empty for non-Airoha chips.
     public let chips: [String]
-    /// The app the community uses for them.
+    /// The app the community uses for them; "none" when there is none.
     public let app: String
     /// What the community reports; empty when unknown.
     public let features: [Feature]
@@ -101,6 +101,9 @@ public enum CloneModels {
               features: [], guess: "huilian"),
         .init(id: "huilian-3-v1.2", name: "3 V1.2 Huilian (A10)", builder: "Huilian", chips: [], app: "StarFun",
               features: [], guess: "huilian"),
+        // XiaoBai chip, sold only by Jenny, no companion app (AirReps); recognised by its own GATT service (issue #6).
+        .init(id: "jenny-pro3-se", name: "Pro 3 SE (XiaoBai)", builder: "Jenny", chips: [], app: "none",
+              features: [], guess: "xiaobai"),
     ]
 
     /// Models that use the chip the buds reported (e.g. "AB1562AE_Earbuds"), in table order.

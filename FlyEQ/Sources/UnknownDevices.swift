@@ -84,6 +84,7 @@ final class UnknownDevicesProbe {
         let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note)
         var diagnostics = Diagnostics(unknownDevices: report, created: Date(), platform: Self.platform)
         if devices.contains(where: { $0.guess == "huilian" }) { diagnostics.model = ModelPicker.report(key: "huilian") }
+        else if devices.contains(where: { $0.guess == "xiaobai" }) { diagnostics.model = CloneModels.report(id: "jenny-pro3-se") }
         return diagnostics
     }
 
@@ -184,6 +185,26 @@ struct HuilianNotice: View {
     }
 }
 
+/// XiaoBai earbuds (Jenny Pro 3 SE): no Airoha chip and no companion app whose commands FlyEQ could learn.
+struct XiaoBaiNotice: View {
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Probably XiaoBai earbuds (e.g. Pro 3 SE)").font(.app(.callout, weight: .demiBold))
+                    .foregroundStyle(AppColor.warn)
+                Text("These earbuds have no Airoha chip and no companion app, so FlyEQ can't control them.")
+                    .font(.app(.footnote))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(AppColor.warn)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
+    }
+}
+
 struct UnknownDevicesView: View {
     var onClose: (() -> Void)?
     @State private var probe = UnknownDevicesProbe()
@@ -210,6 +231,9 @@ struct UnknownDevicesView: View {
                     if probe.devices.contains(where: { $0.guess == "huilian" })
                         || probe.hits.contains(where: { $0.device.guess == "huilian" }) {
                         HuilianNotice()
+                    } else if probe.devices.contains(where: { $0.guess == "xiaobai" })
+                        || probe.hits.contains(where: { $0.device.guess == "xiaobai" }) {
+                        XiaoBaiNotice()
                     }
                     intro
                     connectedSection
@@ -381,6 +405,9 @@ struct UnknownDevicesView: View {
                 }
                 if d.guess == "huilian" {
                     Text("Huilian · not supported yet").font(.app(.caption, weight: .demiBold))
+                        .foregroundStyle(AppColor.warn)
+                } else if d.guess == "xiaobai" {
+                    Text("XiaoBai · not supported").font(.app(.caption, weight: .demiBold))
                         .foregroundStyle(AppColor.warn)
                 }
             }

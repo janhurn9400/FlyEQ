@@ -341,7 +341,11 @@ class AppModel(private val app: Application) {
             earbuds = earbuds.trim().ifEmpty { null },
         )
         return io.github.janhurn9400.flyeq.race.Diagnostics.forUnknownDevices(report, java.time.Instant.now(), platform)
-            .copy(model = if (entries.any { it.second.guess == "huilian" }) _cloneModels.value["huilian"] else null)
+            .copy(model = when {
+                entries.any { it.second.guess == "huilian" } -> _cloneModels.value["huilian"]
+                entries.any { it.second.guess == "xiaobai" } -> "jenny-pro3-se"
+                else -> null
+            })
     }
 
     /** Paired audio devices for the report dialog, with their address (memory only, never in the report). */

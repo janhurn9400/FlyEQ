@@ -282,6 +282,15 @@
       "app": "StarFun",
       "features": [],
       "guess": "huilian"
+    },
+    {
+      "id": "jenny-pro3-se",
+      "name": "Pro 3 SE (XiaoBai)",
+      "builder": "Jenny",
+      "chips": [],
+      "app": "none",
+      "features": [],
+      "guess": "xiaobai"
     }
   ]
 }

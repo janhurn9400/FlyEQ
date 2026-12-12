@@ -183,8 +183,12 @@ With a free Apple ID, apps installed this way need a refresh in AltStore or Side
 </p>
 
 - ✅ **AB1571 / AB157x:** tested, all features. These are the TigerBuilder builds the official Flycc app supports (e.g. *Pro 3 V7 TB*).
+- 🧪 **Max V3 TB (AB1562E), headphones:** tested by a community member on the Mac. Pick the model once in Settings, then FlyEQ offers:
+  - battery, noise control (off, ANC, transparency) and the factory presets *Z EQ*, *Ultra Bass* and *Pure Voice*
+  - wear detection, ANC filter, game mode, wind noise (and its sensitivity) and end call, as in Flycc
+  - **custom EQs, Personal Tuning and Find my sound, live:** built on the headphones' own factory tunings. They are not saved on the headphones, so FlyEQ sends your EQ again when you reconnect. Full 10-band EQs need FlyEQ 0.9.9 or newer
 - 🧪 **Other Airoha chips** on the same control channel: experimental, every change is read back.
-- 👀 **Everything else:** read only.
+- 👀 **Everything else:** read only. Earbuds without an Airoha chip, such as Huilian builds (StarFun app) or the Jenny *Pro 3 SE* (XiaoBai chip, no app), are recognised and marked as not supported.
 
 Not supported yet? A short guided function test or a one-click, read-only diagnostics report helps to add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
 

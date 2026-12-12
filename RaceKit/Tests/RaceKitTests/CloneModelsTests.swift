@@ -42,6 +42,13 @@ import Testing
         #expect(CloneModels.candidates(chipName: nil).isEmpty)
         #expect(CloneModels.candidates(chipName: "AB1585").isEmpty)
         #expect(CloneModels.candidates(guess: "huilian").count == 6)
+        #expect(CloneModels.candidates(guess: "xiaobai").map(\.id) == ["jenny-pro3-se"])
+        // Issue #6: the Jenny Pro 3 SE shows only its own service besides Device Information.
+        #expect(UnknownDevice.gattGuess(services: [
+            GATTService(uuid: "0000180a-0000-1000-8000-00805f9b34fb", primary: true, characteristics: []),
+            GATTService(uuid: "4715650B-5E9D-4AC2-B898-A4FC0AA5DF78", primary: true, characteristics: []),
+        ]) == "xiaobai")
+        #expect(UnknownDevice.gattGuess(services: []) == nil)
     }
 
     @Test func reportEntry() throws {
