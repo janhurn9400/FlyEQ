@@ -1,0 +1,77 @@
+<Page
+    x:Class="FlyEQ.Views.EQEditorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:FlyEQ.Views">
+
+    <ScrollViewer>
+        <StackPanel MaxWidth="1000" Padding="40,28,40,40" Spacing="12">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="NameBox" FontSize="20" MaxLength="40" TextChanged="OnNameChanged" PlaceholderText="Name" />
+                <ToggleButton x:Name="PlayButton" Grid.Column="1" Click="OnPlay" VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon x:Name="PlayIcon" Glyph="&#xE768;" FontSize="14" />
+                        <TextBlock x:Name="PlayText" Text="Play" />
+                    </StackPanel>
+                </ToggleButton>
+                <Button Grid.Column="2" Style="{StaticResource SubtleButtonStyle}" VerticalAlignment="Stretch" ToolTipService.ToolTip="More">
+                    <FontIcon Glyph="&#xE712;" FontSize="16" />
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuFlyoutItem Text="Reset to flat" Click="OnReset">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72C;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Delete" Click="OnDelete">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74D;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+
+            <InfoBar x:Name="ErrorBar" Severity="Error" IsClosable="True" />
+
+            <Border x:Name="CurveCard" Style="{StaticResource CardStyle}" Padding="12">
+                <Grid RowSpacing="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="220" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <local:EQCurve x:Name="BigCurve" />
+                    <Grid Grid.Row="1" x:Name="AxisLabels" />
+                </Grid>
+            </Border>
+
+            <StackPanel x:Name="Controls" Spacing="12">
+                <StackPanel.ChildrenTransitions>
+                    <TransitionCollection>
+                        <EntranceThemeTransition IsStaggeringEnabled="True" />
+                    </TransitionCollection>
+                </StackPanel.ChildrenTransitions>
+                <Grid ColumnSpacing="12">
+                    <SelectorBar x:Name="ModeBar" SelectionChanged="OnModeChanged">
+                        <SelectorBarItem Text="Simple" Tag="Basic" />
+                        <SelectorBarItem Text="10 bands" Tag="Graphic" />
+                        <SelectorBarItem Text="Parametric" Tag="Parametric" />
+                    </SelectorBar>
+                    <ComboBox x:Name="BaseBox" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="200" SelectionChanged="OnBaseChanged" />
+                </Grid>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <StackPanel x:Name="BasicPanel" Spacing="4" />
+                        <Grid x:Name="GraphicPanel" ColumnSpacing="4" />
+                        <TextBlock x:Name="ParametricText" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="This equalizer has free bands. Edit them in FlyEQ on iPhone, Mac or Android, or switch to 10 bands to edit it here." />
+                    </Grid>
+                </Border>
+                <TextBlock x:Name="Footnote" Style="{StaticResource FootnoteStyle}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
