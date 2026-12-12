@@ -7,6 +7,7 @@
 //   swift run racekit-demo slots             read the four custom EQ slots (read only)
 //   swift run racekit-demo slot-test <1-4>   save 1 kHz +6 dB (master -4 dB) to a free slot, hold 8 s, reset it to flat
 //   swift run racekit-demo slot-select <1-4> activate a saved custom slot
+//   swift run racekit-demo bridge [--host a] [--port p]  lend the buds to FlyEQ for Windows in a Parallels VM
 //
 // Close Flycc on the iPhone first. Terminal needs the Bluetooth permission.
 
@@ -21,7 +22,7 @@ let eqNames: [String: EQPreset] = ["sl": .slEQ, "pure-voice": .pureVoice, "elect
 func usage() -> Never {
     print("""
     Usage: racekit-demo status | listen [seconds] | noise <\(noiseNames.keys.sorted().joined(separator: "|"))> \
-    | eq <\(eqNames.keys.sorted().joined(separator: "|"))> | slots | slot-test <1-4> | slot-select <1-4>
+    | eq <\(eqNames.keys.sorted().joined(separator: "|"))> | slots | slot-test <1-4> | slot-select <1-4> | bridge [--host a] [--port p]
     """)
     exit(2)
 }
@@ -64,6 +65,7 @@ func printSlots(_ s: BudsSession) async throws -> [CustomSlot] {
 func run() async -> Int32 {
     let args = Array(CommandLine.arguments.dropFirst())
     guard let cmd = args.first else { usage() }
+    if cmd == "bridge" { await runBridge(Array(args.dropFirst())) }
 
     let link = CoreBluetoothLink()
     let session = BudsSession(transport: link)
