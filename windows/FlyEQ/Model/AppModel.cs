@@ -91,6 +91,7 @@ public sealed class AppModel
         }
         RunMode = mode;
         RunBridge = bridge;
+        ActiveCustomId = Settings.ActiveCustomId;
         _stock.Clear();
         _lastFit = null;
         Session = Connect();
@@ -269,9 +270,12 @@ public sealed class AppModel
     {
         if (ActiveCustomId == id) return;
         ActiveCustomId = id;
-        Settings.ActiveCustomId = id;
-        Store.SaveSettings(Settings);
         Notify();
+        // Demo buds are not real: what plays there must never be sent to real buds later.
+        if (RunMode == ConnectionMode.Demo) return;
+        Settings.ActiveCustomId = id;
+        Settings.ActiveOverSelection = id == null ? null : State.EqSelection;
+        Store.SaveSettings(Settings);
     }
 
     // ---- Plumbing
@@ -282,8 +286,13 @@ public sealed class AppModel
     {
         _stock.Clear();
         _lastFit = null;
-        // The live curve lives in RAM: play the active custom EQ again after a reconnect.
-        if (ActiveCustomId != null && Find(ActiveCustomId) is { } eq && AllowsCustomEQ) Play(eq);
+        // The live curve lives in RAM: play the active custom EQ again after a reconnect, but only over the same
+        // selection it played over. Another device may have picked something else meanwhile.
+        if (ActiveCustomId != null && Find(ActiveCustomId) is { } eq && AllowsCustomEQ)
+        {
+            if (RunMode == ConnectionMode.Demo || (State.EqSelection is { } sel && sel == Settings.ActiveOverSelection)) Play(eq);
+            else SetActive(null);
+        }
         Notify();
     }
 

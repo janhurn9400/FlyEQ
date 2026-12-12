@@ -3,7 +3,7 @@
 Native Windows app (C#, WinUI 3, Windows App SDK). Same protocol and behaviour as the Android app; the transport is
 Bluetooth RFCOMM/SPP like Flycc Android (`00000000-0000-0000-0099-AABBCCDDEEFF`).
 
-**Status: first version, not released.** Tested in demo mode in a Windows 11 ARM VM.
+**Status: first version, not released.** Tested in demo mode and, through the Mac bridge, with real AB1571AM buds (battery, settings, noise control) in a Windows 11 ARM VM.
 RFCOMM on a real PC has not been tried yet.
 
 | Folder | What |

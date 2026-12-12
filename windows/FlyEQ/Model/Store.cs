@@ -17,6 +17,10 @@ public sealed class AppSettings
 
     /// <summary>The custom EQ that played last (played again on reconnect).</summary>
     public string? ActiveCustomId { get; set; }
+
+    /// <summary>The buds' EQ selection the live EQ played over. If another device changed it meanwhile, the live EQ
+    /// is not sent again on reconnect (as on iOS).</summary>
+    public int? ActiveOverSelection { get; set; }
 }
 
 /// <summary>Stored form of a custom EQ: parameters only, never RACE bytes.</summary>
