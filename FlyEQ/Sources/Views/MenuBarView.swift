@@ -207,6 +207,7 @@ struct PanelRoot: View {
     @AppStorage(AppStyle.themeKey) private var auraIndex = 0
     @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
     @AppStorage(AppStyle.glowKey) private var auraGlow = AppStyle.defaultGlow
+    @AppStorage(AppStyle.menuGlassKey) private var menuGlass = AppStyle.defaultMenuGlass
     @Environment(\.colorScheme) private var systemScheme
 
     var body: some View {
@@ -295,6 +296,11 @@ struct PanelRoot: View {
                 }
                 .clipShape(BubbleShape(arrowX: arrowInBubble))
                     .transition(.opacity.animation(.easeInOut(duration: 0.35 * MenuPanelState.slow)))
+            } else {
+                // Standard: solid white (or dark) by default like the iPhone app; the "See-through" setting lets
+                // the desktop show through, up to clear Liquid Glass.
+                AppStyle.standardBase(systemScheme).opacity(AppStyle.standardBaseOpacity(menuGlass))
+                    .clipShape(BubbleShape(arrowX: arrowInBubble))
             }
         }
         // Aura follows light or dark mode too: dark glass, or bright frosted glass.
@@ -517,6 +523,26 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             }
         }
         #endif
+        // Screen recordings for the README: a script moves the pointer and posts these steps, so clicks and
+        // panel stay in sync without driving the real mouse buttons.
+        if args.contains("-tour") {
+            DistributedNotificationCenter.default().addObserver(forName: Notification.Name("io.github.janhurn9400.FlyEQ.tour"),
+                                                                object: nil, queue: .main) { [weak self] note in
+                let step = note.object as? String
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    switch step {
+                    case "open": self.open()
+                    case "edit":
+                        if let first = self.model.customEQs.first {
+                            withAnimation(MenuPanelState.morph) { self.state.editing = first.id }
+                        }
+                    case "close": self.close()
+                    default: break
+                    }
+                }
+            }
+        }
         if args.contains("-showPopover") {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(1.5))

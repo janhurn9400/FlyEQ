@@ -122,7 +122,7 @@ There is no official app for the Mac, so FlyEQ **lives in the menu bar**: batter
 </p>
 
 <p align="center">
-  <img src="docs/images/mac-open.gif" alt="One click on the menu bar icon opens FlyEQ" width="60%">
+  <img src="docs/images/mac-open.gif" alt="Open the menu, edit an EQ, click outside to close" width="60%">
 </p>
 
 <p align="center">

@@ -19,6 +19,16 @@ enum AppStyle: String, CaseIterable, Identifiable {
     /// the default glow (0.6) keeps the familiar look (base about 0.86, intensity 0.7).
     static func menuBaseOpacity(_ glow: Double) -> Double { 1 - 0.65 * pow(glow, 3) }
     static func menuIntensity(_ glow: Double) -> Double { 0.4 + 0.5 * glow }
+
+    /// Mac menu panel in the standard look: 0 = solid white (or dark), like the iPhone app; 1 = clear Liquid Glass
+    /// with the desktop shining through.
+    static let menuGlassKey = "appearance.menuGlass"
+    static let defaultMenuGlass = 0.0
+    /// Opacity of the solid base behind the standard glass. Falls off faster towards the clear end, so the middle of
+    /// the slider already shows the desktop.
+    static func standardBaseOpacity(_ glass: Double) -> Double { pow(1 - glass, 1.6) }
+    /// The solid base of the standard look: white in light mode, the iPhone's dark grey in dark mode.
+    static func standardBase(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color(white: 0.11) : .white }
     /// Theme index for the user's own colours.
     static let customIndex = -1
 
@@ -109,6 +119,7 @@ struct AppearanceSection: View {
     @AppStorage(AppStyle.themeKey) private var theme = 0
     @AppStorage(AppStyle.customKey) private var custom = AuraColors.default
     @AppStorage(AppStyle.glowKey) private var glow = AppStyle.defaultGlow
+    @AppStorage(AppStyle.menuGlassKey) private var menuGlass = AppStyle.defaultMenuGlass
     #if DEBUG
     /// Screenshot hook: `-previewGlow` shows the slider's preview without dragging.
     @State private var previewing = ProcessInfo.processInfo.arguments.contains("-previewGlow")
@@ -171,6 +182,24 @@ struct AppearanceSection: View {
                     #endif
                 }
             }
+            #if os(macOS)
+            if style == .standard {
+                Slider(value: $menuGlass, in: 0...1) {
+                    Text("See-through")
+                } minimumValueLabel: {
+                    Image(systemName: "circle.fill").font(.caption2).foregroundStyle(.secondary)
+                } maximumValueLabel: {
+                    Image(systemName: "sparkles").font(.caption).foregroundStyle(.secondary)
+                } onEditingChanged: { editing in
+                    dragging = editing
+                    if editing { previewing = true } else { hidePreviewSoon() }
+                }
+                .onChange(of: menuGlass) { previewing = true; hidePreviewSoon() }
+                .popover(isPresented: $previewing, arrowEdge: .bottom) {
+                    MenuAuraPreview(theme: nil, glow: menuGlass)
+                }
+            }
+            #endif
         } header: {
             Text("Appearance")
         } footer: {
@@ -347,10 +376,11 @@ struct AuraColorEditor: View {
 }
 
 #if os(macOS)
-/// A small copy of the menu panel in the Aura look: same glass, base and blobs as the real menu, with a few
-/// sample rows, over a piece of the desktop picture, so the "Durchsicht" slider shows how much shines through.
+/// A small copy of the menu panel: same glass and base as the real menu (Aura blobs when `theme` is set), with a
+/// few sample rows, over a piece of the desktop picture, so the "See-through" slider shows how much shines through.
 struct MenuAuraPreview: View {
-    let theme: PresetTheme
+    /// Nil: the standard look, `glow` is then its see-through setting.
+    let theme: PresetTheme?
     let glow: Double
     @Environment(\.colorScheme) private var scheme
 
@@ -387,11 +417,15 @@ struct MenuAuraPreview: View {
         .padding(12)
         .frame(width: 230)
         .clipShape(shape)
-        .appGlass(.clear.tint(scheme == .dark ? .black.opacity(0.3) : .white.opacity(0.35)), in: shape)
+        .appGlass(theme == nil ? .regular : .clear.tint(scheme == .dark ? .black.opacity(0.3) : .white.opacity(0.35)), in: shape)
         .background {
             ZStack {
-                AuraBlobs.base(scheme).opacity(AppStyle.menuBaseOpacity(glow))
-                AuraBlobs(theme: theme, showsBase: false, intensity: AppStyle.menuIntensity(glow))
+                if let theme {
+                    AuraBlobs.base(scheme).opacity(AppStyle.menuBaseOpacity(glow))
+                    AuraBlobs(theme: theme, showsBase: false, intensity: AppStyle.menuIntensity(glow))
+                } else {
+                    AppStyle.standardBase(scheme).opacity(AppStyle.standardBaseOpacity(glow))
+                }
             }
             .clipShape(shape)
         }
