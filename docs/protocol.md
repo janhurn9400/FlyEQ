@@ -183,7 +183,8 @@ At init: CMD answer `0D 04 00`.
   acked, 433 bytes dropped, both as single writes. Since 2026-12-12 `CoreBluetoothLink` cuts every frame longer than
   160 bytes into pieces of at most 160 bytes, written with response one at a time, like the SDK's writes
   (`WRITE_TYPE_DEFAULT`); the firmware reassembles RACE frames by length (the SDK relies on that at the default MTU).
-  Same bytes, no new command. To be confirmed on AB1571AM and on the Max.
+  Same bytes, no new command. **Confirmed on AB1571AM (2026-12-12):** `racekit-demo peq-long` sent the 10-band frame
+  in three pieces, the buds acked it (`0x0E03` → `00`) and the bass boost was heard. Still to be confirmed on the Max.
 - **The Airoha SDK's save path matches these keys exactly** (AirReps156X `libpeq`, read 2026-12-11, nothing sent):
   `PeqStageReadAudiPath` reads `0xF233` (`count u16 | type u16 | 00 00 | key`, takes the entry with type 0 = A2DP, falls
   back to `0xF234`), `PeqStageReadPeqSubset` reads that key (`count u16 | (01 00 00 00 | key)…`), the Max answers
