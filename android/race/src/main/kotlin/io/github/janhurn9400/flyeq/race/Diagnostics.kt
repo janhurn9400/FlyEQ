@@ -106,8 +106,8 @@ data class Diagnostics(
                 0xF234 to "EQ groups (old)") +
             (0 until 6).map { (0xF260 + it) to "EQ coefficients $it (old, assumed)" } +
             // Where the Airoha SDK saves custom EQ n (1-4) on the old layout. Read only.
-            (1..4).map { (0xF27C + it) to "Custom EQ $it coefficients (SDK, old layout)" } +
-            (1..4).map { (0xEF00 + it) to "Custom EQ $it UI data (SDK)" } +
+            (0 until 4).map { (0xF27C + it) to "Custom EQ ${it + 1} coefficients (SDK, old layout)" } +
+            (0 until 4).map { (0xEF00 + it) to "Custom EQ ${it + 1} UI data (SDK)" } +
             // SDK: device type (headset/earbuds) and the firmware's company/model name (FOTA info).
             listOf(0xF2B0 to "Device type (SDK)", 0xF500 to "Model name (SDK FOTA)")
 

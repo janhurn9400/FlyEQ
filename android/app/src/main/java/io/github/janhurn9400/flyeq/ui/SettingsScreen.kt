@@ -293,7 +293,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 }))
                                 // Always offered: besides the diagnostics report, the gallery's "My earbuds" filter goes by the model.
                                 if (buds.isReady) cloneModelKey(buds.chip?.name)?.let { key ->
-                                    Box(Modifier.padding(16.dp, 8.dp)) { ModelPicker(model, key, CloneModels.candidates(buds.chip?.name)) }
+                                    Box(Modifier.padding(16.dp, 8.dp)) { ModelPicker(model, key, CloneModels.candidates(buds.chip?.name), model.detectedModel()) }
                                 }
                                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                                 if (buds.isReady || model.isDemo) DiagnosticsRow(model, enabled = buds.isReady)

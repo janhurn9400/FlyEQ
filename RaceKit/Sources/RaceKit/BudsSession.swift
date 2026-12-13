@@ -63,6 +63,8 @@ public final class BudsSession {
     /// Called with every battery reading (status push or info answer), for the battery log.
     @ObservationIgnored public var onBattery: ((Battery) -> Void)?
     public private(set) var settings: DeviceSettings?
+    /// The last `0x2100/09` info answer (payload from `09`): byte 1 is Flycc's project id (`CloneModels.detect`).
+    public private(set) var deviceInfo: [UInt8]?
     public private(set) var log: [LogEntry] = []
     public var onLog: ((LogEntry) -> Void)?
     /// Messages the buds sent on their own (no request was waiting for them), e.g. a mode changed on the bud or the
@@ -265,13 +267,14 @@ public final class BudsSession {
         + (0..<6).map { (0xF260 + UInt16($0), "EQ coefficients \($0) (old, assumed)") }
         + sdkSaveTargetKeys
 
-    /// Where the Airoha SDK saves custom EQ n (1-4) on the old layout (coefficients 0xF27C + n, UI data 0xEF00 + n),
+    /// Where the Airoha SDK saves custom EQ slot i (0-3, shown as 1-4) on the old layout (coefficients 0xF27C + i, UI data
+    /// 0xEF00 + i; `MgrPeqData.setPeqCoefTargetNvKey`, `UpdateAndSavePeqData` takes 0...3, as Flycc's 0xE42C + i on AB157x),
     /// plus the SDK's device type (byte 0 = headset, else earbuds) and the firmware's company/model name (FOTA info).
     /// Read only, to see whether these keys exist before any save path is considered.
     private static let sdkSaveTargetKeys: [(key: UInt16, label: String)] = {
         var keys: [(key: UInt16, label: String)] = []
-        for n in UInt16(1)...4 { keys.append((0xF27C + n, "Custom EQ \(n) coefficients (SDK, old layout)")) }
-        for n in UInt16(1)...4 { keys.append((0xEF00 + n, "Custom EQ \(n) UI data (SDK)")) }
+        for i in UInt16(0)..<4 { keys.append((0xF27C + i, "Custom EQ \(i + 1) coefficients (SDK, old layout)")) }
+        for i in UInt16(0)..<4 { keys.append((0xEF00 + i, "Custom EQ \(i + 1) UI data (SDK)")) }
         keys.append((0xF2B0, "Device type (SDK)"))
         keys.append((0xF500, "Model name (SDK FOTA)"))
         return keys
@@ -505,6 +508,7 @@ public final class BudsSession {
         switch msg {
         case .battery(let b): battery = b
         case .settings(let s): settings = s
+        case .info(let d): if deviceInfo != d { deviceInfo = d }
         case .noiseControlChanged:
             // Pushed when changed on the bud itself; re-read to keep the whole state consistent.
             Task { try? await self.readSettings() }
@@ -564,6 +568,7 @@ public final class BudsSession {
         customEQ = nil  // unknown after a reconnect (RAM only); the app re-sends its choice
         customSlots = nil
         chip = nil  // other buds may connect next
+        deviceInfo = nil
         chipUnknown = false
         buildInfo = nil
         buildInfoRead = false

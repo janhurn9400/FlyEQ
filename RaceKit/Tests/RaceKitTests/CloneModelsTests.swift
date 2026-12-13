@@ -14,6 +14,8 @@ import Testing
             let options: [String]?
             let noiseModes: [String]?
             let liveEQ: Bool?
+            let firmwareProjects: [Int]?
+            let deviceProjects: [UInt8]?
         }
         let models: [Model]
     }
@@ -28,6 +30,7 @@ import Testing
             #expect(j.options == m.options?.map { "\($0)" })
             #expect(j.noiseModes == m.noiseModes?.map { "\($0)" } && (j.liveEQ ?? false) == m.liveEQ)
             #expect(j.features == m.features.map(\.rawValue))
+            #expect((j.firmwareProjects ?? []) == m.firmwareProjects && (j.deviceProjects ?? []) == m.deviceProjects)
         }
         #expect(Set(CloneModels.all.map(\.id)).count == CloneModels.all.count)
     }
@@ -49,6 +52,20 @@ import Testing
             GATTService(uuid: "4715650B-5E9D-4AC2-B898-A4FC0AA5DF78", primary: true, characteristics: []),
         ]) == "xiaobai")
         #expect(UnknownDevice.gattGuess(services: []) == nil)
+    }
+
+    @Test func detectFromBuds() {
+        // The maintainer's buds (AB1571AM, firmware V310.1.705.59) and dduke2's Max (AB1562E, info 09 81 …, no firmware).
+        #expect(CloneModels.detect(chipName: "AB1571AM_Earbuds", firmware: "V310.1.705.59", info: nil)?.id == "tb-pro2-v5.3")
+        #expect(CloneModels.detect(chipName: "AB1571AM_Earbuds", firmware: "V310.1.865.10", info: nil)?.id == "tb-pro3-v7")
+        let maxInfo: [UInt8] = [0x09, 0x81, 0xAF, 0x63, 0x63, 0x05, 0x00, 0x5C, 0x00, 0x4E, 0x5D, 0x00, 0x00]
+        #expect(CloneModels.detect(chipName: "AB1562E", firmware: nil, info: maxInfo)?.id == "tb-max-v3")
+        #expect(CloneModels.detect(chipName: "AB1562AE", firmware: "S505_V310.6.505.190", info: nil)?.id == "tb-pro2-v5.2")
+        // Project of another chip's model, unknown project, nothing to go on: no guess.
+        #expect(CloneModels.detect(chipName: "AB1571AM", firmware: "V310.6.505.190", info: nil) == nil)
+        #expect(CloneModels.detect(chipName: "AB1571AM", firmware: "V310.1.999.1", info: nil) == nil)
+        #expect(CloneModels.detect(chipName: "AB1571AM", firmware: nil, info: [0x09, 0x91]) == nil)
+        #expect(CloneModels.detect(chipName: nil, firmware: "V310.1.705.59", info: nil) == nil)
     }
 
     @Test func reportEntry() throws {

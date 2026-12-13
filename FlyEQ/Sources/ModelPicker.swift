@@ -8,11 +8,14 @@ import SwiftUI
 struct ModelPicker: View {
     let key: String
     let candidates: [CloneModel]
+    /// The model the buds give away themselves (`CloneModels.detect`); used while the user has not picked one.
+    let detected: CloneModel?
     @AppStorage private var choice: String
 
-    init(key: String, candidates: [CloneModel]) {
+    init(key: String, candidates: [CloneModel], detected: CloneModel? = nil) {
         self.key = key
         self.candidates = candidates
+        self.detected = detected
         _choice = AppStorage(wrappedValue: "", ModelPicker.defaultsKey(key))
     }
 
@@ -28,7 +31,11 @@ struct ModelPicker: View {
         if !candidates.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Picker("Which model do you have?", selection: $choice) {
-                    Text("Choose …").tag("")
+                    if let detected {
+                        Text("\(detected.name) (recognised)").tag("")
+                    } else {
+                        Text("Choose …").tag("")
+                    }
                     ForEach(candidates) { Text($0.name).tag($0.id) }
                     Divider()
                     Text("I don't know").tag(CloneModels.unknown)
@@ -43,7 +50,7 @@ struct ModelPicker: View {
     }
 
     private var footnote: String {
-        if let m = CloneModels.model(id: choice), !m.features.isEmpty {
+        if let m = CloneModels.model(id: choice.isEmpty ? detected?.id : choice), !m.features.isEmpty {
             let list = m.features.map(Self.label).formatted(.list(type: .and))
             return String(localized: "According to the community: \(list).")
         }

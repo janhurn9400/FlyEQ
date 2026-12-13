@@ -15,10 +15,15 @@ namespace FlyEQ.Race;
 /// <param name="Options">The further settings Flycc shows for this model; null = all FlyEQ knows.</param>
 /// <param name="NoiseModes">The noise modes Flycc offers for this model; null = all four.</param>
 /// <param name="LiveEQ">Unverified chip whose live custom EQ (<c>0x0E03</c>) was confirmed by ear in a tester's report.</param>
+/// <param name="FirmwareProjects">Third number of the firmware version (NVKEY <c>0xFC06</c>, "V310.1.705.59" → 705), the
+/// TigerBuilder project that tells models of one chip apart (AirReps Studio's <c>resolveModel</c>). Null when unknown.</param>
+/// <param name="DeviceProjects">Byte 1 of the <c>0x2100/09</c> info answer, Flycc's project id (0x81 = the two-mic Max,
+/// H25). Null when unknown.</param>
 public sealed record CloneModel(
     string Id, string Name, string Builder, IReadOnlyList<string> Chips, string App, IReadOnlyList<string> Features,
     string? Guess = null, bool Headphones = false, IReadOnlyList<string>? PresetNames = null,
-    IReadOnlyList<BudsOption>? Options = null, IReadOnlyList<NoiseControl>? NoiseModes = null, bool LiveEQ = false);
+    IReadOnlyList<BudsOption>? Options = null, IReadOnlyList<NoiseControl>? NoiseModes = null, bool LiveEQ = false,
+    IReadOnlyList<int>? FirmwareProjects = null, IReadOnlyList<int>? DeviceProjects = null);
 
 public static class CloneModels
 {
@@ -30,20 +35,21 @@ public static class CloneModels
 
     public static readonly IReadOnlyList<CloneModel> All =
     [
-        new("tb-pro3-v7", "Pro 3 V7 TB", "TigerBuilder", ["AB1571AM"], "FlyCC", Full),
-        new("tb-pro2-v5.3", "Pro 2 V5.3 TB", "TigerBuilder", ["AB1571AM"], "FlyCC", Full),
-        new("tb-4-v3", "4 V3 TB", "TigerBuilder", ["AB1571AM"], "FlyCC", Full),
-        new("tb-pro2-v5.2", "Pro 2 V5.2 TB", "TigerBuilder", ["AB1562AE", "AB1562E"], "FlyCC", Full),
+        new("tb-pro3-v7", "Pro 3 V7 TB", "TigerBuilder", ["AB1571AM"], "FlyCC", Full, FirmwareProjects: [865]),
+        new("tb-pro2-v5.3", "Pro 2 V5.3 TB", "TigerBuilder", ["AB1571AM"], "FlyCC", Full, FirmwareProjects: [705]),
+        new("tb-4-v3", "4 V3 TB", "TigerBuilder", ["AB1571AM"], "FlyCC", Full, FirmwareProjects: [605]),
+        new("tb-pro2-v5.2", "Pro 2 V5.2 TB", "TigerBuilder", ["AB1562AE", "AB1562E"], "FlyCC", Full, FirmwareProjects: [505]),
         new("tb-max-v3", "Max V3 TB", "TigerBuilder", ["AB1562AE", "AB1562E"], "FlyCC", Full, Headphones: true,
             PresetNames: ["Z EQ", "Ultra Bass", "Pure Voice"],
             Options: [BudsOption.WearDetection, BudsOption.AncFilter, BudsOption.GameMode, BudsOption.WindNoise,
                 BudsOption.WindSensitivity, BudsOption.EndCall],
-            NoiseModes: [NoiseControl.Off, NoiseControl.Anc, NoiseControl.Transparency], LiveEQ: true),
+            NoiseModes: [NoiseControl.Off, NoiseControl.Anc, NoiseControl.Transparency], LiveEQ: true,
+            FirmwareProjects: [25], DeviceProjects: [0x81]),
         new("tb-pro1-v4.9", "Pro 1 V4.9", "TigerBuilder", ["AB1562AE"], "FlyCC", Full),
         new("tb-pro3-v6", "Pro 3 V6 TB", "TigerBuilder", ["AB1563E", "AB1562E"], "FlyCC", EqTouch),
-        new("tb-4-v2", "4 V2 TB", "TigerBuilder", ["AB1563E", "AB1562E"], "FlyCC", EqTouch),
-        new("tb-2-v3e", "2 V3E", "TigerBuilder", ["AB1563E", "AB1562E"], "FlyCC", EqTouch),
-        new("tb-max-v3p", "Max V3P", "TigerBuilder", ["AB1561M", "AB1562F"], "FlyCC", [], Headphones: true),
+        new("tb-4-v2", "4 V2 TB", "TigerBuilder", ["AB1563E", "AB1562E"], "FlyCC", EqTouch, FirmwareProjects: [62, 65]),
+        new("tb-2-v3e", "2 V3E", "TigerBuilder", ["AB1563E", "AB1562E"], "FlyCC", EqTouch, FirmwareProjects: [235]),
+        new("tb-max-v3p", "Max V3P", "TigerBuilder", ["AB1561M", "AB1562F"], "FlyCC", [], Headphones: true, FirmwareProjects: [230]),
         new("tb-max-v2-metal", "Max V2 Metal", "TigerBuilder", ["AB1561M", "AB1562F"], "FlyCC", [], Headphones: true),
         new("hr-pro2-v5.3", "Pro 2 V5.3 HR", "HR", ["AB1562AE", "AB1562E"], "BullSuper", []),
         new("hr-pro2-v5.2", "Pro 2 V5.2 HR", "HR", ["AB1562AE", "AB1562E"], "BullSuper", []),
@@ -69,6 +75,32 @@ public static class CloneModels
     public static List<CloneModel> CandidatesForGuess(string? guess) => guess == null ? [] : All.Where(m => m.Guess == guess).ToList();
 
     public static CloneModel? Model(string? id) => All.FirstOrDefault(m => m.Id == id);
+
+    /// <summary>
+    /// The model the buds give away themselves, among the chip's candidates: Flycc's project id in the info answer first,
+    /// else the project number in the firmware version. Null unless exactly one model fits; the user's own pick always
+    /// wins. Read data only, it unlocks nothing a picked model would not.
+    /// </summary>
+    public static CloneModel? Detect(string? chipName, string? firmware, byte[]? info)
+    {
+        var candidates = Candidates(chipName);
+        if (info is { Length: > 1 } && info[0] == VendorSub.Info)
+        {
+            var byDevice = candidates.Where(m => m.DeviceProjects?.Contains(info[1]) == true).ToList();
+            if (byDevice.Count == 1) return byDevice[0];
+        }
+        if (FirmwareProject(firmware) is not int project) return null;
+        var fits = candidates.Where(m => m.FirmwareProjects?.Contains(project) == true).ToList();
+        return fits.Count == 1 ? fits[0] : null;
+    }
+
+    /// <summary>"V310.1.705.59" → 705: the third of four dotted numbers.</summary>
+    public static int? FirmwareProject(string? firmware)
+    {
+        if (firmware == null) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(firmware, @"V?(\d+)\.(\d+)\.(\d+)\.(\d+)");
+        return m.Success && int.TryParse(m.Groups[3].Value, out var n) ? n : null;
+    }
 
     /// <summary>The report entry for the user's choice (an id from the table or <see cref="Unknown"/>), same keys as RaceKit's <c>ModelReport</c>.</summary>
     public static JsonObject Report(string id)

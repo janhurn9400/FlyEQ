@@ -43,6 +43,13 @@ data class CloneModel(
      * buds' slots stays off (different keys there).
      */
     val liveEQ: Boolean = false,
+    /**
+     * Third number of the firmware version (NVKEY `0xFC06`, "V310.1.705.59" → 705): the TigerBuilder project, which tells
+     * models of one chip apart (AirReps Studio's `resolveModel`). Empty when unknown.
+     */
+    val firmwareProjects: List<Int> = listOf(),
+    /** Byte 1 of the `0x2100/09` info answer, Flycc's project id (0x81 = the two-mic Max, H25). Empty when unknown. */
+    val deviceProjects: List<Int> = listOf(),
 )
 
 object CloneModels {
@@ -62,29 +69,30 @@ object CloneModels {
 
     val all: List<CloneModel> = listOf(
         CloneModel("tb-pro3-v7", "Pro 3 V7 TB", "TigerBuilder", listOf("AB1571AM"), "FlyCC",
-            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), firmwareProjects = listOf(865)),
         CloneModel("tb-pro2-v5.3", "Pro 2 V5.3 TB", "TigerBuilder", listOf("AB1571AM"), "FlyCC",
-            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), firmwareProjects = listOf(705)),
         CloneModel("tb-4-v3", "4 V3 TB", "TigerBuilder", listOf("AB1571AM"), "FlyCC",
-            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), firmwareProjects = listOf(605)),
         CloneModel("tb-pro2-v5.2", "Pro 2 V5.2 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E"), "FlyCC",
-            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), firmwareProjects = listOf(505)),
         CloneModel("tb-max-v3", "Max V3 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), headphones = true,
             presetNames = listOf("Z EQ", "Ultra Bass", "Pure Voice"),
             options = listOf(BudsOption.WEAR_DETECTION, BudsOption.ANC_FILTER, BudsOption.GAME_MODE, BudsOption.WIND_NOISE,
                 BudsOption.WIND_SENSITIVITY, BudsOption.END_CALL),
-            noiseModes = listOf(NoiseControl.OFF, NoiseControl.ANC, NoiseControl.TRANSPARENCY), liveEQ = true),
+            noiseModes = listOf(NoiseControl.OFF, NoiseControl.ANC, NoiseControl.TRANSPARENCY), liveEQ = true,
+            firmwareProjects = listOf(25), deviceProjects = listOf(0x81)),
         CloneModel("tb-pro1-v4.9", "Pro 1 V4.9", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
         CloneModel("tb-pro3-v6", "Pro 3 V6 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
             listOf(F.eq, F.touch)),
         CloneModel("tb-4-v2", "4 V2 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
-            listOf(F.eq, F.touch)),
+            listOf(F.eq, F.touch), firmwareProjects = listOf(62, 65)),
         CloneModel("tb-2-v3e", "2 V3E", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
-            listOf(F.eq, F.touch)),
+            listOf(F.eq, F.touch), firmwareProjects = listOf(235)),
         CloneModel("tb-max-v3p", "Max V3P", "TigerBuilder", listOf("AB1561M", "AB1562F"), "FlyCC",
-            listOf(), headphones = true),
+            listOf(), headphones = true, firmwareProjects = listOf(230)),
         CloneModel("tb-max-v2-metal", "Max V2 Metal", "TigerBuilder", listOf("AB1561M", "AB1562F"), "FlyCC",
             listOf(), headphones = true),
         CloneModel("hr-pro2-v5.3", "Pro 2 V5.3 HR", "HR", listOf("AB1562AE", "AB1562E"), "BullSuper",
@@ -118,6 +126,24 @@ object CloneModels {
     fun candidatesForGuess(guess: String?): List<CloneModel> = if (guess == null) emptyList() else all.filter { it.guess == guess }
 
     fun model(id: String?): CloneModel? = all.firstOrNull { it.id == id }
+
+    /**
+     * The model the buds give away themselves, among the chip's candidates: Flycc's project id in the info answer first,
+     * else the project number in the firmware version. Null unless exactly one model fits; the user's own pick always
+     * wins. Read data only, it unlocks nothing a picked model would not.
+     */
+    fun detect(chipName: String?, firmware: String?, info: ByteArray?): CloneModel? {
+        val candidates = candidates(chipName)
+        if (info != null && info.size > 1 && info[0].toInt() == VendorSub.INFO) {
+            candidates.filter { (info[1].toInt() and 0xFF) in it.deviceProjects }.singleOrNull()?.let { return it }
+        }
+        val project = firmwareProject(firmware) ?: return null
+        return candidates.filter { project in it.firmwareProjects }.singleOrNull()
+    }
+
+    /** "V310.1.705.59" → 705: the third of four dotted numbers. */
+    fun firmwareProject(firmware: String?): Int? =
+        firmware?.let { Regex("""V?(\d+)\.(\d+)\.(\d+)\.(\d+)""").find(it) }?.groupValues?.get(3)?.toIntOrNull()
 
     /** The report entry for the user's choice (an id from the table or [UNKNOWN]), same keys as RaceKit's `ModelReport`. */
     fun report(id: String): JsonObject = buildJsonObject {

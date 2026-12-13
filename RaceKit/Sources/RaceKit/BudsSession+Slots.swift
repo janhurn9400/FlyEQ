@@ -157,7 +157,7 @@ extension BudsSession {
     }
 
     /// Slots are written only on verified chips: other layouts keep their curves under other keys (the Max V3 TB
-    /// uses `0xF27C + n`, see docs/protocol.md), so FlyEQ's AB1571AM keys would land in the wrong place.
+    /// uses `0xF27C + i, i = 0…3`, see docs/protocol.md), so FlyEQ's AB1571AM keys would land in the wrong place.
     func checkSlotsWritable() throws {
         guard chip?.isVerified == true else { throw BudsError.unverifiedChip(chip?.shortName ?? "unknown") }
     }

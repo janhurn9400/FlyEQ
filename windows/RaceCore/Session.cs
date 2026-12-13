@@ -116,6 +116,10 @@ public sealed record BudsState
     /// <summary>Set by the app: the model the user picked has its live EQ confirmed (<see cref="CloneModel.LiveEQ"/>).</summary>
     public bool LiveEQUnlocked { get; init; }
 
+    /// <summary>The last <c>0x2100/09</c> info answer (payload from <c>09</c>): byte 1 is Flycc's project id
+    /// (<see cref="CloneModels.Detect"/>).</summary>
+    public byte[]? DeviceInfo { get; init; }
+
     public NoiseControl? NoiseControl => Settings?.NoiseControl;
     public EQPreset? EqPreset => Settings?.EqPreset;
 
@@ -452,7 +456,7 @@ public sealed class BudsSession : IRaceTransportListener
 
     /// <summary>
     /// Slots are written only on verified chips: other layouts keep their curves under other keys (the Max V3 TB uses
-    /// <c>0xF27C + n</c>, see docs/protocol.md), so FlyEQ's AB1571AM keys would land in the wrong place.
+    /// <c>0xF27C + i, i = 0…3</c>, see docs/protocol.md), so FlyEQ's AB1571AM keys would land in the wrong place.
     /// </summary>
     private void CheckSlotsWritable()
     {
@@ -672,6 +676,9 @@ public sealed class BudsSession : IRaceTransportListener
             case FlyccMessage.Settings { Value: var v }:
                 Update(s => s with { Settings = v });
                 break;
+            case FlyccMessage.Info { Data: var d }:
+                Update(s => s.DeviceInfo != null && s.DeviceInfo.AsSpan().SequenceEqual(d) ? s : s with { DeviceInfo = d });
+                break;
             // Pushed when changed on the bud itself; re-read to keep the whole state consistent.
             case FlyccMessage.NoiseControlChanged:
                 _ = Task.Run(async () => { try { await ReadSettings(); } catch (Exception) { } });
@@ -752,7 +759,7 @@ public sealed class BudsSession : IRaceTransportListener
             // Custom curve unknown after a reconnect (RAM only), other buds may connect next.
             _state = _state with
             {
-                IsReady = false, IsSilent = false, CustomEQ = null, CustomSlots = null, Chip = null, ChipUnknown = false,
+                IsReady = false, IsSilent = false, CustomEQ = null, CustomSlots = null, Chip = null, ChipUnknown = false, DeviceInfo = null,
                 BuildInfo = null, AudioLink = null,
             };
             _buildInfoRead = false;

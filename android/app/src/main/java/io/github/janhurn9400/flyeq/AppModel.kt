@@ -293,7 +293,7 @@ class AppModel(private val app: Application) {
             "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, FlyEQ ${BuildConfig.VERSION_NAME}"
         return runCatching { session.collectDiagnostics(platform) }.onFailure { report(it) }.getOrNull()
             ?.let { d -> hrResultValue?.let { d.copy(hrProbe = it.report) } ?: d }
-            ?.let { d -> d.copy(model = cloneModelKey(d.chip)?.let { _cloneModels.value[it] }) }
+            ?.let { d -> d.copy(model = cloneModelKey(d.chip)?.let { _cloneModels.value[it] } ?: detectedModel()?.id) }
             ?.copy(functionTest = functionTest)
     }
 
@@ -592,6 +592,7 @@ class AppModel(private val app: Application) {
         val picked = _cloneModels.value
         cloneModelKey(buds.value.chip?.name)?.let { key ->
             picked[key]?.takeIf { CloneModels.model(it) != null }?.let { return it }
+            detectedModel()?.let { return it.id }
             // A chip only one model uses needs no question.
             return CloneModels.candidates(buds.value.chip?.name).singleOrNull()?.id
         }
@@ -602,6 +603,12 @@ class AppModel(private val app: Application) {
      * Where a shared EQ is made: the picked model's name, else the chip (never the Bluetooth name, which often holds the
      * owner's name), and the fingerprint of the factory tuning it builds on. Null before the buds were read.
      */
+    /**
+     * The model the buds give away themselves (Flycc's project id, the firmware's project number), null unless exactly one
+     * of the chip's models fits.
+     */
+    fun detectedModel(): CloneModel? = buds.value.let { CloneModels.detect(it.chip?.name, it.chip?.firmware, it.deviceInfo) }
+
     /** Over-ear headphones (a "Max" model picked in the table): one battery, no case lid. */
     fun isHeadphones(): Boolean = CloneModels.model(myModel())?.headphones == true
 
@@ -614,7 +621,7 @@ class AppModel(private val app: Application) {
         if (!buds.value.isReady) return null
         val key = cloneModelKey(chip) ?: return null
         val candidates = CloneModels.candidates(chip)
-        return if (candidates.size > 1 && _cloneModels.value[key].isNullOrEmpty()) key to candidates else null
+        return if (candidates.size > 1 && detectedModel() == null && _cloneModels.value[key].isNullOrEmpty()) key to candidates else null
     }
 
     fun presetOrigin(base: EQPreset?): SharedPreset.Origin? {
@@ -625,9 +632,10 @@ class AppModel(private val app: Application) {
 
     init {
         // Declared after `_cloneModels`, which it reads. The session asks whether the picked model has its live EQ
-        // confirmed (Max V3 TB): follow chip and choice.
+        // confirmed (Max V3 TB): follow chip, what the buds give away about their model, and choice.
         viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(buds.map { it.chip?.name }.distinctUntilChanged(), _cloneModels) { _, _ ->
+            val identity = buds.map { Triple(it.chip?.name, it.chip?.firmware, it.deviceInfo?.getOrNull(1)) }.distinctUntilChanged()
+            kotlinx.coroutines.flow.combine(identity, _cloneModels) { _, _ ->
                 modelHasLiveEQ()
             }.distinctUntilChanged().collect { session.setLiveEQUnlocked(it) }
         }

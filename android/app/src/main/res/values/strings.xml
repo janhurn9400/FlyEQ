@@ -426,6 +426,7 @@
     <string name="hr_maybe">The chip (Airoha 1562/1563) is also used in HR builds, which the BullSuper app controls. A short check tells whether yours is one.</string>
     <string name="model_pick_title">Which model do you have?</string>
     <string name="model_pick">Choose …</string>
+    <string name="model_recognised">%1$s (recognised)</string>
     <string name="model_unknown">I don\'t know</string>
     <string name="model_pick_hint">Models with this chip, as the AirReps community lists them. Your choice goes into the diagnostics report and the EQs you share, and filters the gallery. Only on a model whose custom EQ testers confirmed does it also turn custom EQs on. If you are not sure, pick “I don\'t know”.</string>
     <string name="model_expected">According to the community: %1$s.</string>

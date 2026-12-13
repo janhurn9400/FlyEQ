@@ -201,6 +201,7 @@ final class AppModel {
         report.platform = Self.platformDescription
         if !CloneModels.candidates(chipName: session.chip?.name).isEmpty {
             report.model = ModelPicker.report(key: CloneModels.key(chipName: session.chip?.name))
+                ?? detectedModel.map { CloneModels.report(id: $0.id) }
         }
         guard let data = try? report.jsonData() else { return nil }
         return DiagnosticsDocument(data: data, fileName: report.fileName)
@@ -212,6 +213,7 @@ final class AppModel {
         let d = UserDefaults.standard
         if let key = CloneModels.key(chipName: session.chip?.name) {
             if let id = d.string(forKey: ModelPicker.defaultsKey(key)), CloneModels.model(id: id) != nil { return id }
+            if let detectedModel { return detectedModel.id }
             // A chip only one model uses needs no question.
             let candidates = CloneModels.candidates(chipName: session.chip?.name)
             return candidates.count == 1 ? candidates[0].id : nil
@@ -235,6 +237,12 @@ final class AppModel {
         return "\(os) \(v.majorVersion).\(v.minorVersion).\(v.patchVersion), FlyEQ \(app)"
     }
 
+    /// The model the buds give away themselves (Flycc's project id, the firmware's project number), nil unless exactly
+    /// one of the chip's models fits.
+    var detectedModel: CloneModel? {
+        CloneModels.detect(chipName: session.chip?.name, firmware: session.chip?.firmware, info: session.deviceInfo)
+    }
+
     /// Over-ear headphones (a "Max" model picked in the table): one battery, no case lid.
     var isHeadphones: Bool { CloneModels.model(id: myModel)?.headphones == true }
 
@@ -243,7 +251,8 @@ final class AppModel {
     var modelQuestion: (key: String, candidates: [CloneModel])? {
         guard isReady, let key = CloneModels.key(chipName: session.chip?.name) else { return nil }
         let candidates = CloneModels.candidates(chipName: session.chip?.name)
-        guard candidates.count > 1, (UserDefaults.standard.string(forKey: ModelPicker.defaultsKey(key)) ?? "").isEmpty else { return nil }
+        guard candidates.count > 1, detectedModel == nil,
+              (UserDefaults.standard.string(forKey: ModelPicker.defaultsKey(key)) ?? "").isEmpty else { return nil }
         return (key, candidates)
     }
 

@@ -256,7 +256,7 @@ private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermi
     if (c is Connection.Ready && !buds.isSilent && buds.writeAccess != WriteAccess.VERIFIED && model.mightBeHR(buds.chip?.name)) HRCheck(model)
     if (c is Connection.Ready && !buds.isSilent && buds.writeAccess != WriteAccess.VERIFIED) {
         val chip = buds.chip?.name
-        cloneModelKey(chip)?.let { ModelPicker(model, it, CloneModels.candidates(chip)) }
+        cloneModelKey(chip)?.let { ModelPicker(model, it, CloneModels.candidates(chip), model.detectedModel()) }
         val export = rememberDiagnosticsExport(model)
         FilledTonalButton(onClick = export.start, enabled = !export.reading) {
             Text(stringResource(if (export.reading) R.string.diagnostics_reading else R.string.diagnostics_export))

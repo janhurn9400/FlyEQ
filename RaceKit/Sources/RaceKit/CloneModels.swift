@@ -36,10 +36,16 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     /// play live on it, built on the factory tunings it stores in the old layout (`0xF233` → `0xF234`). Saving to the
     /// buds' slots stays off (different keys there).
     public let liveEQ: Bool
+    /// Third number of the firmware version (NVKEY `0xFC06`, "V310.1.705.59" → 705): the TigerBuilder project, which
+    /// tells models of one chip apart (AirReps Studio's `resolveModel`). Empty when unknown.
+    public let firmwareProjects: [Int]
+    /// Byte 1 of the `0x2100/09` info answer, Flycc's project id (0x81 = the two-mic Max, H25). Empty when unknown.
+    public let deviceProjects: [UInt8]
 
     public init(id: String, name: String, builder: String, chips: [String], app: String, features: [Feature],
                 guess: String? = nil, headphones: Bool = false, presetNames: [String]? = nil,
-                options: [BudsOption]? = nil, noiseModes: [NoiseControl]? = nil, liveEQ: Bool = false) {
+                options: [BudsOption]? = nil, noiseModes: [NoiseControl]? = nil, liveEQ: Bool = false,
+                firmwareProjects: [Int] = [], deviceProjects: [UInt8] = []) {
         self.id = id
         self.name = name
         self.builder = builder
@@ -52,6 +58,8 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
         self.options = options
         self.noiseModes = noiseModes
         self.liveEQ = liveEQ
+        self.firmwareProjects = firmwareProjects
+        self.deviceProjects = deviceProjects
     }
 }
 
@@ -61,28 +69,29 @@ public enum CloneModels {
 
     public static let all: [CloneModel] = [
         .init(id: "tb-pro3-v7", name: "Pro 3 V7 TB", builder: "TigerBuilder", chips: ["AB1571AM"], app: "FlyCC",
-              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], firmwareProjects: [865]),
         .init(id: "tb-pro2-v5.3", name: "Pro 2 V5.3 TB", builder: "TigerBuilder", chips: ["AB1571AM"], app: "FlyCC",
-              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], firmwareProjects: [705]),
         .init(id: "tb-4-v3", name: "4 V3 TB", builder: "TigerBuilder", chips: ["AB1571AM"], app: "FlyCC",
-              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], firmwareProjects: [605]),
         .init(id: "tb-pro2-v5.2", name: "Pro 2 V5.2 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
-              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], firmwareProjects: [505]),
         .init(id: "tb-max-v3", name: "Max V3 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], headphones: true,
               presetNames: ["Z EQ", "Ultra Bass", "Pure Voice"],
               options: [.wearDetection, .ancFilter, .gameMode, .windNoise, .windSensitivity, .endCall],
-              noiseModes: [.off, .anc, .transparency], liveEQ: true),
+              noiseModes: [.off, .anc, .transparency], liveEQ: true,
+              firmwareProjects: [25], deviceProjects: [0x81]),
         .init(id: "tb-pro1-v4.9", name: "Pro 1 V4.9", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-pro3-v6", name: "Pro 3 V6 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
               features: [.eq, .touch]),
         .init(id: "tb-4-v2", name: "4 V2 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
-              features: [.eq, .touch]),
+              features: [.eq, .touch], firmwareProjects: [62, 65]),
         .init(id: "tb-2-v3e", name: "2 V3E", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
-              features: [.eq, .touch]),
+              features: [.eq, .touch], firmwareProjects: [235]),
         .init(id: "tb-max-v3p", name: "Max V3P", builder: "TigerBuilder", chips: ["AB1561M", "AB1562F"], app: "FlyCC",
-              features: [], headphones: true),
+              features: [], headphones: true, firmwareProjects: [230]),
         .init(id: "tb-max-v2-metal", name: "Max V2 Metal", builder: "TigerBuilder", chips: ["AB1561M", "AB1562F"], app: "FlyCC",
               features: [], headphones: true),
         .init(id: "hr-pro2-v5.3", name: "Pro 2 V5.3 HR", builder: "HR", chips: ["AB1562AE", "AB1562E"], app: "BullSuper",
@@ -119,6 +128,26 @@ public enum CloneModels {
     }
 
     public static func model(id: String?) -> CloneModel? { all.first { $0.id == id } }
+
+    /// The model the buds give away themselves, among the chip's candidates: Flycc's project id in the info answer
+    /// first, else the project number in the firmware version. Nil unless exactly one model fits; the user's own pick
+    /// always wins. Read data only, it unlocks nothing a picked model would not.
+    public static func detect(chipName: String?, firmware: String?, info: [UInt8]?) -> CloneModel? {
+        let candidates = candidates(chipName: chipName)
+        if let info, info.count > 1, info[0] == VendorSub.info {
+            let fits = candidates.filter { $0.deviceProjects.contains(info[1]) }
+            if fits.count == 1 { return fits[0] }
+        }
+        guard let project = firmwareProject(firmware) else { return nil }
+        let fits = candidates.filter { $0.firmwareProjects.contains(project) }
+        return fits.count == 1 ? fits[0] : nil
+    }
+
+    /// "V310.1.705.59" → 705: the third of four dotted numbers.
+    static func firmwareProject(_ firmware: String?) -> Int? {
+        guard let firmware, let m = firmware.firstMatch(of: /V?(\d+)\.(\d+)\.(\d+)\.(\d+)/) else { return nil }
+        return Int(m.output.3)
+    }
 
     /// Key under which the app keeps the user's choice: the chip family ("AB1562AE" from "AB1562AE_Earbuds").
     public static func key(chipName: String?) -> String? {

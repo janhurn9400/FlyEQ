@@ -341,17 +341,19 @@ private fun NotSupportedNotice(title: Int, detail: Int) {
  * detection guess), plus "I don't know". The choice only goes into the diagnostics report; it never unlocks anything.
  */
 @Composable
-fun ModelPicker(model: AppModel, key: String, candidates: List<CloneModel>) {
+fun ModelPicker(model: AppModel, key: String, candidates: List<CloneModel>, detected: CloneModel? = null) {
     if (candidates.isEmpty()) return
     val chosen by model.cloneModels.collectAsStateWithLifecycle()
     val id = chosen[key]
     var open by remember { mutableStateOf(false) }
-    val picked = CloneModels.model(id)
+    // Until the user picks, the model the buds give away themselves (CloneModels.detect) stands in.
+    val picked = CloneModels.model(id) ?: detected.takeIf { id.isNullOrEmpty() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.model_pick_title), style = MaterialTheme.typography.titleSmall)
         Box {
             OutlinedButton(onClick = { open = true }) {
                 Text(when {
+                    picked != null && picked === detected && id.isNullOrEmpty() -> stringResource(R.string.model_recognised, picked.name)
                     picked != null -> picked.name
                     id == CloneModels.UNKNOWN -> stringResource(R.string.model_unknown)
                     else -> stringResource(R.string.model_pick)

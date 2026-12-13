@@ -175,8 +175,10 @@ At init: CMD answer `0D 04 00`.
   packet size, split frames and the last write error in the diagnostics (`queries.Link`). Same bytes, no new command.
   Untested on the Max so far. New read-only keys: `0xF2B0` = `40 00 00 CE …` (22 bytes; the SDK's byte 8 = `0x40`, so
   "earbuds", not usable to recognise headphones), `0xF500` = 32 zero bytes (no model name), `0xEF01`–`0xEF03` hold
-  default UI data, `0xF27D`–`0xF27F` = `00`, and **`0xF280` holds unrelated data** (not an EQ curve): the SDK's slot
-  keys are not free on this firmware, another reason to keep slot writes blocked.
+  default UI data, `0xF27D`–`0xF27F` = `00`, and `0xF280` holds unrelated data (not an EQ curve). **Correction
+  2026-12-13:** these were the wrong keys. The SDK's slots are `0xF27C`–`0xF27F` and `0xEF00`–`0xEF03` (see below), so
+  `0xF280` is not a slot and says nothing about whether the slots are free. Since then the diagnostics read the right
+  keys. Slot writes stay blocked all the same (rules 1, 2, 3, 6).
 - **Report 8 (FlyEQ 0.9.9, macOS, 2026-12-12):** still no answer to the 10-band `0x0E03`. The link info shows why
   0.9.9 changed nothing: the Max allows **512-byte writes**, so the 433-byte frame still went out in one write without
   response (no split, no write error). The earlier guess (CoreBluetooth long write) was wrong. What is known: 73 bytes
@@ -189,8 +191,10 @@ At init: CMD answer `0D 04 00`.
   `PeqStageReadAudiPath` reads `0xF233` (`count u16 | type u16 | 00 00 | key`, takes the entry with type 0 = A2DP, falls
   back to `0xF234`), `PeqStageReadPeqSubset` reads that key (`count u16 | (01 00 00 00 | key)…`), the Max answers
   `0xF233` = 1 entry, type 0 → `0xF234`, and `0xF234` = 4 entries `0xF260`–`0xF263` in that format. `genSaveCoefPayload`
-  writes `block count u16 | 00 00 | blocks`, the same as `0xF260`–`0xF263`. Custom slot n (1–4) goes to coefficient key
-  `0xF27C + n` (`0xF27D`–`0xF280`) and UI data `0xEF00 + n`; the steps are `0x0A03` RECLAIM, `0x0A01` WRITEFULLKEY of the
+  writes `block count u16 | 00 00 | blocks`, the same as `0xF260`–`0xF263`. Custom slot i (0–3, shown as 1–4) goes to coefficient
+  key `0xF27C + i` (`0xF27C`–`0xF27F`) and UI data `0xEF00 + i` (`MgrPeqData.setPeqCoefTargetNvKey(i)` = `i + 0xF27C`,
+  `UpdateAndSavePeqData` accepts 0…3; read wrongly as 1-based until 2026-12-13, AirReps Studio's `PEQ_NVKEY_AB1562`
+  pointed it out, and Flycc's AB157x slots `0xE42C + i` / `0xEF00 + i` count the same way); the steps are `0x0A03` RECLAIM, `0x0A01` WRITEFULLKEY of the
   coefficients, the group list with the new entry appended, `0x09FD` save status, then `0x0900` group index. On AB1571AM
   Flycc saves to `0xE42C + n` with group list `0xE402` instead (see "Approved write commands"). None of this is sent to the
   Max: flash writes stay blocked until approved and tested (rules 1, 2, 3, 6). Device type: `CommonStageGetDeviceType`
@@ -590,7 +594,7 @@ Which table Flycc picks is decided by the code encrypted with 360 Jiagu; it cann
 - `experimental`: another chip, but the `0x2100/0A` answer has the Flycc layout (`DeviceSettings.looksLikeFlycc`: noise control at index 9 and the EQ byte at index 10 readable, 3–9 EQ groups; until 2026-12-11 it also needed ≥ 34 bytes and 5–9 groups). Writes allowed, every change is read back: noise control, the presets the buds announce (`eqPresetCount`), and only the options present in their answer. Custom EQ (`0x0E03`) only with the full AB1571AM layout (`hasFullFlyccLayout`: ≥ 34 bytes, ≥ 5 groups), or when the picked model is marked `liveEQ` in `clone-models.json` (Max V3 TB since 2026-12-11, confirmed by ear); its factory tunings then come from the old layout (`0xF233` → `0xF234` → `0xF260 + n`, only the presets the settings announce). Slots (Save to Earbuds) stay verified-only, in RaceKit and android/race. Preset names from the picked model (`CloneModel.presetNames`), otherwise neutral ("Preset 1–5"), because Flycc picks the name table per product in its encrypted code. No factory curves (NVKEY layout only known for AB157x).
 - `readOnly`: chip unreadable or no Flycc layout. Display only.
 
-**Diagnostics export** (`BudsSession.collectDiagnostics`, read commands only): device info `09`, settings `0A`, NVKEYs `0x1002` chip, `0xFC06` firmware, `0xF202`/`0xF203` device name, `0xF2F0` ear detection, `0xF2F3` touch, `0xF2E7` key mapping, `0xF2EA` voice assistant, `0xE18C` configuration (all from the SDK, AB155x/1562), `0xE410`–`0xE414` factory EQ curves (since 2026-12-11, so a report shows how many presets a chip has and how they sound), `0xE401`/`0xE402` and the old-layout EQ keys `0xF233`, `0xF234`, `0xF260`–`0xF265`, the SDK's custom EQ targets `0xF27D`–`0xF280` and `0xEF01`–`0xEF04`, device type `0xF2B0` and model name `0xF500` (since 2026-12-11) (AB1562E answered `0xE410`–`0xE414` empty), plus `0x2C83` GET_MMI_COMMON_CONFIG modules 0/1/2/12 and the last 200 log lines. JSON `flyeq-diagnose-1`. `0x2C83` is in both allowlists as a read command, `0x2C82` (SET) stays blocked.
+**Diagnostics export** (`BudsSession.collectDiagnostics`, read commands only): device info `09`, settings `0A`, NVKEYs `0x1002` chip, `0xFC06` firmware, `0xF202`/`0xF203` device name, `0xF2F0` ear detection, `0xF2F3` touch, `0xF2E7` key mapping, `0xF2EA` voice assistant, `0xE18C` configuration (all from the SDK, AB155x/1562), `0xE410`–`0xE414` factory EQ curves (since 2026-12-11, so a report shows how many presets a chip has and how they sound), `0xE401`/`0xE402` and the old-layout EQ keys `0xF233`, `0xF234`, `0xF260`–`0xF265`, the SDK's custom EQ targets `0xF27C`–`0xF27F` and `0xEF00`–`0xEF03` (until 2026-12-13 wrongly `0xF27D`–`0xF280`, `0xEF01`–`0xEF04`), device type `0xF2B0` and model name `0xF500` (since 2026-12-11) (AB1562E answered `0xE410`–`0xE414` empty), plus `0x2C83` GET_MMI_COMMON_CONFIG modules 0/1/2/12 and the last 200 log lines. JSON `flyeq-diagnose-1`. `0x2C83` is in both allowlists as a read command, `0x2C82` (SET) stays blocked.
 
 **SDK commands per chip** (AirReps156X, read statically, not checked on any hardware):
 
@@ -605,6 +609,32 @@ Which table Flycc picks is decided by the code encrypted with 360 Jiagu; it cann
 | AB155x/1562 | key mapping, further configuration | read NVKEY | **NVKEY `0x0A01` WRITEFULLKEY + `RECLAIM` (flash)** |
 
 Plan: unlock flash write paths only once a diagnostics export from such earbuds shows that the key's length and layout match the SDK. Then only: back up the key, change exactly the byte the SDK changes, abort on a different layout, read back.
+
+### Recognising the model on one chip (2026-12-13, from AirReps Studio, MIT)
+
+Several models share a chip (AB1571AM: Pro 3 V7, Pro 2 V5.3, 4 V3). Two things the buds already send tell them apart,
+both read only (`CloneModels.detect`, same in RaceKit, android/race and windows/RaceCore, fixture
+`shared/fixtures/clone-models.json` fields `firmwareProjects` / `deviceProjects`):
+
+- **Flycc's project id**, byte 1 of the `0x2100/09` info answer: `0x81` = two-mic Max (H25, our tester's Max V3 TB:
+  `09 81 AF …`), `0x80` = one-mic Max (H20, AB1561M, not mapped: two of our models fit). AB1571AM answers `0x91`.
+- **The project number in the firmware version** (NVKEY `0xFC06`), the third of four numbers: `V310.1.705.59` → 705 =
+  S705 = Pro 2 V5.3 TB (the maintainer's buds), 865 = Pro 3 V7, 605 = 4 V3, 505 = Pro 2 V5.2, 62/65 = 4 V2, 235 = 2 V3E,
+  25 = Max V3 TB (H25), 230 = Max V3P (H230). An update changes the last number (the build, e.g. H20 `…20.125` → `…20.126`);
+  Flycc's update server also files firmware by project. The Max answers `0xFC06` empty, so there the project id counts.
+
+A model counts as recognised only when exactly one of the chip's models fits; otherwise FlyEQ asks as before. The user's
+pick always wins, and the picker shows the recognised model as "… (recognised)". It unlocks nothing a picked model
+would not (on the Max: the confirmed live EQ, Flycc's option list).
+
+Other findings from the same source, not adopted yet:
+- **Max settings bytes** (Flycc `SettingFragment`, matches the tester's settings `… 24:00 25:02 26:00 27:05` and his Flycc
+  screenshots): 24 Digital Crown direction (0 back to front, 1 front to back), 25 ANC button cycle (0 ANC/Off,
+  1 Transparency/Off, 2 ANC/Transparency, 3 ANC/Off/Transparency), 27 headset colour (hidden on H25). Writes
+  `0F 18 …` / `0F 19 …` not approved.
+- **Battery flags** (last byte of `0D 00` and of the info answer): AirReps reads `& 0x7F == 5` as "both buds report", and
+  bit 7 as "left is the agent" when only one does, while FlyEQ reads bit 7 as the lid (`05` closed / `85` open, both
+  observed). Open: check with one bud in the case and the lid closed.
 
 ## Chip landscape of the clones (AirReps community, as of 2026-12-05)
 

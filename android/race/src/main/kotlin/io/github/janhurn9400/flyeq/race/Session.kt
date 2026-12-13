@@ -106,6 +106,8 @@ data class BudsState(
     val audioLink: AudioLink? = null,
     /** Set by the app: the model the user picked has its live EQ confirmed (`CloneModel.liveEQ`). */
     val liveEQUnlocked: Boolean = false,
+    /** The last `0x2100/09` info answer (payload from `09`): byte 1 is Flycc's project id ([CloneModels.detect]). */
+    val deviceInfo: ByteArray? = null,
 ) {
     val noiseControl: NoiseControl? get() = settings?.noiseControl
     val eqPreset: EQPreset? get() = settings?.eqPreset
@@ -426,7 +428,7 @@ class BudsSession(
 
     /**
      * Slots are written only on verified chips: other layouts keep their curves under other keys (the Max V3 TB uses
-     * `0xF27C + n`, see docs/protocol.md), so FlyEQ's AB1571AM keys would land in the wrong place.
+     * `0xF27C + i, i = 0…3`, see docs/protocol.md), so FlyEQ's AB1571AM keys would land in the wrong place.
      */
     private fun checkSlotsWritable() {
         val chip = _state.value.chip
@@ -645,6 +647,7 @@ class BudsSession(
         when (msg) {
             is FlyccMessage.BatteryMsg -> _state.update { it.copy(battery = msg.battery) }
             is FlyccMessage.Settings -> _state.update { it.copy(settings = msg.settings) }
+            is FlyccMessage.Info -> _state.update { if (it.deviceInfo?.contentEquals(msg.data) == true) it else it.copy(deviceInfo = msg.data) }
             // Pushed when changed on the bud itself; re-read to keep the whole state consistent.
             is FlyccMessage.NoiseControlChanged -> scope.launch { runCatching { readSettings() } }
             // Lid opened or closed (or buds in/out of the case): the push carries no levels, so read them.
@@ -695,7 +698,7 @@ class BudsSession(
     private fun linkLost() {
         // Custom curve unknown after a reconnect (RAM only), other buds may connect next.
         _state.update {
-            it.copy(isReady = false, isSilent = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false,
+            it.copy(isReady = false, isSilent = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false, deviceInfo = null,
                 buildInfo = null, audioLink = null)
         }
         buildInfoRead = false

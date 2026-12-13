@@ -54,7 +54,8 @@ struct HomeView: View {
             // Settings (issue #1: the reporter did not find the export).
             if model.isReady, !model.isUnsupported, !model.session.isSilent, model.session.writeAccess != .verified {
                 if let key = CloneModels.key(chipName: model.session.chip?.name) {
-                    ModelPicker(key: key, candidates: CloneModels.candidates(chipName: model.session.chip?.name))
+                    ModelPicker(key: key, candidates: CloneModels.candidates(chipName: model.session.chip?.name),
+                                detected: model.detectedModel)
                 }
                 DiagnosticsExportButton()
             }

@@ -31,6 +31,16 @@
         }
       }
     },
+    "%@ (recognised)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (erkannt)"
+          }
+        }
+      }
+    },
     "%@ is not supported yet": {
       "localizations": {
         "de": {
