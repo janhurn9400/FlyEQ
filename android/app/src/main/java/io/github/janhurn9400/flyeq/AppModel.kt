@@ -331,7 +331,14 @@ class AppModel(private val app: Application) {
      * Report for earbuds without RACE (read only): the paired audio devices with their cached SDP UUIDs and class.
      * Null in demo mode or without Bluetooth access.
      */
-    fun makeUnknownDevicesReport(earbuds: String): io.github.janhurn9400.flyeq.race.Diagnostics? {
+    /** Devices an issue was already opened for (`UnknownDevicesReport.reportKeys`), so the report isn't sent twice. */
+    fun reportedUnknown(): Set<String> = ui.getStringSet("reportedUnknownEarbuds", emptySet()) ?: emptySet()
+
+    fun markUnknownReported(keys: List<String>) {
+        ui.edit().putStringSet("reportedUnknownEarbuds", reportedUnknown() + keys).apply()
+    }
+
+    fun makeUnknownDevicesReport(earbuds: String, clone: String? = null): io.github.janhurn9400.flyeq.race.Diagnostics? {
         if (link == null && !DemoMode.huilian) return null
         val platform = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), " +
             "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, FlyEQ ${BuildConfig.VERSION_NAME}"
@@ -340,6 +347,7 @@ class AppModel(private val app: Application) {
             methods = if (entries.any { probeResults.containsKey(it.first) }) listOf("bonded", "huilian-read") else listOf("bonded"),
             devices = entries.map { (address, d) -> probeResults[address]?.let { d.copy(probe = it) } ?: d },
             earbuds = earbuds.trim().ifEmpty { null },
+            clone = clone,
         )
         return io.github.janhurn9400.flyeq.race.Diagnostics.forUnknownDevices(report, java.time.Instant.now(), platform)
             .copy(model = when {

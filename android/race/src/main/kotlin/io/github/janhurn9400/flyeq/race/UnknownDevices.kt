@@ -18,11 +18,56 @@ data class UnknownDevicesReport(
     val devices: List<UnknownDevice>,
     /** Optional, typed by the user: model name, where bought. */
     val earbuds: String? = null,
+    /** The user's answer to "Are these AirPods-style earbuds?" (`yes`, `unsure`; a `no` opens no issue). */
+    val clone: String? = null,
 ) {
     fun json(): JsonObject = buildJsonObject {
+        clone?.let { put("clone", it) }
         putJsonArray("devices") { devices.forEach { add(it.json()) } }
         earbuds?.let { put("earbuds", it) }
         putJsonArray("methods") { methods.forEach { add(JsonPrimitive(it)) } }
+    }
+
+    /** The user's answer to "Are these AirPods-style earbuds?" before a report can become an issue. */
+    enum class CloneAnswer(val key: String) { YES("yes"), NO("no"), UNSURE("unsure") }
+
+    /**
+     * Whether the report may be opened as a GitHub issue. FlyEQ is made for AirPods-style clones with an Airoha chip;
+     * reports about brand headphones with other chips (issues #3, #4, #7, #8) can't lead to support. Saving the file
+     * stays possible in every case. Mirror of RaceKit's `UnknownDevicesReport.Gate`.
+     */
+    sealed interface Gate {
+        data object Open : Gate
+        /** Every device in question has a chip FlyEQ will never control, e.g. `qualcomm`. */
+        data class OtherChip(val chip: String) : Gate
+        /** The user said these are not AirPods-style earbuds. */
+        data object NotAClone : Gate
+        /** An issue was already opened for these devices on this phone. */
+        data object AlreadyReported : Gate
+    }
+
+    companion object {
+        /** The devices the report is about: those without RACE, the connected ones if there are any. */
+        fun focus(devices: List<UnknownDevice>): List<UnknownDevice> {
+            val candidates = devices.filter { !it.race }
+            val connected = candidates.filter { it.connected == true }
+            return connected.ifEmpty { candidates }
+        }
+
+        /** Keys that mark the focus devices as reported: their names, trimmed and lowercased. */
+        fun reportKeys(devices: List<UnknownDevice>): List<String> =
+            focus(devices).mapNotNull { it.name?.trim()?.lowercase()?.takeIf(String::isNotEmpty) }.distinct()
+
+        /** [clone] null = not answered yet; the issue button stays disabled until then, but the gate is still open. */
+        fun gate(devices: List<UnknownDevice>, clone: CloneAnswer?, reported: Set<String>): Gate {
+            val focus = focus(devices)
+            val chip = focus.firstOrNull()?.guess
+            if (chip != null && chip in UnknownDevice.FOREIGN_CHIPS && focus.all { it.guess == chip }) return Gate.OtherChip(chip)
+            if (clone == CloneAnswer.NO) return Gate.NotAClone
+            val keys = reportKeys(devices)
+            if (keys.isNotEmpty() && keys.all { it in reported }) return Gate.AlreadyReported
+            return Gate.Open
+        }
     }
 }
 
@@ -74,6 +119,15 @@ data class UnknownDevice(
         /** Own service of the XiaoBai earbuds (Jenny Pro 3 SE, issue #6): no RACE, no companion app, not supported. */
         const val XIAOBAI_SERVICE = "4715650b-5e9d-4ac2-b898-a4fc0aa5df78"
 
+        /**
+         * Qualcomm (formerly CSR) UUIDs all end in this base, e.g. the GAIA control service `00001100-d102-…` and the
+         * `eb04…eb07` services of the SOUNDPEATS H3 (issues #3, #4). Airoha clones don't have them.
+         */
+        const val QUALCOMM_BASE = "-d102-11e1-9b23-00025b00a5a5"
+
+        /** Chip families FlyEQ will never control: a report about them opens no issue. */
+        val FOREIGN_CHIPS: Set<String> = setOf("qualcomm")
+
         /** Airoha RACE GATT service and Airoha SPP UUID, normalized. */
         val raceUUIDs: Set<String> = setOf(
             normalizedUUID("5052494D-2DAB-0341-6972-6F6861424C45"),
@@ -122,6 +176,7 @@ data class UnknownDevice(
                 guess = when {
                     Huilian.looksLikeHuilian(normalized) -> "huilian"
                     normalized?.contains(XIAOBAI_SERVICE) == true -> "xiaobai"
+                    normalized?.any { it.endsWith(QUALCOMM_BASE) } == true -> "qualcomm"
                     else -> null
                 },
             )

@@ -1,6 +1,96 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "FlyEQ is made for AirPods-style clones with an Airoha chip. Brand headphones (e.g. Soundpeats, Tracer, Sony, JBL) use other chips and won't be supported; a report doesn't change that.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ ist für AirPods-ähnliche Klone mit Airoha-Chip gemacht. Markenkopfhörer (z. B. Soundpeats, Tracer, Sony, JBL) haben andere Chips und werden nicht unterstützt; ein Bericht ändert daran nichts."
+          }
+        }
+      }
+    },
+    "Are these AirPods-style earbuds?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sind das AirPods-ähnliche Earbuds?"
+          }
+        }
+      }
+    },
+    "Yes, a clone or lookalike": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, ein Klon oder Nachbau"
+          }
+        }
+      }
+    },
+    "No, other headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein, andere Kopfhörer"
+          }
+        }
+      }
+    },
+    "Then FlyEQ can't help with them, and a GitHub issue isn't needed. You can still save the report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dann kann FlyEQ bei ihnen nicht helfen, ein GitHub-Issue ist nicht nötig. Speichern kannst du den Bericht trotzdem."
+          }
+        }
+      }
+    },
+    "You already opened an issue for these earbuds. If something changed, add it as a comment to that issue on GitHub.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Earbuds hast du schon ein Issue geöffnet. Wenn sich etwas geändert hat, schreib es als Kommentar in dieses Issue auf GitHub."
+          }
+        }
+      }
+    },
+    "Qualcomm chip detected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualcomm-Chip erkannt"
+          }
+        }
+      }
+    },
+    "These headphones use a Qualcomm chip. FlyEQ only controls Airoha chips, so it can't control them, and a report isn't needed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Kopfhörer haben einen Qualcomm-Chip. FlyEQ steuert nur Airoha-Chips, kann sie also nicht steuern, und ein Bericht ist nicht nötig."
+          }
+        }
+      }
+    },
+    "Qualcomm · not supported": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualcomm · nicht unterstützt"
+          }
+        }
+      }
+    },
     "Settings…": {
       "localizations": {
         "de": {
@@ -2814,12 +2904,12 @@
         }
       }
     },
-    "FlyEQ only finds earbuds with the Airoha control channel. Other earbuds (e.g. with a Huilian chip) can be recorded in a report, which helps to decide whether they can be supported.": {
+    "FlyEQ only finds earbuds with the Airoha control channel. Other AirPods-style clones (e.g. with a Huilian chip) can be recorded in a report, which helps to decide whether they can be supported. Brand headphones aren't supported.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "FlyEQ findet nur Earbuds mit Airoha-Steuerkanal. Andere Earbuds (z. B. mit Huilian-Chip) kannst du in einem Bericht erfassen. Das hilft zu klären, ob sie unterstützt werden können."
+            "value": "FlyEQ findet nur Earbuds mit Airoha-Steuerkanal. Andere AirPods-ähnliche Klone (z. B. mit Huilian-Chip) kannst du in einem Bericht erfassen. Das hilft zu klären, ob sie unterstützt werden können. Markenkopfhörer werden nicht unterstützt."
           }
         }
       }

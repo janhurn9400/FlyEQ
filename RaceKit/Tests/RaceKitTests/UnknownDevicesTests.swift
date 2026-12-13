@@ -93,3 +93,45 @@ extension JSONDecoder {
         return d
     }()
 }
+
+/// Reports about headphones FlyEQ can't support open no issue (issues #3, #4, #7, #8).
+@Suite struct ReportGateTests {
+    /// SOUNDPEATS H3 from issue #3: Qualcomm services, no RACE.
+    static let soundpeats = UnknownDevice(
+        name: "SOUNDPEATS H3", source: "bonded", connected: true, race: false, type: "dual",
+        uuids: ["00001101-0000-1000-8000-00805f9b34fb", "0000eb04-d102-11e1-9b23-00025b00a5a5"])
+    /// TRACER XtremeBeat Lite from issue #7: only the audio profiles.
+    static let tracer = UnknownDevice(
+        name: "TRACER XtremeBeat Lite", source: "bonded", connected: true, race: false, type: "classic",
+        uuids: ["0000110b-0000-1000-8000-00805f9b34fb", "0000110e-0000-1000-8000-00805f9b34fb"])
+    static let raceBuds = UnknownDevice(name: "Between 3ANC", source: "bonded", connected: false, race: true,
+                                        uuids: ["00000000-0000-0000-0099-aabbccddeeff"])
+
+    @Test func qualcommIsRecognised() {
+        #expect(UnknownDevice.gattGuess(services: nil, uuids: Self.soundpeats.uuids) == "qualcomm")
+        #expect(UnknownDevice.gattGuess(services: [GATTService(
+            uuid: "00001100-D102-11E1-9B23-00025B00A5A5", primary: true, characteristics: [])]) == "qualcomm")
+        #expect(UnknownDevice.gattGuess(services: nil, uuids: Self.tracer.uuids) == nil)
+    }
+
+    @Test func gate() {
+        var qualcomm = Self.soundpeats
+        qualcomm.guess = "qualcomm"
+        typealias R = UnknownDevicesReport
+        // A Qualcomm chip blocks whatever the user answers; a paired RACE device doesn't count.
+        #expect(R.gate(devices: [qualcomm, Self.raceBuds], clone: .yes, reported: []) == .otherChip("qualcomm"))
+        // Not only Qualcomm among the connected devices: the user decides.
+        #expect(R.gate(devices: [qualcomm, Self.tracer], clone: nil, reported: []) == .open)
+        #expect(R.gate(devices: [Self.tracer], clone: .no, reported: []) == .notAClone)
+        #expect(R.gate(devices: [Self.tracer], clone: .unsure, reported: []) == .open)
+        #expect(R.reportKeys([Self.tracer, Self.raceBuds]) == ["tracer xtremebeat lite"])
+        #expect(R.gate(devices: [Self.tracer], clone: .yes, reported: ["tracer xtremebeat lite"]) == .alreadyReported)
+        // No name, no key: never counted as reported.
+        let unnamed = UnknownDevice(name: nil, source: "connected", connected: true)
+        #expect(R.gate(devices: [unnamed], clone: .yes, reported: []) == .open)
+        // Not connected devices count when nothing is connected.
+        var away = Self.tracer
+        away.connected = false
+        #expect(R.reportKeys([away]) == ["tracer xtremebeat lite"])
+    }
+}

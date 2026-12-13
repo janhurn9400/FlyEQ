@@ -338,7 +338,7 @@
     <string name="import_no_link">In der Zwischenablage ist kein FlyEQ-Link. Füge ihn hier ein.</string>
     <string name="unknown_title">Unbekannte Earbuds</string>
     <string name="unknown_button">Unbekannte Earbuds: Bericht erstellen</string>
-    <string name="unknown_offer">FlyEQ findet nur Earbuds mit Airoha-Steuerkanal. Andere Earbuds (z. B. mit Huilian-Chip) kannst du in einem Bericht erfassen. Das hilft zu klären, ob sie unterstützt werden können.</string>
+    <string name="unknown_offer">FlyEQ findet nur Earbuds mit Airoha-Steuerkanal. Andere AirPods-ähnliche Klone (z. B. mit Huilian-Chip) kannst du in einem Bericht erfassen. Das hilft zu klären, ob sie unterstützt werden können. Markenkopfhörer werden nicht unterstützt.</string>
     <string name="unknown_intro">Der Bericht listet deine gekoppelten Audiogeräte mit den Bluetooth-Diensten, die das Handy von ihnen kennt. Häng ihn an ein GitHub-Issue.</string>
     <string name="unknown_read_only">Nur lesen: FlyEQ nimmt die Angaben aus dem Bluetooth-Speicher des Handys und sendet den Geräten nichts, außer du startest den Lesetest.</string>
     <string name="unknown_none">Keine gekoppelten Audiogeräte gefunden. Koppel und verbinde zuerst deine Earbuds.</string>
@@ -394,6 +394,16 @@
     <string name="unknown_huilian_title">Huilian-Earbuds erkannt (StarFun-App)</string>
     <string name="unknown_huilian_detail">Dieser Chip wird noch nicht unterstützt. Du kannst helfen, ihn freizuschalten: Erstelle einen Bericht und schick ihn als GitHub-Issue.</string>
     <string name="unknown_huilian_guess">Huilian (StarFun) · noch nicht unterstützt</string>
+    <string name="unknown_scope">FlyEQ ist für AirPods-ähnliche Klone mit Airoha-Chip gemacht. Markenkopfhörer (z. B. Soundpeats, Tracer, Sony, JBL) haben andere Chips und werden nicht unterstützt; ein Bericht ändert daran nichts.</string>
+    <string name="unknown_clone_question">Sind das AirPods-ähnliche Earbuds?</string>
+    <string name="unknown_clone_yes">Ja, ein Klon oder Nachbau</string>
+    <string name="unknown_clone_no">Nein, andere Kopfhörer</string>
+    <string name="unknown_clone_unsure">Weiß nicht</string>
+    <string name="unknown_not_clone">Dann kann FlyEQ bei ihnen nicht helfen, ein GitHub-Issue ist nicht nötig. Speichern kannst du den Bericht trotzdem.</string>
+    <string name="unknown_already_reported">Für diese Earbuds hast du schon ein Issue geöffnet. Wenn sich etwas geändert hat, schreib es als Kommentar in dieses Issue auf GitHub.</string>
+    <string name="unknown_qualcomm_title">Qualcomm-Chip erkannt</string>
+    <string name="unknown_qualcomm_detail">Diese Kopfhörer haben einen Qualcomm-Chip. FlyEQ steuert nur Airoha-Chips, kann sie also nicht steuern, und ein Bericht ist nicht nötig.</string>
+    <string name="unknown_qualcomm_guess">Qualcomm · nicht unterstützt</string>
     <string name="unknown_xiaobai_title">Vermutlich XiaoBai-Earbuds (z. B. Pro 3 SE)</string>
     <string name="unknown_xiaobai_detail">Diese Earbuds haben keinen Airoha-Chip und keine Begleit-App, FlyEQ kann sie deshalb nicht steuern.</string>
     <string name="unknown_xiaobai_guess">XiaoBai · nicht unterstützt</string>

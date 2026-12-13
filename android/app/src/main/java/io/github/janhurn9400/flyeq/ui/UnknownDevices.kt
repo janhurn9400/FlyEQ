@@ -43,6 +43,13 @@ import androidx.compose.foundation.layout.Box
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.race.CloneModel
 import io.github.janhurn9400.flyeq.race.Huilian
+import io.github.janhurn9400.flyeq.race.UnknownDevicesReport
+import io.github.janhurn9400.flyeq.race.UnknownDevicesReport.CloneAnswer
+import io.github.janhurn9400.flyeq.race.UnknownDevicesReport.Gate
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.ui.share.shareFile
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +74,10 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
     var probeLines by remember { mutableStateOf(mapOf<String, List<String>>()) }
     val noAnswer = stringResource(R.string.unknown_probe_no_answer)
     var issue by remember { mutableStateOf<io.github.janhurn9400.flyeq.race.IssueLink?>(null) }
+    // "Are these AirPods-style earbuds?": FlyEQ is made for clones; brand headphones open no issue.
+    var clone by rememberSaveable { mutableStateOf<CloneAnswer?>(null) }
+    var reported by remember { mutableStateOf(model.reportedUnknown()) }
+    val gate = UnknownDevicesReport.gate(preview, clone, reported)
     val savedText = stringResource(R.string.share_saved_file)
     val failedText = stringResource(R.string.share_save_failed)
     // "Save to Files …": the system file picker, so the report can be attached to an issue later from anywhere.
@@ -87,8 +98,10 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.unknown_title)) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (preview.any { it.guess == "huilian" }) HuilianNotice()
+                if (gate is Gate.OtherChip) QualcommNotice()
+                else if (preview.any { it.guess == "huilian" }) HuilianNotice()
                 else if (preview.any { it.guess == "xiaobai" }) XiaoBaiNotice()
+                Text(stringResource(R.string.unknown_scope), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.unknown_intro))
                 Text(stringResource(R.string.unknown_read_only), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -112,6 +125,9 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
                             } else if (d.guess == "xiaobai") {
                                 Text(stringResource(R.string.unknown_xiaobai_guess), color = AppColor.warn,
                                     style = MaterialTheme.typography.labelLarge)
+                            } else if (d.guess == "qualcomm") {
+                                Text(stringResource(R.string.unknown_qualcomm_guess), color = AppColor.warn,
+                                    style = MaterialTheme.typography.labelLarge)
                             }
                             // Read test only for connected devices with SPP and without the Airoha channel.
                             if (d.connected == true && Huilian.canProbe(d.uuids)) {
@@ -134,9 +150,16 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
                         }
                     }
                 }
-                FilledTonalButton(enabled = preview.isNotEmpty(), onClick = {
-                    issue = model.makeUnknownDevicesReport(earbuds)?.let { io.github.janhurn9400.flyeq.race.IssueLink.unknownEarbuds(it) }
-                }) { Text(stringResource(R.string.unknown_issue)) }
+                if (preview.isNotEmpty() && gate !is Gate.OtherChip) CloneQuestion(clone) { clone = it }
+                when (gate) {
+                    Gate.NotAClone -> GateNote(R.string.unknown_not_clone)
+                    Gate.AlreadyReported -> GateNote(R.string.unknown_already_reported)
+                    is Gate.OtherChip -> Unit
+                    Gate.Open -> FilledTonalButton(enabled = preview.isNotEmpty() && clone != null, onClick = {
+                        issue = model.makeUnknownDevicesReport(earbuds, clone?.key)
+                            ?.let { io.github.janhurn9400.flyeq.race.IssueLink.unknownEarbuds(it) }
+                    }) { Text(stringResource(R.string.unknown_issue)) }
+                }
                 OutlinedTextField(earbuds, { earbuds = it.take(120) }, label = { Text(stringResource(R.string.unknown_earbuds)) },
                     singleLine = true)
                 Text(stringResource(R.string.unknown_privacy), style = MaterialTheme.typography.bodySmall,
@@ -220,6 +243,9 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
                     }
                     TextButton(onClick = {
                         issue = null
+                        // Remembered, so the same earbuds aren't reported twice (issues #7 and #8).
+                        model.markUnknownReported(UnknownDevicesReport.reportKeys(preview))
+                        reported = model.reportedUnknown()
                         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link.url))
                             .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
                         try {
@@ -241,6 +267,36 @@ private fun HuilianNotice() = NotSupportedNotice(R.string.unknown_huilian_title,
 
 @Composable
 private fun XiaoBaiNotice() = NotSupportedNotice(R.string.unknown_xiaobai_title, R.string.unknown_xiaobai_detail)
+
+/** Brand headphones with a Qualcomm chip (e.g. SOUNDPEATS H3): FlyEQ can't control them, no issue is opened. */
+@Composable
+private fun QualcommNotice() = NotSupportedNotice(R.string.unknown_qualcomm_title, R.string.unknown_qualcomm_detail)
+
+/** "Are these AirPods-style earbuds?" Yes / No, other headphones / Not sure. */
+@Composable
+private fun CloneQuestion(answer: CloneAnswer?, onAnswer: (CloneAnswer) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        Text(stringResource(R.string.unknown_clone_question), style = MaterialTheme.typography.titleSmall)
+        listOf(
+            CloneAnswer.YES to R.string.unknown_clone_yes,
+            CloneAnswer.NO to R.string.unknown_clone_no,
+            CloneAnswer.UNSURE to R.string.unknown_clone_unsure,
+        ).forEach { (value, label) ->
+            Row(
+                Modifier.selectable(selected = answer == value, role = Role.RadioButton, onClick = { onAnswer(value) })
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = answer == value, onClick = null)
+                Text(stringResource(label), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GateNote(text: Int) = Text(stringResource(text), style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** Offer shown while no RACE earbuds are found; names Huilian earbuds when the system's cache points to them. */
 @Composable

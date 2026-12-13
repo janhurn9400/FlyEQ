@@ -20,6 +20,8 @@ final class UnknownDevicesProbe {
     private(set) var busy: Busy?
     private(set) var errorMessage: String?
     var earbuds = ""
+    /// "Are these AirPods-style earbuds?": FlyEQ is made for clones; brand headphones open no issue.
+    var clone: UnknownDevicesReport.CloneAnswer?
 
     func checkConnected() async {
         await run(.connected) {
@@ -81,7 +83,8 @@ final class UnknownDevicesProbe {
         if checkedConnected { methods.append("connected") }
         if !inspected.isEmpty { methods.append("scan") }
         let note = earbuds.trimmingCharacters(in: .whitespacesAndNewlines)
-        let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note)
+        let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note,
+                                          clone: clone?.rawValue)
         var diagnostics = Diagnostics(unknownDevices: report, created: Date(), platform: Self.platform)
         if devices.contains(where: { $0.guess == "huilian" }) { diagnostics.model = ModelPicker.report(key: "huilian") }
         else if devices.contains(where: { $0.guess == "xiaobai" }) { diagnostics.model = CloneModels.report(id: "jenny-pro3-se") }
@@ -130,7 +133,7 @@ struct UnknownEarbudsCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Earbuds not found?", systemImage: "questionmark.circle")
                 .font(.app(.headline, weight: .demiBold))
-            Text("FlyEQ only finds earbuds with the Airoha control channel. Other earbuds (e.g. with a Huilian chip) can be recorded in a report, which helps to decide whether they can be supported.")
+            Text("FlyEQ only finds earbuds with the Airoha control channel. Other AirPods-style clones (e.g. with a Huilian chip) can be recorded in a report, which helps to decide whether they can be supported. Brand headphones aren't supported.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -185,6 +188,26 @@ struct HuilianNotice: View {
     }
 }
 
+/// Brand headphones with a Qualcomm chip (e.g. SOUNDPEATS H3): FlyEQ can't control them, no issue is opened.
+struct QualcommNotice: View {
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Qualcomm chip detected").font(.app(.callout, weight: .demiBold))
+                    .foregroundStyle(AppColor.warn)
+                Text("These headphones use a Qualcomm chip. FlyEQ only controls Airoha chips, so it can't control them, and a report isn't needed.")
+                    .font(.app(.footnote))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(AppColor.warn)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
+    }
+}
+
 /// XiaoBai earbuds (Jenny Pro 3 SE): no Airoha chip and no companion app whose commands FlyEQ could learn.
 struct XiaoBaiNotice: View {
     var body: some View {
@@ -214,6 +237,13 @@ struct UnknownDevicesView: View {
     @State private var issue: IssueLink?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    /// Devices an issue was already opened for (`UnknownDevicesReport.reportKeys`), so the report isn't sent twice.
+    @State private var reported = Set(UserDefaults.standard.stringArray(forKey: Self.reportedKey) ?? [])
+    private static let reportedKey = "reportedUnknownEarbuds"
+
+    private var gate: UnknownDevicesReport.Gate {
+        UnknownDevicesReport.gate(devices: probe.devices, clone: probe.clone, reported: reported)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -228,7 +258,9 @@ struct UnknownDevicesView: View {
             .padding(.bottom, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if probe.devices.contains(where: { $0.guess == "huilian" })
+                    if case .otherChip = gate {
+                        QualcommNotice()
+                    } else if probe.devices.contains(where: { $0.guess == "huilian" })
                         || probe.hits.contains(where: { $0.device.guess == "huilian" }) {
                         HuilianNotice()
                     } else if probe.devices.contains(where: { $0.guess == "xiaobai" })
@@ -260,6 +292,9 @@ struct UnknownDevicesView: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 10) {
+            Text("FlyEQ is made for AirPods-style clones with an Airoha chip. Brand headphones (e.g. Soundpeats, Tracer, Sony, JBL) use other chips and won't be supported; a report doesn't change that.")
+                .font(.app(.callout, weight: .medium))
+                .fixedSize(horizontal: false, vertical: true)
             Text("FlyEQ found no earbuds with the Airoha control channel. The report records which Bluetooth services your earbuds offer, so it can be checked later whether FlyEQ can support them.")
                 .font(.app(.callout))
                 .fixedSize(horizontal: false, vertical: true)
@@ -362,14 +397,25 @@ struct UnknownDevicesView: View {
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if probe.hasContent, !otherChip { cloneQuestion }
+            switch gate {
+            case .notAClone:
+                gateNote("Then FlyEQ can't help with them, and a GitHub issue isn't needed. You can still save the report.")
+            case .alreadyReported:
+                gateNote("You already opened an issue for these earbuds. If something changed, add it as a comment to that issue on GitHub.")
+            default:
+                EmptyView()
+            }
             VStack(spacing: 10) {
-                Button {
-                    issue = IssueLink.unknownEarbuds(probe.report())
-                } label: {
-                    Label("Open as GitHub issue", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)
+                if gate == .open {
+                    Button {
+                        issue = IssueLink.unknownEarbuds(probe.report())
+                    } label: {
+                        Label("Open as GitHub issue", systemImage: "arrow.up.right.square").oneLine().frame(maxWidth: .infinity)
+                    }
+                    .prominentButton()
+                    .disabled(!probe.hasContent || probe.busy != nil || probe.clone == nil)
                 }
-                .prominentButton()
-                .disabled(!probe.hasContent || probe.busy != nil)
                 Button(action: save) {
                     Label("Save report …", systemImage: "square.and.arrow.down").oneLine().frame(maxWidth: .infinity)
                 }
@@ -379,7 +425,12 @@ struct UnknownDevicesView: View {
         }
         .alert("Open as GitHub issue?", isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } }),
                presenting: issue) { link in
-            Button("Open in browser") { openURL(link.url) }
+            Button("Open in browser") {
+                // Remembered, so the same earbuds aren't reported twice (issues #7 and #8).
+                reported.formUnion(UnknownDevicesReport.reportKeys(probe.devices))
+                UserDefaults.standard.set(Array(reported), forKey: Self.reportedKey)
+                openURL(link.url)
+            }
             if link.shortened {
                 Button("Save report …", action: save)
             }
@@ -389,6 +440,37 @@ struct UnknownDevicesView: View {
                  ? String(localized: "The issue is public: check on GitHub what it contains before you create it. FlyEQ sends nothing. The report is too long for the link and was shortened; save it as a file and attach it to the issue.")
                  : String(localized: "The issue is public: check on GitHub what it contains before you create it. FlyEQ sends nothing, you press “Create” there yourself."))
         }
+    }
+
+    private var otherChip: Bool {
+        if case .otherChip = gate { true } else { false }
+    }
+
+    /// "Are these AirPods-style earbuds?" as a radio group: three choices, one answer.
+    private var cloneQuestion: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Are these AirPods-style earbuds?").font(.app(.callout, weight: .demiBold))
+            ForEach([(UnknownDevicesReport.CloneAnswer.yes, LocalizedStringKey("Yes, a clone or lookalike")),
+                     (.no, "No, other headphones"), (.unsure, "Not sure")], id: \.0) { value, label in
+                Button { probe.clone = value } label: {
+                    Label {
+                        Text(label).foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: probe.clone == value ? "largecircle.fill.circle" : "circle")
+                            .foregroundStyle(probe.clone == value ? AppColor.accent : .secondary)
+                    }
+                    .font(.app(.callout))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(probe.clone == value ? [.isSelected] : [])
+            }
+        }
+        .animation(.smooth(duration: 0.2), value: probe.clone)
+    }
+
+    private func gateNote(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.app(.footnote)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
     private func save() {
@@ -408,6 +490,9 @@ struct UnknownDevicesView: View {
                         .foregroundStyle(AppColor.warn)
                 } else if d.guess == "xiaobai" {
                     Text("XiaoBai · not supported").font(.app(.caption, weight: .demiBold))
+                        .foregroundStyle(AppColor.warn)
+                } else if d.guess == "qualcomm" {
+                    Text("Qualcomm · not supported").font(.app(.caption, weight: .demiBold))
                         .foregroundStyle(AppColor.warn)
                 }
             }

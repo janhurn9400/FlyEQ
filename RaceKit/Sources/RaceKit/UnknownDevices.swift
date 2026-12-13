@@ -10,11 +10,62 @@ public struct UnknownDevicesReport: Codable, Sendable, Equatable {
     public var devices: [UnknownDevice]
     /// Optional, typed by the user: model name, where bought.
     public var earbuds: String?
+    /// The user's answer to "Are these AirPods-style earbuds?" (`yes`, `unsure`; a `no` opens no issue).
+    public var clone: String?
 
-    public init(methods: [String], devices: [UnknownDevice], earbuds: String? = nil) {
+    public init(methods: [String], devices: [UnknownDevice], earbuds: String? = nil, clone: String? = nil) {
         self.methods = methods
         self.devices = devices
         self.earbuds = earbuds
+        self.clone = clone
+    }
+
+    /// The user's answer to "Are these AirPods-style earbuds?" before a report can become an issue.
+    public enum CloneAnswer: String, Sendable, CaseIterable {
+        case yes, no, unsure
+    }
+
+    /// Whether the report may be opened as a GitHub issue. FlyEQ is made for AirPods-style clones with an Airoha chip;
+    /// reports about brand headphones with other chips (issues #3, #4, #7, #8) can't lead to support. Saving the file
+    /// stays possible in every case.
+    public enum Gate: Equatable, Sendable {
+        case open
+        /// Every device in question has a chip FlyEQ will never control, e.g. `qualcomm`.
+        case otherChip(String)
+        /// The user said these are not AirPods-style earbuds.
+        case notAClone
+        /// An issue was already opened for these devices on this phone or Mac.
+        case alreadyReported
+    }
+
+    /// The devices the report is about: those without RACE, the connected ones if there are any.
+    public static func focus(_ devices: [UnknownDevice]) -> [UnknownDevice] {
+        let candidates = devices.filter { !$0.race }
+        let connected = candidates.filter { $0.connected == true }
+        return connected.isEmpty ? candidates : connected
+    }
+
+    /// Keys that mark the focus devices as reported: their names, trimmed and lowercased.
+    public static func reportKeys(_ devices: [UnknownDevice]) -> [String] {
+        var seen: [String] = []
+        for d in focus(devices) {
+            let key = (d.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if !key.isEmpty, !seen.contains(key) { seen.append(key) }
+        }
+        return seen
+    }
+
+    /// `clone` nil = not answered yet; the issue button stays disabled until then, but the gate is still `open`.
+    public static func gate(devices: [UnknownDevice], clone: CloneAnswer?, reported: Set<String>) -> Gate {
+        let focus = focus(devices)
+        if let chip = focus.first?.guess, UnknownDevice.foreignChips.contains(chip),
+           focus.allSatisfy({ $0.guess == chip }) {
+            return .otherChip(chip)
+        }
+        if clone == .no { return .notAClone }
+        let keys = reportKeys(devices)
+        if !keys.isEmpty, keys.allSatisfy(reported.contains) { return .alreadyReported }
+        return .open
     }
 }
 
@@ -80,10 +131,18 @@ public struct UnknownDevice: Codable, Sendable, Equatable {
     /// Own service of the XiaoBai earbuds (Jenny Pro 3 SE, issue #6): no RACE, no companion app, not supported.
     public static let xiaoBaiService = "4715650b-5e9d-4ac2-b898-a4fc0aa5df78"
 
+    /// Qualcomm (formerly CSR) UUIDs all end in this base, e.g. the GAIA control service `00001100-d102-…` and the
+    /// `eb04…eb07` services of the SOUNDPEATS H3 (issues #3, #4). Airoha clones don't have them.
+    public static let qualcommBase = "-d102-11e1-9b23-00025b00a5a5"
+
+    /// Chip families FlyEQ will never control: a report about them opens no issue.
+    public static let foreignChips: Set<String> = ["qualcomm"]
+
     public static func gattGuess(services: [GATTService]?, uuids: [String]? = nil) -> String? {
         let all = Set(((services ?? []).map(\.uuid) + (uuids ?? [])).map(normalizedUUID))
         if all.contains(starFunService) { return "huilian" }
         if all.contains(xiaoBaiService) { return "xiaobai" }
+        if all.contains(where: { $0.hasSuffix(qualcommBase) }) { return "qualcomm" }
         return nil
     }
 

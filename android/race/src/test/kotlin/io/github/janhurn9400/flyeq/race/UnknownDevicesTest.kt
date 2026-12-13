@@ -71,4 +71,27 @@ class UnknownDevicesTest {
         assertEquals("0000180a-0000-1000-8000-00805f9b34fb", UnknownDevice.normalizedUUID("180A"))
         assertEquals("0000fe2c-0000-1000-8000-00805f9b34fb", UnknownDevice.normalizedUUID("0000FE2C"))
     }
+
+    /** Reports about headphones FlyEQ can't support open no issue (issues #3, #4, #7, #8). Mirror of ReportGateTests. */
+    @Test fun gate() {
+        val soundpeats = UnknownDevice.fromAndroid("SOUNDPEATS H3", true, 0x000404, 3,
+            listOf("00001101-0000-1000-8000-00805f9b34fb", "0000EB04-D102-11E1-9B23-00025B00A5A5"))
+        val tracer = UnknownDevice.fromAndroid("TRACER XtremeBeat Lite", true, 0x000404, 1,
+            listOf("0000110b-0000-1000-8000-00805f9b34fb", "0000110e-0000-1000-8000-00805f9b34fb"))
+        val raceBuds = UnknownDevice.fromAndroid("Between 3ANC", false, 0x000404, 3,
+            listOf("00000000-0000-0000-0099-aabbccddeeff"))
+        assertEquals("qualcomm", soundpeats.guess)
+        assertEquals(null, tracer.guess)
+        val r = UnknownDevicesReport
+        assertEquals(UnknownDevicesReport.Gate.OtherChip("qualcomm"),
+            r.gate(listOf(soundpeats, raceBuds), UnknownDevicesReport.CloneAnswer.YES, emptySet()))
+        assertEquals(UnknownDevicesReport.Gate.Open, r.gate(listOf(soundpeats, tracer), null, emptySet()))
+        assertEquals(UnknownDevicesReport.Gate.NotAClone, r.gate(listOf(tracer), UnknownDevicesReport.CloneAnswer.NO, emptySet()))
+        assertEquals(UnknownDevicesReport.Gate.Open, r.gate(listOf(tracer), UnknownDevicesReport.CloneAnswer.UNSURE, emptySet()))
+        assertEquals(listOf("tracer xtremebeat lite"), r.reportKeys(listOf(tracer, raceBuds)))
+        assertEquals(UnknownDevicesReport.Gate.AlreadyReported,
+            r.gate(listOf(tracer), UnknownDevicesReport.CloneAnswer.YES, setOf("tracer xtremebeat lite")))
+        val unnamed = UnknownDevice(name = null, source = "connected", connected = true)
+        assertEquals(UnknownDevicesReport.Gate.Open, r.gate(listOf(unnamed), UnknownDevicesReport.CloneAnswer.YES, emptySet()))
+    }
 }

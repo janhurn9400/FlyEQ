@@ -712,6 +712,19 @@ Reported: a custom EQ based on "Electric Sound" without changes sounded louder t
 
 **Fit accuracy (2026-12-04):** the factory stages can be converted back into peaking bands (frequency exact from the denominator, gain/Q estimated, Airoha's filter formula deviates slightly from RBJ). `PEQFit.tuned` additionally starts the fit there and takes the more accurate result. Unchanged custom EQ against the factory curve, RMS: SL 0.19, Pure Voice 0.07, Electric 0.07, HiFi 0.03, Ultra Bass 0.00 dB (before up to 0.49 dB RMS and 1.2 dB peak).
 
+## Reports about headphones FlyEQ can't support (2026-12-13)
+
+The "Unknown earbuds" report drew issues about brand headphones (SOUNDPEATS H3 with a Qualcomm chip, #3/#4; TRACER
+XtremeBeat Lite with only A2DP/AVRCP/HFP, #7/#8). The report screen now states that FlyEQ is made for AirPods-style
+clones with an Airoha chip, and `UnknownDevicesReport.gate` (RaceKit, android/race) decides whether it may become an
+issue. It looks at the devices without RACE, the connected ones if any:
+- all of them with a Qualcomm UUID (base `-d102-11e1-9b23-00025b00a5a5`, e.g. GAIA `00001100-…`, `eb04…eb07`) →
+  `guess = "qualcomm"`, "Qualcomm chip detected", no issue;
+- the user answers "No, other headphones" to "Are these AirPods-style earbuds?" → no issue;
+- an issue was already opened on this device for the same names (stored locally) → "already reported";
+- otherwise the issue opens once a question is answered; the answer goes into the report as `clone`.
+Saving the file stays possible in every case, so unrecognised clones are never shut out.
+
 ## Huilian earbuds (StarFun), no RACE (research 2026-12-05)
 
 Other AirPods clones use chips from **Huilian** (model codes 247, 277, 377, 377H3) and the **StarFun** app. Flycc does not recognise them. Everything here comes from **OpenHuilian** (github.com/spacedouut/OpenHuilian, AGPL-3.0, as of 2026-11-23), checked there on an **H3Pro Max3 (377H3)**, **never tested by us on real hardware**. Only facts taken over, no code.
