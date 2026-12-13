@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.11",
+          "buildVersion": "42",
+          "date": "2026-12-13",
+          "localizedDescription": "**Import EQs from AutoEQ, Equalizer APO and AirReps Studio.**\n\n- **Paste or open EQ text (iPhone, Mac, Android):** filter lists from AutoEQ or Equalizer APO (`Filter 1: ON PK Fc 105 Hz Gain 5.8 dB Q 0.70`) and AirReps Studio EQ codes become a custom EQ. Import menu › \"Paste EQ Text\", or open a `.txt` file. Filters the earbuds can't play (low-pass, high-pass, notch …) are left out and named in the preview.\n- **Shelf filters and per-band on/off:** in the advanced editor a band can be a peak, a low shelf or a high shelf, and each band can be switched off. FlyEQ fits them into the earbuds' 10 peaking bands before sending, so no new command goes to the earbuds. Shared presets keep their shelves (older FlyEQ versions can't open those presets).\n- **More from the Earbuds (read only):** Settings now shows what the earbuds have stored beyond what FlyEQ can change: tap and hold actions, Hey Siri, connection pop-up, case sound, head gestures, multipoint, and on the Max V3 TB the Digital Crown and noise control button. Nothing is written; changing them comes after tests per model.\n- **Model recognised automatically:** when a chip is used by several models, FlyEQ now picks the model from what the earbuds report (e.g. Max V3 TB, Pro 2 V5.3 TB). Your own pick in Settings always wins.\n- **Mac:** windows opened from the menu bar (settings, gallery, battery history …) come to the front instead of opening behind other apps, and \"FlyEQ › Settings…\" (⌘,) opens the real settings.\n\n**Install:** Android → `FlyEQ-0.9.11.apk`, Mac → `FlyEQ-0.9.11.dmg`, iPhone → `FlyEQ-0.9.11.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.11/FlyEQ-0.9.11.ipa",
+          "size": 7447018,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.10",
           "buildVersion": "41",
           "date": "2026-12-12",

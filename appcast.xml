@@ -4,22 +4,24 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.10</title>
-      <sparkle:version>41</sparkle:version>
-      <sparkle:shortVersionString>0.9.10</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.11</title>
+      <sparkle:version>42</sparkle:version>
+      <sparkle:shortVersionString>0.9.11</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.10</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.11</link>
       <description><![CDATA[
-<p><b>Second try at custom EQs on the Max V3 TB.</b></p>
+<p><b>Import EQs from AutoEQ, Equalizer APO and AirReps Studio.</b></p>
 <ul>
-<li><b>Fix (Mac and iPhone):</b> 0.9.9 only split a long command when it was bigger than the Bluetooth packet. The Max V3 TB allows 512-byte packets, so a full custom EQ (433 bytes) still went out in one piece and got no answer. Now every command longer than 160 bytes is sent in pieces of at most 160 bytes, each one confirmed before the next, as Airoha's own SDK writes. Checked on AB1571AM earbuds: the full EQ is accepted and heard. Short commands are unchanged.</li>
-<li><b>Mac menu:</b> solid white (or dark) by default, like the iPhone app. A new "See-through" slider in Settings › Appearance turns it into clear glass.</li>
-<li><b>XiaoBai earbuds</b> (e.g. Jenny Pro 3 SE) are recognised and marked as not supported, instead of showing up as unknown.</li>
+<li><b>Paste or open EQ text (iPhone, Mac, Android):</b> filter lists from AutoEQ or Equalizer APO (<code>Filter 1: ON PK Fc 105 Hz Gain 5.8 dB Q 0.70</code>) and AirReps Studio EQ codes become a custom EQ. Import menu › "Paste EQ Text", or open a <code>.txt</code> file. Filters the earbuds can't play (low-pass, high-pass, notch …) are left out and named in the preview.</li>
+<li><b>Shelf filters and per-band on/off:</b> in the advanced editor a band can be a peak, a low shelf or a high shelf, and each band can be switched off. FlyEQ fits them into the earbuds' 10 peaking bands before sending, so no new command goes to the earbuds. Shared presets keep their shelves (older FlyEQ versions can't open those presets).</li>
+<li><b>More from the Earbuds (read only):</b> Settings now shows what the earbuds have stored beyond what FlyEQ can change: tap and hold actions, Hey Siri, connection pop-up, case sound, head gestures, multipoint, and on the Max V3 TB the Digital Crown and noise control button. Nothing is written; changing them comes after tests per model.</li>
+<li><b>Model recognised automatically:</b> when a chip is used by several models, FlyEQ now picks the model from what the earbuds report (e.g. Max V3 TB, Pro 2 V5.3 TB). Your own pick in Settings always wins.</li>
+<li><b>Mac:</b> windows opened from the menu bar (settings, gallery, battery history …) come to the front instead of opening behind other apps, and "FlyEQ › Settings…" (⌘,) opens the real settings.</li>
 </ul>
-<p><b>Install:</b> Android → <code>FlyEQ-0.9.10.apk</code>, Mac → <code>FlyEQ-0.9.10.dmg</code>, iPhone → <code>FlyEQ-0.9.10.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
+<p><b>Install:</b> Android → <code>FlyEQ-0.9.11.apk</code>, Mac → <code>FlyEQ-0.9.11.dmg</code>, iPhone → <code>FlyEQ-0.9.11.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
 <p>The APK is signed with FlyEQ's own key. Certificate SHA-256: <code>EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4</code></p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.10/FlyEQ-0.9.10.dmg" length="9072128" type="application/x-apple-diskimage" sparkle:edSignature="Ms9sUCZky0CKAtI+Tq2vphtWgzOGu7O0abq/FuttXURtG+H8/2FFK4cDLpn4fjAwj+65ZLHRCDAPCPM8W9pmAg=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.11/FlyEQ-0.9.11.dmg" length="9197056" type="application/x-apple-diskimage" sparkle:edSignature="5AC0B9HsktufIv397v5iYGHV5yPHjxZzu3oSbwAdNfMA8wFEzkQya/3gVCRD3Yk5iyitBV1yZp1GNgs14QC1Cw=="/>
     </item>
   </channel>
 </rss>
