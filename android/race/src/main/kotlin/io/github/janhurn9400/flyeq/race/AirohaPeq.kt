@@ -11,14 +11,33 @@ package io.github.janhurn9400.flyeq.race
 
 import java.lang.StrictMath as M
 
-/** One peaking band: frequency in Hz, gain in dB, Q. */
-data class PEQBand(val frequency: Double, val gain: Double, val q: Double) {
+/**
+ * One band: frequency in Hz, gain in dB, Q, filter shape, on/off. The buds only ever get peaking bands that are
+ * switched on: shelves and switched-off bands exist only in the user's curve, which [PEQFit] turns into peaking bands
+ * before anything is sent.
+ */
+data class PEQBand(
+    val frequency: Double,
+    val gain: Double,
+    val q: Double,
+    val kind: Kind = Kind.PEAKING,
+    val enabled: Boolean = true,
+) {
+    /** Names as RaceKit stores them ("peaking", "lowShelf", "highShelf"). */
+    enum class Kind(val id: String) {
+        PEAKING("peaking"), LOW_SHELF("lowShelf"), HIGH_SHELF("highShelf");
+        companion object { fun of(id: String?): Kind? = entries.firstOrNull { it.id == id } }
+    }
+
+    /** A band the Airoha library can take as it is: peaking and switched on. */
+    val isPlainPeaking: Boolean get() = kind == Kind.PEAKING && enabled
+
     /** Clamped into what the SDK's own screen allows. */
     val clamped: PEQBand
-        get() = PEQBand(
-            frequency.coerceIn(AirohaPEQ.FREQUENCY_MIN, AirohaPEQ.FREQUENCY_MAX),
-            gain.coerceIn(AirohaPEQ.GAIN_MIN, AirohaPEQ.GAIN_MAX),
-            q.coerceIn(AirohaPEQ.Q_MIN, AirohaPEQ.Q_MAX),
+        get() = copy(
+            frequency = frequency.coerceIn(AirohaPEQ.FREQUENCY_MIN, AirohaPEQ.FREQUENCY_MAX),
+            gain = gain.coerceIn(AirohaPEQ.GAIN_MIN, AirohaPEQ.GAIN_MAX),
+            q = q.coerceIn(AirohaPEQ.Q_MIN, AirohaPEQ.Q_MAX),
         )
 }
 
@@ -56,6 +75,7 @@ object AirohaPEQ {
     fun validate(bands: List<PEQBand>, masterGain: Double = 0.0) {
         if (bands.size !in 1..MAX_BANDS) throw PEQError.Invalid("1 to $MAX_BANDS bands allowed, not ${bands.size}")
         for (b in bands) {
+            if (!b.isPlainPeaking) throw PEQError.Invalid("only peaking bands that are switched on can be sent")
             if (b.frequency !in FREQUENCY_MIN..FREQUENCY_MAX) throw PEQError.Invalid("frequency ${b.frequency} Hz out of range")
             if (b.gain !in GAIN_MIN..GAIN_MAX) throw PEQError.Invalid("gain ${b.gain} dB out of range")
             if (b.q !in Q_MIN..Q_MAX) throw PEQError.Invalid("Q ${b.q} out of range")
@@ -107,25 +127,41 @@ object AirohaPEQ {
     // ---- Display
 
     /** Ideal response in dB of the bands at the given frequencies (for drawing; the buds get the quantized version). */
-    fun responseDB(bands: List<PEQBand>, at: DoubleArray, sampleRate: Double = 48000.0): DoubleArray =
-        DoubleArray(at.size) { i ->
-            val f = at[i]
+    fun responseDB(bands: List<PEQBand>, at: DoubleArray, sampleRate: Double = 48000.0): DoubleArray {
+        val active = bands.filter { it.enabled }.map { biquad(it, sampleRate) }
+        return DoubleArray(at.size) { i ->
+            val w = 2 * Math.PI * at[i] / sampleRate
+            val cw = Math.cos(w); val sw = Math.sin(w); val c2w = Math.cos(2 * w); val s2w = Math.sin(2 * w)
             var sum = 0.0
-            for (b in bands) {
-                val a = Math.pow(10.0, b.gain / 40)
-                val w0 = 2 * Math.PI * b.frequency / sampleRate
-                val alpha = Math.sin(w0) / (2 * b.q)
-                val c = Math.cos(w0)
-                val w = 2 * Math.PI * f / sampleRate
-                val cw = Math.cos(w); val sw = Math.sin(w); val c2w = Math.cos(2 * w); val s2w = Math.sin(2 * w)
-                val nr = (1 + alpha * a) - 2 * c * cw + (1 - alpha * a) * c2w
-                val ni = 2 * c * sw - (1 - alpha * a) * s2w
-                val dr = (1 + alpha / a) - 2 * c * cw + (1 - alpha / a) * c2w
-                val di = 2 * c * sw - (1 - alpha / a) * s2w
+            for (k in active) {
+                val nr = k[0] + k[1] * cw + k[2] * c2w; val ni = -(k[1] * sw + k[2] * s2w)
+                val dr = k[3] + k[4] * cw + k[5] * c2w; val di = -(k[4] * sw + k[5] * s2w)
                 sum += 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di))
             }
             sum
         }
+    }
+
+    /**
+     * RBJ Audio EQ Cookbook biquad (b0, b1, b2, a0, a1, a2), unnormalised. Shelves use Q like Equalizer APO's
+     * `LSC`/`HSC` filters (AutoEQ's shelves), with the same alpha = sin(w0) / (2Q).
+     */
+    internal fun biquad(b: PEQBand, fs: Double): DoubleArray {
+        val a = Math.pow(10.0, b.gain / 40)
+        val w0 = 2 * Math.PI * b.frequency / fs
+        val alpha = Math.sin(w0) / (2 * b.q)
+        val c = Math.cos(w0)
+        val s = 2 * Math.sqrt(a) * alpha
+        return when (b.kind) {
+            PEQBand.Kind.PEAKING -> doubleArrayOf(1 + alpha * a, -2 * c, 1 - alpha * a, 1 + alpha / a, -2 * c, 1 - alpha / a)
+            PEQBand.Kind.LOW_SHELF -> doubleArrayOf(
+                a * ((a + 1) - (a - 1) * c + s), 2 * a * ((a - 1) - (a + 1) * c), a * ((a + 1) - (a - 1) * c - s),
+                (a + 1) + (a - 1) * c + s, -2 * ((a - 1) + (a + 1) * c), (a + 1) + (a - 1) * c - s)
+            PEQBand.Kind.HIGH_SHELF -> doubleArrayOf(
+                a * ((a + 1) + (a - 1) * c + s), -2 * a * ((a - 1) + (a + 1) * c), a * ((a + 1) + (a - 1) * c - s),
+                (a + 1) - (a - 1) * c + s, 2 * ((a - 1) - (a + 1) * c), (a + 1) - (a - 1) * c - s)
+        }
+    }
 
     // ---- Library port
 

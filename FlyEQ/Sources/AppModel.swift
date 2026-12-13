@@ -1,6 +1,11 @@
 import Foundation
 import Observation
 import RaceKit
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 /// Owns the Bluetooth link and the session; UI actions go through here.
 @MainActor
@@ -665,7 +670,15 @@ final class AppModel {
                     return receive(library, transfer: transfer)
                 }
                 if transfer { throw .notAPreset }
-                incomingPreset = IncomingPreset(preset: try SharedPreset(fileData: data))
+                if let preset = try? SharedPreset(fileData: data) {
+                    incomingPreset = IncomingPreset(preset: preset)
+                } else if let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1),
+                          (try? EQTextImport.parse(text)) != nil {
+                    // A text file with Equalizer APO / AutoEQ filters (e.g. "… ParametricEQ.txt").
+                    importEQText(text, name: url.deletingPathExtension().lastPathComponent)
+                } else {
+                    incomingPreset = IncomingPreset(preset: try SharedPreset(fileData: data))
+                }
             } else if PresetLibrary.isLibraryLink(url) {
                 receive(try PresetLibrary(link: url), transfer: transfer)
             } else {
@@ -677,6 +690,52 @@ final class AppModel {
                 ? String(localized: "This is not a FlyEQ transfer. Import single presets under Equalizer › Import Preset.")
                 : SharedPreset.message(for: error)
         }
+    }
+
+    /// Equalizer APO / AutoEQ / Squiglink filters or an AirReps Studio code, as text (pasted or from a file).
+    /// Like every import it only fills the preview; nothing is stored or sent before the user confirms.
+    /// Returns false when the text holds no EQ.
+    @discardableResult
+    func importEQText(_ text: String, name: String? = nil) -> Bool {
+        do throws(EQTextImport.Failure) {
+            let r = try EQTextImport.parse(text, name: name)
+            incomingPreset = IncomingPreset(preset: r.preset, note: Self.importNote(r))
+            return true
+        } catch {
+            errorMessage = switch error {
+            case .graphicEQ: String(localized: "This is a GraphicEQ curve. FlyEQ imports parametric filters: in AutoEQ, take the “ParametricEQ” file.")
+            case .onlyUnsupported: String(localized: "None of these filters can be played on the earbuds (only peaking and shelf filters are supported).")
+            case .brokenCode: String(localized: "This AirReps code is damaged or incomplete.")
+            case .tooLong: String(localized: "The text is too long for an EQ.")
+            case .nothingFound: String(localized: "No EQ was found. FlyEQ reads Equalizer APO / AutoEQ filters (“Filter 1: ON PK Fc 100 Hz Gain 3 dB Q 1”) and AirReps codes.")
+            }
+            return false
+        }
+    }
+
+    /// The clipboard as EQ text (Equalizer APO / AutoEQ filters or an AirReps code).
+    func pasteEQText() {
+        #if os(iOS)
+        let text = UIPasteboard.general.string
+        #else
+        let text = NSPasteboard.general.string(forType: .string)
+        #endif
+        guard let text, !text.isEmpty else {
+            errorMessage = String(localized: "The clipboard is empty. Copy the EQ text first (Equalizer APO, AutoEQ or an AirReps code).")
+            return
+        }
+        importEQText(text)
+    }
+
+    nonisolated static func importNote(_ r: EQTextImport.Result) -> String {
+        var parts: [String] = [r.source == .airRepsCode
+            ? String(localized: "From an AirReps code, on the flat base.")
+            : String(localized: "From EQ filters, on the flat base.")]
+        if r.dropped > 0 { parts.append(String(localized: "\(r.dropped) filters after the tenth were left out.")) }
+        if r.unsupported > 0 { parts.append(String(localized: "\(r.unsupported) filters of a type the earbuds can't play were left out.")) }
+        if r.switchedOff > 0 { parts.append(String(localized: "\(r.switchedOff) switched-off filters were left out.")) }
+        if r.preamp != nil { parts.append(String(localized: "FlyEQ sets the level itself, so the preamp is not needed.")) }
+        return parts.joined(separator: " ")
     }
 
     private func receive(_ library: PresetLibrary, transfer: Bool) {
@@ -1112,10 +1171,12 @@ final class AppModel {
         let bands: [PEQBand]
         if let base {
             bands = PEQFit.tuned(base: base, user: user, warmStart: warmStart)
-        } else if user.count > AirohaPEQ.maxBands {
-            bands = PEQFit.fit(target: PEQFit.targetDB(base: nil, user: user), bands: AirohaPEQ.maxBands)
-        } else {
+        } else if (1...AirohaPEQ.maxBands).contains(user.count), user.allSatisfy(\.isPlainPeaking) {
             bands = user
+        } else {
+            // More than 10 bands, shelves or switched-off bands: the library takes only peaking bands, so the curve
+            // is fitted (a switched-off band adds nothing to the target).
+            bands = PEQFit.fit(target: PEQFit.targetDB(base: nil, user: user), bands: AirohaPEQ.maxBands)
         }
         let matched = PEQFit.levelMatchedMaster(bands, targetDB: PEQFit.targetDB(base: base, user: user))
         let master = min(AirohaPEQ.masterRange.upperBound, max(AirohaPEQ.masterRange.lowerBound, matched + min(0, trim)))
@@ -1266,4 +1327,6 @@ struct IncomingLibrary: Identifiable {
 struct IncomingPreset: Identifiable {
     let id = UUID()
     let preset: SharedPreset
+    /// What an EQ text import left out or changed, shown in the preview.
+    var note: String?
 }

@@ -1,0 +1,252 @@
+{
+ "_comment": "EQ text import (shared/eq-import.md): Equalizer APO / AutoEQ filters and AirReps Studio share codes -> parametric bands on the flat base [frequency, gain, q, kind]. Checked by RaceKit and android/race. Written by hand 2026-12-13.",
+ "cases": [
+  {
+   "label": "AutoEQ ParametricEQ.txt with shelves, a kHz value and the preamp",
+   "text": "Preamp: -6.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain 5.8 dB Q 0.70\nFilter 2: ON PK Fc 152 Hz Gain -3.1 dB Q 0.42\nFilter 3: ON PK Fc 1406 Hz Gain 2.9 dB Q 1.74\nFilter 4: ON PK Fc 3214 Hz Gain -4.7 dB Q 2.86\nFilter 5: ON PK Fc 5541 Hz Gain 3.4 dB Q 3.51\nFilter 6: ON PK Fc 7680 Hz Gain -2.0 dB Q 4.22\nFilter 7: ON PK Fc 17.5 kHz Gain -5.5 dB Q 0.50\nFilter 8: ON HSC Fc 10000 Hz Gain -1.4 dB Q 0.70\n",
+   "name": "Model X ParametricEQ",
+   "expect": {
+    "source": "parametricText",
+    "name": "Model X ParametricEQ",
+    "preamp": -6.2,
+    "dropped": 0,
+    "unsupported": 0,
+    "switchedOff": 0,
+    "bands": [
+     [
+      105,
+      5.8,
+      0.7,
+      "lowShelf"
+     ],
+     [
+      152,
+      -3.1,
+      0.42,
+      "peaking"
+     ],
+     [
+      1406,
+      2.9,
+      1.74,
+      "peaking"
+     ],
+     [
+      3214,
+      -4.7,
+      2.86,
+      "peaking"
+     ],
+     [
+      5541,
+      3.4,
+      3.51,
+      "peaking"
+     ],
+     [
+      7680,
+      -2,
+      4.22,
+      "peaking"
+     ],
+     [
+      17500,
+      -5.5,
+      0.5,
+      "peaking"
+     ],
+     [
+      10000,
+      -1.4,
+      0.7,
+      "highShelf"
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Decimal commas, bandwidth in octaves, defaults for a missing Q, comment as name, clamping",
+   "text": "# Warm and wide\nFilter: ON PK Fc 250 Hz Gain 2,5 dB BW Oct 1\nFilter 2: ON LS Fc 80 Hz Gain 14 dB\nFilter 3: ON PK Fc 30000 Hz Gain -3 dB Q 20\n",
+   "expect": {
+    "source": "parametricText",
+    "name": "Warm and wide",
+    "preamp": null,
+    "dropped": 0,
+    "unsupported": 0,
+    "switchedOff": 0,
+    "bands": [
+     [
+      250,
+      2.5,
+      1.41,
+      "peaking"
+     ],
+     [
+      80,
+      12,
+      0.71,
+      "lowShelf"
+     ],
+     [
+      20000,
+      -3,
+      10,
+      "peaking"
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Switched-off and unsupported filters are counted, not played",
+   "text": "Filter 1: ON PK Fc 1000 Hz Gain 3 dB Q 1\nFilter 2: OFF PK Fc 2000 Hz Gain 3 dB Q 1\nFilter 3: ON LP Fc 15000 Hz\nFilter 4: ON NO Fc 6000 Hz\n",
+   "expect": {
+    "source": "parametricText",
+    "name": "Imported EQ",
+    "preamp": null,
+    "dropped": 0,
+    "unsupported": 2,
+    "switchedOff": 1,
+    "bands": [
+     [
+      1000,
+      3,
+      1,
+      "peaking"
+     ]
+    ]
+   }
+  },
+  {
+   "label": "More than 10 filters: the first 10 are kept",
+   "text": "Filter 1: ON PK Fc 100 Hz Gain 1 dB Q 1\nFilter 2: ON PK Fc 200 Hz Gain 1 dB Q 1\nFilter 3: ON PK Fc 300 Hz Gain 1 dB Q 1\nFilter 4: ON PK Fc 400 Hz Gain 1 dB Q 1\nFilter 5: ON PK Fc 500 Hz Gain 1 dB Q 1\nFilter 6: ON PK Fc 600 Hz Gain 1 dB Q 1\nFilter 7: ON PK Fc 700 Hz Gain 1 dB Q 1\nFilter 8: ON PK Fc 800 Hz Gain 1 dB Q 1\nFilter 9: ON PK Fc 900 Hz Gain 1 dB Q 1\nFilter 10: ON PK Fc 1000 Hz Gain 1 dB Q 1\nFilter 11: ON PK Fc 1100 Hz Gain 1 dB Q 1\nFilter 12: ON PK Fc 1200 Hz Gain 1 dB Q 1\n",
+   "expect": {
+    "source": "parametricText",
+    "name": "Imported EQ",
+    "preamp": null,
+    "dropped": 2,
+    "unsupported": 0,
+    "switchedOff": 0,
+    "bands": [
+     [
+      100,
+      1,
+      1,
+      "peaking"
+     ],
+     [
+      200,
+      1,
+      1,
+      "peaking"
+     ],
+     [
+      300,
+      1,
+      1,
+      "peaking"
+     ],
+     [
+      400,
+      1,
+      1,
+      "peaking"
+     ],
+     [
+      500,
+      1,
+      1,
+      "peaking"
+     ],
+     [
+      600,
+      1,
+      1,
+      "peaking"
+     ],
+     [
+      700,
+      1,
+      1,
+      "peaking"
+     ],
+     [
+      800,
+      1,
+      1,
+      "peaking"
+     ],
+     [
+      900,
+      1,
+      1,
+      "peaking"
+     ],
+     [
+      1000,
+      1,
+      1,
+      "peaking"
+     ]
+    ]
+   }
+  },
+  {
+   "label": "AirReps Studio share code with shelves and a switched-off band",
+   "text": "Try this one: AIRREPS-EQ1:eyJ2IjoxLCJuIjoiRGVlcCBCYXNzIiwiYiI6W1szMiw2LDEuNDEsMV0sWzY0LDQsMS40MSwxXSxbMTA1LDMsMC43MSwxLCJscyJdLFsxMDAwMCwtMiwwLjcxLDAsImhzIl0sWzEyMDAwLDEuNSwwLjcxLDEsImhzIl1dfQ== (my favourite)",
+   "expect": {
+    "source": "airRepsCode",
+    "name": "Deep Bass",
+    "preamp": null,
+    "dropped": 0,
+    "unsupported": 0,
+    "switchedOff": 1,
+    "bands": [
+     [
+      32,
+      6,
+      1.41,
+      "peaking"
+     ],
+     [
+      64,
+      4,
+      1.41,
+      "peaking"
+     ],
+     [
+      105,
+      3,
+      0.71,
+      "lowShelf"
+     ],
+     [
+      12000,
+      1.5,
+      0.71,
+      "highShelf"
+     ]
+    ]
+   }
+  },
+  {
+   "label": "GraphicEQ line",
+   "text": "GraphicEQ: 20 -3.1; 21 -3.0; 22 -2.9",
+   "error": "graphicEQ"
+  },
+  {
+   "label": "Only filters FlyEQ cannot play",
+   "text": "Filter 1: ON HP Fc 30 Hz\nFilter 2: OFF PK Fc 100 Hz Gain 2 dB Q 1",
+   "error": "onlyUnsupported"
+  },
+  {
+   "label": "Nothing EQ-like",
+   "text": "hello world",
+   "error": "nothingFound"
+  },
+  {
+   "label": "Broken AirReps code",
+   "text": "AIRREPS-EQ1:not*base64",
+   "error": "brokenCode"
+  }
+ ]
+}

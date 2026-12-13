@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -83,6 +84,13 @@ fun readLimited(context: Context, uri: Uri, max: Int = PresetLibrary.MAX_FILE_SI
     }
 }.getOrNull()
 
+/** The file's display name (e.g. "Model X ParametricEQ.txt"), if the provider gives one. */
+fun displayName(context: Context, uri: Uri): String? = runCatching {
+    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+        if (c.moveToFirst()) c.getString(0) else null
+    }
+}.getOrNull()
+
 /** FlyEQ links in the QR codes of a picture. */
 fun linksInImage(context: Context, uri: Uri): List<String> = runCatching {
     val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, info, _ ->
@@ -109,7 +117,8 @@ fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false,
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
             val data = withContext(Dispatchers.IO) { readLimited(context, uri) }
-            if (data == null) model.reportImportError(unreadable) else model.openFile(data, transfer)
+            val name = withContext(Dispatchers.IO) { displayName(context, uri) }?.substringBeforeLast('.')
+            if (data == null) model.reportImportError(unreadable) else model.openFile(data, transfer, name)
         }
     }
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -124,8 +133,11 @@ fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false,
         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.import_preset)) }
         ExpressiveMenu(menu, { menu = false }, listOfNotNull(onGallery?.let {
             listOf(MenuAction(stringResource(R.string.gallery_from), Icons.Rounded.GridView, onClick = it))
-        }, listOf(
+        }, listOfNotNull(
             MenuAction(stringResource(R.string.import_paste), Icons.Rounded.ContentPaste) { pasteLink() },
+            MenuAction(stringResource(R.string.eq_text_paste), Icons.AutoMirrored.Rounded.Notes) {
+                model.importEQText(QRReader.pastedText(context))
+            }.takeIf { !transfer },
             MenuAction(stringResource(R.string.import_scan), Icons.Rounded.QrCodeScanner, onClick = onScan),
             MenuAction(stringResource(R.string.import_image), Icons.Rounded.Image) {
                 photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -169,7 +181,10 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                         color = secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Canvas(Modifier.fillMaxWidth().height(70.dp).padding(vertical = 4.dp)) { drawPresetCurve(p.displayBands, theme, secondary.copy(alpha = 0.4f)) }
                     Text(stringResource(R.string.import_note), color = secondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                    if (!p.matchesChip) {
+                    val textNote by model.incomingNote.collectAsStateWithLifecycle()
+                    if (textNote != null) {
+                        Text(textNote!!, color = secondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    } else if (!p.matchesChip) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Warning, null, Modifier.size(16.dp), tint = AppColor.warn)
                             Text(stringResource(R.string.import_other_chip, p.chip), color = AppColor.warn, style = MaterialTheme.typography.bodySmall,

@@ -403,7 +403,7 @@ private struct SharingSheets: ViewModifier {
                     .zoomed(from: id.uuidString)
             }
             .sheet(item: Binding(get: { model.incomingPreset }, set: { model.incomingPreset = $0 })) { incoming in
-                ImportView(preset: incoming.preset) { model.incomingPreset = nil }
+                ImportView(preset: incoming.preset, note: incoming.note) { model.incomingPreset = nil }
                     .presentationDragIndicator(.visible)
                     .presentationBackground { GlassAuraBackground(theme: PresetTheme.at(incoming.preset.theme)) }
             }

@@ -199,7 +199,7 @@ object GraphicEQ {
 
     fun matches(bands: List<PEQBand>): Boolean =
         bands.size == frequencies.size && bands.zip(frequencies.toList()).all { (b, f) ->
-            b.frequency == f && b.q == Q && b.gain in MIN..MAX && b.gain == b.gain.whole()
+            b.isPlainPeaking && b.frequency == f && b.q == Q && b.gain in MIN..MAX && b.gain == b.gain.whole()
         }
 
     /**

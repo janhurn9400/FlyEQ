@@ -47,16 +47,16 @@ import Testing
 
     @Test func rejectsWrongVersionAndCounts() throws {
         var bytes = try Self.samples[0].binary()
-        bytes[0] = 3
+        bytes[0] = 4
         bytes[bytes.count - 1] = SharedPreset.crc8(Array(bytes.dropLast()))
-        #expect(throws: PresetError.unsupportedVersion(3)) { try SharedPreset(binary: bytes) }
+        #expect(throws: PresetError.unsupportedVersion(4)) { try SharedPreset(binary: bytes) }
         let json = #"{"format":"flyeq-preset","version":1,"name":"x","mode":"graphic","gains":[1,2,3]}"#
         #expect(throws: PresetError.invalid("10-band needs 10 values, not 3")) { try SharedPreset(fileData: Data(json.utf8)) }
         let tooMany = #"{"format":"flyeq-preset","version":1,"name":"x","mode":"parametric","bands":[]}"#
         #expect(throws: PresetError.invalid("0 bands (1–10 allowed)")) { try SharedPreset(fileData: Data(tooMany.utf8)) }
         #expect(throws: PresetError.notAPreset) { try SharedPreset(fileData: Data("{}".utf8)) }
-        let v2 = #"{"format":"flyeq-preset","version":2,"name":"x","mode":"basic","tone":[0,0,0]}"#
-        #expect(throws: PresetError.unsupportedVersion(2)) { try SharedPreset(fileData: Data(v2.utf8)) }
+        let v3 = #"{"format":"flyeq-preset","version":3,"name":"x","mode":"basic","tone":[0,0,0]}"#
+        #expect(throws: PresetError.unsupportedVersion(3)) { try SharedPreset(fileData: Data(v3.utf8)) }
     }
 
     @Test func clampsOutOfRangeValuesAndCleansNames() throws {

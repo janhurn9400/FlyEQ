@@ -242,7 +242,7 @@ struct PanelRoot: View {
                 page(title: String(localized: "Import Preset")) {
                     withAnimation(MenuPanelState.morph) { state.importing = nil }
                 } content: {
-                    ImportView(preset: preset) {
+                    ImportView(preset: preset, note: model.incomingPreset?.note) {
                         model.incomingPreset = nil
                         withAnimation(MenuPanelState.morph) { state.importing = nil }
                     }
@@ -876,8 +876,11 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         file.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
         let gallery = NSMenuItem(title: String(localized: "From the Gallery …"), action: #selector(showGallery), keyEquivalent: "")
         gallery.image = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: nil)
-        for item in [gallery, scan, file] { item.target = self }
-        menu.items = [gallery, .separator(), scan, file]
+        let text = NSMenuItem(title: String(localized: "Paste EQ Text"), action: #selector(pasteEQText), keyEquivalent: "")
+        text.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: nil)
+        text.toolTip = String(localized: "Equalizer APO or AutoEQ filters, or an AirReps code, copied to the clipboard.")
+        for item in [gallery, scan, file, text] { item.target = self }
+        menu.items = [gallery, .separator(), scan, file, text]
         guard let view = panel.contentView, let event = NSApp.currentEvent else { return }
         menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
     }
@@ -942,13 +945,18 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     @objc private func importFromMenu() { importPreset() }
 
+    @objc private func pasteEQText() {
+        model.pasteEQText()
+        handleOpen([])
+    }
+
     /// "Import preset …": a `.flyeq` file, or a picture with a FlyEQ QR code (a screenshot from Reddit, say).
     func importPreset() {
         close()
         let open = NSOpenPanel()
-        open.allowedContentTypes = [.flyeqPreset, .flyeqLibrary, .json, .image]
+        open.allowedContentTypes = [.flyeqPreset, .flyeqLibrary, .json, .image, .plainText]
         open.allowsMultipleSelection = false
-        open.message = String(localized: "Choose a .flyeq file or a picture with a FlyEQ QR code.")
+        open.message = String(localized: "Choose a .flyeq file, a picture with a FlyEQ QR code, or an EQ text file (AutoEQ, Equalizer APO).")
         open.prompt = String(localized: "Import")
         NSApp.activate()
         open.begin { [weak self] response in
@@ -1219,7 +1227,7 @@ private final class StatusDropView: NSView {
         urls(info).contains { url in
             guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
             return type.conforms(to: .flyeqPreset) || type.conforms(to: .flyeqLibrary) || type.conforms(to: .json)
-                || type.conforms(to: .image)
+                || type.conforms(to: .image) || type.conforms(to: .plainText)
         }
     }
 

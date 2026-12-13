@@ -71,6 +71,24 @@
         "version": 1
       },
       "link": "flyeq://preset?d=AQIHFFByw6R6aXNlIEjDtmhlbiDwn46nAAN4AC1QAE4M6eEA4C4KRgDH"
+    },
+    {
+      "_comment": "Shelves (file version 2, link version 3), added from RaceKit 2026-12-13.",
+      "file": {
+        "bands": [
+          {"frequency": 105, "gain": 5.8, "q": 0.7, "type": "lowShelf"},
+          {"frequency": 3214, "gain": -4.7, "q": 2.86},
+          {"frequency": 10000, "gain": -1.4, "q": 0.7, "type": "highShelf"}
+        ],
+        "base": null,
+        "chip": "AB157x",
+        "format": "flyeq-preset",
+        "mode": "parametric",
+        "name": "AutoEQ Shelves",
+        "theme": 2,
+        "version": 2
+      },
+      "link": "flyeq://preset?d=Ax4CDkF1dG9FUSBTaGVsdmVzAANpADpGAAGODNEeAQAQJ_JGAAIAAAAAAAAe"
     }
   ],
   "library": {

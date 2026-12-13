@@ -569,6 +569,8 @@ struct EQGraph: View {
             .foregroundStyle(isSel ? .white : .primary)
             .frame(width: 26, height: 26)
             .appGlass(isSel ? .regular.tint(AppColor.accent).interactive() : .regular.interactive(), in: .circle)
+            // A switched-off band stays where it is, faded: it adds nothing to the curve.
+            .opacity(band.enabled ? 1 : 0.45)
             .position(x: x(band.frequency, size.width), y: y(band.gain, size.height))
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -577,11 +579,14 @@ struct EQGraph: View {
                         let f = freq(v.location.x, size.width)
                         let g = gain(v.location.y, size.height)
                         let snappedF = f >= 1000 ? (f / 10).rounded() * 10 : f.rounded()
-                        onChange(i, PEQBand(frequency: snappedF, gain: (g * 10).rounded() / 10, q: band.q).clamped)
+                        var moved = band
+                        moved.frequency = snappedF
+                        moved.gain = (g * 10).rounded() / 10
+                        onChange(i, moved.clamped)
                     }
             )
             .accessibilityLabel("Band \(i + 1)")
-            .accessibilityValue("\(band.frequencyText), \(band.gainText)")
+            .accessibilityValue(band.enabled ? "\(band.frequencyText), \(band.gainText)" : String(localized: "Off"))
     }
 }
 
@@ -778,6 +783,22 @@ struct BandControls: View {
 
     var body: some View {
         VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                // Shelves are drawn and fitted into peaking bands before sending: the buds only play peaking bands.
+                Picker("Filter", selection: Binding(get: { band.kind }, set: { k in update { $0.kind = k } })) {
+                    Text("Peak").tag(PEQBand.Kind.peaking)
+                    Text("Low Shelf").tag(PEQBand.Kind.lowShelf)
+                    Text("High Shelf").tag(PEQBand.Kind.highShelf)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .help(String(localized: "Peak lifts or cuts around the frequency; a shelf lifts or cuts everything below (low) or above (high) it."))
+                Toggle("On", isOn: Binding(get: { band.enabled }, set: { on in update { $0.enabled = on } }))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .help(String(localized: "Switch the band off to hear the EQ without it."))
+                    .accessibilityLabel("Band on")
+            }
             row(String(localized: "Frequency"), band.frequencyText,
                 field: NumberField(value: band.frequency, unit: "Hz", fraction: 0,
                                    step: { f, up in up ? f * pow(2, 1.0 / 6) : f / pow(2, 1.0 / 6) },

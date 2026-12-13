@@ -218,6 +218,12 @@ object QRReader {
         return (0 until clip.itemCount).firstNotNullOfOrNull { linkInText(clip.getItemAt(it).coerceToText(context)?.toString()) }
     }
 
+    /** The clipboard's text (EQ text import). */
+    fun pastedText(context: android.content.Context): String? {
+        val clip = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip ?: return null
+        return (0 until clip.itemCount).firstNotNullOfOrNull { clip.getItemAt(it).coerceToText(context)?.toString()?.takeIf(String::isNotBlank) }
+    }
+
     fun links(bitmap: Bitmap): List<String> {
         // Big photos: also try a smaller copy, small QR codes in a big screenshot: the full size.
         val sizes = listOf(bitmap.width, 1600, 900).filter { it <= bitmap.width }.distinct()

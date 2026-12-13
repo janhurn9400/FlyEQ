@@ -70,9 +70,9 @@ class SharedPresetTest {
 
     @Test fun rejectsWrongVersionAndCounts() {
         val bytes = samples[0].binary()
-        bytes[0] = 3
+        bytes[0] = 4
         bytes[bytes.size - 1] = SharedPreset.crc8(bytes.copyOf(bytes.size - 1))
-        assertEquals(PresetError.UnsupportedVersion(3), runCatching { SharedPreset.fromBinary(bytes) }.exceptionOrNull())
+        assertEquals(PresetError.UnsupportedVersion(4), runCatching { SharedPreset.fromBinary(bytes) }.exceptionOrNull())
         assertEquals(PresetError.Invalid("10-band needs 10 values, not 3"), runCatching {
             SharedPreset.fromFileData(json("""{"format":"flyeq-preset","version":1,"name":"x","mode":"graphic","gains":[1,2,3]}"""))
         }.exceptionOrNull())
@@ -80,8 +80,8 @@ class SharedPresetTest {
             SharedPreset.fromFileData(json("""{"format":"flyeq-preset","version":1,"name":"x","mode":"parametric","bands":[]}"""))
         }.exceptionOrNull())
         assertEquals(PresetError.NotAPreset, runCatching { SharedPreset.fromFileData(json("{}")) }.exceptionOrNull())
-        assertEquals(PresetError.UnsupportedVersion(2), runCatching {
-            SharedPreset.fromFileData(json("""{"format":"flyeq-preset","version":2,"name":"x","mode":"basic","tone":[0,0,0]}"""))
+        assertEquals(PresetError.UnsupportedVersion(3), runCatching {
+            SharedPreset.fromFileData(json("""{"format":"flyeq-preset","version":3,"name":"x","mode":"basic","tone":[0,0,0]}"""))
         }.exceptionOrNull())
     }
 

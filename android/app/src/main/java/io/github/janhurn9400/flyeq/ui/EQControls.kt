@@ -124,7 +124,7 @@ fun EQGraph(
             val f = freq(change.position.x, w)
             val snapped = if (f >= 1000) (f / 10).roundToInt() * 10.0 else f.roundToInt().toDouble()
             val g = (gain(change.position.y, h) * 10).roundToInt() / 10.0
-            onChange(i, PEQBand(snapped, g, latestBands[i].q).clamped)
+            onChange(i, latestBands[i].copy(frequency = snapped, gain = g).clamped)
         }
     }.pointerInput(Unit) {
         detectTapGestures { p ->
@@ -171,10 +171,12 @@ fun EQGraph(
             bands.forEachIndexed { i, b ->
                 val c = Offset(x(b.frequency, w), y(b.gain, h))
                 val sel = i == selected
-                drawCircle(if (sel) scheme.primary else scheme.surfaceContainerHighest, r, c)
-                drawCircle(if (sel) scheme.onPrimary.copy(alpha = 0.3f) else scheme.outline, r, c, style = Stroke(1.dp.toPx()))
+                // A switched-off band stays where it is, faded: it adds nothing to the curve.
+                val a = if (b.enabled) 1f else 0.45f
+                drawCircle(if (sel) scheme.primary else scheme.surfaceContainerHighest, r, c, alpha = a)
+                drawCircle(if (sel) scheme.onPrimary.copy(alpha = 0.3f) else scheme.outline, r, c, style = Stroke(1.dp.toPx()), alpha = a)
                 val m = measurer.measure("${i + 1}", TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    color = if (sel) scheme.onPrimary else scheme.onSurface))
+                    color = (if (sel) scheme.onPrimary else scheme.onSurface).copy(alpha = a)))
                 drawText(m, topLeft = Offset(c.x - m.size.width / 2, c.y - m.size.height / 2))
             }
         }

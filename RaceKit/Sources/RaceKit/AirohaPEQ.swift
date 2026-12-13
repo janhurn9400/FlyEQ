@@ -12,21 +12,56 @@ import Foundation
 
 /// One peaking band: frequency in Hz, gain in dB, Q.
 public struct PEQBand: Codable, Hashable, Sendable {
+    /// Filter shape. The buds only ever get peaking bands (the Airoha library's `band_pass`): shelves and switched-off
+    /// bands exist only in the user's curve, which `PEQFit` turns into peaking bands before anything is sent.
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+        case peaking, lowShelf, highShelf
+    }
+
     public var frequency: Double
     public var gain: Double
     public var q: Double
+    public var kind: Kind
+    /// Switched off in the editor: kept, but adds nothing to the curve.
+    public var enabled: Bool
 
-    public init(frequency: Double, gain: Double, q: Double) {
+    public init(frequency: Double, gain: Double, q: Double, kind: Kind = .peaking, enabled: Bool = true) {
         self.frequency = frequency
         self.gain = gain
         self.q = q
+        self.kind = kind
+        self.enabled = enabled
     }
+
+    /// A band the Airoha library can take as it is: peaking and switched on.
+    public var isPlainPeaking: Bool { kind == .peaking && enabled }
 
     /// Clamped into what the SDK's own screen allows.
     public var clamped: PEQBand {
         PEQBand(frequency: min(max(frequency, AirohaPEQ.frequencyRange.lowerBound), AirohaPEQ.frequencyRange.upperBound),
                 gain: min(max(gain, AirohaPEQ.gainRange.lowerBound), AirohaPEQ.gainRange.upperBound),
-                q: min(max(q, AirohaPEQ.qRange.lowerBound), AirohaPEQ.qRange.upperBound))
+                q: min(max(q, AirohaPEQ.qRange.lowerBound), AirohaPEQ.qRange.upperBound), kind: kind, enabled: enabled)
+    }
+
+    private enum CodingKeys: String, CodingKey { case frequency, gain, q, kind, enabled }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        frequency = try c.decode(Double.self, forKey: .frequency)
+        gain = try c.decode(Double.self, forKey: .gain)
+        q = try c.decode(Double.self, forKey: .q)
+        kind = (try? c.decodeIfPresent(Kind.self, forKey: .kind)) ?? .peaking
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+    }
+
+    /// Only what differs from a plain peaking band is written, so stored EQs and fixtures stay as they were.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(frequency, forKey: .frequency)
+        try c.encode(gain, forKey: .gain)
+        try c.encode(q, forKey: .q)
+        if kind != .peaking { try c.encode(kind, forKey: .kind) }
+        if !enabled { try c.encode(enabled, forKey: .enabled) }
     }
 }
 
@@ -55,6 +90,7 @@ public enum AirohaPEQ {
     public static func validate(_ bands: [PEQBand], masterGain: Double = 0) throws(PEQError) {
         guard (1...maxBands).contains(bands.count) else { throw .invalid("1 to \(maxBands) bands allowed, not \(bands.count)") }
         for b in bands {
+            guard b.isPlainPeaking else { throw .invalid("only peaking bands that are switched on can be sent") }
             guard frequencyRange.contains(b.frequency) else { throw .invalid("frequency \(b.frequency) Hz out of range") }
             guard gainRange.contains(b.gain) else { throw .invalid("gain \(b.gain) dB out of range") }
             guard qRange.contains(b.q) else { throw .invalid("Q \(b.q) out of range") }
@@ -104,21 +140,36 @@ public enum AirohaPEQ {
 
     /// Ideal response in dB of the bands at the given frequencies (for drawing; the buds get the quantized version).
     public static func responseDB(_ bands: [PEQBand], at frequencies: [Double], sampleRate fs: Double = 48000) -> [Double] {
-        frequencies.map { f in
-            bands.reduce(0) { sum, b in
-                let a = pow(10, b.gain / 40)
-                let w0 = 2 * Double.pi * b.frequency / fs
-                let alpha = sin(w0) / (2 * b.q)
-                let c = cos(w0)
-                let w = 2 * Double.pi * f / fs
-                // |H(e^jw)| of the RBJ peaking filter
-                let (cw, sw, c2w, s2w) = (cos(w), sin(w), cos(2 * w), sin(2 * w))
-                let nr = (1 + alpha * a) - 2 * c * cw + (1 - alpha * a) * c2w
-                let ni = 2 * c * sw - (1 - alpha * a) * s2w
-                let dr = (1 + alpha / a) - 2 * c * cw + (1 - alpha / a) * c2w
-                let di = 2 * c * sw - (1 - alpha / a) * s2w
+        let active = bands.filter(\.enabled).map { (band: $0, c: biquad($0, fs: fs)) }
+        return frequencies.map { f in
+            let w = 2 * Double.pi * f / fs
+            let (cw, sw, c2w, s2w) = (cos(w), sin(w), cos(2 * w), sin(2 * w))
+            return active.reduce(0) { sum, x in
+                let (b0, b1, b2, a0, a1, a2) = x.c
+                let nr = b0 + b1 * cw + b2 * c2w, ni = -(b1 * sw + b2 * s2w)
+                let dr = a0 + a1 * cw + a2 * c2w, di = -(a1 * sw + a2 * s2w)
                 return sum + 10 * log10((nr * nr + ni * ni) / (dr * dr + di * di))
             }
+        }
+    }
+
+    /// RBJ Audio EQ Cookbook biquad (b0, b1, b2, a0, a1, a2), unnormalised. Shelves use Q like Equalizer APO's
+    /// `LSC`/`HSC` filters (AutoEQ's shelves), with the same alpha = sin(w0) / (2Q).
+    static func biquad(_ b: PEQBand, fs: Double) -> (Double, Double, Double, Double, Double, Double) {
+        let a = pow(10, b.gain / 40)
+        let w0 = 2 * Double.pi * b.frequency / fs
+        let alpha = sin(w0) / (2 * b.q), c = cos(w0)
+        switch b.kind {
+        case .peaking:
+            return (1 + alpha * a, -2 * c, 1 - alpha * a, 1 + alpha / a, -2 * c, 1 - alpha / a)
+        case .lowShelf:
+            let s = 2 * sqrt(a) * alpha
+            return (a * ((a + 1) - (a - 1) * c + s), 2 * a * ((a - 1) - (a + 1) * c), a * ((a + 1) - (a - 1) * c - s),
+                    (a + 1) + (a - 1) * c + s, -2 * ((a - 1) + (a + 1) * c), (a + 1) + (a - 1) * c - s)
+        case .highShelf:
+            let s = 2 * sqrt(a) * alpha
+            return (a * ((a + 1) + (a - 1) * c + s), -2 * a * ((a - 1) + (a + 1) * c), a * ((a + 1) + (a - 1) * c - s),
+                    (a + 1) - (a - 1) * c + s, 2 * ((a - 1) - (a + 1) * c), (a + 1) - (a - 1) * c - s)
         }
     }
 

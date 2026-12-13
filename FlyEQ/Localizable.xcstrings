@@ -1,6 +1,226 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "This is a GraphicEQ curve. FlyEQ imports parametric filters: in AutoEQ, take the “ParametricEQ” file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist eine GraphicEQ-Kurve. FlyEQ importiert parametrische Filter: Nimm bei AutoEQ die Datei „ParametricEQ“."
+          }
+        }
+      }
+    },
+    "None of these filters can be played on the earbuds (only peaking and shelf filters are supported).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner dieser Filter lässt sich auf den Earbuds abspielen (nur Peak- und Shelf-Filter)."
+          }
+        }
+      }
+    },
+    "This AirReps code is damaged or incomplete.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser AirReps-Code ist beschädigt oder unvollständig."
+          }
+        }
+      }
+    },
+    "The text is too long for an EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Text ist zu lang für einen EQ."
+          }
+        }
+      }
+    },
+    "No EQ was found. FlyEQ reads Equalizer APO / AutoEQ filters (“Filter 1: ON PK Fc 100 Hz Gain 3 dB Q 1”) and AirReps codes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein EQ gefunden. FlyEQ liest Equalizer-APO-/AutoEQ-Filter („Filter 1: ON PK Fc 100 Hz Gain 3 dB Q 1“) und AirReps-Codes."
+          }
+        }
+      }
+    },
+    "The clipboard is empty. Copy the EQ text first (Equalizer APO, AutoEQ or an AirReps code).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zwischenablage ist leer. Kopiere zuerst den EQ-Text (Equalizer APO, AutoEQ oder einen AirReps-Code)."
+          }
+        }
+      }
+    },
+    "From an AirReps code, on the flat base.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus einem AirReps-Code, auf der flachen Basis."
+          }
+        }
+      }
+    },
+    "From EQ filters, on the flat base.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus EQ-Filtern, auf der flachen Basis."
+          }
+        }
+      }
+    },
+    "%lld filters after the tenth were left out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Filter nach dem zehnten wurden weggelassen."
+          }
+        }
+      }
+    },
+    "%lld filters of a type the earbuds can't play were left out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Filter eines Typs, den die Earbuds nicht abspielen, wurden weggelassen."
+          }
+        }
+      }
+    },
+    "%lld switched-off filters were left out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ausgeschaltete Filter wurden weggelassen."
+          }
+        }
+      }
+    },
+    "FlyEQ sets the level itself, so the preamp is not needed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ gleicht die Lautstärke selbst an, der Preamp wird nicht gebraucht."
+          }
+        }
+      }
+    },
+    "Paste EQ Text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ-Text einfügen"
+          }
+        }
+      }
+    },
+    "Equalizer APO or AutoEQ filters, or an AirReps code, copied to the clipboard.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equalizer-APO- oder AutoEQ-Filter oder ein AirReps-Code in der Zwischenablage."
+          }
+        }
+      }
+    },
+    "Choose a .flyeq file, a picture with a FlyEQ QR code, or an EQ text file (AutoEQ, Equalizer APO).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle eine .flyeq-Datei, ein Bild mit einem FlyEQ-QR-Code oder eine EQ-Textdatei (AutoEQ, Equalizer APO)."
+          }
+        }
+      }
+    },
+    "Open a .flyeq file, a picture with a FlyEQ QR code, or EQ text (AutoEQ, Equalizer APO, AirReps). You can also drag a file onto the menu bar symbol.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne eine .flyeq-Datei, ein Bild mit einem FlyEQ-QR-Code oder EQ-Text (AutoEQ, Equalizer APO, AirReps). Du kannst eine Datei auch auf das Menüleistensymbol ziehen."
+          }
+        }
+      }
+    },
+    "Peak": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peak"
+          }
+        }
+      }
+    },
+    "Low Shelf": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low Shelf"
+          }
+        }
+      }
+    },
+    "High Shelf": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High Shelf"
+          }
+        }
+      }
+    },
+    "Band on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band an"
+          }
+        }
+      }
+    },
+    "Peak lifts or cuts around the frequency; a shelf lifts or cuts everything below (low) or above (high) it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peak hebt oder senkt um die Frequenz herum, ein Shelf alles darunter (Low) oder darüber (High)."
+          }
+        }
+      }
+    },
+    "Switch the band off to hear the EQ without it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte das Band aus, um den EQ ohne es zu hören."
+          }
+        }
+      }
+    },
     "%@ Copy": {
       "localizations": {
         "de": {

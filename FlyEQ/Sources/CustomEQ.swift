@@ -329,7 +329,7 @@ enum GraphicEQ {
 
     static func matches(_ bands: [PEQBand]) -> Bool {
         bands.count == frequencies.count
-            && zip(bands, frequencies).allSatisfy { $0.frequency == $1 && $0.q == q && gainRange.contains($0.gain) && $0.gain == $0.gain.rounded() }
+            && zip(bands, frequencies).allSatisfy { $0.isPlainPeaking && $0.frequency == $1 && $0.q == q && gainRange.contains($0.gain) && $0.gain == $0.gain.rounded() }
     }
 
     /// The nearest simple curve for any set of bands. Neighbouring octave bands overlap (ten bands at +3 dB sum

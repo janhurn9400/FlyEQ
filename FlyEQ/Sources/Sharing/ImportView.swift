@@ -6,6 +6,8 @@ import SwiftUI
 struct ImportView: View {
     @Environment(AppModel.self) private var model
     let preset: SharedPreset
+    /// What an EQ text import left out or changed.
+    var note: String? = nil
     var onDone: () -> Void
     /// The list is full: pick an EQ to delete, then the preset is added (and played, if `listenAfter`).
     @State private var makeRoom = false
@@ -81,6 +83,12 @@ struct ImportView: View {
                     Label("Made for \(preset.chip). It may sound different on your earbuds.", systemImage: "exclamationmark.triangle")
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(AppColor.warn)
+                } else if let note {
+                    Label(note, systemImage: "text.badge.checkmark")
+                        .font(.app(.footnote))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else if let note = originNote {
                     Label(note, systemImage: "earbuds")
                         .font(.app(.footnote))

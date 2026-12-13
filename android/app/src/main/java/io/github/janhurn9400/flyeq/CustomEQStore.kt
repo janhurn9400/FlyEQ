@@ -38,12 +38,19 @@ class CustomEQStore(context: Context, demo: Boolean) {
         get() = prefs.getString("hearing.v1", null)?.let(HearingCompensation::parse)
         set(v) = prefs.edit().putString("hearing.v1", v?.json()).apply()
 
-    private fun bandsJSON(b: List<PEQBand>) = JSONArray(b.map { JSONObject().put("frequency", it.frequency).put("gain", it.gain).put("q", it.q) })
+    /** Like RaceKit: `kind` and `enabled` only when they differ from a plain peaking band. */
+    private fun bandsJSON(b: List<PEQBand>) = JSONArray(b.map {
+        JSONObject().put("frequency", it.frequency).put("gain", it.gain).put("q", it.q).apply {
+            if (it.kind != PEQBand.Kind.PEAKING) put("kind", it.kind.id)
+            if (!it.enabled) put("enabled", false)
+        }
+    })
 
     private fun bands(a: JSONArray?): List<PEQBand>? = a?.let {
         (0 until it.length()).map { i ->
             val o = it.getJSONObject(i)
-            PEQBand(o.getDouble("frequency"), o.getDouble("gain"), o.getDouble("q"))
+            PEQBand(o.getDouble("frequency"), o.getDouble("gain"), o.getDouble("q"),
+                PEQBand.Kind.of(o.optString("kind", "")) ?: PEQBand.Kind.PEAKING, o.optBoolean("enabled", true))
         }
     }
 

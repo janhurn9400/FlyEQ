@@ -1,4 +1,4 @@
-# FlyEQ preset format (version 1)
+# FlyEQ preset format (file version 1–2, link version 1–3)
 
 A shared preset describes **only EQ parameters**, never RACE bytes. When applying it, the app always builds the
 commands itself (`FlyccCommand.realtimePEQ`), with the same limits as in the editor. So a manipulated file cannot send
@@ -17,7 +17,7 @@ Implementation: `RaceKit/Sources/RaceKit/SharedPreset.swift`, tests in `RaceKit/
 | Level | `basic` / `graphic` / `parametric` | |
 | Curve | basic: bass, mids, treble | −6…+6 dB each, whole dB |
 | | graphic: 10 gains (32 Hz … 16 kHz, Q 1.4) | −12…+12 dB each, whole dB |
-| | parametric: 1–10 peaking bands | 20–20 000 Hz, −12…+12 dB (0.1 dB), Q 0.1–10 (0.01) |
+| | parametric: 1–10 bands, peaking, low shelf or high shelf | 20–20 000 Hz, −12…+12 dB (0.1 dB), Q 0.1–10 (0.01) |
 | Colour theme | background of the share card | 0–7 |
 
 The base is only a reference: the factory curve itself is not in the preset. On earbuds with a different tuning the
@@ -72,6 +72,10 @@ change it later. `tools/gallery_add.py` rejects model ids that are not in `share
   comparison, never the preset.
 - `theme`: card background 0–9. 0–7 colour auras, 8 plain light, 9 plain dark (without aura). Older versions clamp 8 and 9 to 7.
 - `mode: "graphic"` → `"gains": [10 numbers]`; `mode: "parametric"` → `"bands": [{"frequency": 120, "gain": 4.5, "q": 0.8}, …]`.
+- Shelves (since 2026-12-13): a band may carry `"type": "lowShelf"` or `"type": "highShelf"` (RBJ cookbook shelf, Q as
+  Equalizer APO's `LSC`/`HSC`); without `type` it is peaking. A file with a shelf is `version: 2`, every other file
+  stays version 1, so older apps keep reading it. Bands switched off in the editor are not shared.
+  Shelves never reach the buds as such: the app fits the curve into peaking bands first (`PEQFit`), like a factory base.
 - On import: unknown `format`, higher `version`, wrong count or non-finite numbers → rejected.
   Values outside the limits are clamped. Different `chip` → warning, import still possible.
 
@@ -81,17 +85,19 @@ change it later. `tools/gallery_add.py` rejects model ids that are not in `share
 
 | Byte | Content |
 |---|---|
-| 0 | version (`01`, or `02` when an origin block follows the curve) |
+| 0 | version (`01`; `02` when an origin block follows the curve; `03` when a band is a shelf) |
 | 1 | bits 0–1 level (0 basic, 1 graphic, 2 parametric), bits 2–4 base (0–4, 7 = flat), bits 5–7 chip family (0 = AB157x) |
 | 2 | colour theme (0–7) |
 | 3 | name length n (1–120 bytes UTF-8) |
 | 4… | name |
 | | author length m (0–120), author |
 | | basic: 3 × int8 dB · graphic: 10 × int8 dB · parametric: count (1–10), per band frequency u16 Hz, gain int8 (0.1 dB), Q u16 (×100) |
-| | version 2 only: device length (1–120) + UTF-8, model length (0–120) + ASCII, tuning u32 (0 = unknown) |
+| | version 3: one more byte per parametric band after Q, filter type (0 peaking, 1 low shelf, 2 high shelf; other values → rejected) |
+| | version 2 and 3: device length (0–120) + UTF-8, model length (0–120) + ASCII, tuning u32 (0 = unknown); version 3 always has the block, device length 0 = no origin |
 | last | CRC-8 (polynomial 0x07) over all bytes before |
 
 A preset without origin is still written as version 1, so older apps read it; older apps reject version 2 links.
+Version 3 only for shelves, which older apps could not play correctly anyway.
 This preset version is its own counter: the library link below has a version 2 of its own (Personal Tuning block).
 
 Largest case (10 parametric bands, 40-character name, no author) ≈ 100 bytes ≈ 140 characters of Base64URL:

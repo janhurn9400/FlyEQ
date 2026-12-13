@@ -735,4 +735,31 @@
     <string name="ft_q_noise">Can you hear the switch to “%1$s”?</string>
     <string name="ft_q_preset">Does it sound different than before?</string>
     <string name="ft_q_custom_eq">Can you hear clearly more bass?</string>
+    <string name="eq_text_paste">Paste EQ text</string>
+    <string name="eq_text_empty">The clipboard is empty. Copy the EQ text first (Equalizer APO, AutoEQ or an AirReps code).</string>
+    <string name="eq_text_from_code">From an AirReps code, on the flat base.</string>
+    <string name="eq_text_from_filters">From EQ filters, on the flat base.</string>
+    <string name="eq_text_preamp">FlyEQ sets the level itself, so the preamp is not needed.</string>
+    <string name="eq_text_graphic">This is a GraphicEQ curve. FlyEQ imports parametric filters: in AutoEQ, take the “ParametricEQ” file.</string>
+    <string name="eq_text_unsupported_only">None of these filters can be played on the earbuds (only peaking and shelf filters are supported).</string>
+    <string name="eq_text_broken_code">This AirReps code is damaged or incomplete.</string>
+    <string name="eq_text_too_long">The text is too long for an EQ.</string>
+    <string name="eq_text_nothing">No EQ was found. FlyEQ reads Equalizer APO / AutoEQ filters (“Filter 1: ON PK Fc 100 Hz Gain 3 dB Q 1”) and AirReps codes.</string>
+    <string name="band_filter_peak">Peak</string>
+    <string name="band_filter_low_shelf">Low shelf</string>
+    <string name="band_filter_high_shelf">High shelf</string>
+    <string name="band_on">Band on</string>
+    <string name="band_filter_help">Peak lifts or cuts around the frequency; a shelf lifts or cuts everything below (low) or above (high) it.</string>
+    <plurals name="eq_text_dropped">
+        <item quantity="one">%d filter after the tenth was left out.</item>
+        <item quantity="other">%d filters after the tenth were left out.</item>
+    </plurals>
+    <plurals name="eq_text_unsupported">
+        <item quantity="one">%d filter of a type the earbuds can\'t play was left out.</item>
+        <item quantity="other">%d filters of a type the earbuds can\'t play were left out.</item>
+    </plurals>
+    <plurals name="eq_text_off">
+        <item quantity="one">%d switched-off filter was left out.</item>
+        <item quantity="other">%d switched-off filters were left out.</item>
+    </plurals>
 </resources>

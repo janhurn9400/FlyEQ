@@ -83,7 +83,7 @@ data class SharedPreset(
         data class Basic(val tone: List<Int>) : Curve
         /** Ten octave bands 32 Hz … 16 kHz in whole dB (−12…12). */
         data class Graphic(val gains: List<Int>) : Curve
-        /** 1–10 peaking bands. */
+        /** 1–10 bands: peaking, low or high shelf (switched-off bands are not shared). */
         data class Parametric(val bands: List<PEQBand>) : Curve
     }
 
@@ -103,19 +103,25 @@ data class SharedPreset(
                 Curve.Graphic(curve.gains.map { it.coerceIn(-12, 12) })
             }
             is Curve.Parametric -> {
-                if (curve.bands.size !in 1..AirohaPEQ.MAX_BANDS) throw PresetError.Invalid("${curve.bands.size} bands (1–10 allowed)")
-                if (!curve.bands.all { it.frequency.isFinite() && it.gain.isFinite() && it.q.isFinite() }) {
+                // A band switched off in the editor is not part of the sound, so it is not shared.
+                val bands = curve.bands.filter { it.enabled }
+                if (bands.size !in 1..AirohaPEQ.MAX_BANDS) throw PresetError.Invalid("${bands.size} bands (1–10 allowed)")
+                if (!bands.all { it.frequency.isFinite() && it.gain.isFinite() && it.q.isFinite() }) {
                     throw PresetError.Invalid("invalid number in the bands")
                 }
-                Curve.Parametric(curve.bands.map { b ->
+                Curve.Parametric(bands.map { b ->
                     val k = b.clamped
-                    PEQBand(k.frequency.whole(), (k.gain * 10).whole() / 10, (k.q * 100).whole() / 100)
+                    PEQBand(k.frequency.whole(), (k.gain * 10).whole() / 10, (k.q * 100).whole() / 100, k.kind)
                 })
             }
         }
         val o = origin?.let { Origin(clean(it.device), if (base == null) null else it.tuning, Origin.cleanModel(it.model)) }?.takeIf { it.device.isNotEmpty() }
         return copy(name = n, author = a, theme = theme.coerceIn(0, THEME_COUNT - 1), curve = c, origin = o)
     }
+
+    /** Whether the curve needs link version 3 / file version 2 (a shelf band). */
+    internal val hasShelves: Boolean
+        get() = (curve as? Curve.Parametric)?.bands?.any { it.kind != PEQBand.Kind.PEAKING } == true
 
     /** Whether the preset was made for the chip family FlyEQ writes to. */
     val matchesChip: Boolean get() = chip.uppercase() == CHIP_FAMILY.uppercase()
@@ -127,8 +133,9 @@ data class SharedPreset(
 
     fun binary(): ByteArray {
         val p = validated()
-        // Without an origin the preset stays version 1, so older apps read it.
-        val out = mutableListOf<Byte>((if (p.origin == null) 1 else 2).toByte())
+        // Each preset uses the lowest version that holds it, so older apps read everything without shelves.
+        val version = if (p.hasShelves) 3 else if (p.origin == null) 1 else 2
+        val out = mutableListOf<Byte>(version.toByte())
         val mode = when (p.curve) { is Curve.Basic -> 0; is Curve.Graphic -> 1; is Curve.Parametric -> 2 }
         out += (mode or ((p.base ?: 7) shl 2)).toByte()
         out += p.theme.toByte()
@@ -146,9 +153,11 @@ data class SharedPreset(
                     val f = b.frequency.whole().toInt()
                     val q = (b.q * 100).whole().toInt()
                     out += listOf(f.toByte(), (f shr 8).toByte(), (b.gain * 10).whole().toInt().toByte(), q.toByte(), (q shr 8).toByte())
+                    if (version >= 3) out += b.kind.ordinal.toByte()
                 }
             }
         }
+        if (version >= 3 && p.origin == null) out += List<Byte>(6) { 0 }  // empty origin block
         p.origin?.let { o ->
             for (text in listOf(o.device, o.model ?: "")) {
                 val bytes = utf8Prefix(text, 120)
@@ -168,7 +177,7 @@ data class SharedPreset(
         val p = validated()
         val m = sortedMapOf<String, JsonElement>(
             "format" to JsonPrimitive("flyeq-preset"),
-            "version" to JsonPrimitive(1),
+            "version" to JsonPrimitive(if (p.hasShelves) 2 else 1),
             "chip" to JsonPrimitive(p.chip),
             "name" to JsonPrimitive(p.name),
             "base" to (p.base?.let(::JsonPrimitive) ?: JsonNull),
@@ -186,7 +195,9 @@ data class SharedPreset(
             is Curve.Parametric -> {
                 m["mode"] = JsonPrimitive("parametric")
                 m["bands"] = JsonArray(c.bands.map { b ->
-                    JsonObject(sortedMapOf("frequency" to num(b.frequency), "gain" to num(b.gain), "q" to num(b.q)))
+                    val o = sortedMapOf("frequency" to num(b.frequency), "gain" to num(b.gain), "q" to num(b.q))
+                    if (b.kind != PEQBand.Kind.PEAKING) o["type"] = JsonPrimitive(b.kind.id)
+                    JsonObject(o)
                 })
             }
         }
@@ -208,8 +219,11 @@ data class SharedPreset(
         const val FILE_EXTENSION = "flyeq"
         /** Largest `.flyeq` file accepted (a real one is a few hundred bytes). */
         const val MAX_FILE_SIZE = 64 * 1024
-        /** Version 1 without, version 2 with an origin block. */
-        internal const val BINARY_VERSION = 2
+        /**
+         * Version 1 without, version 2 with an origin block; version 3 (2026-12-13) always has the origin block (empty
+         * device = none) and a filter type byte per parametric band.
+         */
+        internal const val BINARY_VERSION = 3
         internal val PRETTY = Json { prettyPrint = true }
 
         /** Whole numbers without ".0", like the Swift encoder writes them. */
@@ -243,12 +257,18 @@ data class SharedPreset(
                 1 -> Curve.Graphic(take(10).map { it.toInt() })
                 2 -> {
                     val n = u8()
+                    val width = if (version >= 3) 6 else 5
                     Curve.Parametric((0 until minOf(n, 11)).map {
-                        val x = take(5)
+                        val x = take(width)
+                        val kind = if (width == 6) {
+                            PEQBand.Kind.entries.getOrNull(x[5].toInt() and 0xFF)
+                                ?: throw PresetError.Invalid("unknown filter type ${x[5].toInt() and 0xFF}")
+                        } else PEQBand.Kind.PEAKING
                         PEQBand(
                             ((x[0].toInt() and 0xFF) or ((x[1].toInt() and 0xFF) shl 8)).toDouble(),
                             x[2].toInt() / 10.0,
                             ((x[3].toInt() and 0xFF) or ((x[4].toInt() and 0xFF) shl 8)) / 100.0,
+                            kind,
                         )
                     })
                 }
@@ -292,7 +312,7 @@ data class SharedPreset(
             val name = str("name") ?: throw PresetError.NotAPreset
             val mode = str("mode") ?: throw PresetError.NotAPreset
             if (format != "flyeq-preset") throw PresetError.NotAPreset
-            if (version != 1) throw PresetError.UnsupportedVersion(version)
+            if (version !in 1..2) throw PresetError.UnsupportedVersion(version)
             val base = int("base")
             if (base != null && base !in 0..4) throw PresetError.Invalid("unknown base $base")
             val curve = when (mode) {
@@ -303,7 +323,10 @@ data class SharedPreset(
                     is JsonArray -> e.map { el ->
                         val o = el as? JsonObject ?: throw PresetError.NotAPreset
                         fun d(k: String) = (o[k] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull ?: throw PresetError.NotAPreset
-                        PEQBand(d("frequency"), d("gain"), d("q"))
+                        val type = o["type"]?.let { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: throw PresetError.NotAPreset }
+                        val kind = if (type == null) PEQBand.Kind.PEAKING
+                        else PEQBand.Kind.of(type)?.takeIf { it != PEQBand.Kind.PEAKING } ?: throw PresetError.Invalid("unknown filter type “$type”")
+                        PEQBand(d("frequency"), d("gain"), d("q"), kind)
                     }
                     else -> throw PresetError.NotAPreset
                 })

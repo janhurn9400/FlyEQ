@@ -18,7 +18,7 @@ struct PresetImportMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .fileImporter(isPresented: isRoute(.files), allowedContentTypes: [.flyeqPreset, .flyeqLibrary, .json]) { result in
+            .fileImporter(isPresented: isRoute(.files), allowedContentTypes: [.flyeqPreset, .flyeqLibrary, .json, .plainText]) { result in
                 if case .success(let url) = result { model.open(url) }
             }
             .photosPicker(isPresented: isRoute(.photos), selection: $photo, matching: .images)
@@ -73,6 +73,7 @@ struct PresetImportItems: View {
         Button("Paste link", systemImage: "doc.on.clipboard") {
             if let url = QRReader.pastedLink() { model.open(url) } else { route = .link }
         }
+        Button("Paste EQ Text", systemImage: "text.badge.plus") { model.pasteEQText() }
         Button("From Files", systemImage: "folder") { route = .files }
         if PresetImportRoute.cameraSupported {
             Button("Scan QR Code", systemImage: "qrcode.viewfinder") { route = .camera }

@@ -341,7 +341,7 @@ struct EQPresetList: View {
             if let onImport {
                 EQMenuRow(title: String(localized: "Import Preset …"), symbol: "square.and.arrow.down", selected: false,
                           action: onImport)
-                    .help(String(localized: "Open a .flyeq file or a picture with a FlyEQ QR code. You can also drag either onto the menu bar symbol."))
+                    .help(String(localized: "Open a .flyeq file, a picture with a FlyEQ QR code, or EQ text (AutoEQ, Equalizer APO, AirReps). You can also drag a file onto the menu bar symbol."))
             }
             if !model.canAddEQ {
                 EQLimitNote().padding(.horizontal, 8).padding(.vertical, 4)

@@ -733,4 +733,31 @@
     <string name="ft_q_noise">Hörst du den Wechsel zu „%1$s“?</string>
     <string name="ft_q_preset">Klingt es anders als vorher?</string>
     <string name="ft_q_custom_eq">Hörst du deutlich mehr Bass?</string>
+    <string name="eq_text_paste">EQ-Text einfügen</string>
+    <string name="eq_text_empty">Die Zwischenablage ist leer. Kopiere zuerst den EQ-Text (Equalizer APO, AutoEQ oder einen AirReps-Code).</string>
+    <string name="eq_text_from_code">Aus einem AirReps-Code, auf der flachen Basis.</string>
+    <string name="eq_text_from_filters">Aus EQ-Filtern, auf der flachen Basis.</string>
+    <string name="eq_text_preamp">FlyEQ gleicht die Lautstärke selbst an, der Preamp wird nicht gebraucht.</string>
+    <string name="eq_text_graphic">Das ist eine GraphicEQ-Kurve. FlyEQ importiert parametrische Filter: Nimm bei AutoEQ die Datei „ParametricEQ“.</string>
+    <string name="eq_text_unsupported_only">Keiner dieser Filter lässt sich auf den Earbuds abspielen (nur Peak- und Shelf-Filter).</string>
+    <string name="eq_text_broken_code">Dieser AirReps-Code ist beschädigt oder unvollständig.</string>
+    <string name="eq_text_too_long">Der Text ist zu lang für einen EQ.</string>
+    <string name="eq_text_nothing">Kein EQ gefunden. FlyEQ liest Equalizer-APO-/AutoEQ-Filter („Filter 1: ON PK Fc 100 Hz Gain 3 dB Q 1“) und AirReps-Codes.</string>
+    <string name="band_filter_peak">Peak</string>
+    <string name="band_filter_low_shelf">Low Shelf</string>
+    <string name="band_filter_high_shelf">High Shelf</string>
+    <string name="band_on">Band an</string>
+    <string name="band_filter_help">Peak hebt oder senkt um die Frequenz herum, ein Shelf alles darunter (Low) oder darüber (High).</string>
+    <plurals name="eq_text_dropped">
+        <item quantity="one">%d Filter nach dem zehnten wurde weggelassen.</item>
+        <item quantity="other">%d Filter nach dem zehnten wurden weggelassen.</item>
+    </plurals>
+    <plurals name="eq_text_unsupported">
+        <item quantity="one">%d Filter eines Typs, den die Earbuds nicht abspielen, wurde weggelassen.</item>
+        <item quantity="other">%d Filter eines Typs, den die Earbuds nicht abspielen, wurden weggelassen.</item>
+    </plurals>
+    <plurals name="eq_text_off">
+        <item quantity="one">%d ausgeschalteter Filter wurde weggelassen.</item>
+        <item quantity="other">%d ausgeschaltete Filter wurden weggelassen.</item>
+    </plurals>
 </resources>

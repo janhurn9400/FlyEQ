@@ -39,6 +39,7 @@ import io.github.janhurn9400.flyeq.race.PresetError
 import io.github.janhurn9400.flyeq.race.PresetLibrary
 import io.github.janhurn9400.flyeq.race.SoundMatch
 import io.github.janhurn9400.flyeq.race.SharedPreset
+import io.github.janhurn9400.flyeq.race.EQTextImport
 import io.github.janhurn9400.flyeq.race.from
 import io.github.janhurn9400.flyeq.race.shared
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -549,6 +550,10 @@ class AppModel(private val app: Application) {
     /** A preset waiting for confirmation (import sheet). */
     private val _incomingPreset = MutableStateFlow<SharedPreset?>(null)
     val incomingPreset: StateFlow<SharedPreset?> = _incomingPreset.asStateFlow()
+    /** What an EQ text import left out or changed, shown in the preview. */
+    private val _incomingNote = MutableStateFlow<String?>(null)
+    val incomingNote: StateFlow<String?> = _incomingNote.asStateFlow()
+    private fun offer(p: SharedPreset?, note: String? = null) { _incomingNote.value = note; _incomingPreset.value = p }
 
     /** A collection of EQs from another device, waiting for confirmation. */
     data class IncomingLibrary(
@@ -568,10 +573,10 @@ class AppModel(private val app: Application) {
     }
     private val _incomingLibrary = MutableStateFlow<IncomingLibrary?>(null)
     val incomingLibrary: StateFlow<IncomingLibrary?> = _incomingLibrary.asStateFlow()
-    fun dismissIncoming() { _incomingPreset.value = null; _incomingLibrary.value = null }
+    fun dismissIncoming() { offer(null); _incomingLibrary.value = null }
 
     /** A preset from the gallery: the same import preview as a link or file. */
-    fun showIncoming(preset: SharedPreset) { _incomingPreset.value = preset }
+    fun showIncoming(preset: SharedPreset) { offer(preset) }
 
     private val ui = app.getSharedPreferences("ui", 0)
 
@@ -663,16 +668,49 @@ class AppModel(private val app: Application) {
     fun openLink(link: String, transfer: Boolean = false) = receive(transfer) {
         if (PresetLibrary.isLibraryLink(link)) return@receive receive(PresetLibrary.fromLink(link), transfer)
         if (transfer) throw PresetError.NotAPreset
-        _incomingPreset.value = SharedPreset.fromLink(link)
+        offer(SharedPreset.fromLink(link))
     }
 
-    /** A `.flyeq` or `.flyeqlib` file (content of at most 512 KB). */
-    fun openFile(data: ByteArray, transfer: Boolean = false) = receive(transfer) {
+    /**
+     * A `.flyeq` or `.flyeqlib` file (content of at most 512 KB), or a text file with Equalizer APO / AutoEQ filters
+     * ([name]: the file name without extension, the EQ's name then).
+     */
+    fun openFile(data: ByteArray, transfer: Boolean = false, name: String? = null) = receive(transfer) {
         val single = runCatching { SharedPreset.fromFileData(data) }
-        if (single.isSuccess && !transfer) { _incomingPreset.value = single.getOrThrow(); return@receive }
+        if (single.isSuccess && !transfer) { offer(single.getOrThrow()); return@receive }
         val library = runCatching { PresetLibrary.fromFileData(data) }
         if (library.isSuccess) return@receive receive(library.getOrThrow(), transfer)
+        if (!transfer) {
+            val text = String(data, Charsets.UTF_8)
+            if (runCatching { EQTextImport.parse(text) }.isSuccess) { importEQText(text, name); return@receive }
+        }
         throw if (transfer) PresetError.NotAPreset else single.exceptionOrNull()!!
+    }
+
+    /**
+     * Equalizer APO / AutoEQ / Squiglink filters or an AirReps Studio code, as text (pasted or from a file). Like every
+     * import it only fills the preview; nothing is stored or sent before the user confirms.
+     */
+    fun importEQText(text: String?, name: String? = null) {
+        val c = getApplication<Application>()
+        if (text.isNullOrBlank()) { _error.value = c.getString(R.string.eq_text_empty); return }
+        try {
+            val r = EQTextImport.parse(text, name)
+            val parts = mutableListOf(c.getString(if (r.source == EQTextImport.Source.AIRREPS_CODE) R.string.eq_text_from_code else R.string.eq_text_from_filters))
+            if (r.dropped > 0) parts += c.resources.getQuantityString(R.plurals.eq_text_dropped, r.dropped, r.dropped)
+            if (r.unsupported > 0) parts += c.resources.getQuantityString(R.plurals.eq_text_unsupported, r.unsupported, r.unsupported)
+            if (r.switchedOff > 0) parts += c.resources.getQuantityString(R.plurals.eq_text_off, r.switchedOff, r.switchedOff)
+            if (r.preamp != null) parts += c.getString(R.string.eq_text_preamp)
+            offer(r.preset, parts.joinToString(" "))
+        } catch (f: EQTextImport.Failure) {
+            _error.value = c.getString(when (f.id) {
+                "graphicEQ" -> R.string.eq_text_graphic
+                "onlyUnsupported" -> R.string.eq_text_unsupported_only
+                "brokenCode" -> R.string.eq_text_broken_code
+                "tooLong" -> R.string.eq_text_too_long
+                else -> R.string.eq_text_nothing
+            })
+        }
     }
 
     fun reportImportError(message: String) { _error.value = message }
@@ -726,7 +764,7 @@ class AppModel(private val app: Application) {
 
     /** Stores a confirmed preset as a new custom EQ (name made unique). */
     fun importPreset(p: SharedPreset): String? {
-        _incomingPreset.value = null
+        offer(null)
         if (!checkRoom()) return null
         val eq = CustomEQ.from(p).let { it.copy(name = uniqueName(it.name)) }
         setList(_customEQs.value + eq)
@@ -963,8 +1001,9 @@ class AppModel(private val app: Application) {
     private fun curveToSend(user: List<PEQBand>, base: StockCurve?, warm: List<PEQBand>?, trim: Double = 0.0): Pair<List<PEQBand>, Double> {
         val b = when {
             base != null -> PEQFit.tuned(base, user, warm)
-            user.size > AirohaPEQ.MAX_BANDS -> PEQFit.fit(PEQFit.targetDB(null, user), AirohaPEQ.MAX_BANDS)
-            else -> user
+            user.size in 1..AirohaPEQ.MAX_BANDS && user.all { it.isPlainPeaking } -> user
+            // More than 10 bands, shelves or switched-off bands: the library takes only peaking bands, so fit.
+            else -> PEQFit.fit(PEQFit.targetDB(null, user), AirohaPEQ.MAX_BANDS)
         }
         val matched = PEQFit.levelMatchedMaster(b, PEQFit.targetDB(base, user))
         return b to (matched + minOf(0.0, trim)).coerceIn(AirohaPEQ.MASTER_MIN, AirohaPEQ.MASTER_MAX)

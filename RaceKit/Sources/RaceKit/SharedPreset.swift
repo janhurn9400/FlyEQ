@@ -11,7 +11,7 @@ public struct SharedPreset: Equatable, Sendable {
         case basic([Int])
         /// Ten octave bands 32 Hz … 16 kHz in whole dB (−12…12).
         case graphic([Int])
-        /// 1–10 peaking bands.
+        /// 1–10 bands: peaking, low or high shelf (switched-off bands are not shared).
         case parametric([PEQBand])
     }
 
@@ -117,14 +117,17 @@ public struct SharedPreset: Equatable, Sendable {
         case .graphic(let gains):
             guard gains.count == 10 else { throw .invalid("10-band needs 10 values, not \(gains.count)") }
             p.curve = .graphic(gains.map { min(max($0, -12), 12) })
-        case .parametric(let bands):
+        case .parametric(let all):
+            // A band switched off in the editor is not part of the sound, so it is not shared.
+            let bands = all.filter(\.enabled)
             guard (1...AirohaPEQ.maxBands).contains(bands.count) else { throw .invalid("\(bands.count) bands (1–10 allowed)") }
             guard bands.allSatisfy({ $0.frequency.isFinite && $0.gain.isFinite && $0.q.isFinite }) else {
                 throw .invalid("invalid number in the bands")
             }
             p.curve = .parametric(bands.map { b in
                 let c = b.clamped
-                return PEQBand(frequency: c.frequency.rounded(), gain: (c.gain * 10).rounded() / 10, q: (c.q * 100).rounded() / 100)
+                return PEQBand(frequency: c.frequency.rounded(), gain: (c.gain * 10).rounded() / 10, q: (c.q * 100).rounded() / 100,
+                               kind: c.kind)
             })
         }
         return p
@@ -151,8 +154,19 @@ public enum PresetError: Error, Equatable, Sendable {
 
 extension SharedPreset {
     public static let linkScheme = "flyeq"
-    /// Version 1 without, version 2 with an origin block; a preset without origin stays version 1, so older apps read it.
-    static let binaryVersion: UInt8 = 2
+    /// Version 1 without, version 2 with an origin block; version 3 (since 2026-12-13) always has the origin block
+    /// (empty device = none) and a filter type byte per parametric band. Each preset uses the lowest version that
+    /// holds it, so older apps keep reading everything without shelves; a shelf they cannot play is refused instead.
+    static let binaryVersion: UInt8 = 3
+
+    /// Whether the curve needs version 3 (a shelf band).
+    var hasShelves: Bool {
+        if case .parametric(let bands) = curve { return bands.contains { $0.kind != .peaking } }
+        return false
+    }
+
+    static func kindCode(_ k: PEQBand.Kind) -> UInt8 { switch k { case .peaking: 0; case .lowShelf: 1; case .highShelf: 2 } }
+    static let kindNames: [PEQBand.Kind: String] = [.lowShelf: "lowShelf", .highShelf: "highShelf"]
 
     /// `flyeq://preset?d=…` for QR codes and links.
     public func link() throws(PresetError) -> URL {
@@ -170,7 +184,8 @@ extension SharedPreset {
 
     public func binary() throws(PresetError) -> [UInt8] {
         let p = try validated()
-        var out: [UInt8] = [p.origin == nil ? 1 : 2]
+        let version: UInt8 = p.hasShelves ? 3 : p.origin == nil ? 1 : 2
+        var out: [UInt8] = [version]
         let mode: UInt8 = switch p.curve { case .basic: 0; case .graphic: 1; case .parametric: 2 }
         out.append(mode | (p.base ?? 7) << 2)
         out.append(UInt8(p.theme))
@@ -187,9 +202,12 @@ extension SharedPreset {
             for b in bands {
                 let f = UInt16(b.frequency.rounded()), q = UInt16((b.q * 100).rounded())
                 out += [UInt8(f & 0xFF), UInt8(f >> 8), UInt8(bitPattern: Int8((b.gain * 10).rounded())), UInt8(q & 0xFF), UInt8(q >> 8)]
+                if version >= 3 { out.append(Self.kindCode(b.kind)) }
             }
         }
-        if let o = p.origin {
+        if version >= 3 && p.origin == nil {
+            out += [0, 0, 0, 0, 0, 0]  // empty origin block
+        } else if let o = p.origin {
             for text in [o.device, o.model ?? ""] {
                 let bytes = Self.utf8Prefix(text, 120)
                 out.append(UInt8(bytes.count))
@@ -227,11 +245,21 @@ extension SharedPreset {
         case 2:
             let n = Int(try take(1).first!)
             var bands: [PEQBand] = []
+            let width = b[0] >= 3 ? 6 : 5
             for _ in 0..<min(n, 11) {
-                let x = Array(try take(5))
+                let x = Array(try take(width))
+                var kind = PEQBand.Kind.peaking
+                if width == 6 {
+                    switch x[5] {
+                    case 0: kind = .peaking
+                    case 1: kind = .lowShelf
+                    case 2: kind = .highShelf
+                    default: throw .invalid("unknown filter type \(x[5])")
+                    }
+                }
                 bands.append(PEQBand(frequency: Double(UInt16(x[0]) | UInt16(x[1]) << 8),
                                      gain: Double(Int8(bitPattern: x[2])) / 10,
-                                     q: Double(UInt16(x[3]) | UInt16(x[4]) << 8) / 100))
+                                     q: Double(UInt16(x[3]) | UInt16(x[4]) << 8) / 100, kind: kind))
             }
             curve = .parametric(bands)
         default: throw .invalid("unknown mode")
@@ -281,7 +309,8 @@ extension SharedPreset {
     public static let typeIdentifier = "io.github.flyeq.preset"
 
     struct FileModel: Codable {
-        struct Band: Codable { var frequency: Double; var gain: Double; var q: Double }
+        /// `type` only for shelves ("lowShelf", "highShelf"), and then the file is version 2.
+        struct Band: Codable { var frequency: Double; var gain: Double; var q: Double; var type: String? }
         var format: String
         var version: Int
         var chip: String?
@@ -301,7 +330,7 @@ extension SharedPreset {
 
     func fileModel() throws(PresetError) -> FileModel {
         let p = try validated()
-        var m = FileModel(format: "flyeq-preset", version: 1, chip: p.chip, name: p.name, author: p.author,
+        var m = FileModel(format: "flyeq-preset", version: p.hasShelves ? 2 : 1, chip: p.chip, name: p.name, author: p.author,
                           base: p.base.map(Int.init), mode: "", theme: p.theme)
         m.device = p.origin?.device
         m.model = p.origin?.model
@@ -309,7 +338,9 @@ extension SharedPreset {
         switch p.curve {
         case .basic(let t): m.mode = "basic"; m.tone = t
         case .graphic(let g): m.mode = "graphic"; m.gains = g
-        case .parametric(let b): m.mode = "parametric"; m.bands = b.map { .init(frequency: $0.frequency, gain: $0.gain, q: $0.q) }
+        case .parametric(let b):
+            m.mode = "parametric"
+            m.bands = b.map { .init(frequency: $0.frequency, gain: $0.gain, q: $0.q, type: Self.kindNames[$0.kind]) }
         }
         return m
     }
@@ -330,13 +361,21 @@ extension SharedPreset {
 
     init(fileModel m: FileModel) throws(PresetError) {
         guard m.format == "flyeq-preset" else { throw .notAPreset }
-        guard m.version == 1 else { throw .unsupportedVersion(m.version) }
+        guard (1...2).contains(m.version) else { throw .unsupportedVersion(m.version) }
         if let b = m.base, !(0...4).contains(b) { throw .invalid("unknown base \(b)") }
         let curve: Curve
         switch m.mode {
         case "basic": curve = .basic(m.tone ?? [])
         case "graphic": curve = .graphic(m.gains ?? [])
-        case "parametric": curve = .parametric((m.bands ?? []).map { PEQBand(frequency: $0.frequency, gain: $0.gain, q: $0.q) })
+        case "parametric":
+            var bands: [PEQBand] = []
+            for b in m.bands ?? [] {
+                guard let kind = b.type.map({ t in Self.kindNames.first { $0.value == t }?.key }) ?? .peaking else {
+                    throw .invalid("unknown filter type “\(b.type ?? "")”")
+                }
+                bands.append(PEQBand(frequency: b.frequency, gain: b.gain, q: b.q, kind: kind))
+            }
+            curve = .parametric(bands)
         default: throw .invalid("unknown mode “\(m.mode)”")
         }
         // A broken fingerprint only loses the comparison, never the preset.
