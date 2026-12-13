@@ -767,8 +767,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             window.center()
             unknownDevicesWindow = window
         }
-        NSApp.activate()
-        unknownDevicesWindow?.makeKeyAndOrderFront(nil)
+        DockPresence.present(unknownDevicesWindow)
     }
 
     func showSettings() {
@@ -800,8 +799,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             window.center()
             settingsWindow = window
         }
-        NSApp.activate()
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        DockPresence.present(settingsWindow)
     }
 
     /// Share popup for one custom EQ: its own glass bubble growing out of the clicked share button, in the same
@@ -1006,15 +1004,13 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             window.center()
             setupWindow = window
         }
-        NSApp.activate()
-        setupWindow?.makeKeyAndOrderFront(nil)
+        DockPresence.present(setupWindow)
     }
 
     func showHearingTest(adjust: Bool = false, sample: Bool = false) {
         close()
         if let hearingWindow, hearingWindow.isVisible {
-            NSApp.activate()
-            hearingWindow.makeKeyAndOrderFront(nil)
+            DockPresence.present(hearingWindow)
             return
         }
         let test = HearingTest(model: model, adjust: adjust)
@@ -1036,16 +1032,14 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         hearingWindow = window
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        DockPresence.present(window)
     }
 
     /// The preset gallery in its own window; a chosen preset opens as the import page in the menu bubble.
     @objc func showGallery() {
         close()
         if let galleryWindow, galleryWindow.isVisible {
-            NSApp.activate()
-            galleryWindow.makeKeyAndOrderFront(nil)
+            DockPresence.present(galleryWindow)
             return
         }
         let view = NavigationStack {
@@ -1062,8 +1056,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         window.setContentSize(NSSize(width: 420, height: 620))
         window.center()
         galleryWindow = window
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        DockPresence.present(window)
     }
 
     private func importFromGallery(_ preset: SharedPreset) {
@@ -1079,8 +1072,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     func showBattery() {
         close()
         if let batteryWindow, batteryWindow.isVisible {
-            NSApp.activate()
-            batteryWindow.makeKeyAndOrderFront(nil)
+            DockPresence.present(batteryWindow)
             return
         }
         let host = NSHostingController(rootView: BatteryView().formStyle(.grouped).frame(width: 460, height: 640).environment(model))
@@ -1091,15 +1083,13 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         batteryWindow = window
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        DockPresence.present(window)
     }
 
     func showSoundFinder() {
         close()
         if let soundFinderWindow, soundFinderWindow.isVisible {
-            NSApp.activate()
-            soundFinderWindow.makeKeyAndOrderFront(nil)
+            DockPresence.present(soundFinderWindow)
             return
         }
         let host = NSHostingController(rootView: SoundFinderView(finder: SoundFinder(model: model)) { [weak self] in
@@ -1117,8 +1107,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         soundFinderWindow = window
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        DockPresence.present(window)
     }
 
     func showLog() {
@@ -1134,8 +1123,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             window.center()
             logWindow = window
         }
-        NSApp.activate()
-        logWindow?.makeKeyAndOrderFront(nil)
+        DockPresence.present(logWindow)
     }
 }
 

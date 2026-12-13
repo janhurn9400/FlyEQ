@@ -125,6 +125,23 @@ final class DockPresence {
         }
     }
 
+    /// Brings one of FlyEQ's windows to the front. The Dock icon is switched on first, while the click that asked
+    /// for the window still lets the app activate: switching it on afterwards deactivates the app, and macOS then
+    /// often refuses the second activation, so the window opened behind the other apps.
+    static func present(_ window: NSWindow?) {
+        guard let window else { return }
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        // The policy change settles in the next run loop pass: ask once more then.
+        DispatchQueue.main.async {
+            guard !NSApp.isActive || !window.isKeyWindow else { return }
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
     private func update() {
         let wanted: NSApplication.ActivationPolicy = Self.windows.isEmpty ? .accessory : .regular
         guard NSApp.activationPolicy() != wanted else { return }
