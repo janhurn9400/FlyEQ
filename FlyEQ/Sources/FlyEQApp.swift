@@ -45,6 +45,13 @@ struct FlyEQApp: App {
         #if os(macOS)
         // The menu bar item is AppKit (status item + popover, see MenuBarController); a scene is still required.
         Settings { EmptyView() }
+            .commands {
+                // The app menu's "Settings…" (⌘,) opens FlyEQ's own settings window, not this empty scene.
+                CommandGroup(replacing: .appSettings) {
+                    Button("Settings…") { menuBar.showSettings() }
+                        .keyboardShortcut(",", modifiers: .command)
+                }
+            }
         #else
         WindowGroup {
             HomeView()
