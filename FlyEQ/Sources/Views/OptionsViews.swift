@@ -265,6 +265,9 @@ struct BudsSettingsView: View {
                 page("Playback", symbol: "play.fill") { playbackSection }
                 page("Controls", symbol: "hand.tap.fill") { controlsSection }
                 if model.optionShown(.headTracking) { page("Spatial audio", symbol: "move.3d") { spatialSection } }
+                if !model.extraReadings.isEmpty {
+                    page("More from the Earbuds", symbol: "list.bullet.rectangle") { ExtraSettingsSections() }
+                }
             }
             .auraRows()
             Section("App") {
@@ -289,6 +292,7 @@ struct BudsSettingsView: View {
                 noiseSection
                 controlsSection
                 if model.optionShown(.headTracking) { spatialSection }
+                ExtraSettingsSections()
             }
             if pane == nil || pane == .app {
                 AppearanceSection()

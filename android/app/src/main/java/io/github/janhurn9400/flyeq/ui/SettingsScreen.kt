@@ -15,6 +15,8 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.automirrored.rounded.List
+import io.github.janhurn9400.flyeq.race.ExtraSetting
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.LaunchedEffect
@@ -92,12 +94,18 @@ private fun BudsState.shows(model: AppModel, vararg options: BudsOption) = optio
     model.optionShown(o) && (!isReady || settings?.value(o)?.let { it in o.values } == true)
 }
 
+/** Settings the buds report that FlyEQ shows but cannot change (read only). */
+fun BudsState.extraReadings(): List<ExtraSetting.Reading> =
+    settings?.let { ExtraSetting.read(it.raw, deviceInfo) } ?: emptyList()
+
 /** The settings' sub-pages (back stack entries "settings:<name>"), as on the iPhone. */
 enum class SettingsPage(val title: Int, val icon: ImageVector) {
     NOISE(R.string.section_noise, Icons.Rounded.GraphicEq),
     PLAYBACK(R.string.section_playback, Icons.Rounded.PlayArrow),
     CONTROLS(R.string.section_controls, Icons.Rounded.TouchApp),
     SPATIAL(R.string.section_spatial, Icons.Rounded.SpatialAudio),
+    /** Read only: what the buds report beyond the options FlyEQ can change. */
+    MORE(R.string.extra_page, Icons.AutoMirrored.Rounded.List),
     APPEARANCE(R.string.appearance, Icons.Rounded.Palette),
     TRANSFER(R.string.transfer_title, Icons.Rounded.SwapHoriz),
     UPDATES(R.string.section_updates, Icons.Rounded.SystemUpdate),
@@ -109,6 +117,7 @@ enum class SettingsPage(val title: Int, val icon: ImageVector) {
         PLAYBACK -> buds.shows(model, BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE)
         CONTROLS -> buds.shows(model, BudsOption.PRESS_SENSITIVITY_LEFT, BudsOption.PRESS_SENSITIVITY_RIGHT, BudsOption.PRESS_TIMING, BudsOption.END_CALL)
         SPATIAL -> buds.shows(model, BudsOption.HEAD_TRACKING)
+        MORE -> buds.extraReadings().isNotEmpty()
         else -> true
     }
 }
@@ -140,7 +149,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             if (!buds.isReady) item { Footer(stringResource(R.string.not_connected_footer)) }
             // Not an EQ: the result is worked into every EQ automatically, so it lives here.
             item { HearingSection(model, buds, onHearing, onFindSound) }
-            val budsPages = listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.SPATIAL)
+            val budsPages = listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.SPATIAL, SettingsPage.MORE)
                 .filter { it.shows(buds, model) }
             if (budsPages.isNotEmpty()) item {
                 Section(stringResource(R.string.section_earbuds)) {
@@ -205,7 +214,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (!buds.isReady && page.ordinal <= SettingsPage.SPATIAL.ordinal) item { Footer(stringResource(R.string.not_connected_footer)) }
+            if (!buds.isReady && page.ordinal <= SettingsPage.MORE.ordinal) item { Footer(stringResource(R.string.not_connected_footer)) }
             when (page) {
                 SettingsPage.PLAYBACK -> item {
                     Section(null) {
@@ -252,6 +261,28 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                         ChoiceRow(model, buds, BudsOption.HEAD_TRACKING, R.string.option_head_tracking, R.string.option_head_tracking_detail,
                             listOf(1 to R.string.head_off, 2 to R.string.head_dynamic, 3 to R.string.head_fixed))
                     }
+                }
+                SettingsPage.MORE -> {
+                    val readings = buds.extraReadings()
+                    for (g in ExtraSetting.Group.entries) {
+                        val rows = readings.filter { it.setting.group == g }
+                        if (rows.isNotEmpty()) item(key = "extra-$g") {
+                            Section(extraGroupTitle(g)) {
+                                Column {
+                                    rows.forEach { r ->
+                                        ListItem(
+                                            trailingContent = {
+                                                Text(extraValue(r.value), style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+                                            },
+                                            colors = transparentItem(),
+                                        ) { Text(extraTitle(r.setting)) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item { Footer(stringResource(R.string.extra_footer)) }
                 }
                 SettingsPage.APPEARANCE -> item { AppearanceSection(title = false) }
                 SettingsPage.TRANSFER -> {

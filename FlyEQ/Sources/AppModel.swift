@@ -637,6 +637,12 @@ final class AppModel {
         offer.commit?()
     }
 
+    /// Settings the buds report that FlyEQ shows but cannot change (read only, `ExtraSetting`).
+    var extraReadings: [ExtraReading] {
+        guard let raw = session.settings?.raw else { return [] }
+        return ExtraSetting.read(settings: raw, info: session.deviceInfo)
+    }
+
     // MARK: Shared presets
 
     /// A preset received by link, QR code or file, waiting for confirmation (`ImportView`).
@@ -731,9 +737,9 @@ final class AppModel {
         var parts: [String] = [r.source == .airRepsCode
             ? String(localized: "From an AirReps code, on the flat base.")
             : String(localized: "From EQ filters, on the flat base.")]
-        if r.dropped > 0 { parts.append(String(localized: "\(r.dropped) filters after the tenth were left out.")) }
-        if r.unsupported > 0 { parts.append(String(localized: "\(r.unsupported) filters of a type the earbuds can't play were left out.")) }
-        if r.switchedOff > 0 { parts.append(String(localized: "\(r.switchedOff) switched-off filters were left out.")) }
+        if r.dropped > 0 { parts.append(String(localized: "Left out after the tenth filter: \(r.dropped).")) }
+        if r.unsupported > 0 { parts.append(String(localized: "Left out because the earbuds can't play their type: \(r.unsupported).")) }
+        if r.switchedOff > 0 { parts.append(String(localized: "Switched-off filters left out: \(r.switchedOff).")) }
         if r.preamp != nil { parts.append(String(localized: "FlyEQ sets the level itself, so the preamp is not needed.")) }
         return parts.joined(separator: " ")
     }

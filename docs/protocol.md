@@ -627,6 +627,20 @@ A model counts as recognised only when exactly one of the chip's models fits; ot
 pick always wins, and the picker shows the recognised model as "… (recognised)". It unlocks nothing a picked model
 would not (on the Max: the confirmed live EQ, Flycc's option list).
 
+**Read-only display of further settings (2026-12-13):** `ExtraSetting.read` (RaceKit, android/race; fixture
+`shared/fixtures/extra-settings.json` from `tools/make_extra_settings_fixture.py`) shows, under Settings › "More from the
+Earbuds", what the `0A` array holds at these ids (AirReps Studio's names, which cite Flycc's `SettingFragment`):
+2 Hey Siri (1 on), 3 connection pop-up (0 on), 4/5 double tap (0 voice control, 1 play/pause, 2 next, 3 previous, 4 off),
+6/7 press and hold (Flycc's 12-entry `PressSensor_Control_Pro2` list), 12/13 triple tap (0 off, 1 ANC/transparency,
+2 ANC/off/transparency), 14/15 five taps (0 off, 1 low-latency toggle), 21 multipoint switching (0 smart, 1 normal),
+23 case sound, 24 Digital Crown, 25 ANC button (Max only), 28 adaptive ANC and 29 vivid transparency (Flycc: `!= 0`),
+30 touch only while worn, 31/32 in-ear sensitivity %, 34 head gestures (bit 4 on, low nibble 1 = shake), 36 multipoint
+(1 on, 2 off). `0xFF` = not on this model; info flags hide more (flags1 bit 0 Hey Siri, bit 4 five taps; flags2 bit 2
+multipoint switching, bit 4 pop-up; stem controls hidden on the Max). Nothing of this is written: none of these ids is in
+the allowlist (a test checks it), and each needs a CLI test on a real model and approval first. On the maintainer's
+AB1571AM it reads: double tap next / play-pause, press and hold ANC/off/transparency, triple tap ANC/transparency,
+touch only while worn on, Hey Siri off, pop-up on, case sound off, head gestures off.
+
 Other findings from the same source, not adopted yet:
 - **Max settings bytes** (Flycc `SettingFragment`, matches the tester's settings `… 24:00 25:02 26:00 27:05` and his Flycc
   screenshots): 24 Digital Crown direction (0 back to front, 1 front to back), 25 ANC button cycle (0 ANC/Off,

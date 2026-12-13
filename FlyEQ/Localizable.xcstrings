@@ -1,6 +1,496 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "More from the Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr von den Earbuds"
+          }
+        }
+      }
+    },
+    "Features": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktionen"
+          }
+        }
+      }
+    },
+    "Value %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wert %lld"
+          }
+        }
+      }
+    },
+    "Shown as the earbuds report them. FlyEQ can't change these yet: each setting is tested on real earbuds first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So, wie die Earbuds sie melden. Ändern kann FlyEQ sie noch nicht: Jede Einstellung wird erst an echten Earbuds getestet."
+          }
+        }
+      }
+    },
+    "Double Tap Left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppeltippen links"
+          }
+        }
+      }
+    },
+    "Double Tap Right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppeltippen rechts"
+          }
+        }
+      }
+    },
+    "Press and Hold Left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedrückt halten links"
+          }
+        }
+      }
+    },
+    "Press and Hold Right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedrückt halten rechts"
+          }
+        }
+      }
+    },
+    "Triple Tap Left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreifach tippen links"
+          }
+        }
+      }
+    },
+    "Triple Tap Right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreifach tippen rechts"
+          }
+        }
+      }
+    },
+    "Five Taps Left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fünfmal tippen links"
+          }
+        }
+      }
+    },
+    "Five Taps Right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fünfmal tippen rechts"
+          }
+        }
+      }
+    },
+    "Touch Only While Worn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedienung nur beim Tragen"
+          }
+        }
+      }
+    },
+    "In-Ear Sensitivity Left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trageerkennung Empfindlichkeit links"
+          }
+        }
+      }
+    },
+    "In-Ear Sensitivity Right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trageerkennung Empfindlichkeit rechts"
+          }
+        }
+      }
+    },
+    "Hey Siri": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hey Siri"
+          }
+        }
+      }
+    },
+    "Connection Pop-up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindungs-Pop-up"
+          }
+        }
+      }
+    },
+    "Case Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Case-Ton"
+          }
+        }
+      }
+    },
+    "Head Gestures": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfgesten"
+          }
+        }
+      }
+    },
+    "Multipoint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multipoint"
+          }
+        }
+      }
+    },
+    "Multipoint Switching": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multipoint-Wechsel"
+          }
+        }
+      }
+    },
+    "Adaptive Noise Cancellation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adaptive Geräuschunterdrückung"
+          }
+        }
+      }
+    },
+    "Vivid Transparency": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebendige Transparenz"
+          }
+        }
+      }
+    },
+    "Digital Crown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digital Crown"
+          }
+        }
+      }
+    },
+    "Noise Control Button": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräuschkontrolle-Taste"
+          }
+        }
+      }
+    },
+    "Voice Control": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachsteuerung"
+          }
+        }
+      }
+    },
+    "ANC / Transparency": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANC / Transparenz"
+          }
+        }
+      }
+    },
+    "ANC / Off / Transparency": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANC / Aus / Transparenz"
+          }
+        }
+      }
+    },
+    "Off / Transparency / Adaptive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus / Transparenz / Adaptiv"
+          }
+        }
+      }
+    },
+    "Off / Adaptive / ANC": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus / Adaptiv / ANC"
+          }
+        }
+      }
+    },
+    "Transparency / Adaptive / ANC": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparenz / Adaptiv / ANC"
+          }
+        }
+      }
+    },
+    "Off / Transparency": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus / Transparenz"
+          }
+        }
+      }
+    },
+    "Off / Adaptive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus / Adaptiv"
+          }
+        }
+      }
+    },
+    "Off / ANC": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus / ANC"
+          }
+        }
+      }
+    },
+    "Transparency / Adaptive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparenz / Adaptiv"
+          }
+        }
+      }
+    },
+    "Adaptive / ANC": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adaptiv / ANC"
+          }
+        }
+      }
+    },
+    "Off / Transparency / Adaptive / ANC": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus / Transparenz / Adaptiv / ANC"
+          }
+        }
+      }
+    },
+    "Play / Pause": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedergabe / Pause"
+          }
+        }
+      }
+    },
+    "Next Track": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächster Titel"
+          }
+        }
+      }
+    },
+    "Previous Track": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriger Titel"
+          }
+        }
+      }
+    },
+    "Low-latency mode on/off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modus mit geringer Latenz an/aus"
+          }
+        }
+      }
+    },
+    "ANC / Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANC / Aus"
+          }
+        }
+      }
+    },
+    "Transparency / Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparenz / Aus"
+          }
+        }
+      }
+    },
+    "Back to Front": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von hinten nach vorne"
+          }
+        }
+      }
+    },
+    "Front to Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von vorne nach hinten"
+          }
+        }
+      }
+    },
+    "On, shake to accept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An, Kopfschütteln nimmt an"
+          }
+        }
+      }
+    },
+    "On, nod to accept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An, Nicken nimmt an"
+          }
+        }
+      }
+    },
+    "Smart": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intelligent"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
     "This is a GraphicEQ curve. FlyEQ imports parametric filters: in AutoEQ, take the “ParametricEQ” file.": {
       "localizations": {
         "de": {
@@ -81,32 +571,32 @@
         }
       }
     },
-    "%lld filters after the tenth were left out.": {
+    "Left out after the tenth filter: %lld.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Filter nach dem zehnten wurden weggelassen."
+            "value": "Nach dem zehnten Filter weggelassen: %lld."
           }
         }
       }
     },
-    "%lld filters of a type the earbuds can't play were left out.": {
+    "Left out because the earbuds can't play their type: %lld.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Filter eines Typs, den die Earbuds nicht abspielen, wurden weggelassen."
+            "value": "Weggelassen, weil die Earbuds den Typ nicht abspielen: %lld."
           }
         }
       }
     },
-    "%lld switched-off filters were left out.": {
+    "Switched-off filters left out: %lld.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld ausgeschaltete Filter wurden weggelassen."
+            "value": "Ausgeschaltete Filter weggelassen: %lld."
           }
         }
       }
