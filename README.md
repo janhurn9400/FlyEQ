@@ -18,6 +18,7 @@
   <a href="#android">Android</a> ·
   <a href="#install">Install</a> ·
   <a href="#earbuds">Your earbuds</a> ·
+  <a href="#protocol">How it works</a> ·
   <a href="#source">Build</a>
 </p>
 
@@ -197,6 +198,17 @@ With a free Apple ID, apps installed this way need a refresh in AltStore or Side
 Not supported yet? A short guided function test or a one-click, read-only diagnostics report helps to add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Safe by design.** Every outgoing command passes an allowlist of known settings commands. No firmware updates, no flash erase, no RAM writes; the only stored data FlyEQ writes are the four EQ slots, exactly like the official app. Details in [docs/protocol.md](docs/protocol.md).
+
+<a name="protocol"></a>
+## 🔬 How it works — the protocol, reverse-engineered
+
+Airoha's **RACE** protocol is undocumented. FlyEQ's knowledge was built from a PacketLogger capture of the official Flycc app, analysis of the Airoha/AirReps SDK, and cross-checks against [sonabud](https://github.com/cherifad/sonabud), the [ERNW RACE research](https://github.com/auracast-research/race-toolkit) and [PairFree](https://github.com/Omega-Destroyer/PairFree) — then verified byte for byte on real earbuds. It is all written down in **[docs/protocol.md](docs/protocol.md)** (~800 lines), so the next person doesn't have to start from a packet log.
+
+- **Every command with real bytes.** The framing, the Flycc `0x2100` channel (battery, noise control, settings) and an **allowlist of approved write commands** — each with its exact frame, the date it was approved, and how it was verified on hardware. Nothing writes to the earbuds unless it is on that list.
+- **The custom EQ, in full.** The Airoha PEQ coefficient maths (ported and checked bit-exact against 30 test vectors), how the factory tunings are read and fitted into bands, and how an EQ is written to the earbuds' slots the way Flycc does it.
+- **The whole chip landscape.** AB157x (verified, every feature), the Max V3 TB (AB1562E), plus Huilian/StarFun, HR/BullSuper and XiaoBai builds — each one investigated, classified and documented, with the open questions left honest rather than papered over.
+
+**Two implementations, one source of truth.** [`RaceKit/`](RaceKit) (Swift) and [`android/race/`](android/race) (Kotlin) are validated against the **same shared test vectors** in [`shared/fixtures/`](shared/fixtures), captured from real devices, and [`tools/race_cli.py`](tools) exercises commands on real earbuds. Every new write command is tried in the CLI first and only then moves into the apps — the rule that keeps a wrong byte from bricking a pair.
 
 <a name="source"></a>
 <p align="center">
