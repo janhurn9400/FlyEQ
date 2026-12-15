@@ -212,6 +212,12 @@ At init: CMD answer `0D 04 00`.
   `saveCustomSlot` (read 2026-12-15) appends a new slot as group *count + 1*, so the first slot on the Max would be
   group 5; it writes only the coefficients and the group list (no `0x0A03`, no `0xEF00` UI data, no `0x09FD`), with
   no sign it was tried on a Max.
+- **Stage 1 result (tester's report, FlyEQ 0.9.12, macOS, 2026-12-15):** `0x0901` answers `00 00 00 <g>`; Z EQ →
+  group 1, Ultra Bass → 2, Pure Voice → 3, so the Max counts groups from 1 like AB1571AM, in the order of the group
+  list `0xF234`. `0x0900 00 00 02` was answered `00 00 00`, read back as 2, and the settings EQ byte followed (`31`),
+  so a group switched with `0x0900` shows up like a preset. Restored at the end (`0F 0A` → `30`). The tester gave no
+  answer to "did the sound change", so audibility is unconfirmed. A first slot appended to `0xF234` (4 entries, the
+  hidden `0xF263` is group 4) would be group 5.
 - **Flycc iOS on these headphones (tester's screenshots, 2026-12-11):** chip shown as "AB1562AE" (FlyEQ read `AB1562E`
   from NVKEY `0x1002`, so Flycc's label probably comes from its own model table), BLE name `cc ultra max`, one battery
   (79 %). EQ Select offers **3 presets: Z EQ, Ultra Bass, Pure Voice** (Z EQ selected, matches the EQ byte `0x30` =
