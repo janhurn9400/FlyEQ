@@ -37,7 +37,7 @@ func timestamp() -> String {
 @MainActor
 func summary(_ s: BudsSession) {
     if let b = s.battery {
-        func f(_ l: Level) -> String { "\(l.percent) %\(l.charging ? " (lädt)" : "")" }
+        func f(_ l: Level) -> String { "\(l.percent) %\(l.charging ? " (charging)" : "")" }
         print("Battery:       L \(f(b.left)) · R \(f(b.right)) · Case \(f(b.caseLevel)) · lid \(b.lidOpen ? "open" : "closed")")
     }
     print("Noise Control: \(s.noiseControl?.displayName ?? "?")")

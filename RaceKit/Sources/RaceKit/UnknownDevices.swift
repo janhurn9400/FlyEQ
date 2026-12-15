@@ -96,7 +96,7 @@ public struct UnknownDevice: Codable, Sendable, Equatable {
     public var error: String?
     /// Chip family guessed without sending anything, e.g. `huilian` (Android).
     public var guess: String?
-    /// Harmless read test (Huilian `C0` reads, Android): command → answer hex, or "keine Antwort".
+    /// Harmless read test (Huilian `C0` reads, Android): command → answer hex, or "no answer".
     public var probe: [String: String]?
 
     public init(name: String?, source: String, connected: Bool? = nil, race: Bool = false, deviceClass: String? = nil,

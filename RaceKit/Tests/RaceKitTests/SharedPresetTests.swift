@@ -5,9 +5,9 @@ import Testing
 /// Phase 5: export → import gives the same preset; broken and manipulated input is rejected or clamped.
 @Suite struct SharedPresetTests {
     static let samples: [SharedPreset] = [
-        SharedPreset(name: "Warm Vocals", author: "u/beispiel", base: 2, curve: .basic([2, 1, -1]), theme: 3),
+        SharedPreset(name: "Warm Vocals", author: "u/examples", base: 2, curve: .basic([2, 1, -1]), theme: 3),
         SharedPreset(name: "Bass Boost", base: nil, curve: .graphic([6, 6, 4, 0, 0, 0, 0, 0, -3, -3]), theme: 0),
-        SharedPreset(name: "Präzise Höhen 🎧", base: 0, curve: .parametric([
+        SharedPreset(name: "Crisp Highs 🎧🎧", base: 0, curve: .parametric([
             PEQBand(frequency: 120, gain: 4.5, q: 0.8), PEQBand(frequency: 3150, gain: -2.3, q: 2.25),
             PEQBand(frequency: 12000, gain: 1, q: 0.7),
         ]), theme: 7),

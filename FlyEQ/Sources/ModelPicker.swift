@@ -2,7 +2,7 @@ import RaceKit
 import SwiftUI
 
 /// "Welches Modell hast du?" from the community table (`CloneModels`): the models that use the detected chip (or the
-/// detection guess), plus "Weiß ich nicht". The choice is kept per key (chip family or guess) and goes into the
+/// detection guess), plus "I don't know". The choice is kept per key (chip family or guess) and goes into the
 /// diagnostics report; the only thing it unlocks is the live custom EQ on a model marked `liveEQ` (confirmed by a
 /// tester, e.g. the Max V3 TB). Android: `ModelPicker` in UnknownDevices.kt, same keys.
 struct ModelPicker: View {

@@ -13,9 +13,9 @@ import kotlin.math.pow
 /** Phase 5: export → import gives the same preset; broken and manipulated input is rejected or clamped. */
 class SharedPresetTest {
     private val samples = listOf(
-        SharedPreset("Warm Vocals", "u/beispiel", 2, SharedPreset.Curve.Basic(listOf(2, 1, -1)), 3),
+        SharedPreset("Warm Vocals", "u/examples", 2, SharedPreset.Curve.Basic(listOf(2, 1, -1)), 3),
         SharedPreset("Bass Boost", null, null, SharedPreset.Curve.Graphic(listOf(6, 6, 4, 0, 0, 0, 0, 0, -3, -3)), 0),
-        SharedPreset("Präzise Höhen 🎧", null, 0, SharedPreset.Curve.Parametric(listOf(
+        SharedPreset("Crisp Highs 🎧🎧", null, 0, SharedPreset.Curve.Parametric(listOf(
             PEQBand(120.0, 4.5, 0.8), PEQBand(3150.0, -2.3, 2.25), PEQBand(12000.0, 1.0, 0.7),
         )), 7),
     )

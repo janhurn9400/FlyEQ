@@ -49,7 +49,7 @@ enum QRReader {
     }
 }
 
-/// "Link einfügen" when the clipboard holds no FlyEQ link: an alert with a field to paste or type the link into.
+/// "Paste link" when the clipboard holds no FlyEQ link: an alert with a field to paste or type the link into.
 private struct LinkEntryAlert: ViewModifier {
     @Binding var isPresented: Bool
     let open: (URL) -> Void

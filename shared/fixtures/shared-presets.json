@@ -3,7 +3,7 @@
   "presets": [
     {
       "file": {
-        "author": "u/beispiel",
+        "author": "u/examples",
         "base": 2,
         "chip": "AB157x",
         "format": "flyeq-preset",
@@ -17,7 +17,7 @@
         ],
         "version": 1
       },
-      "link": "flyeq://preset?d=AQgDC1dhcm0gVm9jYWxzCnUvYmVpc3BpZWwCAf8G"
+      "link": "flyeq://preset?d=AQgDC1dhcm0gVm9jYWxzCnUvZXhhbXBsZXMCAf9z"
     },
     {
       "file": {
@@ -66,11 +66,11 @@
         "chip": "AB157x",
         "format": "flyeq-preset",
         "mode": "parametric",
-        "name": "Präzise Höhen 🎧",
+        "name": "Crisp Highs 🎧🎧",
         "theme": 7,
         "version": 1
       },
-      "link": "flyeq://preset?d=AQIHFFByw6R6aXNlIEjDtmhlbiDwn46nAAN4AC1QAE4M6eEA4C4KRgDH"
+      "link": "flyeq://preset?d=AQIHFENyaXNwIEhpZ2hzIPCfjqfwn46nAAN4AC1QAE4M6eEA4C4KRgA1"
     },
     {
       "_comment": "Shelves (file version 2, link version 3), added from RaceKit 2026-12-13.",
@@ -96,7 +96,7 @@
       "format": "flyeq-library",
       "presets": [
         {
-          "author": "u/beispiel",
+          "author": "u/examples",
           "base": 2,
           "chip": "AB157x",
           "format": "flyeq-preset",
@@ -153,14 +153,14 @@
           "chip": "AB157x",
           "format": "flyeq-preset",
           "mode": "parametric",
-          "name": "Präzise Höhen 🎧",
+          "name": "Crisp Highs 🎧🎧",
           "theme": 7,
           "version": 1
         }
       ],
       "version": 1
     },
-    "link": "flyeq://library?d=AQMeAQgDC1dhcm0gVm9jYWxzCnUvYmVpc3BpZWwCAf8GGgEdAApCYXNzIEJvb3N0AAYGBAAAAAAA_f34KgECBxRQcsOkemlzZSBIw7ZoZW4g8J-OpwADeAAtUABODOnhAOAuCkYAxyM"
+    "link": "flyeq://library?d=AQMeAQgDC1dhcm0gVm9jYWxzCnUvZXhhbXBsZXMCAf9zGgEdAApCYXNzIEJvb3N0AAYGBAAAAAAA_f34KgECBxRDcmlzcCBIaWdocyDwn46n8J-OpwADeAAtUABODOnhAOAuCkYANSM"
   },
   "libraryWithTuning": {
     "_comment": "A transfer with Personal Tuning: link version 2 (tuning block before the CRC).",
@@ -168,7 +168,7 @@
       "format": "flyeq-library",
       "presets": [
         {
-          "author": "u/beispiel",
+          "author": "u/examples",
           "base": 2,
           "chip": "AB157x",
           "format": "flyeq-preset",
@@ -225,7 +225,7 @@
           "chip": "AB157x",
           "format": "flyeq-preset",
           "mode": "parametric",
-          "name": "Präzise Höhen 🎧",
+          "name": "Crisp Highs 🎧🎧",
           "theme": 7,
           "version": 1
         }
@@ -259,6 +259,6 @@
         "enabled": true
       }
     },
-    "link": "flyeq://library?d=AgMeAQgDC1dhcm0gVm9jYWxzCnUvYmVpc3BpZWwCAf8GGgEdAApCYXNzIEJvb3N0AAYGBAAAAAAA_f34KgECBxRQcsOkemlzZSBIw7ZoZW4g8J-OpwADeAAtUABODOnhAOAuCkYAx1QBA314dG5lWlBGenhzaGJYPDKAiA"
+    "link": "flyeq://library?d=AgMeAQgDC1dhcm0gVm9jYWxzCnUvZXhhbXBsZXMCAf9zGgEdAApCYXNzIEJvb3N0AAYGBAAAAAAA_f34KgECBxRDcmlzcCBIaWdocyDwn46n8J-OpwADeAAtUABODOnhAOAuCkYANVQBA314dG5lWlBGenhzaGJYPDKAiA"
   }
 }

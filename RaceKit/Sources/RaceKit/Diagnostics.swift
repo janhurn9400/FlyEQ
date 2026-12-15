@@ -13,9 +13,9 @@ public struct Diagnostics: Codable, Sendable {
     public var info: String?
     /// `0x2100 / 0A` settings array (hex).
     public var settings: String?
-    /// NVKEY → value (hex), "leer" or "keine Antwort".
+    /// NVKEY → value (hex), "empty" or "no answer".
     public var nvkeys: [String: String] = [:]
-    /// `0x2C83` module → answer payload (hex) or "keine Antwort".
+    /// `0x2C83` module → answer payload (hex) or "no answer".
     public var mmiConfig: [String: String] = [:]
     /// Further read-only SDK queries (`0x1E08` build info, `0x0CCF` audio link) → answer payload (hex) or "no answer".
     public var queries: [String: String]?

@@ -6,7 +6,7 @@ import Testing
     static let library = PresetLibrary(presets: [
         SharedPreset(name: "Bass", base: 0, curve: .basic([4, 0, -1])),
         SharedPreset(name: "Grafik", author: "Jan", base: nil, curve: .graphic([3, 2, 1, 0, 0, 0, 1, 2, 3, 4]), theme: 3),
-        SharedPreset(name: "Frei ü", base: 2, curve: .parametric([PEQBand(frequency: 120, gain: 3.5, q: 1.4),
+        SharedPreset(name: "Free ü", base: 2, curve: .parametric([PEQBand(frequency: 120, gain: 3.5, q: 1.4),
                                                                   PEQBand(frequency: 8000, gain: -2, q: 0.7)])),
     ])
 

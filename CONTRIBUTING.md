@@ -77,16 +77,28 @@ It contains device names but no Bluetooth addresses, same `flyeq-diagnose-1` JSO
 
 ### 🎚️ Optional: a Bluetooth capture of the manufacturer's app
 
-A capture shows the exact bytes the official app sends — the best way to add a feature that app has and FlyEQ doesn't yet, like touch-control assignment. On an iPhone:
+A capture shows the exact bytes the official app sends — the best way to add a feature that app has and FlyEQ doesn't yet, like touch-control assignment. Record the manufacturer's app (Flycc, StarFun, BullSuper …) while you change **one setting at a time**, and note the time and what you changed.
+
+**On iPhone**
 
 1. Install Apple's **Bluetooth logging profile** for iOS (Apple's developer "Profiles and Logs" page) and restart the iPhone.
 2. Install **PacketLogger** on a Mac ("Additional Tools for Xcode").
 3. Connect the iPhone by cable, open PacketLogger → **File → New iOS Trace**.
-4. In the manufacturer's app, change **one setting at a time** and note the time and what you changed.
+4. Change one setting at a time in the app.
 5. Save the trace (`.pklg`) and attach it with your notes.
 
+**On Android**
+
+1. Enable **Developer options** (Settings → About phone → tap **Build number** seven times).
+2. In Developer options, turn on **Enable Bluetooth HCI snoop log** (choose *Enabled* / *All* if asked), then toggle Bluetooth off and on so logging starts.
+3. Change one setting at a time in the app.
+4. Get the log off the phone, whichever works on your device:
+   - **Bug report (no PC):** Developer options → **Bug report** → *Interactive*; share the generated `.zip` — the snoop log is inside (`FS/data/misc/bluetooth/logs/`).
+   - **adb (with a PC):** `adb pull /data/misc/bluetooth/logs/btsnoop_hci.log` (older devices: `/sdcard/btsnoop_hci.log`).
+5. Attach the `btsnoop_hci.log` (or the bug-report zip) with your notes. It opens in Wireshark or PacketLogger.
+
 > [!WARNING]
-> A capture contains your earbuds' Bluetooth address. Only share it if you're fine with that, or send it privately.
+> A capture contains your earbuds' Bluetooth address, and a full bug report contains a lot of device info. Only share it if you're fine with that, or send it privately — trimming the log to the minutes around your changes is a good idea.
 
 ---
 
