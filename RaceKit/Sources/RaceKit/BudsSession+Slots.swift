@@ -80,6 +80,25 @@ extension BudsSession {
         customEQ = nil
     }
 
+    // MARK: - Factory groups (function test, chips without verified slots)
+
+    /// Which `0x0900` group plays now (`0x0901`, read only). Used by the function test on the Max V3 TB to learn how
+    /// its groups are numbered before slots are ever written there.
+    public func readEQGroup() async throws -> Int? {
+        try await readEQSelection()
+    }
+
+    /// Switches to one of the factory groups the settings announce (`0x0900`, read back with `0x0901`). Only
+    /// 1…`eqPresetCount`, so nothing but an existing factory curve can be picked; custom slots stay with `selectSlot`.
+    /// Approved by the maintainer 2026-12-15 for the function test on the Max V3 TB.
+    public func selectFactoryGroup(_ index: Int) async throws {
+        try await checkWritable()
+        let count = settings?.eqPresetCount ?? 0
+        guard index >= 1, index <= count else { throw BudsError.rejected }
+        try await selectEQ(index)
+        customEQ = nil
+    }
+
     // MARK: - Internals
 
     func readEQSelection() async throws -> Int? {

@@ -444,6 +444,25 @@ class BudsSession(
         _state.update { it.copy(customEQ = null) }
     }
 
+    /**
+     * Which `0x0900` group plays now (`0x0901`, read only). Used by the function test on the Max V3 TB to learn how its
+     * groups are numbered before slots are ever written there. Mirror of RaceKit's `readEQGroup`.
+     */
+    suspend fun readEQGroup(): Int? = readEQSelection()
+
+    /**
+     * Switches to one of the factory groups the settings announce (`0x0900`, read back with `0x0901`). Only
+     * 1…`eqPresetCount`, so nothing but an existing factory curve can be picked; custom slots stay with [selectSlot].
+     * Approved by the maintainer 2026-12-15 for the function test on the Max V3 TB.
+     */
+    suspend fun selectFactoryGroup(index: Int) {
+        checkWritable()
+        val count = _state.value.settings?.eqPresetCount ?: 0
+        if (index < 1 || index > count) throw BudsError.Rejected
+        selectEQ(index)
+        _state.update { it.copy(customEQ = null) }
+    }
+
     private suspend fun readEQSelection(): Int? {
         val d = response(RaceFrame.encode(RaceType.COMMAND, RaceID.EQ_CURRENT, bytesOf(0, 0)))
         return if (d.size >= 4) d.u8(3) else null

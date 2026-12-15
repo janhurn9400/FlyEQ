@@ -201,6 +201,17 @@ At init: CMD answer `0D 04 00`.
   reads NVKEY `0xF2B0`, byte 8 of the answer: 0 = headset, else earbuds; the SDK only uses it for key mapping. Model
   name: the FOTA path reads NVKEY `0xF500` (company and model name as text) for display only. The SDK never tells models
   of one chip apart; Flycc does that in its encrypted code.
+- **Report 9 (FlyEQ 0.9.11, macOS, 2026-12-14):** three 10-band `0x0E03` frames (431 bytes, sent in 160-byte pieces)
+  each answered `00`; the tester says custom EQs work. Live custom EQs on the Max are confirmed.
+- **Saving, stage 1 (approved by the maintainer 2026-12-15):** the function test's "EQ groups" step (only on an
+  experimental chip with a live EQ, i.e. the Max) sets every announced preset with `0F 0A` and reads the `0x0901` group
+  of each, then sends `0x0900 00 00 <g>` to one other announced preset's group, only when the presets map to the groups
+  1…n one to one (`BudsSession.selectFactoryGroup` refuses anything above `eqPresetCount`), reads it back and asks
+  whether the sound changed. The preset is set again at the end. No NVKEY is written. Open: whether `0x0900`/`0x0901`
+  count the same way as on AB1571AM, and what group the hidden fourth curve `0xF263` is. AirReps Studio's
+  `saveCustomSlot` (read 2026-12-15) appends a new slot as group *count + 1*, so the first slot on the Max would be
+  group 5; it writes only the coefficients and the group list (no `0x0A03`, no `0xEF00` UI data, no `0x09FD`), with
+  no sign it was tried on a Max.
 - **Flycc iOS on these headphones (tester's screenshots, 2026-12-11):** chip shown as "AB1562AE" (FlyEQ read `AB1562E`
   from NVKEY `0x1002`, so Flycc's label probably comes from its own model table), BLE name `cc ultra max`, one battery
   (79 %). EQ Select offers **3 presets: Z EQ, Ultra Bass, Pure Voice** (Z EQ selected, matches the EQ byte `0x30` =

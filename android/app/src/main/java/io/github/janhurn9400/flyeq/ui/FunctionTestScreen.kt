@@ -277,6 +277,7 @@ private fun title(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsSt
     is Kind.Noise -> stringResource(R.string.ft_noise, stringResource(kind.mode.title()))
     is Kind.Preset -> stringResource(R.string.ft_preset, model.presetName(kind.preset, buds))
     Kind.CustomEQ -> stringResource(R.string.ft_custom_eq)
+    Kind.EqGroups -> stringResource(R.string.ft_eq_groups)
     Kind.Options -> stringResource(R.string.ft_options)
 }
 
@@ -288,6 +289,7 @@ private fun instruction(kind: Kind): String = when (kind) {
     is Kind.Noise -> stringResource(R.string.ft_noise_hint)
     is Kind.Preset -> stringResource(R.string.ft_preset_hint)
     Kind.CustomEQ -> stringResource(R.string.ft_custom_eq_hint)
+    Kind.EqGroups -> stringResource(R.string.ft_eq_groups_hint)
     Kind.Options -> stringResource(R.string.ft_options_hint)
 }
 
@@ -305,4 +307,5 @@ private fun question(kind: Kind): Pair<Int, List<Int>>? = when (kind) {
     is Kind.Noise -> R.string.ft_q_noise to listOf(kind.mode.title())
     is Kind.Preset -> R.string.ft_q_preset to emptyList()
     Kind.CustomEQ -> R.string.ft_q_custom_eq to emptyList()
+    Kind.EqGroups -> R.string.ft_q_eq_groups to emptyList()
 }

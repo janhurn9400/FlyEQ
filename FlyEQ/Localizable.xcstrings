@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "EQ groups": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ-Gruppen"
+          }
+        }
+      }
+    },
+    "Play music. FlyEQ switches through the presets once and reads which EQ group each one is. Then it goes back and switches to another preset the way a saved EQ would be switched. Listen for that last switch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel Musik ab. FlyEQ schaltet einmal durch die Presets und liest, welche EQ-Gruppe jedes ist. Dann geht es zurück und wechselt auf ein anderes Preset so, wie ein gespeicherter EQ umgeschaltet würde. Achte auf diesen letzten Wechsel."
+          }
+        }
+      }
+    },
+    "Did the last switch change the sound?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat der letzte Wechsel den Klang verändert?"
+          }
+        }
+      }
+    },
     "FlyEQ is made for AirPods-style clones with an Airoha chip. Brand headphones (e.g. Soundpeats, Tracer, Sony, JBL) use other chips and won't be supported; a report doesn't change that.": {
       "localizations": {
         "de": {

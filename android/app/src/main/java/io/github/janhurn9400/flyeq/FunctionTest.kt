@@ -32,6 +32,7 @@ class FunctionTest(private val model: AppModel) {
         data class Noise(val mode: NoiseControl) : Kind()
         data class Preset(val preset: EQPreset) : Kind()
         data object CustomEQ : Kind()
+        data object EqGroups : Kind()
         data object Options : Kind()
 
         val id: String
@@ -42,6 +43,7 @@ class FunctionTest(private val model: AppModel) {
                 is Noise -> "noise.${mode.raw}"
                 is Preset -> "preset.${preset.raw}"
                 CustomEQ -> "customEQ"
+                EqGroups -> "eqGroups"
                 Options -> "options"
             }
     }
@@ -76,6 +78,8 @@ class FunctionTest(private val model: AppModel) {
     private var backup: DeviceSettings? = null
     private var backupCustom: String? = null
     private var wrote = false
+    /** The EQ group step switched with `0x0900`; the settings byte may not show it, so the preset is set again. */
+    private var switchedGroup = false
 
     init {
         val kinds = mutableListOf<Kind>(Kind.Battery, Kind.TouchNoise, Kind.CaseLid)
@@ -93,6 +97,9 @@ class FunctionTest(private val model: AppModel) {
             }
             kinds += Kind.Preset(preset)
             if (state.allowsCustomEQ) kinds += Kind.CustomEQ
+            // Chips without verified slots but with a live EQ (the Max V3 TB): how the EQ groups are numbered, the
+            // first step towards saving EQs there.
+            if (state.allowsCustomEQ && state.writeAccess == WriteAccess.EXPERIMENTAL) kinds += Kind.EqGroups
             kinds += Kind.Options
         }
         steps.addAll(kinds.map { Step(it) })
@@ -110,6 +117,7 @@ class FunctionTest(private val model: AppModel) {
         is Kind.Noise -> "Noise Control: ${kind.mode.logName}"
         is Kind.Preset -> "EQ preset: ${model.presetName(kind.preset, state)}"
         Kind.CustomEQ -> "Custom EQ"
+        Kind.EqGroups -> "EQ groups"
         Kind.Options -> "More Settings"
     }
 
@@ -144,6 +152,7 @@ class FunctionTest(private val model: AppModel) {
             is Kind.Noise -> write { session.setNoiseControl(k.mode) }
             is Kind.Preset -> write { session.setEQPreset(k.preset) }
             Kind.CustomEQ -> write { session.setCustomEQ(TRIAL_BANDS, masterGain = -6.0) }
+            Kind.EqGroups -> testGroups()
             Kind.Options -> testOptions()
         }
     }
@@ -173,9 +182,10 @@ class FunctionTest(private val model: AppModel) {
             model.applyCustom(custom)
         } else {
             b?.eqPreset?.let { p ->
-                if (state.customEQ != null || state.eqPreset != p) runCatching { session.setEQPreset(p) }.onFailure { ok = false }
+                if (switchedGroup || state.customEQ != null || state.eqPreset != p) runCatching { session.setEQPreset(p) }.onFailure { ok = false }
             }
         }
+        switchedGroup = false
         restored = ok
     }
 
@@ -233,6 +243,50 @@ class FunctionTest(private val model: AppModel) {
             else "Settings changed: " + changed.joinToString(", ") { "[%d] %02X→%02X".format(it.index, it.before, it.after) }
         }
         set(if (matched) Outcome.OBSERVED else Outcome.NOT_OBSERVED, lines.joinToString("\n").ifEmpty { null })
+    }
+
+    /**
+     * Reads the `0x0901` group of every announced preset, then switches to another one with `0x0900`. Sends `0x0900`
+     * only when the presets map to the groups 1…n one to one, so nothing but a factory curve is picked.
+     */
+    private suspend fun testGroups() {
+        val count = state.settings?.eqPresetCount ?: 0
+        if (count < 2) {
+            set(Outcome.SKIPPED, "Settings announce $count presets")
+            return
+        }
+        wrote = true
+        val lines = mutableListOf<String>()
+        try {
+            lines += "At start: group ${session.readEQGroup() ?: "–"}"
+            val presets = EQPreset.entries.take(count)
+            val groups = mutableMapOf<EQPreset, Int?>()
+            for (p in presets) {
+                session.setEQPreset(p)
+                val g = session.readEQGroup()
+                lines += "${model.presetName(p, state)} → group ${g ?: "–"}"
+                groups[p] = g
+            }
+            val start = backup?.eqPreset?.takeIf { it in presets } ?: presets[0]
+            val target = presets.firstOrNull { it != start }
+            val group = target?.let { groups[it] }
+            if (groups.values.toSet() != (1..count).toSet() || group == null) {
+                lines += "Groups don't match the presets one to one: 0x0900 not sent"
+                set(Outcome.NOT_APPLIED, lines.joinToString("\n"))
+                return
+            }
+            session.setEQPreset(start)
+            delay(2000)
+            switchedGroup = true
+            session.selectFactoryGroup(group)
+            val now = session.readEQGroup()
+            val shown = state.eqPreset?.let { model.presetName(it, state) } ?: "–"
+            lines += "0x0900 → group $group (${model.presetName(target, state)}): read back ${now ?: "–"}, settings show $shown"
+            set(Outcome.OK, lines.joinToString("\n"))
+        } catch (e: Exception) {
+            lines += model.message(e)
+            set(outcome(e), lines.joinToString("\n"))
+        }
     }
 
     private suspend fun testOptions() {

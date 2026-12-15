@@ -743,6 +743,9 @@
     <string name="ft_q_noise">Hörst du den Wechsel zu „%1$s“?</string>
     <string name="ft_q_preset">Klingt es anders als vorher?</string>
     <string name="ft_q_custom_eq">Hörst du deutlich mehr Bass?</string>
+    <string name="ft_eq_groups">EQ-Gruppen</string>
+    <string name="ft_eq_groups_hint">Spiel Musik ab. FlyEQ schaltet einmal durch die Presets und liest, welche EQ-Gruppe jedes ist. Dann geht es zurück und wechselt auf ein anderes Preset so, wie ein gespeicherter EQ umgeschaltet würde. Achte auf diesen letzten Wechsel.</string>
+    <string name="ft_q_eq_groups">Hat der letzte Wechsel den Klang verändert?</string>
     <string name="eq_text_paste">EQ-Text einfügen</string>
     <string name="eq_text_empty">Die Zwischenablage ist leer. Kopiere zuerst den EQ-Text (Equalizer APO, AutoEQ oder einen AirReps-Code).</string>
     <string name="eq_text_from_code">Aus einem AirReps-Code, auf der flachen Basis.</string>

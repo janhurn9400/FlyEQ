@@ -13,6 +13,7 @@ final class FunctionTest {
         case noise(NoiseControl)
         case preset(EQPreset)
         case customEQ
+        case eqGroups
         case options
     }
 
@@ -35,6 +36,7 @@ final class FunctionTest {
             case .noise(let n): "noise.\(n.rawValue)"
             case .preset(let p): "preset.\(p.rawValue)"
             case .customEQ: "customEQ"
+            case .eqGroups: "eqGroups"
             case .options: "options"
             }
         }
@@ -51,6 +53,8 @@ final class FunctionTest {
     private var backup: DeviceSettings?
     private var backupCustom: UUID?
     private var wrote = false
+    /// The EQ group step switched with `0x0900`; the settings byte may not show it, so the preset is set again.
+    private var switchedGroup = false
 
     /// How long the watching steps wait for the buds to report something.
     static let watchSeconds = 20
@@ -68,6 +72,9 @@ final class FunctionTest {
                 : count >= 5 ? .ultraBass : (model.session.eqPreset == .slEQ ? EQPreset.allCases[1] : .slEQ)
             kinds += [.preset(preset)]
             if model.session.allowsCustomEQ { kinds += [.customEQ] }
+            // Chips without verified slots but with a live EQ (the Max V3 TB): how the EQ groups are numbered, the
+            // first step towards saving EQs there.
+            if model.session.allowsCustomEQ, model.session.writeAccess == .experimental { kinds += [.eqGroups] }
             kinds += [.options]
         }
         steps = kinds.map { Step(kind: $0) }
@@ -87,6 +94,7 @@ final class FunctionTest {
         case .noise(let n): String(localized: "Noise Control: \(L(n.displayName))")
         case .preset(let p): String(localized: "EQ preset: \(model.presetName(p))")
         case .customEQ: String(localized: "Custom EQ")
+        case .eqGroups: String(localized: "EQ groups")
         case .options: String(localized: "More Settings")
         }
     }
@@ -105,6 +113,8 @@ final class FunctionTest {
             String(localized: "Play music. FlyEQ switches the preset and reads it back.")
         case .customEQ:
             String(localized: "Turn the volume down first, then play music. FlyEQ sends a clear bass boost (+9 dB around 80 Hz). Your EQ is restored at the end.")
+        case .eqGroups:
+            String(localized: "Play music. FlyEQ switches through the presets once and reads which EQ group each one is. Then it goes back and switches to another preset the way a saved EQ would be switched. Listen for that last switch.")
         case .options:
             String(localized: "FlyEQ briefly switches each approved setting, reads it back and sets it back right away. Nothing to listen for here.")
         }
@@ -127,6 +137,7 @@ final class FunctionTest {
         case .noise(let n): String(localized: "Can you hear the switch to “\(L(n.displayName))”?")
         case .preset: String(localized: "Does it sound different than before?")
         case .customEQ: String(localized: "Can you hear clearly more bass?")
+        case .eqGroups: String(localized: "Did the last switch change the sound?")
         }
     }
 
@@ -169,6 +180,8 @@ final class FunctionTest {
             await write {
                 try await self.model.session.setCustomEQ(Self.trialBands, masterGain: -6)
             }
+        case .eqGroups:
+            await testGroups()
         case .options:
             await testOptions()
         }
@@ -195,9 +208,10 @@ final class FunctionTest {
         }
         if let id = backupCustom {
             model.applyCustom(id)
-        } else if let p = backup?.eqPreset, session.customEQ != nil || session.eqPreset != p {
+        } else if let p = backup?.eqPreset, switchedGroup || session.customEQ != nil || session.eqPreset != p {
             do { try await session.setEQPreset(p) } catch { ok = false }
         }
+        switchedGroup = false
         restored = ok
     }
 
@@ -255,6 +269,45 @@ final class FunctionTest {
                          : "Settings changed: " + changed.map { String(format: "[%d] %02X→%02X", $0.index, $0.before, $0.after) }.joined(separator: ", "))
         }
         set(matched ? .observed : .notObserved, lines.isEmpty ? nil : lines.joined(separator: "\n"))
+    }
+
+    /// Reads the `0x0901` group of every announced preset, then switches to another one with `0x0900`. Sends
+    /// `0x0900` only when the presets map to the groups 1…n one to one, so nothing but a factory curve is picked.
+    private func testGroups() async {
+        let session = model.session
+        let count = session.settings?.eqPresetCount ?? 0
+        guard count >= 2 else { set(.skipped, "Settings announce \(count) presets"); return }
+        wrote = true
+        var lines: [String] = []
+        do {
+            lines.append("At start: group \(try await session.readEQGroup().map(String.init) ?? "–")")
+            var groups: [EQPreset: Int] = [:]
+            for p in EQPreset.allCases.prefix(count) {
+                try await session.setEQPreset(p)
+                let g = try await session.readEQGroup()
+                lines.append("\(model.presetName(p)) → group \(g.map(String.init) ?? "–")")
+                groups[p] = g
+            }
+            let start = backup?.eqPreset.flatMap { groups[$0] != nil ? $0 : nil } ?? EQPreset.allCases[0]
+            let expected = Set(1...count)
+            guard Set(groups.values) == expected, groups.count == count,
+                  let target = EQPreset.allCases.prefix(count).first(where: { $0 != start }), let group = groups[target] else {
+                lines.append("Groups don't match the presets one to one: 0x0900 not sent")
+                set(.notApplied, lines.joined(separator: "\n"))
+                return
+            }
+            try await session.setEQPreset(start)
+            try await Task.sleep(for: .seconds(2))
+            switchedGroup = true
+            try await session.selectFactoryGroup(group)
+            let now = try await session.readEQGroup()
+            let shown = session.settings?.eqPreset.map(model.presetName) ?? "–"
+            lines.append("0x0900 → group \(group) (\(model.presetName(target))): read back \(now.map(String.init) ?? "–"), settings show \(shown)")
+            set(.ok, lines.joined(separator: "\n"))
+        } catch {
+            lines.append(AppModel.message(for: error))
+            set(Self.outcome(for: error), lines.joined(separator: "\n"))
+        }
     }
 
     private func testOptions() async {
