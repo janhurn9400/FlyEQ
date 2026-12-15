@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.12",
+          "buildVersion": "43",
+          "date": "2026-12-15",
+          "localizedDescription": "**Clearer reports, and a first step towards saving EQs on the Max V3 TB.**\n\n- **Unknown earbuds report:** says up front that FlyEQ is made for AirPods-style clones with an Airoha chip and that brand headphones (Soundpeats, Tracer, Sony, JBL …) won't be supported. Before a GitHub issue opens it asks \"Are these AirPods-style earbuds?\"; headphones with a Qualcomm chip are recognised and need no report, and the same earbuds aren't reported twice. Saving the report as a file still works in every case.\n- **Max V3 TB, function test:** a new \"EQ groups\" step reads how the headphones number their EQ presets and switches once the way a saved EQ would be switched. Nothing is written to the headphones. Its report decides whether saving EQs on the Max can come next. Full 10-band custom EQs on the Max are now confirmed (thanks, dduke2!).\n\n**Install:** Android → `FlyEQ-0.9.12.apk`, Mac → `FlyEQ-0.9.12.dmg`, iPhone → `FlyEQ-0.9.12.ipa` via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.\n\nThe APK is signed with FlyEQ's own key. Certificate SHA-256: `EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4`",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.12/FlyEQ-0.9.12.ipa",
+          "size": 7475673,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.11",
           "buildVersion": "42",
           "date": "2026-12-13",
