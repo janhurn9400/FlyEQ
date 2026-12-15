@@ -195,7 +195,11 @@ With a free Apple ID, apps installed this way need a refresh in AltStore or Side
 - 🧪 **Other Airoha chips** on the same control channel: experimental, every change is read back.
 - 👀 **Everything else:** read only. Earbuds without an Airoha chip, such as Huilian builds (StarFun app) or the Jenny *Pro 3 SE* (XiaoBai chip, no app), are recognised and marked as not supported.
 
-Not supported yet? A short guided function test or a one-click, read-only diagnostics report helps to add your earbuds, see [CONTRIBUTING.md](CONTRIBUTING.md).
+> [!NOTE]
+> ### 🎧 Got earbuds that aren't fully supported? Help add them
+> FlyEQ unlocks a new model from what people report. A **one-click, read-only report** — or a short **guided function test** — shows what your earbuds can do, and the next person with the same pair gets them supported. It sends nothing on its own; you attach a plain file to an issue yourself.
+>
+> **→ [How to help, step by step](CONTRIBUTING.md#-help-add-your-earbuds)**
 
 **Safe by design.** Every outgoing command passes an allowlist of known settings commands. No firmware updates, no flash erase, no RAM writes; the only stored data FlyEQ writes are the four EQ slots, exactly like the official app. Details in [docs/protocol.md](docs/protocol.md).
 
