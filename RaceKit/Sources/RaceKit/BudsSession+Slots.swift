@@ -99,6 +99,87 @@ extension BudsSession {
         customEQ = nil
     }
 
+    // MARK: - Save trial on the old layout (function test, Max V3 TB)
+
+    /// What the save trial changed, so it can be undone.
+    public struct OldLayoutTrial: Sendable, Equatable {
+        public let groupList: [UInt8]
+        public let coef: [UInt8]
+        public let previousGroup: Int?
+        public let group: Int
+    }
+
+    /// Function test on the Max V3 TB, first half: checks and backs up (reads only). Only when `0xF233` points to
+    /// `0xF234`, slot 1 is empty and not in the list yet. Keep the result to undo the trial even if saving fails.
+    public func prepareOldLayoutTrial() async throws -> OldLayoutTrial {
+        try await checkWritable()
+        guard chip?.isVerified != true, settings?.hasFullFlyccLayout != true, allowsCustomEQ else { throw BudsError.rejected }
+        guard StockCurve.oldLayoutGroupList(try await readNVKey(StockCurve.oldAudioPathKey)) == OldLayoutSlots.groupList else {
+            throw BudsError.verificationFailed("EQ audio path is not 0xF234")
+        }
+        let key = OldLayoutSlots.coefKey(0)
+        let list = try await readNVKey(OldLayoutSlots.groupList)
+        guard let added = OldLayoutSlots.groupList(list, adding: 0) else {
+            throw BudsError.verificationFailed("EQ group list unreadable or already holds slot 1")
+        }
+        let coef = try await readNVKey(key)
+        guard coef == OldLayoutSlots.empty else { throw BudsError.verificationFailed("Custom slot 1 is not empty") }
+        return OldLayoutTrial(groupList: list, coef: coef, previousGroup: try await readEQSelection(), group: added.index)
+    }
+
+    /// Second half (approved by the maintainer 2026-12-15): saves `bands` to custom slot 1 the way the Airoha SDK does
+    /// on the old layout: `0x0A03` + `0x0A01` coefficients to `0xF27C`, the group list `0xF234` with `0xF27C`
+    /// appended, `0x09FD 00 7C F2`, then `0x0900` to the new group. Every write is read back. Headphones: nothing is
+    /// relayed. Undo with `undoOldLayoutTrial`.
+    public func oldLayoutTrialSave(_ trial: OldLayoutTrial, bands: [PEQBand], masterGain: Double) async throws {
+        try await checkWritable()
+        try AirohaPEQ.validate(bands)
+        let key = OldLayoutSlots.coefKey(0)
+        guard let added = OldLayoutSlots.groupList(trial.groupList, adding: 0), added.index == trial.group,
+              try await readNVKey(OldLayoutSlots.groupList) == trial.groupList,
+              try await readNVKey(key) == trial.coef else {
+            throw BudsError.verificationFailed("Earbuds changed since the backup")
+        }
+        let data = try await Task.detached(priority: .userInitiated) {
+            try OldLayoutSlots.coefficientData(bands, masterGain: masterGain)
+        }.value
+        try await writeNVKey(key, data, partner: nil)
+        guard try await readNVKey(key) == data else { throw BudsError.verificationFailed("NVKEY 0xF27C not applied") }
+        try await writeNVKey(OldLayoutSlots.groupList, added.list, partner: nil)
+        guard try await readNVKey(OldLayoutSlots.groupList) == added.list else {
+            throw BudsError.verificationFailed("NVKEY 0xF234 not applied")
+        }
+        let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: [6, 0])
+        let apply = RaceFrame.encode(type: .command, id: RaceID.peqGroupApply, payload: [0] + PEQSlots.le16(key))
+        try expect(try await response(prep), [1])
+        try expect(try await response(apply), [0])
+        try await selectEQ(added.index)
+        customEQ = nil
+    }
+
+    /// Undoes the save trial: back to the group that played before, then the group list and slot 1 as they were,
+    /// each read back. Safe to call after a trial that stopped halfway. Does not ask `checkWritable`: with group 5
+    /// playing, the settings EQ byte can point past the announced presets and the layout check would block the undo;
+    /// the trial itself was only possible after that check passed.
+    public func undoOldLayoutTrial(_ trial: OldLayoutTrial) async throws {
+        await ensureChip()
+        guard chip != nil else { throw BudsError.notConnected }
+        let count = settings?.eqPresetCount ?? 0
+        let back = trial.previousGroup.flatMap { $0 >= 1 && $0 <= count ? $0 : nil } ?? 1
+        try await selectEQ(back)
+        let key = OldLayoutSlots.coefKey(0)
+        if try await readNVKey(OldLayoutSlots.groupList) != trial.groupList {
+            try await writeNVKey(OldLayoutSlots.groupList, trial.groupList, partner: nil)
+            guard try await readNVKey(OldLayoutSlots.groupList) == trial.groupList else {
+                throw BudsError.verificationFailed("NVKEY 0xF234 not restored")
+            }
+        }
+        if try await readNVKey(key) != trial.coef {
+            try await writeNVKey(key, trial.coef, partner: nil)
+            guard try await readNVKey(key) == trial.coef else { throw BudsError.verificationFailed("NVKEY 0xF27C not restored") }
+        }
+    }
+
     // MARK: - Internals
 
     func readEQSelection() async throws -> Int? {

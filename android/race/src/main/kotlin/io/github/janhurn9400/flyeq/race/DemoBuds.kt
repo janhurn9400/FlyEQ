@@ -59,7 +59,9 @@ class DemoBuds(
     /** No partner bud (only one bud connected): slot writes go to the agent only. */
     var single = false
 
-    private val groupCount get() = PEQSlots.parseGroupList(stored[0].getValue(PEQSlots.GROUP_LIST))!!.size
+    private val groupCount
+        get() = stored[0][PEQSlots.GROUP_LIST]?.let { PEQSlots.parseGroupList(it)?.size }
+            ?: (settings[DeviceSettings.EQ_PRESET_INDEX].toInt() shr 4 and 0x0F)
     private val selection get() = (settings[DeviceSettings.EQ_PRESET_INDEX].toInt() and 0x0F) + 1
 
     private fun select(index: Int) {

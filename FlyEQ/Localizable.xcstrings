@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Save to the headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf den Kopfhörer speichern"
+          }
+        }
+      }
+    },
+    "Turn the volume down first, then play music. FlyEQ saves a clear bass boost (+9 dB around 80 Hz) into the headphones' first custom slot and switches to it. At the end of the test the slot is emptied again and your preset comes back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stell zuerst die Lautstärke leiser, dann spiel Musik ab. FlyEQ speichert einen deutlichen Bass-Boost (+9 dB um 80 Hz) in den ersten eigenen Platz des Kopfhörers und schaltet darauf um. Am Ende des Tests wird der Platz wieder geleert und dein Preset kommt zurück."
+          }
+        }
+      }
+    },
     "EQ groups": {
       "localizations": {
         "de": {

@@ -214,6 +214,35 @@ class OldLayoutSessionTest {
 
     private fun str(o: kotlinx.serialization.json.JsonElement?) = (o as kotlinx.serialization.json.JsonPrimitive).content
 
+    /** The function test's save trial on the Max V3 TB: slot 1 written, appended as group 5, selected, then undone. */
+    @Test fun oldLayoutSaveTrial() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(dispatcher + SupervisorJob())
+        val keys = (fixture["nvkeys"] as kotlinx.serialization.json.JsonObject).mapKeys { it.key.removePrefix("0x").toInt(16) }
+            .mapValues { hexBytes(str(it.value))!! }
+        val buds = DemoBuds(scope, replyDelayMillis = 20, chipName = "AB1562E", nvkeys = keys).apply {
+            settings = hexBytes(str(fixture["settings"]))!!
+        }
+        val s = BudsSession(buds, scope, keepAliveMillis = 0, requestTimeoutMillis = 300, compute = dispatcher)
+        runCurrent()
+        s.refresh()
+        val list = keys.getValue(0xF234)
+        assertTrue(runCatching { s.prepareOldLayoutTrial() }.exceptionOrNull() is BudsError.Rejected) // no model picked
+        s.setLiveEQUnlocked(true)
+        val bands = listOf(PEQBand(80.0, 9.0, 0.8))
+        val trial = s.prepareOldLayoutTrial()
+        assertEquals(5, trial.group)
+        assertTrue(trial.coef.contentEquals(bytesOf(0)) && trial.groupList.contentEquals(list))
+        s.oldLayoutTrialSave(trial, bands, -6.0)
+        assertTrue(s.readNVKey(0xF27C).contentEquals(OldLayoutSlots.coefficientData(bands, -6.0)))
+        assertEquals(0xF27C, PEQSlots.parseGroupList(s.readNVKey(0xF234))!!.last().first().key)
+        assertFalse(buds.written.any { RaceFrame.decodeOrNull(it)?.id == RaceID.RELAY })
+        assertTrue(runCatching { s.prepareOldLayoutTrial() }.isFailure) // slot 1 is in the list now
+        s.undoOldLayoutTrial(trial)
+        assertTrue(s.readNVKey(0xF234).contentEquals(list))
+        assertTrue(s.readNVKey(0xF27C).contentEquals(bytesOf(0)))
+    }
+
     @Test fun readsFactoryTuningsAndUnlocksLiveEQ() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val scope = CoroutineScope(dispatcher + SupervisorJob())

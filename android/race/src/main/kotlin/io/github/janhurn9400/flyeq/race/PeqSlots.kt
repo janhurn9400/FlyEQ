@@ -136,7 +136,8 @@ object PEQSlots {
             RaceID.EQ_SELECT ->
                 return if (!relayed && d.size == 3 && d.u8(0) == 0 && d.u8(1) == 0 && d.u8(2) in 1..9) null else "invalid"
             RaceID.PEQ_GROUP_APPLY ->
-                return if (d.size == 3 && d.u8(0) == 0 && (d.u16(1) - COEF_BASE) in 0 until COUNT) null else "invalid"
+                return if (d.size == 3 && d.u8(0) == 0 &&
+                    ((d.u16(1) - COEF_BASE) in 0 until COUNT || OldLayoutSlots.isCoefKey(d.u16(1)))) null else "invalid"
             RaceID.RELAY -> {
                 if (relayed || d.size < 8) return "invalid relay"
                 val innerBytes = d.copyOfRange(2, d.size)
@@ -170,6 +171,9 @@ object PEQSlots {
                     val ok = groups != null && groups.size in 5..9 && groups.all { g -> g.all { it.key in groupKeys } }
                     return if (ok) null else "invalid group list"
                 }
+                // Old layout (Max V3 TB): approved 2026-12-15 for the function test's save trial.
+                val old = OldLayoutSlots.checkWrite(key, data)
+                if (old is OldLayoutSlots.Verdict.Checked) return old.refusal
                 return "NVKEY 0x%04X not allowed".format(key)
             }
             else -> return "unknown"

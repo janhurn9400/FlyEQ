@@ -14,6 +14,7 @@ final class FunctionTest {
         case preset(EQPreset)
         case customEQ
         case eqGroups
+        case slotSave
         case options
     }
 
@@ -37,6 +38,7 @@ final class FunctionTest {
             case .preset(let p): "preset.\(p.rawValue)"
             case .customEQ: "customEQ"
             case .eqGroups: "eqGroups"
+            case .slotSave: "slotSave"
             case .options: "options"
             }
         }
@@ -55,6 +57,8 @@ final class FunctionTest {
     private var wrote = false
     /// The EQ group step switched with `0x0900`; the settings byte may not show it, so the preset is set again.
     private var switchedGroup = false
+    /// The save trial's backup while slot 1 holds the test curve; undone in `restore()`.
+    private var oldTrial: BudsSession.OldLayoutTrial?
 
     /// How long the watching steps wait for the buds to report something.
     static let watchSeconds = 20
@@ -74,8 +78,12 @@ final class FunctionTest {
             if model.session.allowsCustomEQ { kinds += [.customEQ] }
             // Chips without verified slots but with a live EQ (the Max V3 TB): how the EQ groups are numbered, the
             // first step towards saving EQs there.
-            if model.session.allowsCustomEQ, model.session.writeAccess == .experimental { kinds += [.eqGroups] }
+            let oldLayout = model.session.allowsCustomEQ && model.session.writeAccess == .experimental
+            if oldLayout { kinds += [.eqGroups] }
             kinds += [.options]
+            // Last, the save trial (approved 2026-12-15): writes slot 1 on the headphones, undone at the end. After
+            // "More Settings", because with the slot playing the settings EQ byte may point past the presets.
+            if oldLayout { kinds += [.slotSave] }
         }
         steps = kinds.map { Step(kind: $0) }
     }
@@ -95,6 +103,7 @@ final class FunctionTest {
         case .preset(let p): String(localized: "EQ preset: \(model.presetName(p))")
         case .customEQ: String(localized: "Custom EQ")
         case .eqGroups: String(localized: "EQ groups")
+        case .slotSave: String(localized: "Save to the headphones")
         case .options: String(localized: "More Settings")
         }
     }
@@ -113,6 +122,8 @@ final class FunctionTest {
             String(localized: "Play music. FlyEQ switches the preset and reads it back.")
         case .customEQ:
             String(localized: "Turn the volume down first, then play music. FlyEQ sends a clear bass boost (+9 dB around 80 Hz). Your EQ is restored at the end.")
+        case .slotSave:
+            String(localized: "Turn the volume down first, then play music. FlyEQ saves a clear bass boost (+9 dB around 80 Hz) into the headphones' first custom slot and switches to it. At the end of the test the slot is emptied again and your preset comes back.")
         case .eqGroups:
             String(localized: "Play music. FlyEQ switches through the presets once and reads which EQ group each one is. Then it goes back and switches to another preset the way a saved EQ would be switched. Listen for that last switch.")
         case .options:
@@ -138,6 +149,7 @@ final class FunctionTest {
         case .preset: String(localized: "Does it sound different than before?")
         case .customEQ: String(localized: "Can you hear clearly more bass?")
         case .eqGroups: String(localized: "Did the last switch change the sound?")
+        case .slotSave: String(localized: "Can you hear clearly more bass?")
         }
     }
 
@@ -182,6 +194,8 @@ final class FunctionTest {
             }
         case .eqGroups:
             await testGroups()
+        case .slotSave:
+            await testSlotSave()
         case .options:
             await testOptions()
         }
@@ -203,6 +217,20 @@ final class FunctionTest {
         wrote = false
         var ok = true
         let session = model.session
+        // The save trial first: back to the old group, then the group list and slot 1 as they were.
+        if let trial = oldTrial, let i = steps.firstIndex(where: { $0.kind == .slotSave }) {
+            var detail = steps[i].detail.map { [$0] } ?? []
+            do {
+                try await session.undoOldLayoutTrial(trial)
+                detail.append("Undone: group list and slot 1 as before, read back")
+                oldTrial = nil
+            } catch {
+                ok = false
+                detail.append("Undo failed: \(AppModel.message(for: error))")
+            }
+            steps[i].detail = detail.joined(separator: "\n")
+            switchedGroup = true
+        }
         if let n = backup?.noiseControl, session.noiseControl != n {
             do { try await session.setNoiseControl(n) } catch { ok = false }
         }
@@ -303,6 +331,32 @@ final class FunctionTest {
             let now = try await session.readEQGroup()
             let shown = session.settings?.eqPreset.map(model.presetName) ?? "–"
             lines.append("0x0900 → group \(group) (\(model.presetName(target))): read back \(now.map(String.init) ?? "–"), settings show \(shown)")
+            set(.ok, lines.joined(separator: "\n"))
+        } catch {
+            lines.append(AppModel.message(for: error))
+            set(Self.outcome(for: error), lines.joined(separator: "\n"))
+        }
+    }
+
+    /// Saves the trial bass boost to custom slot 1 on the old layout and switches to it; `restore()` undoes it.
+    /// Only after the EQ groups step passed in this test.
+    private func testSlotSave() async {
+        guard steps.contains(where: { $0.kind == .eqGroups && $0.outcome == .ok }) else {
+            set(.skipped, "Needs the EQ groups step to pass first")
+            return
+        }
+        let session = model.session
+        wrote = true
+        var lines: [String] = []
+        do {
+            let trial = try await session.prepareOldLayoutTrial()
+            oldTrial = trial
+            lines.append("Backup: group list \(PEQSlots.parseGroupList(trial.groupList)?.count ?? 0) groups, slot 1 \(hexString(trial.coef)), group \(trial.previousGroup.map(String.init) ?? "–")")
+            switchedGroup = true
+            try await session.oldLayoutTrialSave(trial, bands: Self.trialBands, masterGain: -6)
+            let now = try await session.readEQGroup()
+            let byte = session.settings.flatMap { $0.raw.count > 10 ? String(format: "%02X", $0.raw[10]) : nil } ?? "–"
+            lines.append("Saved to 0xF27C, group list → \(trial.group) groups, 0x0900 → group \(trial.group): read back \(now.map(String.init) ?? "–"), settings EQ byte \(byte)")
             set(.ok, lines.joined(separator: "\n"))
         } catch {
             lines.append(AppModel.message(for: error))

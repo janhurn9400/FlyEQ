@@ -747,6 +747,8 @@
     <string name="ft_q_custom_eq">Can you hear clearly more bass?</string>
     <string name="ft_eq_groups">EQ groups</string>
     <string name="ft_eq_groups_hint">Play music. FlyEQ switches through the presets once and reads which EQ group each one is. Then it goes back and switches to another preset the way a saved EQ would be switched. Listen for that last switch.</string>
+    <string name="ft_slot_save">Save to the headphones</string>
+    <string name="ft_slot_save_hint">Turn the volume down first, then play music. FlyEQ saves a clear bass boost (+9 dB around 80 Hz) into the headphones\' first custom slot and switches to it. At the end of the test the slot is emptied again and your preset comes back.</string>
     <string name="ft_q_eq_groups">Did the last switch change the sound?</string>
     <string name="eq_text_paste">Paste EQ text</string>
     <string name="eq_text_empty">The clipboard is empty. Copy the EQ text first (Equalizer APO, AutoEQ or an AirReps code).</string>

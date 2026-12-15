@@ -18,6 +18,8 @@ final class MockBuds: RaceTransport {
     var peqFrames: [[UInt8]] = []
     var chipName = "AB1571AM_Earbuds"  // NVKEY 0x1002, as the real buds report it
     var nvkeys: [UInt16: [UInt8]] = [:]  // further NVKEY values (anything else answers [0])
+    var group = 1                         // 0x0900 / 0x0901 EQ group
+    var failWritesTo: UInt16?             // simulate a 0x0A01 that is refused for this key
 
     func write(_ frame: [UInt8]) throws(TransportError) {
         let v = OutgoingGuard.check(frame)
@@ -32,6 +34,25 @@ final class MockBuds: RaceTransport {
                                          payload: [UInt8(value.count & 0xFF), UInt8(value.count >> 8)] + value)
             Task { @MainActor in self.onData?(frame) }
             return
+        }
+        func answer(_ payload: [UInt8]) {
+            let f = RaceFrame.encode(type: .response, id: p.id, payload: payload)
+            Task { @MainActor in self.onData?(f) }
+        }
+        switch p.id {
+        case RaceID.nvkeyPrepare: answer([1]); return
+        case RaceID.nvkeyWrite:
+            let key = UInt16(p.payload[0]) | UInt16(p.payload[1]) << 8
+            if key == failWritesTo { answer([1]); return }
+            nvkeys[key] = Array(p.payload[2...])
+            answer([0]); return
+        case RaceID.peqGroupApply: answer([0]); return
+        case RaceID.eqSelect:
+            group = Int(p.payload[2])
+            settings[10] = settings[10] & 0xF0 | UInt8(group - 1)
+            answer([0, 0, 0]); return
+        case RaceID.eqCurrent: answer([0, 0, 0, UInt8(group)]); return
+        default: break
         }
         if p.id == RaceID.peqRealtime {
             peqFrames.append(frame)
@@ -269,6 +290,62 @@ final class DeadLink: RaceTransport {
         let voice = try await s.readStockCurve(EQPreset(rawValue: 2)!).responseDB(at: [32, 2000])
         // (+12.8 dB at 32 Hz against +6.4 dB; relative to its low end Pure Voice keeps more at 2 kHz.)
         #expect(bass[0] > voice[0] && voice[1] - voice[0] > bass[1] - bass[0])
+    }
+
+    /// The function test's save trial on the Max V3 TB: slot 1 written, appended as group 5, selected, then undone.
+    @Test func oldLayoutSaveTrial() async throws {
+        struct Fixture: Decodable { let settings: String; let nvkeys: [String: String] }
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let f = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: root.appending(path: "shared/fixtures/stock-presets-ab1562e.json")))
+        let (s, buds) = makeSession(chip: "AB1562E")
+        buds.settings = hex(f.settings)
+        for (k, v) in f.nvkeys { buds.nvkeys[UInt16(k.dropFirst(2), radix: 16)!] = hex(v) }
+        buds.nvkeys[0xF27C] = [0]
+        buds.group = 2
+        try await s.refresh()
+        let list = try #require(buds.nvkeys[0xF234])
+        // Without the live EQ unlocked (no model picked) nothing is written.
+        await #expect(throws: BudsError.rejected) { _ = try await s.prepareOldLayoutTrial() }
+        s.liveEQUnlocked = { true }
+        let bands = [PEQBand(frequency: 80, gain: 9, q: 0.8)]
+        let trial = try await s.prepareOldLayoutTrial()
+        #expect(trial.group == 5 && trial.previousGroup == 2 && trial.coef == [0] && trial.groupList == list)
+        try await s.oldLayoutTrialSave(trial, bands: bands, masterGain: -6)
+        #expect(buds.group == 5)
+        #expect(buds.nvkeys[0xF27C] == (try OldLayoutSlots.coefficientData(bands, masterGain: -6)))
+        #expect(PEQSlots.parseGroupList(buds.nvkeys[0xF234]!)?.last?.first?.key == 0xF27C)
+        // Nothing went to the AB1571AM keys, nothing was relayed.
+        #expect(buds.nvkeys.keys.allSatisfy { !(0xE400...0xE4FF).contains($0) && !(0xEF00...0xEF1F).contains($0) })
+        #expect(!buds.written.contains { (try? RaceFrame.decode($0))?.id == RaceID.relay })
+        // A second trial is refused while slot 1 is in the list.
+        await #expect(throws: BudsError.self) { _ = try await s.prepareOldLayoutTrial() }
+        try await s.undoOldLayoutTrial(trial)
+        #expect(buds.group == 2 && buds.nvkeys[0xF234] == list && buds.nvkeys[0xF27C] == [0])
+    }
+
+    /// A refused write halfway leaves nothing the undo can't put back.
+    @Test func oldLayoutSaveTrialUndoesAfterFailure() async throws {
+        struct Fixture: Decodable { let settings: String; let nvkeys: [String: String] }
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let f = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: root.appending(path: "shared/fixtures/stock-presets-ab1562e.json")))
+        let (s, buds) = makeSession(chip: "AB1562E")
+        buds.settings = hex(f.settings)
+        for (k, v) in f.nvkeys { buds.nvkeys[UInt16(k.dropFirst(2), radix: 16)!] = hex(v) }
+        buds.nvkeys[0xF27C] = [0]
+        try await s.refresh()
+        s.liveEQUnlocked = { true }
+        let list = try #require(buds.nvkeys[0xF234])
+        let trial = try await s.prepareOldLayoutTrial()
+        buds.failWritesTo = 0xF234
+        await #expect(throws: BudsError.self) {
+            try await s.oldLayoutTrialSave(trial, bands: [PEQBand(frequency: 80, gain: 9, q: 0.8)], masterGain: -6)
+        }
+        #expect(buds.nvkeys[0xF27C] != [0])  // the coefficients went in before the list failed
+        buds.failWritesTo = nil
+        try await s.undoOldLayoutTrial(trial)
+        #expect(buds.nvkeys[0xF234] == list && buds.nvkeys[0xF27C] == [0] && buds.group == 1)
     }
 
     @Test func unverifiedChipStaysReadOnly() async throws {

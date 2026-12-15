@@ -86,4 +86,32 @@ import Testing
         list[list.count - 2] = 0x00; list[list.count - 1] = 0xF0
         #expect(!OutgoingGuard.check(Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(PEQSlots.groupList) + list)).allowed)
     }
+
+    /// Old layout (Max V3 TB, approved 2026-12-15): only slot coefficients, the empty marker and a clean group list.
+    @Test func guardOldLayout() throws {
+        let coef = try OldLayoutSlots.coefficientData([PEQBand(frequency: 80, gain: 9, q: 0.8)], masterGain: -6)
+        let list = hex("0400" + "0100000060f2" + "0100000061f2" + "0100000062f2" + "0100000063f2")
+        let longer = try #require(OldLayoutSlots.groupList(list, adding: 0))
+        #expect(longer.index == 5)
+        #expect(OldLayoutSlots.groupList(longer.list, adding: 0) == nil)  // already there
+        let allowed: [[UInt8]] = [
+            Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(0xF27C) + coef),
+            Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(0xF27C) + [0]),
+            Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(0xF234) + longer.list),
+            Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(0xF234) + list),
+            Self.frame(RaceID.peqGroupApply, [0, 0x7C, 0xF2]),
+        ]
+        for f in allowed { #expect(OutgoingGuard.check(f).allowed, "\(hexString(f))") }
+        var foreign = list
+        foreign[foreign.count - 1] = 0xE4  // 0xE463: not an EQ key
+        let refused: [[UInt8]] = [
+            Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(0xF27C) + [1, 2, 3]),        // not coefficients
+            Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(0xF280) + coef),             // not a slot
+            Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(0xF260) + coef),             // factory curve
+            Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(0xF234) + foreign),
+            Self.frame(RaceID.nvkeyWrite, PEQSlots.le16(0xF233) + hex("0100000034f2")),
+            Self.frame(RaceID.peqGroupApply, [0, 0x60, 0xF2]),
+        ]
+        for f in refused { #expect(!OutgoingGuard.check(f).allowed, "\(hexString(f))") }
+    }
 }

@@ -23,6 +23,7 @@ Every write command is approved by the maintainer one by one and added to both a
 | Button sensitivity L/R, press timing, wind sensitivity, end call | `05 5A 07 00 00 21 0F <11/12/13/16/1A> 00 00 <value>`, values: 11/12 `50–100` (%), 13 `(long << 4) \| speed` with 0–2 each, 16 `0–2`, 1A `0/1` | 2026-12-05 | **verified 2026-12-05** in the CLI (`tools/test_new_settings.sh`): one byte each changed at index = ID (17, 18, 19, 22, 26), reset without difference to the backup. Commands from the Flycc Android capture |
 
 | Save custom EQ to slot 1–4 (like Flycc "Save"): `0x0D00`, `0x0D01` relay, `0x0A03 <len>`, `0x0A01` only `0xEF00–03`, `0xEF10–13`, `0xE42C–2F`, `0xE402` (group list), `0x09FD 00 <0xE42C–2F>`, `0x0900 00 00 <1–9>`, `0x0901 00 00` | Structure checked per key (`tools/peq_slots.py`, `check_slot_frame`), data built only from parameters. `0xE430` blocked | 2026-12-05 | **verified 2026-12-05** (`race_cli.py peq-save --slot 1`): slot 1 backed up, test curve 1 kHz +8 dB written, read back identically on agent and partner, backup written back and read back identically, selection restored. Group list not written (slot already in use). Free slot 3 (`--new`): group list extended to 8 entries (agent and partner equal, 60 bytes), test curve audible, then a flat curve, the slot stays in the list |
+| Save trial on the old PEQ layout (Max V3 TB, function test only): `0x0A03 <len>`, `0x0A01` only `0xF27C–7F` (valid `0x0E03` coefficients without the leading 00, or the empty marker `00`) and `0xF234` (1–8 groups of one path-0 entry each, keys `0xF260–65` or `0xF27C–7F`), `0x09FD 00 <0xF27C–7F>`, `0x0900 00 00 <1–9>`, `0x0901 00 00`; no relay | `OldLayoutSlots` + `PEQSlots.check` (RaceKit, android/race); the session writes only slot 1 when `0xF233` points to `0xF234`, the slot reads `00` and is not in the list, after backing up the list, slot and group, and undoes everything at the end of the test (`prepareOldLayoutTrial` / `oldLayoutTrialSave` / `undoOldLayoutTrial`). Not in `tools/race_cli.py` (it has uncommitted local changes); the function test is the test on the real headphones | 2026-12-15 | not yet: tester's function test on 0.9.13 or later |
 
 Test procedure (`race_cli.py set-noise` / `set-eq`): read the settings and back them up to `captures/settings-backup-*.hex` → set → read back (index 9) → compare with the state before → reset after 10 s and check again. `set-eq` reports all changed bytes (index 10 too) to find the position of the preset in the settings array. The preset to return to is passed with `--back`.
 Deviation from CLAUDE.md rule 3: the first test ran in the CLI instead of the web app, because Chrome on the Mac cannot connect (see below).
@@ -218,6 +219,14 @@ At init: CMD answer `0D 04 00`.
   so a group switched with `0x0900` shows up like a preset. Restored at the end (`0F 0A` → `30`). The tester gave no
   answer to "did the sound change", so audibility is unconfirmed. A first slot appended to `0xF234` (4 entries, the
   hidden `0xF263` is group 4) would be group 5.
+- **Saving, stage 2 (approved by the maintainer 2026-12-15):** the function test's last step "Save to the
+  headphones" (only after "EQ groups" passed in the same run) backs up `0xF234`, `0xF27C` and the `0x0901` group,
+  writes the trial bass boost (+9 dB at 80 Hz, master −6 dB) to `0xF27C`, appends it to `0xF234` (group 5), sends
+  `0x0A03 06 00` + `0x09FD 00 7C F2` and `0x0900 00 00 05`, reads back the group and records the settings EQ byte
+  (it may point past the three presets while group 5 plays, so the undo does not go through the layout check). The
+  end of the test switches back, writes `0xF234` and `0xF27C` back as they were and reads them back. Deviations from
+  the SDK: no `0xEF00` UI data (FlyEQ keeps the bands in the app; restoring the Max's default UI layout would need
+  another guard exception) and no relay (headphones). Saving for users stays locked until a report confirms it.
 - **Flycc iOS on these headphones (tester's screenshots, 2026-12-11):** chip shown as "AB1562AE" (FlyEQ read `AB1562E`
   from NVKEY `0x1002`, so Flycc's label probably comes from its own model table), BLE name `cc ultra max`, one battery
   (79 %). EQ Select offers **3 presets: Z EQ, Ultra Bass, Pure Voice** (Z EQ selected, matches the EQ byte `0x30` =

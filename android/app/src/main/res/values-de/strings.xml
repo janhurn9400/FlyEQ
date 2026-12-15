@@ -745,6 +745,8 @@
     <string name="ft_q_custom_eq">Hörst du deutlich mehr Bass?</string>
     <string name="ft_eq_groups">EQ-Gruppen</string>
     <string name="ft_eq_groups_hint">Spiel Musik ab. FlyEQ schaltet einmal durch die Presets und liest, welche EQ-Gruppe jedes ist. Dann geht es zurück und wechselt auf ein anderes Preset so, wie ein gespeicherter EQ umgeschaltet würde. Achte auf diesen letzten Wechsel.</string>
+    <string name="ft_slot_save">Auf den Kopfhörer speichern</string>
+    <string name="ft_slot_save_hint">Stell zuerst die Lautstärke leiser, dann spiel Musik ab. FlyEQ speichert einen deutlichen Bass-Boost (+9 dB um 80 Hz) in den ersten eigenen Platz des Kopfhörers und schaltet darauf um. Am Ende des Tests wird der Platz wieder geleert und dein Preset kommt zurück.</string>
     <string name="ft_q_eq_groups">Hat der letzte Wechsel den Klang verändert?</string>
     <string name="eq_text_paste">EQ-Text einfügen</string>
     <string name="eq_text_empty">Die Zwischenablage ist leer. Kopiere zuerst den EQ-Text (Equalizer APO, AutoEQ oder einen AirReps-Code).</string>

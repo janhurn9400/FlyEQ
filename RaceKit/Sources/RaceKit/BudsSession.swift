@@ -184,7 +184,7 @@ public final class BudsSession {
     }
 
     /// Reads the chip once per connection; concurrent callers share one read.
-    private func ensureChip() async {
+    func ensureChip() async {
         guard chip == nil, !chipUnknown else { return }
         if let running = chipTask { return await running.value }
         let task = Task { await self.readChip() }

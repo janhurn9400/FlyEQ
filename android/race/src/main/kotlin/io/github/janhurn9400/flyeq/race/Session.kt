@@ -244,7 +244,7 @@ class BudsSession(
     }
 
     /** Reads the chip once per connection; concurrent callers share one read. */
-    private suspend fun ensureChip() {
+    internal suspend fun ensureChip() {
         val s = _state.value
         if (s.chip != null || s.chipUnknown) return
         chipTask?.let { return it.await() }
@@ -461,6 +461,75 @@ class BudsSession(
         if (index < 1 || index > count) throw BudsError.Rejected
         selectEQ(index)
         _state.update { it.copy(customEQ = null) }
+    }
+
+    /** What the save trial changed, so it can be undone. */
+    data class OldLayoutTrial(val groupList: ByteArray, val coef: ByteArray, val previousGroup: Int?, val group: Int)
+
+    /**
+     * Function test on the Max V3 TB, first half: checks and backs up (reads only). Only when `0xF233` points to
+     * `0xF234`, slot 1 is empty and not in the list yet. Keep the result to undo the trial even if saving fails.
+     * Mirror of RaceKit's `prepareOldLayoutTrial`.
+     */
+    suspend fun prepareOldLayoutTrial(): OldLayoutTrial {
+        checkWritable()
+        val s = _state.value
+        if (s.chip?.isVerified == true || s.settings?.hasFullFlyccLayout == true || !s.allowsCustomEQ) throw BudsError.Rejected
+        if (StockCurve.oldLayoutGroupList(readNVKey(StockCurve.OLD_AUDIO_PATH_KEY)) != OldLayoutSlots.GROUP_LIST) {
+            throw BudsError.VerificationFailed("EQ audio path is not 0xF234")
+        }
+        val list = readNVKey(OldLayoutSlots.GROUP_LIST)
+        val added = OldLayoutSlots.groupList(list, 0)
+            ?: throw BudsError.VerificationFailed("EQ group list unreadable or already holds slot 1")
+        val coef = readNVKey(OldLayoutSlots.coefKey(0))
+        if (!coef.contentEquals(OldLayoutSlots.EMPTY)) throw BudsError.VerificationFailed("Custom slot 1 is not empty")
+        return OldLayoutTrial(list, coef, readEQSelection(), added.second)
+    }
+
+    /**
+     * Second half (approved by the maintainer 2026-12-15): saves [bands] to custom slot 1 the way the Airoha SDK does on
+     * the old layout: `0x0A03` + `0x0A01` coefficients to `0xF27C`, the group list `0xF234` with `0xF27C` appended,
+     * `0x09FD 00 7C F2`, then `0x0900` to the new group. Every write is read back. Headphones: nothing is relayed.
+     */
+    suspend fun oldLayoutTrialSave(trial: OldLayoutTrial, bands: List<PEQBand>, masterGain: Double) {
+        checkWritable()
+        AirohaPEQ.validate(bands)
+        val key = OldLayoutSlots.coefKey(0)
+        val added = OldLayoutSlots.groupList(trial.groupList, 0)
+        if (added == null || added.second != trial.group || !readNVKey(OldLayoutSlots.GROUP_LIST).contentEquals(trial.groupList) ||
+            !readNVKey(key).contentEquals(trial.coef)) {
+            throw BudsError.VerificationFailed("Earbuds changed since the backup")
+        }
+        val data = withContext(Dispatchers.Default) { OldLayoutSlots.coefficientData(bands, masterGain) }
+        writeNVKey(key, data, null)
+        if (!readNVKey(key).contentEquals(data)) throw BudsError.VerificationFailed("NVKEY 0xF27C not applied")
+        writeNVKey(OldLayoutSlots.GROUP_LIST, added.first, null)
+        if (!readNVKey(OldLayoutSlots.GROUP_LIST).contentEquals(added.first)) throw BudsError.VerificationFailed("NVKEY 0xF234 not applied")
+        expect(response(RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_PREPARE, bytesOf(6, 0))), bytesOf(1))
+        expect(response(RaceFrame.encode(RaceType.COMMAND, RaceID.PEQ_GROUP_APPLY, bytesOf(0) + le16(key))), bytesOf(0))
+        selectEQ(added.second)
+        _state.update { it.copy(customEQ = null) }
+    }
+
+    /**
+     * Undoes the save trial: back to the group that played before, then the group list and slot 1 as they were, each
+     * read back. Safe after a trial that stopped halfway. Does not ask [checkWritable]: with group 5 playing, the
+     * settings EQ byte can point past the announced presets and the layout check would block the undo.
+     */
+    suspend fun undoOldLayoutTrial(trial: OldLayoutTrial) {
+        ensureChip()
+        if (_state.value.chip == null) throw BudsError.NotConnected
+        val count = _state.value.settings?.eqPresetCount ?: 0
+        selectEQ(trial.previousGroup?.takeIf { it in 1..count } ?: 1)
+        val key = OldLayoutSlots.coefKey(0)
+        if (!readNVKey(OldLayoutSlots.GROUP_LIST).contentEquals(trial.groupList)) {
+            writeNVKey(OldLayoutSlots.GROUP_LIST, trial.groupList, null)
+            if (!readNVKey(OldLayoutSlots.GROUP_LIST).contentEquals(trial.groupList)) throw BudsError.VerificationFailed("NVKEY 0xF234 not restored")
+        }
+        if (!readNVKey(key).contentEquals(trial.coef)) {
+            writeNVKey(key, trial.coef, null)
+            if (!readNVKey(key).contentEquals(trial.coef)) throw BudsError.VerificationFailed("NVKEY 0xF27C not restored")
+        }
     }
 
     private suspend fun readEQSelection(): Int? {

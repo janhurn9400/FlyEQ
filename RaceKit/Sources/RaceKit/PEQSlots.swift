@@ -125,7 +125,8 @@ public enum PEQSlots {
         case RaceID.eqSelect:
             return !relayed && d.count == 3 && d[0] == 0 && d[1] == 0 && (1...9).contains(d[2]) ? nil : "invalid"
         case RaceID.peqGroupApply:
-            guard d.count == 3, d[0] == 0, (0..<count).contains(Int(u16(d, 1)) - Int(coefBase)) else { return "invalid" }
+            guard d.count == 3, d[0] == 0,
+                  (0..<count).contains(Int(u16(d, 1)) - Int(coefBase)) || OldLayoutSlots.isCoefKey(u16(d, 1)) else { return "invalid" }
             return nil
         case RaceID.relay:
             guard !relayed, d.count >= 8, let inner = try? RaceFrame.decode(Array(d[2...])),
@@ -155,6 +156,8 @@ public enum PEQSlots {
                       groups.allSatisfy({ $0.allSatisfy { groupKeys.contains($0.key) } }) else { return "invalid group list" }
                 return nil
             }
+            // Old layout (Max V3 TB): approved 2026-12-15 for the function test's save trial.
+            if let verdict = OldLayoutSlots.checkWrite(key: key, data: data) { return verdict }
             return "NVKEY 0x\(String(key, radix: 16)) not allowed"
         default:
             return "unknown"

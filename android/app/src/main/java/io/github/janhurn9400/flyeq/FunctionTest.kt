@@ -15,6 +15,7 @@ import io.github.janhurn9400.flyeq.race.FunctionTestReport
 import io.github.janhurn9400.flyeq.race.NoiseControl
 import io.github.janhurn9400.flyeq.race.OutgoingGuard
 import io.github.janhurn9400.flyeq.race.PEQBand
+import io.github.janhurn9400.flyeq.race.PEQSlots
 import io.github.janhurn9400.flyeq.race.WriteAccess
 import kotlinx.coroutines.delay
 
@@ -33,6 +34,7 @@ class FunctionTest(private val model: AppModel) {
         data class Preset(val preset: EQPreset) : Kind()
         data object CustomEQ : Kind()
         data object EqGroups : Kind()
+        data object SlotSave : Kind()
         data object Options : Kind()
 
         val id: String
@@ -44,6 +46,7 @@ class FunctionTest(private val model: AppModel) {
                 is Preset -> "preset.${preset.raw}"
                 CustomEQ -> "customEQ"
                 EqGroups -> "eqGroups"
+                SlotSave -> "slotSave"
                 Options -> "options"
             }
     }
@@ -80,6 +83,8 @@ class FunctionTest(private val model: AppModel) {
     private var wrote = false
     /** The EQ group step switched with `0x0900`; the settings byte may not show it, so the preset is set again. */
     private var switchedGroup = false
+    /** The save trial's backup while slot 1 holds the test curve; undone in [restore]. */
+    private var oldTrial: BudsSession.OldLayoutTrial? = null
 
     init {
         val kinds = mutableListOf<Kind>(Kind.Battery, Kind.TouchNoise, Kind.CaseLid)
@@ -99,8 +104,12 @@ class FunctionTest(private val model: AppModel) {
             if (state.allowsCustomEQ) kinds += Kind.CustomEQ
             // Chips without verified slots but with a live EQ (the Max V3 TB): how the EQ groups are numbered, the
             // first step towards saving EQs there.
-            if (state.allowsCustomEQ && state.writeAccess == WriteAccess.EXPERIMENTAL) kinds += Kind.EqGroups
+            val oldLayout = state.allowsCustomEQ && state.writeAccess == WriteAccess.EXPERIMENTAL
+            if (oldLayout) kinds += Kind.EqGroups
             kinds += Kind.Options
+            // Last, the save trial (approved 2026-12-15): writes slot 1 on the headphones, undone at the end. After
+            // "More Settings", because with the slot playing the settings EQ byte may point past the presets.
+            if (oldLayout) kinds += Kind.SlotSave
         }
         steps.addAll(kinds.map { Step(it) })
     }
@@ -118,6 +127,7 @@ class FunctionTest(private val model: AppModel) {
         is Kind.Preset -> "EQ preset: ${model.presetName(kind.preset, state)}"
         Kind.CustomEQ -> "Custom EQ"
         Kind.EqGroups -> "EQ groups"
+        Kind.SlotSave -> "Save to the headphones"
         Kind.Options -> "More Settings"
     }
 
@@ -153,6 +163,7 @@ class FunctionTest(private val model: AppModel) {
             is Kind.Preset -> write { session.setEQPreset(k.preset) }
             Kind.CustomEQ -> write { session.setCustomEQ(TRIAL_BANDS, masterGain = -6.0) }
             Kind.EqGroups -> testGroups()
+            Kind.SlotSave -> testSlotSave()
             Kind.Options -> testOptions()
         }
     }
@@ -173,6 +184,22 @@ class FunctionTest(private val model: AppModel) {
         if (!wrote) return
         wrote = false
         var ok = true
+        // The save trial first: back to the old group, then the group list and slot 1 as they were.
+        val trial = oldTrial
+        val i = steps.indexOfFirst { it.kind == Kind.SlotSave }
+        if (trial != null && i >= 0) {
+            val detail = listOfNotNull(steps[i].detail).toMutableList()
+            try {
+                session.undoOldLayoutTrial(trial)
+                detail += "Undone: group list and slot 1 as before, read back"
+                oldTrial = null
+            } catch (e: Exception) {
+                ok = false
+                detail += "Undo failed: ${model.message(e)}"
+            }
+            steps[i] = steps[i].copy(detail = detail.joinToString("\n"))
+            switchedGroup = true
+        }
         val b = backup
         b?.noiseControl?.let { n ->
             if (state.noiseControl != n) runCatching { session.setNoiseControl(n) }.onFailure { ok = false }
@@ -282,6 +309,34 @@ class FunctionTest(private val model: AppModel) {
             val now = session.readEQGroup()
             val shown = state.eqPreset?.let { model.presetName(it, state) } ?: "–"
             lines += "0x0900 → group $group (${model.presetName(target, state)}): read back ${now ?: "–"}, settings show $shown"
+            set(Outcome.OK, lines.joinToString("\n"))
+        } catch (e: Exception) {
+            lines += model.message(e)
+            set(outcome(e), lines.joinToString("\n"))
+        }
+    }
+
+    /**
+     * Saves the trial bass boost to custom slot 1 on the old layout and switches to it; [restore] undoes it. Only after
+     * the EQ groups step passed in this test.
+     */
+    private suspend fun testSlotSave() {
+        if (steps.none { it.kind == Kind.EqGroups && it.outcome == Outcome.OK }) {
+            set(Outcome.SKIPPED, "Needs the EQ groups step to pass first")
+            return
+        }
+        wrote = true
+        val lines = mutableListOf<String>()
+        try {
+            val trial = session.prepareOldLayoutTrial()
+            oldTrial = trial
+            val hex = trial.coef.joinToString(" ") { "%02X".format(it) }
+            lines += "Backup: group list ${PEQSlots.parseGroupList(trial.groupList)?.size ?: 0} groups, slot 1 $hex, group ${trial.previousGroup ?: "–"}"
+            switchedGroup = true
+            session.oldLayoutTrialSave(trial, TRIAL_BANDS, -6.0)
+            val now = session.readEQGroup()
+            val byte = state.settings?.raw?.takeIf { it.size > 10 }?.let { "%02X".format(it[10]) } ?: "–"
+            lines += "Saved to 0xF27C, group list → ${trial.group} groups, 0x0900 → group ${trial.group}: read back ${now ?: "–"}, settings EQ byte $byte"
             set(Outcome.OK, lines.joinToString("\n"))
         } catch (e: Exception) {
             lines += model.message(e)
