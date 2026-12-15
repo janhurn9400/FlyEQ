@@ -9,6 +9,27 @@ Sources:
 
 Capture details: 2026-12-03, iPhone17,1 / iOS, buds firmware `V310.1.705.59`, notes in `captures/NOTES.md`.
 
+**How to read this.** This is the working reference for Airoha's RACE protocol as used by these earbuds — what is confirmed, what is still a guess, and every byte FlyEQ is allowed to send. Entries are dated and tagged **observed** / **hypothesis** / **verified**; where sources disagree, the on-device capture wins. The implementations live in [`RaceKit/`](../RaceKit) (Swift) and [`android/race/`](../android/race) (Kotlin), both tested against the shared vectors in [`shared/fixtures/`](../shared/fixtures), with [`tools/race_cli.py`](../tools) for on-device tests. If you only read one section, read **[Approved write commands](#approved-write-commands)** — it is the allowlist; nothing outside it is ever sent.
+
+### Contents
+
+**Start here**
+- [Approved write commands](#approved-write-commands) — the allowlist: every write, its frame, approval date and how it was verified
+
+**Transport & framing**
+- [Connecting from the Mac](#connecting-from-the-mac-verified-2026-12-03) · [iOS transport](#ios-transport-observed) · [RACE framing](#race-framing-observed-matches-ernw) · [RACE IDs in use](#race-ids-in-use) · [Connection sequence](#connection-sequence-flycc-observed)
+
+**The `0x2100` sub-protocol** (settings, battery, presets)
+- [Overview](#sub-protocol-in-0x2100) · [`0x0F` set a setting](#0x0f-set-a-setting-observed--sonabud) · [`0x0D` status push / battery](#0x0d-status-push-battery-among-others-sonabud-matches-the-capture) · [`0x09` device info](#0x09-device-info-observed) · [`0x0A` read all settings](#0x0a-read-all-settings-hypothesis)
+
+**Custom EQ**
+- [Research status & SDK analysis](#custom-eq--research-status-2026-12-03) · [Listening tests](#listening-test-1-2026-12-03-2246) · [Factory tuning](#factory-tuning-peq-read-2026-12-04) · [Flycc "Save" comparison](#comparison-with-flycc-android-hci-snoop-2026-12-05) · [Further settings](#further-settings-from-flycc-android-capture-2026-12-05) · [Engineering mode](#flycc-engineering-mode-resources--airoha-sdk-2026-12-08) · [Ear tip fit test](#ear-tip-fit-test-0x0e13-not-supported-on-ab1571am-tested-2026-12-08) · [Read-only SDK commands](#read-only-sdk-commands-candidates-for-ab157x-sdk-review-2026-12-08-nothing-sent) · [EQ level](#custom-eq-level-2026-12-04)
+
+**Chips & other earbuds**
+- [Chip detection](#chip-detection-and-other-earbuds-2026-12-04) · [Chip tiers & diagnostics](#chip-tiers-diagnostics-export-and-sdk-commands-of-other-chips-2026-12-04) · [Recognising the model on one chip](#recognising-the-model-on-one-chip-2026-12-13-from-airreps-studio-mit) · [Chip landscape](#chip-landscape-of-the-clones-airreps-community-as-of-2026-12-05) · [HR builds](#hr-builds-bullsuper-app-airoha-with-at-commands-apk-analysis-2026-12-05) · [Huilian / StarFun](#huilian-earbuds-starfun-no-race-research-2026-12-05) · [Unsupported headphones](#reports-about-headphones-flyeq-cant-support-2026-12-13)
+
+**[Open questions](#open-questions)**
+
 ## Approved write commands
 
 Every write command is approved by the maintainer one by one and added to both allowlists: `RaceKit/Sources/RaceKit/OutgoingGuard.swift` and `tools/race_cli.py` (`check_outgoing`). Everything else is blocked.

@@ -2,6 +2,21 @@
 
 Thanks for helping! The most valuable contribution is **data from earbuds FlyEQ does not support yet**.
 
+## Repository layout
+
+| Path | What |
+|---|---|
+| [`docs/protocol.md`](docs/protocol.md) | The RACE protocol reference: verified commands, byte payloads, the write allowlist, open questions. Start here to understand the device side. |
+| [`RaceKit/`](RaceKit) | Swift package (iOS + macOS): framing, decoder, command types, the outgoing allowlist, EQ maths, CoreBluetooth transport. The reference implementation. |
+| [`android/race/`](android/race) | Kotlin mirror of `RaceKit`, byte-for-byte. `android/app/` is the Compose UI. |
+| [`FlyEQ/`](FlyEQ) | The SwiftUI app (iPhone + Mac). |
+| [`windows/`](windows) | The WinUI 3 app; mirrors the Android logic. |
+| [`shared/fixtures/`](shared/fixtures) | Test vectors captured from real devices — the single source of truth both implementations are validated against. [`shared/*.md`](shared) specs the preset and EQ-import formats. |
+| [`tools/`](tools) | `race_cli.py` (test commands on real earbuds), `parse_pklg.py`, `airoha_peq.py` and their tests. |
+| [`captures/`](captures) | PacketLogger traces and live logs the protocol was derived from. |
+
+New device knowledge goes into `docs/protocol.md`; the real bytes go into `shared/fixtures/` so both apps stay in step.
+
 ## Your earbuds are not supported (yet)
 
 FlyEQ only sends a command after it was confirmed on real earbuds. To unlock more earbuds we need to know what they answer.
