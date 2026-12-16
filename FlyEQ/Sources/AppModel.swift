@@ -318,6 +318,29 @@ final class AppModel {
         }
     }
 
+    /// Transparency level (`TransparencyGain`, 0.01 dB) being written, for the slider's busy state.
+    private(set) var pendingTransparency: Int?
+
+    /// The transparency level slider: only while transparency is on, on chips whose firmware has it (AB1571).
+    var showsTransparencyLevel: Bool {
+        canWrite && session.supportsTransparencyGain && session.noiseControl == .transparency
+    }
+
+    func setTransparencyGain(_ centi: Int) {
+        guard pendingTransparency == nil, centi != session.transparencyGain else { return }
+        pendingTransparency = centi
+        Task {
+            defer { pendingTransparency = nil }
+            do {
+                try await session.setTransparencyGain(centi)
+                errorMessage = nil
+            } catch {
+                errorMessage = Self.message(for: error)
+                await session.readTransparencyGain()
+            }
+        }
+    }
+
     /// A further setting can be changed: buds writable and the command approved (tested with the CLI).
     func optionWritable(_ option: BudsOption) -> Bool { canWrite && OutgoingGuard.isApproved(option) && optionShown(option) }
 
@@ -871,6 +894,7 @@ final class AppModel {
             if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) { send(eq) }
             await readSlots()
             if activeCustomID == nil, !hearingBands.isEmpty { applyHearing() }
+            await session.readTransparencyGain()
         }
     }
 

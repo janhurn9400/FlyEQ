@@ -829,4 +829,12 @@
     <string name="extra_v_nod">On, nod to accept</string>
     <string name="extra_v_smart">Smart</string>
     <string name="extra_v_normal">Normal</string>
+    <string name="transparency_level">Transparency level</string>
+    <string name="transparency_standard">Standard</string>
+    <string name="transparency_clearer">Clearer</string>
+    <string name="transparency_clearest">Clearest</string>
+    <string name="transparency_detail_softer">Softer surroundings, for loud places.</string>
+    <string name="transparency_detail_standard">Standard transparency.</string>
+    <string name="transparency_detail_clearer">Clearer voices, a little more hiss in quiet rooms.</string>
+    <string name="transparency_detail_clearest">Clearest voices, noticeable hiss in quiet rooms.</string>
 </resources>

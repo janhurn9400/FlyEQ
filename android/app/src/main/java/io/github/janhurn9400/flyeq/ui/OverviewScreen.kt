@@ -442,6 +442,9 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
                     }
                 }
             }
+            AnimatedVisibility(model.showsTransparencyLevel(buds), enter = expandIn(), exit = collapseOut()) {
+                Column(Modifier.padding(top = 8.dp)) { TransparencyLevel(model, buds) }
+            }
             Spacer(Modifier.height(4.dp))
             OptionSwitch(model, buds, BudsOption.CONVERSATION_AWARENESS, R.string.option_conversation, R.string.option_conversation_detail)
         }

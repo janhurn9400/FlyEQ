@@ -12,6 +12,7 @@ final class DemoBuds: RaceTransport {
     var onDisconnect: (() -> Void)?
     let isReady = true
 
+    private var transparencyGain: [UInt8] = [0, 0]
     private var settings: [UInt8] = bytes(fromHex: "0a0100000201020201025400010101010164642001000100000000ffffff01ffff0100ffff00ff")!
 
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
@@ -53,6 +54,16 @@ final class DemoBuds: RaceTransport {
         }
         if p.id == RaceID.peqRealtime {
             reply([0x00], id: RaceID.peqRealtime)
+            return
+        }
+        // Transparency level (TransparencyGain): echo the set like the real buds, answer the read with the value.
+        if p.id == TransparencyGain.ancID, p.payload.count == 5 {
+            transparencyGain = Array(p.payload[2...3])
+            reply([0x00, 0x0F] + transparencyGain + [p.payload[4], 0x02], id: TransparencyGain.ancID)
+            return
+        }
+        if p.id == RaceID.eqCurrent, p.payload == [0x07, 0x00] {
+            reply([0x07, 0x00, 0x00] + transparencyGain, id: RaceID.eqCurrent)
             return
         }
         switch p.payload.first {

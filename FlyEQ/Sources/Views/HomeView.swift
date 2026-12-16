@@ -158,6 +158,7 @@ struct HomeView: View {
                         if model.session.noiseControl == .anc {
                             OptionPicker(option: .ancFilter, showsDetail: false)
                         }
+                        TransparencyLevelSlider()
                         OptionToggle(option: .conversationAwareness, showsDetail: false)
                     }
                     .auraRows()

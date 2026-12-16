@@ -106,10 +106,14 @@ data class BudsState(
     val audioLink: AudioLink? = null,
     /** Set by the app: the model the user picked has its live EQ confirmed (`CloneModel.liveEQ`). */
     val liveEQUnlocked: Boolean = false,
+    /** Transparency level in 0.01 dB ([TransparencyGain]), null until read or on chips without it. */
+    val transparencyGain: Int? = null,
     /** The last `0x2100/09` info answer (payload from `09`): byte 1 is Flycc's project id ([CloneModels.detect]). */
     val deviceInfo: ByteArray? = null,
 ) {
     val noiseControl: NoiseControl? get() = settings?.noiseControl
+    /** Whether this chip has the transparency level (firmware traced: AB1571 only). */
+    val supportsTransparencyGain: Boolean get() = TransparencyGain.isSupported(chip)
     val eqPreset: EQPreset? get() = settings?.eqPreset
 
     /** The selected EQ group (1–5 factory presets, 6+ custom slots). */
@@ -241,6 +245,32 @@ class BudsSession(
         val link = msg?.let { AudioLink.parse(it.packet.payload) }
         _state.update { it.copy(audioLink = link) }
         return link
+    }
+
+    /** Reads the transparency level (`0x0901` module 7, read only). */
+    suspend fun readTransparencyGain(): Int? {
+        val s = _state.value
+        if (!s.isReady || !s.supportsTransparencyGain) return null
+        val msg = runCatching {
+            request(TransparencyGain.readFrame(), 1_500) {
+                it is FlyccMessage.Other && it.packet.id == RaceID.EQ_CURRENT && it.packet.type == RaceType.RESPONSE &&
+                    it.packet.payload.size >= 2 && it.packet.payload.u8(0) == 7
+            }
+        }.getOrNull() as? FlyccMessage.Other
+        val g = msg?.let { TransparencyGain.parseRead(it.packet.payload) } ?: return _state.value.transparencyGain
+        _state.update { it.copy(transparencyGain = g) }
+        return g
+    }
+
+    /** Sets the transparency level (RAM; the buds store it on power-off) and verifies it by reading it back. */
+    suspend fun setTransparencyGain(centi: Int) {
+        checkWritable()
+        if (!_state.value.supportsTransparencyGain || !TransparencyGain.isAllowed(centi)) throw BudsError.Rejected
+        val msg = request(TransparencyGain.setFrame(centi), 3_000) {
+            it is FlyccMessage.Other && it.packet.id == TransparencyGain.ANC_ID && it.packet.type == RaceType.RESPONSE
+        } as? FlyccMessage.Other
+        if (msg == null || TransparencyGain.parseSetAnswer(msg.packet.payload) != centi) throw BudsError.Rejected
+        if (readTransparencyGain() != centi) throw BudsError.VerificationFailed("Transparency level not applied")
     }
 
     /** Reads the chip once per connection; concurrent callers share one read. */
@@ -787,7 +817,7 @@ class BudsSession(
         // Custom curve unknown after a reconnect (RAM only), other buds may connect next.
         _state.update {
             it.copy(isReady = false, isSilent = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false, deviceInfo = null,
-                buildInfo = null, audioLink = null)
+                buildInfo = null, audioLink = null, transparencyGain = null)
         }
         buildInfoRead = false
         keepAlive?.cancel()

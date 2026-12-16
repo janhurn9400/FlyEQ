@@ -198,6 +198,7 @@ struct NoiseOptions: View {
             if model.session.noiseControl == .anc {
                 OptionPicker(option: .ancFilter, showsDetail: false)
             }
+            TransparencyLevelSlider()
             OptionToggle(option: .conversationAwareness, showsDetail: false)
         }
         .animation(.smooth, value: model.session.noiseControl)
@@ -494,5 +495,124 @@ private struct AudioLinkRow: View {
                 try? await Task.sleep(for: .seconds(link == nil ? 30 : 5))
             }
         }
+    }
+}
+
+// MARK: - Transparency level
+
+/// Transparency level (`TransparencyGain`): −6 … +6 dB in 1 dB steps, snapping to Standard (0), Clearer (+3) and
+/// Clearest (+6) with a firmer haptic there. Written when the slider is released; only shown while transparency is on.
+struct TransparencyLevelSlider: View {
+    @Environment(AppModel.self) private var model
+    @State private var dragging: Double?
+
+    /// dB values that snap: within `snapRadius` of one the thumb sticks to it.
+    private static let detents = TransparencyGain.detents.map { Double($0) / 100 }
+    private static let snapRadius = 0.75
+    private static let range = Double(TransparencyGain.range.lowerBound) / 100...Double(TransparencyGain.range.upperBound) / 100
+
+    private var stored: Double? { model.session.transparencyGain.map { Double($0) / 100 } }
+    private var shown: Double { dragging ?? stored ?? 0 }
+
+    static func snapped(_ v: Double) -> Double {
+        if let d = detents.first(where: { abs($0 - v) <= snapRadius }) { return d }
+        return v.rounded()
+    }
+
+    static func detentLabel(_ db: Double) -> LocalizedStringKey {
+        switch db {
+        case 3: "Clearer"
+        case 6: "Clearest"
+        default: "Standard"
+        }
+    }
+
+    /// What the level does, under the slider.
+    static func detail(_ db: Double) -> LocalizedStringKey {
+        switch db {
+        case ..<0: "Softer surroundings, for loud places."
+        case 0: "Standard transparency."
+        case ...3: "Clearer voices, a little more hiss in quiet rooms."
+        default: "Clearest voices, noticeable hiss in quiet rooms."
+        }
+    }
+
+    var body: some View {
+        if model.showsTransparencyLevel {
+            row.task { if model.session.transparencyGain == nil { await model.session.readTransparencyGain() } }
+        }
+    }
+
+    private var row: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Transparency Level")
+                Spacer(minLength: 12)
+                Text(TransparencyGain.label(Int(shown * 100)))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText(value: shown))
+                Button("Standard") { model.setTransparencyGain(0) }
+                    .buttonStyle(.borderless)
+                    .disabled(stored == 0 || stored == nil || model.pendingTransparency != nil)
+            }
+            slider
+            labels
+            Text(Self.detail(shown))
+                .font(.app(.caption))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+        }
+        .animation(.smooth, value: shown)
+        .sensoryFeedback(trigger: shown) { _, new in
+            Self.detents.contains(new) ? .impact(weight: .medium) : .selection
+        }
+        .disabled(stored == nil || model.pendingTransparency != nil)
+    }
+
+    private var binding: Binding<Double> {
+        Binding(get: { shown }, set: { dragging = Self.snapped($0) })
+    }
+
+    @ViewBuilder private var slider: some View {
+        let done: (Bool) -> Void = { editing in
+            guard !editing, let v = dragging else { return }
+            model.setTransparencyGain(Int(v * 100))
+            dragging = nil
+        }
+        if #available(iOS 26, macOS 26, *) {
+            Slider(value: binding, in: Self.range, neutralValue: 0,
+                   label: { Text("Transparency Level") },
+                   ticks: {
+                       SliderTickContentForEach(Array(stride(from: Self.range.lowerBound, through: Self.range.upperBound,
+                                                             by: 1)), id: \.self) { db in
+                           SliderTick(db)
+                       }
+                   },
+                   onEditingChanged: done)
+            .labelsHidden()
+        } else {
+            Slider(value: binding, in: Self.range, step: 1, onEditingChanged: done) { Text("Transparency Level") }
+                .labelsHidden()
+        }
+    }
+
+    /// Standard / Clearer / Clearest under their places on the track.
+    private var labels: some View {
+        GeometryReader { geo in
+            let inset: CGFloat = 12
+            let width = geo.size.width - 2 * inset
+            ForEach(Self.detents, id: \.self) { db in
+                let f = (db - Self.range.lowerBound) / (Self.range.upperBound - Self.range.lowerBound)
+                Text(Self.detentLabel(db))
+                    .font(.app(.caption2))
+                    .foregroundStyle(abs(shown - db) < 0.01 ? .primary : .secondary)
+                    .fixedSize()
+                    .position(x: min(max(inset + width * f, 30), geo.size.width - 30), y: 7)
+            }
+        }
+        .frame(height: 14)
+        .accessibilityHidden(true)
     }
 }

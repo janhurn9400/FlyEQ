@@ -45,6 +45,13 @@ object OutgoingGuard {
             checkRealtimePEQ(d)?.let { return Verdict(false, "custom EQ invalid: $it") }
             return Verdict(true, "Custom EQ live (approved)")
         }
+        // Transparency level: approved + verified with the CLI 2026-12-16 (TransparencyGain.kt). The read
+        // (0x0901 module 7) is checked before the slot rules, which allow 0x0901 only with module 0.
+        if (p.id == TransparencyGain.ANC_ID) {
+            TransparencyGain.check(d)?.let { return Verdict(false, "transparency level: $it") }
+            return Verdict(true, "Transparency level (approved)")
+        }
+        if (p.id == RaceID.EQ_CURRENT && TransparencyGain.isReadPayload(d)) return Verdict(true, "Read transparency level")
         if (p.id in setOf(RaceID.NVKEY_WRITE, RaceID.NVKEY_PREPARE, RaceID.RELAY, RaceID.PEQ_GROUP_APPLY,
                 RaceID.EQ_SELECT, RaceID.EQ_CURRENT)
         ) {

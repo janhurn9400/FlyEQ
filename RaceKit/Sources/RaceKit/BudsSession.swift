@@ -162,6 +162,36 @@ public final class BudsSession {
         return audioLink
     }
 
+    /// Transparency level in 0.01 dB (`TransparencyGain`), nil until read or on chips without it.
+    public private(set) var transparencyGain: Int?
+
+    /// Whether this chip has the transparency level (firmware traced: AB1571 only).
+    public var supportsTransparencyGain: Bool { TransparencyGain.isSupported(chip: chip) }
+
+    /// Reads the transparency level (`0x0901` module 7, read only).
+    @discardableResult
+    public func readTransparencyGain() async -> Int? {
+        guard isReady, supportsTransparencyGain else { transparencyGain = nil; return nil }
+        let msg = try? await request(TransparencyGain.readFrame(), timeout: .milliseconds(1500)) {
+            if case .other(let p) = $0 { p.id == RaceID.eqCurrent && p.type == .response && p.payload.starts(with: TransparencyGain.readModule) } else { false }
+        }
+        if case .other(let p)? = msg, let g = TransparencyGain.parseRead(p.payload) { transparencyGain = g }
+        return transparencyGain
+    }
+
+    /// Sets the transparency level (RAM; the buds store it on power-off) and verifies it by reading it back.
+    public func setTransparencyGain(_ centi: Int) async throws {
+        try await checkWritable()
+        guard supportsTransparencyGain, TransparencyGain.isAllowed(centi) else { throw BudsError.rejected }
+        let msg = try await request(TransparencyGain.setFrame(centi), timeout: .seconds(3)) {
+            if case .other(let p) = $0 { p.id == TransparencyGain.ancID && p.type == .response } else { false }
+        }
+        guard case .other(let p) = msg, TransparencyGain.parseSetAnswer(p.payload) == centi else { throw BudsError.rejected }
+        append(.info, "Transparency level → \(TransparencyGain.label(centi))", [])
+        let now = await readTransparencyGain()
+        guard now == centi else { throw BudsError.verificationFailed("Transparency level not applied") }
+    }
+
     /// Reads only the device info (battery levels and the case lid), read-only.
     /// Concurrent calls share one read.
     public func readBattery() async throws {
@@ -573,6 +603,7 @@ public final class BudsSession {
         buildInfo = nil
         buildInfoRead = false
         audioLink = nil
+        transparencyGain = nil
         keepAlive?.cancel()
         append(.info, "Disconnected", [])
         for w in waiters { w.cont.resume(throwing: BudsError.notConnected) }

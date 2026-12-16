@@ -1,6 +1,76 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Transparency Level": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparenz-Stärke"
+          }
+        }
+      }
+    },
+    "Clearer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klarer"
+          }
+        }
+      }
+    },
+    "Clearest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am klarsten"
+          }
+        }
+      }
+    },
+    "Softer surroundings, for loud places.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedämpfte Umgebung, für laute Orte."
+          }
+        }
+      }
+    },
+    "Standard transparency.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normale Transparenz."
+          }
+        }
+      }
+    },
+    "Clearer voices, a little more hiss in quiet rooms.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klarere Stimmen, etwas mehr Rauschen in ruhigen Räumen."
+          }
+        }
+      }
+    },
+    "Clearest voices, noticeable hiss in quiet rooms.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am klarsten, deutliches Rauschen in ruhigen Räumen."
+          }
+        }
+      }
+    },
     "Save to the headphones": {
       "localizations": {
         "de": {

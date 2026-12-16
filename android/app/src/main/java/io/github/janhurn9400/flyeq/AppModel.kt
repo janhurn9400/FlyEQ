@@ -118,6 +118,9 @@ class AppModel(private val app: Application) {
     val pendingOption: StateFlow<OptionWrite?> = _pendingOption.asStateFlow()
     /** Picked while another setting was being written; sent right after it. */
     private var queuedOption: OptionWrite? = null
+    /** Transparency level (0.01 dB) being written. */
+    private val _pendingTransparency = MutableStateFlow<Int?>(null)
+    val pendingTransparency: StateFlow<Int?> = _pendingTransparency.asStateFlow()
     /** The setting the buds just confirmed: a check shows briefly next to its title. */
     private val _savedOption = MutableStateFlow<BudsOption?>(null)
     val savedOption: StateFlow<BudsOption?> = _savedOption.asStateFlow()
@@ -197,6 +200,12 @@ class AppModel(private val app: Application) {
                 if (keepActiveCustom()) activeCustomID.value?.let(::customEQ)?.let(::send)
                 readSlots()
                 if (activeCustomID.value == null && hearingBands().isNotEmpty()) applyHearing()
+            }
+        }
+        // The transparency level, once per connection after the chip is known (read only).
+        viewModelScope.launch {
+            buds.map { it.isReady && it.supportsTransparencyGain }.distinctUntilChanged().filter { it }.collect {
+                session.readTransparencyGain()
             }
         }
     }
@@ -1459,6 +1468,26 @@ class AppModel(private val app: Application) {
                 val curve = StockCurve.parse(data) ?: return@repeat
                 _stockCurves.value += preset to curve
                 prefs.edit().putString(preset.name, data.hex()).apply()
+            }
+        }
+    }
+
+    /** The transparency level slider: only while transparency is on, on chips whose firmware has it (AB1571). */
+    fun showsTransparencyLevel(s: BudsState): Boolean =
+        canWrite(s) && s.supportsTransparencyGain && s.noiseControl == NoiseControl.TRANSPARENCY
+
+    fun setTransparencyGain(centi: Int) {
+        if (_pendingTransparency.value != null || centi == buds.value.transparencyGain) return
+        _pendingTransparency.value = centi
+        viewModelScope.launch {
+            try {
+                session.setTransparencyGain(centi)
+                _error.value = null
+            } catch (e: Exception) {
+                report(e)
+                session.readTransparencyGain()
+            } finally {
+                _pendingTransparency.value = null
             }
         }
     }

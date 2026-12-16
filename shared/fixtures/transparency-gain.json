@@ -1,0 +1,25 @@
+{
+ "about": "Transparency level (Airoha ANC runtime gain, 0x0E06 sub 0F; read back with 0x0901 module 7). Real frames from AB1571AM (CLI race_cli.py pt-gain, 2026-12-16, captures/live-20261216-111738/112940.jsonl). Gains in 0.01 dB. Payloads in hex, after the 6-byte RACE header. allowed: what the apps may send (-600..600 in steps of 100); expect null: the parser must reject it.",
+ "set": [
+  {"gain": -600, "frame": "055a0700060e000fa8fd02"},
+  {"gain": 0, "frame": "055a0700060e000f000002"},
+  {"gain": 300, "frame": "055a0700060e000f2c0102"},
+  {"gain": 600, "frame": "055a0700060e000f580202"}
+ ],
+ "read": "055a040001090700",
+ "allowed": [-600, -500, -100, 0, 100, 300, 600],
+ "refused": [-700, -1200, 50, 700, 1200],
+ "refusedPayloads": ["000f2c0101", "000f2c01", "000a000002", "0010", "010f2c0102"],
+ "readAnswers": [
+  {"name": "+600", "payload": "0700005802", "expect": 600},
+  {"name": "-600", "payload": "070000a8fd", "expect": -600},
+  {"name": "0", "payload": "0700000000", "expect": 0},
+  {"name": "status not 0", "payload": "0700015802", "expect": null},
+  {"name": "EQ selection answer (module 0)", "payload": "00000001", "expect": null}
+ ],
+ "setAnswers": [
+  {"name": "+300", "payload": "000f2c010203", "expect": 300},
+  {"name": "-1200", "payload": "000f50fb0202", "expect": -1200},
+  {"name": "status not 0", "payload": "010f2c010202", "expect": null}
+ ]
+}

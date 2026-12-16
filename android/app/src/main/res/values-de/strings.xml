@@ -827,4 +827,12 @@
     <string name="extra_v_nod">An, Nicken nimmt an</string>
     <string name="extra_v_smart">Intelligent</string>
     <string name="extra_v_normal">Normal</string>
+    <string name="transparency_level">Transparenz-Stärke</string>
+    <string name="transparency_standard">Standard</string>
+    <string name="transparency_clearer">Klarer</string>
+    <string name="transparency_clearest">Am klarsten</string>
+    <string name="transparency_detail_softer">Gedämpfte Umgebung, für laute Orte.</string>
+    <string name="transparency_detail_standard">Normale Transparenz.</string>
+    <string name="transparency_detail_clearer">Klarere Stimmen, etwas mehr Rauschen in ruhigen Räumen.</string>
+    <string name="transparency_detail_clearest">Am klarsten, deutliches Rauschen in ruhigen Räumen.</string>
 </resources>

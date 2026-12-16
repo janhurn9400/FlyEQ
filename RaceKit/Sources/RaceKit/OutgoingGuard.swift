@@ -50,6 +50,15 @@ public enum OutgoingGuard {
             if let why = checkRealtimePEQ(d) { return Verdict(allowed: false, reason: "custom EQ invalid: \(why)") }
             return Verdict(allowed: true, reason: "Custom EQ live (approved)")
         }
+        // Transparency level: approved + verified with the CLI 2026-12-16 (TransparencyGain.swift). The read
+        // (0x0901 module 7) is checked before the slot rules, which allow 0x0901 only with module 0.
+        if p.id == TransparencyGain.ancID {
+            if let why = TransparencyGain.check(d) { return Verdict(allowed: false, reason: "transparency level: \(why)") }
+            return Verdict(allowed: true, reason: "Transparency level (approved)")
+        }
+        if p.id == RaceID.eqCurrent, d == TransparencyGain.readModule {
+            return Verdict(allowed: true, reason: "Read transparency level")
+        }
         if [RaceID.nvkeyWrite, RaceID.nvkeyPrepare, RaceID.relay, RaceID.peqGroupApply, RaceID.eqSelect,
             RaceID.eqCurrent].contains(p.id) {
             // custom EQ slots: approved + verified with the CLI 2026-12-05 (overwrite slot 1, create free slot 3)

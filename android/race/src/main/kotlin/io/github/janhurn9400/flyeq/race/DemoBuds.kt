@@ -90,6 +90,8 @@ class DemoBuds(
         this.listener = listener
     }
 
+    private var transparencyGain = bytesOf(0, 0)
+
     override fun write(frame: ByteArray) {
         val verdict = OutgoingGuard.check(frame)
         if (!verdict.allowed) throw TransportException("blocked: ${verdict.reason}")
@@ -99,7 +101,16 @@ class DemoBuds(
         if (silent) return
         when (p.id) {
             RaceID.TARGETS -> return reply(if (single) bytesOf(0) else partner, p.id)
-            RaceID.EQ_CURRENT -> return reply(bytesOf(0, 0, 0, selection), p.id)
+            RaceID.EQ_CURRENT -> return if (TransparencyGain.isReadPayload(p.payload)) {
+                reply(bytesOf(7, 0, 0) + transparencyGain, p.id)
+            } else {
+                reply(bytesOf(0, 0, 0, selection), p.id)
+            }
+            // Transparency level: echo the set like the real buds (TransparencyGain).
+            TransparencyGain.ANC_ID -> {
+                transparencyGain = p.payload.copyOfRange(2, 4)
+                return reply(bytesOf(0, 0x0F) + transparencyGain + bytesOf(p.payload.u8(4), 2), p.id)
+            }
             // Real answers of AB1571AM (shared/fixtures/sdk-queries.json).
             RaceID.BUILD_INFO -> return reply(hexBytes("006162313537785f65766b000000000000496f545f53444b5f666f725f42545f417564696f5f56332e31302e302e63343373705f5946595f310000000000000000323032362f30362f31352031353a30353a333920474d54202b30383a3030000000000000000000000000000000000000")!!, p.id)
             RaceID.AUDIO_LINK -> return reply(hexBytes("0000e022020002ffff00e80300")!!, p.id)
