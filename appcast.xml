@@ -4,22 +4,20 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.13</title>
-      <sparkle:version>44</sparkle:version>
-      <sparkle:shortVersionString>0.9.13</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.14</title>
+      <sparkle:version>45</sparkle:version>
+      <sparkle:shortVersionString>0.9.14</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.13</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.14</link>
       <description><![CDATA[
-<p><b>Transparency level: make transparency clearer, or softer.</b></p>
 <ul>
-<li><b>Transparency level</b> (Settings › Microphones and noise cancellation): a slider from −6 to +6 dB in 1 dB steps that snaps to “Standard”, “Clearer” (+3) and “Clearest” (+6). More makes voices and sounds clearer but also brings up the hiss in quiet rooms; less is for loud places. It can be changed while Transparency is on, and the earbuds keep the level themselves. For now on AB1571 earbuds, the chip it was tested on.</li>
-<li><b>Max V3 TB, function test:</b> a save trial for custom EQs (stage 2 towards saving EQs on the Max).</li>
-<li>Setup applies the appearance mode right away on iOS.</li>
+<li><b>New setup intro:</b> a wave of liquid glass that moves to music on its own. Pull it up and the setup rises in with the water (iPhone, Mac and Android; skipped with Reduce Motion).</li>
+<li><b>Find My Sound</b> now tells you what you chose per control (more bass, clearer vocals, …), revealed after the blind comparisons and kept on the found sound's page.</li>
+<li>EQ editor: the sound base picker no longer gets squeezed on narrow screens.</li>
+<li>More from the Earbuds: a note that an iPhone, iPad or Mac decides what a press does while connected.</li>
 </ul>
-<p><b>Install:</b> Android → <code>FlyEQ-0.9.13.apk</code>, Mac → <code>FlyEQ-0.9.13.dmg</code>, iPhone → <code>FlyEQ-0.9.13.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
-<p>The APK is signed with FlyEQ's own key. Certificate SHA-256: <code>EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4</code></p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.13/FlyEQ-0.9.13.dmg" length="9361920" type="application/x-apple-diskimage" sparkle:edSignature="cC6cRqWECFB/4hslTUpoDGAqfEQGveIPoISYAzl5VKjtpUcEl0iDKbvWqoSw5DncXjqqXYVB7JXqyrEnqDqtDA=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.14/FlyEQ-0.9.14.dmg" length="9504768" type="application/x-apple-diskimage" sparkle:edSignature="Rpzd+jzIzpWgjZ/ydB4qkOdluzxDbbt7il9kSAoHjrkCjSAh2ma0DClg9GQcVuSaa1A65/XO5YdJpmrks0NpDw=="/>
     </item>
   </channel>
 </rss>

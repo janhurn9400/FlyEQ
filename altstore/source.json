@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.14",
+          "buildVersion": "45",
+          "date": "2026-12-16",
+          "localizedDescription": "- **New setup intro:** a wave of liquid glass that moves to music on its own. Pull it up and the setup rises in with the water (iPhone, Mac and Android; skipped with Reduce Motion).\n- **Find My Sound** now tells you what you chose per control (more bass, clearer vocals, …), revealed after the blind comparisons and kept on the found sound's page.\n- EQ editor: the sound base picker no longer gets squeezed on narrow screens.\n- More from the Earbuds: a note that an iPhone, iPad or Mac decides what a press does while connected.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.14/FlyEQ-0.9.14.ipa",
+          "size": 7592807,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.13",
           "buildVersion": "44",
           "date": "2026-12-16",
