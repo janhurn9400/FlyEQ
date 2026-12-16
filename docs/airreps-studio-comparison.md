@@ -23,7 +23,7 @@ we have no hardware for; **excluded** = against hard rules 1–2.
 | Multipoint / smart switching | ids 21, 36 | read only | low | port after a CLI test; Studio warns that `0xF204` is the AAC flag, not multipoint, never write it |
 | Max: digital crown, ANC button, colour | ids 24, 25, 27 | 24/25 read only | low | port with the Max V3 TB tester (function test step) |
 | Gyro calibrate / sync | ids 100, 101 | – | low | later, with head tracking testers; ack-only on 865.10 |
-| **Find my earbuds** (ring / blink L, R, both) | `0x2C01` `[blink, ring, target]`, reply status 0 = ringing | – | low | **port first**: useful, RAM only, easy to test; Studio found `both` refused unless the link check passes, then asks each side |
+| **Find my earbuds** (ring / blink L, R, both) | `0x2C01` `[blink, ring, target]`, reply status 0 = ringing | – | low | **tested 2026-12-16: no effect on S705 705.59** (answered status 0, no tone; see protocol.md). Only worth it on models where Flycc rings them |
 | Ambient noise / wind level readout | `0x0E15` type `03` / `02` (`0x0E18` on 1562) | – | low–medium | trace the handler in the CM4 dump for writes before any test (lesson from `0x0E13`) |
 | Transparency / ANC runtime gain | `0x0E06 0F` | **done** (0.9.13) | – | ours is safer: Studio sends no target byte (our firmware trace: the handler then only answers) and persists by writing `0xE1E0` directly. Worth telling them |
 | Ear-tip fit test | `0x0E13` `00 01` | **blocked** | excluded | our trace: `0x0E13` writes NVKEY `0xE300` byte 0. Never port; worth telling them |
@@ -61,7 +61,7 @@ personal tuning (hearing test); Find My Sound; battery history; preset gallery w
 
 ## Suggested order
 
-1. Find my earbuds (`0x2C01`): CLI test, then all apps.
+1. ~~Find my earbuds~~: silent on S705, dropped for AB1571AM.
 2. Tap/hold actions and in-ear sensitivity: CLI test per id on S705, then writable in "More from the Earbuds".
 3. Sound check lab (no risk).
 4. Huilian read only, then HR read only, from Studio's drivers.
