@@ -36,6 +36,12 @@ A short, guided check that confirms which commands your earbuds really accept. F
 
 Every step's result and your answers go into the diagnostics report. Together they tell us exactly which features work on your model, so the next person with the same earbuds gets them switched on.
 
+<p align="center">
+  <img src="docs/images/contribute-functiontest.png" alt="The function test: what it does" width="30%">
+  <img src="docs/images/contribute-functiontest-question.png" alt="A step: you answer what you hear" width="30%">
+  <img src="docs/images/contribute-functiontest-result.png" alt="The result: what the earbuds can do" width="30%">
+</p>
+
 > [!NOTE]
 > The function test only replays commands FlyEQ already trusts. It can't brick anything — the risky commands (firmware, flash, RAM) are never on the list. See the [safety rules](#safety-rules).
 
@@ -57,6 +63,12 @@ The first-launch setup offers the same button. The report **only reads**: chip n
 ### 🔍 FlyEQ doesn't find your earbuds
 
 Earbuds without the Airoha control channel (for example AirPods clones with a Huilian or other non-Airoha chip) never show up in FlyEQ. Pair and connect them as usual, open FlyEQ and wait a few seconds: it then offers **Unknown earbuds: create report** (on the Overview, in the setup, and in Settings → Info while nothing is connected; on the Mac also under `⋯`).
+
+<p align="center">
+  <img src="docs/images/contribute-unknown-report.png" alt="The unknown-earbuds report" width="30%">
+  &nbsp;
+  <img src="docs/images/contribute-unknown-unsupported.png" alt="A chip FlyEQ can't support is flagged up front" width="30%">
+</p>
 
 This report **only reads** and sends **no** RACE commands:
 
