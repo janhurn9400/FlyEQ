@@ -62,6 +62,9 @@ struct SetupView: View {
         .background { background }
         .animation(.smooth(duration: 0.45), value: step)
         .animation(.smooth, value: style)
+        // Setup runs in a fullScreenCover, which doesn't pick up the root's preferredColorScheme when the mode
+        // changes while it's open; applying it here makes the Appearance picker switch light/dark live.
+        .preferredColorScheme(mode.scheme)
         #if os(macOS)
         .frame(width: 520, height: 620)
         #endif
