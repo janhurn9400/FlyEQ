@@ -189,6 +189,14 @@ private struct OptionLabel: View {
 
 // MARK: - Quick settings (menu / home screen)
 
+extension AnyTransition {
+    /// For a row that appears in a stack: the space opens first and the row fades in once it has room, so it never
+    /// draws over the rows that move down; on the way out it fades quickly before the space closes.
+    static var revealBelow: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.smooth.delay(0.12)), removal: .opacity.animation(.smooth(duration: 0.12)))
+    }
+}
+
 /// Options next to noise control: the ANC filter (only while ANC is on) and Conversation Awareness.
 struct NoiseOptions: View {
     @Environment(AppModel.self) private var model
@@ -199,6 +207,7 @@ struct NoiseOptions: View {
                 OptionPicker(option: .ancFilter, showsDetail: false)
             }
             TransparencyLevelSlider()
+                .transition(.revealBelow)
             OptionToggle(option: .conversationAwareness, showsDetail: false)
         }
         .animation(.smooth, value: model.session.noiseControl)
@@ -602,19 +611,34 @@ struct TransparencyLevelSlider: View {
 
     /// Standard / Clearer / Clearest under their places on the track.
     private var labels: some View {
-        GeometryReader { geo in
-            let inset: CGFloat = 12
-            let width = geo.size.width - 2 * inset
+        TrackLabelLayout(fractions: Self.detents.map { ($0 - Self.range.lowerBound) / (Self.range.upperBound - Self.range.lowerBound) }) {
             ForEach(Self.detents, id: \.self) { db in
-                let f = (db - Self.range.lowerBound) / (Self.range.upperBound - Self.range.lowerBound)
                 Text(Self.detentLabel(db))
                     .font(.app(.caption2))
                     .foregroundStyle(abs(shown - db) < 0.01 ? .primary : .secondary)
-                    .fixedSize()
-                    .position(x: min(max(inset + width * f, 30), geo.size.width - 30), y: 7)
             }
         }
-        .frame(height: 14)
         .accessibilityHidden(true)
+    }
+}
+
+/// Places each label centred under its spot on a slider track (`fractions` of the width, inset by the thumb), kept
+/// inside the bounds. A layout instead of a GeometryReader, so the labels sit right in every frame of a transition.
+private struct TrackLabelLayout: Layout {
+    let fractions: [Double]
+    var inset: CGFloat = 12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let height = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        return CGSize(width: proposal.width ?? subviews.reduce(0) { $0 + $1.sizeThatFits(.unspecified).width }, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let track = max(bounds.width - 2 * inset, 0)
+        for (sub, f) in zip(subviews, fractions) {
+            let w = sub.sizeThatFits(.unspecified).width
+            let x = min(max(bounds.minX + inset + track * f - w / 2, bounds.minX), bounds.maxX - w)
+            sub.place(at: CGPoint(x: x, y: bounds.minY), proposal: .unspecified)
+        }
     }
 }
