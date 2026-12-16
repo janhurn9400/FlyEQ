@@ -432,10 +432,12 @@ half4 main(float2 pos) {
     float depth = pos.y - (size.y - hh);
     if (depth < 0.0) return content.eval(pos);
     float slope = (h1 - h0) / max((size.x + 2.0 * over) / 63.0, 1.0);
-    float rim = exp(-depth / (46.0 * dp));
-    float2 off = float2(slope * 60.0 * dp * rim, -rim * 34.0 * dp * strength - depth * 0.05);
+    // Zero right at the surface, strongest a little below it, fading with depth: no jump at the waterline.
+    float u = depth / (26.0 * dp);
+    float rim = u * exp(1.0 - u);
+    float2 off = float2(slope * 40.0 * dp * rim, -rim * 14.0 * dp * strength - depth * 0.03);
     float2 n = normalize(float2(-slope, -1.0));
-    float2 disp = n * aberration * 40.0 * dp * (0.1 + rim);
+    float2 disp = n * aberration * 40.0 * dp * (rim + 0.1 * min(u, 1.0));
     half4 r = content.eval(pos + off + disp);
     half4 g = content.eval(pos + off);
     half4 b = content.eval(pos + off - disp);

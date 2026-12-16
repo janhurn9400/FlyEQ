@@ -14,12 +14,15 @@ using namespace metal;
     float depth = pos.y - (size.y - hh);                               // > 0 under the surface
     if (depth < 0.0) return layer.sample(pos);
     float slope = (h[i + 1] - h[i]) / max((size.x + 16.0) / float(count - 1), 1.0);
-    float rim = exp(-depth / 46.0);
-    float2 off = float2(slope * 60.0 * rim, -rim * 34.0 * strength - depth * 0.05);
+    // Zero right at the surface, strongest a little below it, fading with depth: the image bends continuously
+    // into the water instead of jumping at the waterline (a jump shows the same text twice, offset).
+    float u = depth / 26.0;
+    float rim = u * exp(1.0 - u);
+    float2 off = float2(slope * 40.0 * rim, -rim * 14.0 * strength - depth * 0.03);
     // Dispersion along the surface normal: red and blue land a few points apart right under the surface, so
     // anything crossing the waterline (the title, the glow's edge) gets colour fringes.
     float2 n = normalize(float2(-slope, -1.0));
-    float2 disp = n * aberration * 40.0 * (0.1 + rim);
+    float2 disp = n * aberration * 40.0 * (rim + 0.1 * min(u, 1.0));
     half4 r = layer.sample(pos + off + disp);
     half4 g = layer.sample(pos + off);
     half4 b = layer.sample(pos + off - disp);
