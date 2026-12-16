@@ -62,7 +62,7 @@ personal tuning (hearing test); Find My Sound; battery history; preset gallery w
 ## Suggested order
 
 1. ~~Find my earbuds~~: silent on S705, dropped for AB1571AM.
-2. Tap/hold actions and in-ear sensitivity: CLI test per id on S705, then writable in "More from the Earbuds".
+2. Press and hold (6/7): **verified on S705 2026-12-16** (shared cycle), next in the apps. Double/triple/five taps and in-ear sensitivity: no effect on S705 (no firmware case / not present).
 3. Sound check lab (no risk).
 4. Huilian read only, then HR read only, from Studio's drivers.
 5. Later, each after its own approval: the toggles from §1, rename, A2DP latency / chime volume.
