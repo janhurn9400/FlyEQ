@@ -231,6 +231,9 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 ChoiceRow(model, buds, BudsOption.ANC_FILTER, R.string.option_anc_filter, R.string.option_anc_filter_detail,
                                     ANCFilter.entries.map { it.raw to it.title() })
                             }
+                            if (model.showsTransparencyLevel(buds)) {
+                                Box(Modifier.padding(vertical = 8.dp)) { TransparencyLevel(model, buds) }
+                            }
                             OptionSwitch(model, buds, BudsOption.CONVERSATION_AWARENESS, R.string.option_conversation, R.string.option_conversation_detail)
                             OptionSwitch(model, buds, BudsOption.WIND_NOISE, R.string.option_wind_noise, R.string.option_wind_noise_detail)
                             if (buds.shows(model, BudsOption.WIND_SENSITIVITY)) {

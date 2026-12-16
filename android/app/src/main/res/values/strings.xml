@@ -837,4 +837,5 @@
     <string name="transparency_detail_standard">Standard transparency.</string>
     <string name="transparency_detail_clearer">Clearer voices, a little more hiss in quiet rooms.</string>
     <string name="transparency_detail_clearest">Clearest voices, noticeable hiss in quiet rooms.</string>
+    <string name="transparency_inactive">Turn on Transparency to change it.</string>
 </resources>

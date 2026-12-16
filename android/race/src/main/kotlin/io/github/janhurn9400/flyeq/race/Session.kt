@@ -265,7 +265,11 @@ class BudsSession(
     /** Sets the transparency level (RAM; the buds store it on power-off) and verifies it by reading it back. */
     suspend fun setTransparencyGain(centi: Int) {
         checkWritable()
-        if (!_state.value.supportsTransparencyGain || !TransparencyGain.isAllowed(centi)) throw BudsError.Rejected
+        // Only in transparency: the buds apply the gain to the mode that plays (and store it for that mode on power-off).
+        val s = _state.value
+        if (!s.supportsTransparencyGain || !TransparencyGain.isAllowed(centi) || s.noiseControl != NoiseControl.TRANSPARENCY) {
+            throw BudsError.Rejected
+        }
         val msg = request(TransparencyGain.setFrame(centi), 3_000) {
             it is FlyccMessage.Other && it.packet.id == TransparencyGain.ANC_ID && it.packet.type == RaceType.RESPONSE
         } as? FlyccMessage.Other

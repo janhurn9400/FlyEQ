@@ -321,15 +321,17 @@ final class AppModel {
     /// Transparency level (`TransparencyGain`, 0.01 dB) being written, for the slider's busy state.
     private(set) var pendingTransparency: Int?
 
-    /// The transparency level slider: only while transparency is on, on chips whose firmware has it (AB1571).
-    var showsTransparencyLevel: Bool {
-        canWrite && session.supportsTransparencyGain && session.noiseControl == .transparency
-    }
+    /// The transparency level slider (Settings): on chips whose firmware has it (AB1571).
+    var showsTransparencyLevel: Bool { canWrite && session.supportsTransparencyGain }
+
+    /// The level can be changed only while transparency plays: the buds apply the gain to the active mode.
+    var transparencyLevelActive: Bool { session.noiseControl == .transparency }
 
     /// Picked while another level was being written; sent right after it.
     private var queuedTransparency: Int?
 
     func setTransparencyGain(_ centi: Int) {
+        guard transparencyLevelActive else { return }
         if pendingTransparency != nil {
             // The slider stays usable while one level is written: the latest pick follows right after.
             queuedTransparency = centi

@@ -189,14 +189,6 @@ private struct OptionLabel: View {
 
 // MARK: - Quick settings (menu / home screen)
 
-extension AnyTransition {
-    /// For a row that appears in a stack: the space opens first and the row fades in once it has room, so it never
-    /// draws over the rows that move down; on the way out it fades quickly before the space closes.
-    static var revealBelow: AnyTransition {
-        .asymmetric(insertion: .opacity.animation(.smooth.delay(0.12)), removal: .opacity.animation(.smooth(duration: 0.12)))
-    }
-}
-
 /// Options next to noise control: the ANC filter (only while ANC is on) and Conversation Awareness.
 struct NoiseOptions: View {
     @Environment(AppModel.self) private var model
@@ -206,8 +198,6 @@ struct NoiseOptions: View {
             if model.session.noiseControl == .anc {
                 OptionPicker(option: .ancFilter, showsDetail: false)
             }
-            TransparencyLevelSlider()
-                .transition(.revealBelow)
             OptionToggle(option: .conversationAwareness, showsDetail: false)
         }
         .animation(.smooth, value: model.session.noiseControl)
@@ -340,6 +330,7 @@ struct BudsSettingsView: View {
     private var noiseSection: some View {
         Section("Microphones and noise cancellation") {
             OptionPicker(option: .ancFilter)
+            TransparencyLevelSlider()
             OptionToggle(option: .conversationAwareness)
             OptionToggle(option: .windNoise)
             OptionPicker(option: .windSensitivity)
@@ -510,7 +501,8 @@ private struct AudioLinkRow: View {
 // MARK: - Transparency level
 
 /// Transparency level (`TransparencyGain`): −6 … +6 dB in 1 dB steps, snapping to Standard (0), Clearer (+3) and
-/// Clearest (+6) with a firmer haptic there. Written when the slider is released; only shown while transparency is on.
+/// Clearest (+6) with a firmer haptic there. Written when the slider is released. Lives in Settings (set once, the buds
+/// keep it); changeable only while transparency is on, because the buds apply the gain to the mode that plays.
 struct TransparencyLevelSlider: View {
     @Environment(AppModel.self) private var model
     @State private var dragging: Double?
@@ -548,6 +540,8 @@ struct TransparencyLevelSlider: View {
         }
     }
 
+    private var active: Bool { model.transparencyLevelActive }
+
     var body: some View {
         if model.showsTransparencyLevel {
             row.task { if model.session.transparencyGain == nil { await model.session.readTransparencyGain() } }
@@ -569,7 +563,7 @@ struct TransparencyLevelSlider: View {
             }
             slider
             labels
-            Text(Self.detail(shown))
+            Text(active ? Self.detail(shown) : "Turn on Transparency to change it.")
                 .font(.app(.caption))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -579,7 +573,7 @@ struct TransparencyLevelSlider: View {
         .sensoryFeedback(trigger: shown) { _, new in
             Self.detents.contains(new) ? .impact(weight: .medium) : .selection
         }
-        .disabled(stored == nil)
+        .disabled(stored == nil || !active)
     }
 
     private var binding: Binding<Double> {

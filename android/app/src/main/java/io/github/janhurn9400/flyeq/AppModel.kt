@@ -1472,14 +1472,15 @@ class AppModel(private val app: Application) {
         }
     }
 
-    /** The transparency level slider: only while transparency is on, on chips whose firmware has it (AB1571). */
-    fun showsTransparencyLevel(s: BudsState): Boolean =
-        canWrite(s) && s.supportsTransparencyGain && s.noiseControl == NoiseControl.TRANSPARENCY
+    /** The transparency level slider (Settings): on chips whose firmware has it (AB1571). */
+    fun showsTransparencyLevel(s: BudsState): Boolean = canWrite(s) && s.supportsTransparencyGain
 
     /** Picked while another level was being written; sent right after it. */
     private var queuedTransparency: Int? = null
 
     fun setTransparencyGain(centi: Int) {
+        // Only in transparency: the buds apply the gain to the mode that plays.
+        if (buds.value.noiseControl != NoiseControl.TRANSPARENCY) return
         if (_pendingTransparency.value != null) {
             // The slider stays usable while one level is written: the latest pick follows right after.
             queuedTransparency = centi

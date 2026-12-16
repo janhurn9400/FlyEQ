@@ -182,7 +182,10 @@ public final class BudsSession {
     /// Sets the transparency level (RAM; the buds store it on power-off) and verifies it by reading it back.
     public func setTransparencyGain(_ centi: Int) async throws {
         try await checkWritable()
-        guard supportsTransparencyGain, TransparencyGain.isAllowed(centi) else { throw BudsError.rejected }
+        // Only in transparency: the buds apply the gain to the mode that plays (and store it for that mode on power-off).
+        guard supportsTransparencyGain, TransparencyGain.isAllowed(centi), noiseControl == .transparency else {
+            throw BudsError.rejected
+        }
         let msg = try await request(TransparencyGain.setFrame(centi), timeout: .seconds(3)) {
             if case .other(let p) = $0 { p.id == TransparencyGain.ancID && p.type == .response } else { false }
         }

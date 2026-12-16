@@ -835,4 +835,5 @@
     <string name="transparency_detail_standard">Normale Transparenz.</string>
     <string name="transparency_detail_clearer">Klarere Stimmen, etwas mehr Rauschen in ruhigen Räumen.</string>
     <string name="transparency_detail_clearest">Am klarsten, deutliches Rauschen in ruhigen Räumen.</string>
+    <string name="transparency_inactive">Schalte Transparenz ein, um sie zu ändern.</string>
 </resources>
