@@ -512,7 +512,9 @@ struct TransparencyLevelSlider: View {
     private static let range = Double(TransparencyGain.range.lowerBound) / 100...Double(TransparencyGain.range.upperBound) / 100
 
     private var stored: Double? { model.session.transparencyGain.map { Double($0) / 100 } }
-    private var shown: Double { dragging ?? stored ?? 0 }
+    /// While dragging the finger's value, while writing the value on its way (so the thumb does not jump back to the
+    /// old one until the buds confirm), else what the buds report.
+    private var shown: Double { dragging ?? model.pendingTransparency.map { Double($0) / 100 } ?? stored ?? 0 }
 
     static func snapped(_ v: Double) -> Double {
         if let d = detents.first(where: { abs($0 - v) <= snapRadius }) { return d }
@@ -554,7 +556,7 @@ struct TransparencyLevelSlider: View {
                     .contentTransition(.numericText(value: shown))
                 Button("Standard") { model.setTransparencyGain(0) }
                     .buttonStyle(.borderless)
-                    .disabled(stored == 0 || stored == nil || model.pendingTransparency != nil)
+                    .disabled(stored == nil || shown == 0)
             }
             slider
             labels
@@ -568,7 +570,7 @@ struct TransparencyLevelSlider: View {
         .sensoryFeedback(trigger: shown) { _, new in
             Self.detents.contains(new) ? .impact(weight: .medium) : .selection
         }
-        .disabled(stored == nil || model.pendingTransparency != nil)
+        .disabled(stored == nil)
     }
 
     private var binding: Binding<Double> {

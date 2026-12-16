@@ -59,7 +59,7 @@ fun TransparencyLevel(model: AppModel, buds: BudsState) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val stored = buds.transparencyGain?.let { it / 100f }
     val shown = dragging ?: pending?.let { it / 100f } ?: stored ?: 0f
-    val enabled = stored != null && pending == null
+    val enabled = stored != null
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -67,7 +67,7 @@ fun TransparencyLevel(model: AppModel, buds: BudsState) {
                 modifier = Modifier.weight(1f))
             Text(TransparencyGain.label((shown * 100).roundToInt()), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { model.setTransparencyGain(0) }, enabled = enabled && stored != 0f) {
+            TextButton(onClick = { model.setTransparencyGain(0) }, enabled = enabled && shown != 0f) {
                 Text(stringResource(R.string.transparency_standard))
             }
         }

@@ -326,17 +326,30 @@ final class AppModel {
         canWrite && session.supportsTransparencyGain && session.noiseControl == .transparency
     }
 
+    /// Picked while another level was being written; sent right after it.
+    private var queuedTransparency: Int?
+
     func setTransparencyGain(_ centi: Int) {
-        guard pendingTransparency == nil, centi != session.transparencyGain else { return }
+        if pendingTransparency != nil {
+            // The slider stays usable while one level is written: the latest pick follows right after.
+            queuedTransparency = centi
+            pendingTransparency = centi
+            return
+        }
+        guard centi != session.transparencyGain else { return }
         pendingTransparency = centi
         Task {
-            defer { pendingTransparency = nil }
             do {
                 try await session.setTransparencyGain(centi)
                 errorMessage = nil
             } catch {
                 errorMessage = Self.message(for: error)
                 await session.readTransparencyGain()
+            }
+            pendingTransparency = nil
+            if let next = queuedTransparency {
+                queuedTransparency = nil
+                setTransparencyGain(next)
             }
         }
     }

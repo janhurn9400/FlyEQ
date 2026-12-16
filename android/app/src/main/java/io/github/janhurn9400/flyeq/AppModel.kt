@@ -1476,8 +1476,17 @@ class AppModel(private val app: Application) {
     fun showsTransparencyLevel(s: BudsState): Boolean =
         canWrite(s) && s.supportsTransparencyGain && s.noiseControl == NoiseControl.TRANSPARENCY
 
+    /** Picked while another level was being written; sent right after it. */
+    private var queuedTransparency: Int? = null
+
     fun setTransparencyGain(centi: Int) {
-        if (_pendingTransparency.value != null || centi == buds.value.transparencyGain) return
+        if (_pendingTransparency.value != null) {
+            // The slider stays usable while one level is written: the latest pick follows right after.
+            queuedTransparency = centi
+            _pendingTransparency.value = centi
+            return
+        }
+        if (centi == buds.value.transparencyGain) return
         _pendingTransparency.value = centi
         viewModelScope.launch {
             try {
@@ -1488,6 +1497,7 @@ class AppModel(private val app: Application) {
                 session.readTransparencyGain()
             } finally {
                 _pendingTransparency.value = null
+                queuedTransparency?.let { queuedTransparency = null; setTransparencyGain(it) }
             }
         }
     }

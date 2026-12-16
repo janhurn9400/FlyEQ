@@ -188,8 +188,13 @@ public final class BudsSession {
         }
         guard case .other(let p) = msg, TransparencyGain.parseSetAnswer(p.payload) == centi else { throw BudsError.rejected }
         append(.info, "Transparency level → \(TransparencyGain.label(centi))", [])
-        let now = await readTransparencyGain()
-        guard now == centi else { throw BudsError.verificationFailed("Transparency level not applied") }
+        // The buds answer before the audio side has taken the value over, so an immediate read can still give the
+        // old one: read back a few times (the CLI test read after 2 s).
+        for _ in 0..<8 {
+            try? await Task.sleep(for: .milliseconds(250))
+            if await readTransparencyGain() == centi { return }
+        }
+        throw BudsError.verificationFailed("Transparency level not applied")
     }
 
     /// Reads only the device info (battery levels and the case lid), read-only.

@@ -270,7 +270,13 @@ class BudsSession(
             it is FlyccMessage.Other && it.packet.id == TransparencyGain.ANC_ID && it.packet.type == RaceType.RESPONSE
         } as? FlyccMessage.Other
         if (msg == null || TransparencyGain.parseSetAnswer(msg.packet.payload) != centi) throw BudsError.Rejected
-        if (readTransparencyGain() != centi) throw BudsError.VerificationFailed("Transparency level not applied")
+        // The buds answer before the audio side has taken the value over, so an immediate read can still give the old
+        // one: read back a few times (the CLI test read after 2 s).
+        repeat(8) {
+            delay(250)
+            if (readTransparencyGain() == centi) return
+        }
+        throw BudsError.VerificationFailed("Transparency level not applied")
     }
 
     /** Reads the chip once per connection; concurrent callers share one read. */
