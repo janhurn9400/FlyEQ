@@ -1,6 +1,9 @@
-#if os(iOS)
 import SwiftUI
+#if os(iOS)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The first thing a new user sees: a sheet of clear liquid glass across the bottom that moves to music on its own
 /// (three bands and a beat) and is pulled up with a finger. Pulled high enough, or flicked, it floods the screen and
@@ -67,7 +70,7 @@ struct WaveIntro<Content: View>: View {
                 .frame(width: size.width, height: size.height)
             }
             .frame(width: size.width, height: size.height)
-            .background(Color(uiColor: .systemBackground))
+            .background(introBackground)
             .contentShape(.rect)
             .gesture(pull(size: size), isEnabled: !flooded)
             .onTapGesture {
@@ -122,7 +125,7 @@ struct WaveIntro<Content: View>: View {
         sim.finger = nil
         sim.flood()
         energy.burst(1)
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        IntroHaptics.success()
         Task {
             try? await Task.sleep(for: .seconds(1.3))
             onDone()
@@ -248,7 +251,7 @@ private struct Spring1D {
 // MARK: - Drawing
 
 /// The page behind the water seen through the liquid lens, the tone blob's still rainbow glow under the water, and
-/// Liquid Glass only along the edge (fading inwards, as on the tone blob), so the body of water stays clear.
+/// native clear Liquid Glass over the water.
 private struct WaveLayers<Behind: View>: View {
     let sim: WaveSim
     let size: CGSize
@@ -262,7 +265,7 @@ private struct WaveLayers<Behind: View>: View {
         let rise = clamp(sim.waterLevel / size.height, 0, 1.2)
         ZStack {
             ZStack {
-                Color(uiColor: .systemBackground)
+                introBackground
                 behind()
                 shape
                     .fill(AngularGradient(colors: ToneBlob.glowColors, center: UnitPoint(x: 0.5, y: 1.1)))
@@ -276,12 +279,13 @@ private struct WaveLayers<Behind: View>: View {
                 }
             }
             .layerEffect(ShaderLibrary.waveLens(.float2(size.width, size.height), .floatArray(surface.map(Float.init)),
-                                                .float(0.8 + 0.5 * motion), .float(0.03 + 0.2 * motion)),
+                                                .float(0.8 + 0.5 * motion), .float(0.12 + 0.2 * motion)),
                          maxSampleOffset: CGSize(width: 200, height: 200))
 
+            // Native Liquid Glass over the whole body of water (clear variant): the system's own lensing and
+            // highlights along the surface, on top of the shader's refraction of what lies under the water.
             Color.clear
                 .appGlass(.clear, in: shape)
-                .mask { shape.stroke(lineWidth: 28).blur(radius: 9) }
                 .opacity(Double(1 - clamp(rise - 0.8, 0, 1)))
         }
         .frame(width: size.width, height: size.height)
@@ -316,13 +320,43 @@ private struct WaveShape: Shape {
 
 // MARK: - Helpers
 
+/// The page under the water: the system background, as the setup's own plain background.
+private var introBackground: Color {
+    #if os(iOS)
+    Color(uiColor: .systemBackground)
+    #else
+    Color(nsColor: .windowBackgroundColor)
+    #endif
+}
+
+/// Light ticks while pulling on the iPhone; on the Mac only the trackpad's click when the wave floods.
 private enum IntroHaptics {
-    @MainActor static let generators: [UIImpactFeedbackGenerator.FeedbackStyle: UIImpactFeedbackGenerator] = [
-        .soft: UIImpactFeedbackGenerator(style: .soft),
-    ]
-    @MainActor static func tick(_ style: UIImpactFeedbackGenerator.FeedbackStyle, _ intensity: CGFloat) {
-        (generators[style] ?? UIImpactFeedbackGenerator(style: style)).impactOccurred(intensity: intensity)
+    enum Style { case soft }
+
+    #if os(iOS)
+    @MainActor static let soft = UIImpactFeedbackGenerator(style: .soft)
+    @MainActor static func tick(_ style: Style, _ intensity: CGFloat) { soft.impactOccurred(intensity: intensity) }
+    @MainActor static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    #else
+    @MainActor static func tick(_ style: Style, _ intensity: CGFloat) {}
+    @MainActor static func success() {
+        NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
     }
+    #endif
+
+    /// Reduce Motion: the setup starts without the intro.
+    @MainActor static var reduceMotion: Bool {
+        #if os(iOS)
+        UIAccessibility.isReduceMotionEnabled
+        #else
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        #endif
+    }
+}
+
+extension WaveIntro where Content == EmptyView {
+    /// Whether the intro should play (not with Reduce Motion).
+    @MainActor static var plays: Bool { !IntroHaptics.reduceMotion }
 }
 
 private func clamp(_ v: CGFloat, _ lo: CGFloat, _ hi: CGFloat) -> CGFloat { min(max(v, lo), hi) }
@@ -333,4 +367,3 @@ private func rubberBand(_ x: CGFloat, limit: CGFloat, c: CGFloat = 0.55) -> CGFl
     let over = x - limit
     return limit + (1 - 1 / (over * c / limit + 1)) * limit
 }
-#endif

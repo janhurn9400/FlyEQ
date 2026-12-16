@@ -48,18 +48,13 @@ struct SetupView: View {
         style == .aura ? AppStyle.auraTheme(index: auraIndex, custom: auraCustom) : nil
     }
 
-    #if os(iOS)
     /// The wave intro plays before the first page, unless Reduce Motion is on.
-    @State private var intro = !UIAccessibility.isReduceMotionEnabled
+    @State private var intro = WaveIntro.plays
     /// After the intro has said welcome, the first page doesn't say it again.
-    private let introPlayed = !UIAccessibility.isReduceMotionEnabled
-    #else
-    private let introPlayed = false
-    #endif
+    private let introPlayed = WaveIntro.plays
 
     var body: some View {
         Group {
-            #if os(iOS)
             if intro {
                 WaveIntro(onDone: { intro = false }) { insets in
                     page
@@ -71,9 +66,6 @@ struct SetupView: View {
             } else {
                 page.background { background }
             }
-            #else
-            page.background { background }
-            #endif
         }
         // Setup runs in a fullScreenCover, which doesn't pick up the root's preferredColorScheme when the mode
         // changes while it's open; applying it here makes the Appearance picker switch light/dark live.
