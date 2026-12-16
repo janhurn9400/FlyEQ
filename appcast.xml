@@ -4,21 +4,22 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.12</title>
-      <sparkle:version>43</sparkle:version>
-      <sparkle:shortVersionString>0.9.12</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.13</title>
+      <sparkle:version>44</sparkle:version>
+      <sparkle:shortVersionString>0.9.13</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.12</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.13</link>
       <description><![CDATA[
-<p><b>Clearer reports, and a first step towards saving EQs on the Max V3 TB.</b></p>
+<p><b>Transparency level: make transparency clearer, or softer.</b></p>
 <ul>
-<li><b>Unknown earbuds report:</b> says up front that FlyEQ is made for AirPods-style clones with an Airoha chip and that brand headphones (Soundpeats, Tracer, Sony, JBL …) won't be supported. Before a GitHub issue opens it asks "Are these AirPods-style earbuds?"; headphones with a Qualcomm chip are recognised and need no report, and the same earbuds aren't reported twice. Saving the report as a file still works in every case.</li>
-<li><b>Max V3 TB, function test:</b> a new "EQ groups" step reads how the headphones number their EQ presets and switches once the way a saved EQ would be switched. Nothing is written to the headphones. Its report decides whether saving EQs on the Max can come next. Full 10-band custom EQs on the Max are now confirmed (thanks, dduke2!).</li>
+<li><b>Transparency level</b> (Settings › Microphones and noise cancellation): a slider from −6 to +6 dB in 1 dB steps that snaps to “Standard”, “Clearer” (+3) and “Clearest” (+6). More makes voices and sounds clearer but also brings up the hiss in quiet rooms; less is for loud places. It can be changed while Transparency is on, and the earbuds keep the level themselves. For now on AB1571 earbuds, the chip it was tested on.</li>
+<li><b>Max V3 TB, function test:</b> a save trial for custom EQs (stage 2 towards saving EQs on the Max).</li>
+<li>Setup applies the appearance mode right away on iOS.</li>
 </ul>
-<p><b>Install:</b> Android → <code>FlyEQ-0.9.12.apk</code>, Mac → <code>FlyEQ-0.9.12.dmg</code>, iPhone → <code>FlyEQ-0.9.12.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
+<p><b>Install:</b> Android → <code>FlyEQ-0.9.13.apk</code>, Mac → <code>FlyEQ-0.9.13.dmg</code>, iPhone → <code>FlyEQ-0.9.13.ipa</code> via AltStore, SideStore or another signer. The Mac and Android apps offer this update by themselves; AltStore picks it up from the FlyEQ source.</p>
 <p>The APK is signed with FlyEQ's own key. Certificate SHA-256: <code>EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C:34:61:3C:17:F4</code></p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.12/FlyEQ-0.9.12.dmg" length="9259008" type="application/x-apple-diskimage" sparkle:edSignature="zUZjOLRI44q8S86CRp+DUQEgqee3ftM28aoT0P4R+DAmwHKELrmvArL3KhIIAS7/ejWIszOddzBtfa4DzilfCQ=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.13/FlyEQ-0.9.13.dmg" length="9361920" type="application/x-apple-diskimage" sparkle:edSignature="cC6cRqWECFB/4hslTUpoDGAqfEQGveIPoISYAzl5VKjtpUcEl0iDKbvWqoSw5DncXjqqXYVB7JXqyrEnqDqtDA=="/>
     </item>
   </channel>
 </rss>
