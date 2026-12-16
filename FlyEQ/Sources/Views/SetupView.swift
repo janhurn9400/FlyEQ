@@ -16,6 +16,9 @@ struct SetupView: View {
     /// Debug: `-showSetup` shows the setup even after it was finished.
     #if DEBUG
     nonisolated(unsafe) static var forced = ProcessInfo.processInfo.arguments.contains("-showSetup")
+    #elseif FORCE_SETUP
+    // Test builds (`SWIFT_ACTIVE_COMPILATION_CONDITIONS=FORCE_SETUP`): the setup and its intro on every launch.
+    nonisolated(unsafe) static var forced = true
     #else
     nonisolated(unsafe) static var forced = false
     #endif
@@ -45,7 +48,42 @@ struct SetupView: View {
         style == .aura ? AppStyle.auraTheme(index: auraIndex, custom: auraCustom) : nil
     }
 
+    #if os(iOS)
+    /// The wave intro plays before the first page, unless Reduce Motion is on.
+    @State private var intro = !UIAccessibility.isReduceMotionEnabled
+    /// After the intro has said welcome, the first page doesn't say it again.
+    private let introPlayed = !UIAccessibility.isReduceMotionEnabled
+    #else
+    private let introPlayed = false
+    #endif
+
     var body: some View {
+        Group {
+            #if os(iOS)
+            if intro {
+                WaveIntro(onDone: { intro = false }) { insets in
+                    page
+                        .padding(.top, insets.top)
+                        .padding(.bottom, insets.bottom)
+                        .background { background }
+                }
+                .transition(.identity)
+            } else {
+                page.background { background }
+            }
+            #else
+            page.background { background }
+            #endif
+        }
+        // Setup runs in a fullScreenCover, which doesn't pick up the root's preferredColorScheme when the mode
+        // changes while it's open; applying it here makes the Appearance picker switch light/dark live.
+        .preferredColorScheme(mode.scheme)
+        #if os(macOS)
+        .frame(width: 520, height: 620)
+        #endif
+    }
+
+    private var page: some View {
         VStack(spacing: 0) {
             ZStack {
                 switch step {
@@ -59,15 +97,8 @@ struct SetupView: View {
             footer
         }
         .padding(28)
-        .background { background }
         .animation(.smooth(duration: 0.45), value: step)
         .animation(.smooth, value: style)
-        // Setup runs in a fullScreenCover, which doesn't pick up the root's preferredColorScheme when the mode
-        // changes while it's open; applying it here makes the Appearance picker switch light/dark live.
-        .preferredColorScheme(mode.scheme)
-        #if os(macOS)
-        .frame(width: 520, height: 620)
-        #endif
     }
 
 
@@ -97,12 +128,16 @@ struct SetupView: View {
                 .fixedSize()
                 .frame(maxWidth: .infinity, alignment: .trailing)
             Spacer()
-            AppMark()
-                .frame(width: 112, height: 112)
-                .shadow(color: Color(red: 0.4, green: 0.45, blue: 1).opacity(0.55), radius: 30)
+            if !introPlayed {
+                AppMark()
+                    .frame(width: 112, height: 112)
+                    .shadow(color: Color(red: 0.4, green: 0.45, blue: 1).opacity(0.55), radius: 30)
+            }
             VStack(spacing: 6) {
-                Text("Welcome to FlyEQ")
-                    .font(.app(.largeTitle, weight: .bold))
+                Group {
+                    if introPlayed { Text("Good to know") } else { Text("Welcome to FlyEQ") }
+                }
+                .font(.app(.largeTitle, weight: .bold))
                 Text("Battery, noise control and a fully adjustable EQ for earbuds with an Airoha chip (AB157x).")
                     .font(.app(.body))
                     .foregroundStyle(.secondary)

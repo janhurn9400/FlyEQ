@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Pull the wave up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zieh die Welle hoch"
+          }
+        }
+      }
+    },
+    "Good to know": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gut zu wissen"
+          }
+        }
+      }
+    },
     "In the comparisons you chose": {
       "localizations": {
         "de": {

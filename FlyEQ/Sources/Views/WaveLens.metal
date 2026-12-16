@@ -1,0 +1,24 @@
+#include <metal_stdlib>
+#include <SwiftUI/SwiftUI_Metal.h>
+using namespace metal;
+
+// The setup intro's liquid glass (WaveIntro.swift): bends what lies below a wave surface. `h` holds the surface
+// heights above the bottom edge, spread across the width with 8 pt overhang on each side. Close under the surface the
+// glass refracts along the surface's slope and lifts the image a little; while the water moves, the colour channels
+// split slightly (chromatic aberration).
+[[ stitchable ]] half4 waveLens(float2 pos, SwiftUI::Layer layer, float2 size, device const float *h, int count,
+                                float strength, float aberration) {
+    float fx = clamp((pos.x + 8.0) / (size.x + 16.0), 0.0, 1.0) * float(count - 1);
+    int i = min(int(fx), count - 2);
+    float hh = mix(h[i], h[i + 1], fx - float(i));
+    float depth = pos.y - (size.y - hh);                               // > 0 under the surface
+    if (depth < 0.0) return layer.sample(pos);
+    float slope = (h[i + 1] - h[i]) / max((size.x + 16.0) / float(count - 1), 1.0);
+    float rim = exp(-depth / 46.0);
+    float2 off = float2(slope * 60.0 * rim, -rim * 34.0 * strength - depth * 0.05);
+    float ab = aberration * (0.15 + rim);
+    half4 r = layer.sample(pos + off * (1.0 + ab));
+    half4 g = layer.sample(pos + off);
+    half4 b = layer.sample(pos + off * (1.0 - ab));
+    return half4(r.r, g.g, b.b, max(max(r.a, g.a), b.a));
+}
