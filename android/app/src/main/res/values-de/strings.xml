@@ -353,6 +353,8 @@
     <string name="unknown_share">Bericht teilen</string>
     <string name="unknown_row_detail">Nur lesen: gekoppelte Audiogeräte und ihre Dienste, für Earbuds ohne Airoha-Kanal</string>
     <string name="setup_welcome">Willkommen bei FlyEQ</string>
+    <string name="setup_good_to_know">Gut zu wissen</string>
+    <string name="intro_pull">Zieh die Welle hoch</string>
     <string name="setup_welcome_detail">Akku, Noise Control und ein frei einstellbarer EQ für Earbuds mit Airoha-Chip (AB157x).</string>
     <string name="setup_point_safe">FlyEQ sendet nur geprüfte Einstellungs-Befehle. Firmware und Flash-Speicher bleiben unberührt.</string>
     <string name="setup_point_channel">Die Earbuds bleiben normal als Kopfhörer verbunden; FlyEQ nutzt zusätzlich einen Steuerkanal.</string>

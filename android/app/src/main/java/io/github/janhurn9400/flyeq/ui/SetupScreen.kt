@@ -147,7 +147,22 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
         if (step == Step.EARBUDS && connection == Connection.NoPermission) onRequestPermission()
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+    // The wave intro plays first (unless animations are off); the setup rises in with its water.
+    val intro = rememberWaveIntro()
+    val introPlayed = remember { intro.active }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val haptic: (Int) -> Unit = { view.performHapticFeedback(it) }
+
+    Box(Modifier.fillMaxSize().waveIntroGesture(intro, haptic)) {
+    WaveIntroLayers(intro, dark = look.dark, onHaptic = haptic) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 24.dp)) {
+            AppMark(Modifier.size(96.dp))
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.setup_welcome), style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
+    }
+    Box(Modifier.fillMaxSize().waveReveal(intro).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
@@ -163,7 +178,7 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
                     androidx.navigation3.runtime.NavEntry(s) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                             when (s) {
-                                Step.WELCOME -> Welcome()
+                                Step.WELCOME -> Welcome(introPlayed)
                                 Step.LOOK -> Look()
                                 Step.EARBUDS -> Earbuds(model, connection, buds, onRequestPermission)
                                 Step.PERSONALIZE -> Personalize(onDone)
@@ -183,12 +198,13 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
         }
         }
     }
+    }
 }
 
 // MARK: Steps
 
 @Composable
-private fun Welcome() {
+private fun Welcome(introPlayed: Boolean) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         // Per-app language is a system page from Android 13 on; Android 12 follows the system language.
@@ -202,9 +218,12 @@ private fun Welcome() {
             }
         }
         Spacer(Modifier.height(48.dp))
-        AppMark(Modifier.size(112.dp))
-        Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.setup_welcome), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
+        // After the intro has said welcome, the first page doesn't say it again.
+        if (!introPlayed) {
+            AppMark(Modifier.size(112.dp))
+            Spacer(Modifier.height(24.dp))
+        }
+        Text(stringResource(if (introPlayed) R.string.setup_good_to_know else R.string.setup_welcome), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.setup_welcome_detail), style = MaterialTheme.typography.bodyLarge,
