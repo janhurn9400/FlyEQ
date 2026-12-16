@@ -91,6 +91,8 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, on
                 }
             }
         }
+        // Recorded since 2026-12-16; only for the bass/vocals/treble axes.
+        found.chosen?.takeIf { found.axes == 2 && it.any { v -> v != 0.0 } }?.let { FoundChoices(it) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             listOf(false to R.string.sound_finder_yours, true to R.string.sound_finder_factory).forEachIndexed { i, (factory, label) ->
                 FilledTonalToggleButton(

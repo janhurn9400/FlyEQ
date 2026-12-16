@@ -199,7 +199,7 @@ class SoundFinderRunner(private val model: AppModel) {
         model.previewSound(if (comparing) flat else tone, base, if (comparing) tb else ta)
     }
 
-    fun save() { model.addFoundEQ(tone, base) }
+    fun save() { model.addFoundEQ(tone, base, chosen = search.tone) }
 
     /** Cancel or discard: what played before. */
     fun cancel() {
@@ -478,7 +478,7 @@ private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Uni
             }
         }
     }
-    if (!finder.isFlat) Choices(finder.search.tone)
+    if (!finder.isFlat) FoundChoices(finder.search.tone)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         listOf(false to R.string.sound_finder_yours, true to R.string.sound_finder_factory).forEachIndexed { i, (factory, label) ->
             FilledTonalToggleButton(
@@ -508,7 +508,7 @@ private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Uni
 /** What the comparisons found per control, in words: the sides were blind while choosing, so this is where the
  *  direction is revealed. From the search itself, not from dragging afterwards. */
 @Composable
-private fun Choices(found: List<Double>) {
+internal fun FoundChoices(found: List<Double>) {
     val words = listOf(
         Triple(R.string.choice_more_bass, R.string.choice_less_bass, R.string.choice_bass_same),
         Triple(R.string.choice_clearer_vocals, R.string.choice_relaxed_vocals, R.string.choice_vocals_same),

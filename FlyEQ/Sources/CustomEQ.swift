@@ -14,13 +14,17 @@ struct FoundSound: Codable, Hashable {
     /// The Personal Tuning that played on top during the search (empty: off; nil: found before this was recorded).
     /// The found EQ is chosen with it, so a changed tuning adds to it or leaves a gap (`AppModel.tuningChanged`).
     var tuning: [PEQBand]?
+    /// What the blind comparisons chose per control, before any dragging on the result (nil: found before this was
+    /// recorded, 2026-12-16). Same axes as `tone`.
+    var chosen: [Double]?
 
     /// Marks these EQs in lists, the same symbol that starts "Find my sound".
     static let symbol = "music.note.list"
 
-    private enum CodingKeys: String, CodingKey { case tone, axes, baseIndex, date, tuning }
+    private enum CodingKeys: String, CodingKey { case tone, axes, baseIndex, date, tuning, chosen }
 
-    init(tone: [Double], axes: Int = 2, base: EQPreset, date: Date = .now, tuning: [PEQBand]? = nil) {
+    init(tone: [Double], axes: Int = 2, base: EQPreset, date: Date = .now, tuning: [PEQBand]? = nil, chosen: [Double]? = nil) {
+        self.chosen = chosen
         self.tone = tone
         self.axes = axes
         self.base = base
@@ -35,6 +39,7 @@ struct FoundSound: Codable, Hashable {
         base = EQPreset(rawValue: UInt8(clamping: try c.decode(Int.self, forKey: .baseIndex))) ?? .slEQ
         date = try c.decode(Date.self, forKey: .date)
         tuning = try c.decodeIfPresent([PEQBand].self, forKey: .tuning)
+        chosen = try c.decodeIfPresent([Double].self, forKey: .chosen).flatMap { $0.count == 3 ? $0 : nil }
     }
 
     func encode(to encoder: Encoder) throws {
@@ -44,6 +49,7 @@ struct FoundSound: Codable, Hashable {
         try c.encode(Int(base.rawValue), forKey: .baseIndex)
         try c.encode(date, forKey: .date)
         try c.encodeIfPresent(tuning, forKey: .tuning)
+        try c.encodeIfPresent(chosen, forKey: .chosen)
     }
 
     var names: [String] { axes == 1 ? ToneEQ.names : SoundAxes.names }

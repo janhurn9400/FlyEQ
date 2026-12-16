@@ -32,6 +32,11 @@ struct FoundSoundPage: View {
             .padding(.vertical, 10)
             .appGlass(.regular, in: .rect(cornerRadius: 18, style: .continuous))
 
+            // Recorded since 2026-12-16; only for the bass/vocals/treble axes.
+            if let chosen = found.chosen, found.axes == 2, chosen.contains(where: { $0 != 0 }) {
+                FoundChoices(found: chosen)
+            }
+
             Picker("Compare", selection: Binding(get: { comparing }, set: { factory in
                 comparing = factory
                 model.compareFound(eq.id, factory: factory)

@@ -881,14 +881,14 @@ class AppModel(private val app: Application) {
         getApplication<Application>().getSystemService(AudioManager::class.java).isMusicActive
 
     /** Stores the result of "Find my sound" ([SoundAxes]) as a graphic EQ on [base] and plays it. */
-    fun addFoundEQ(tone: List<Double>, base: EQPreset): String? {
+    fun addFoundEQ(tone: List<Double>, base: EQPreset, chosen: List<Double>? = null): String? {
         if (!checkRoom()) return null
         val c = getApplication<Application>()
         fun name(n: Int) = if (n == 1) c.getString(R.string.my_sound) else c.getString(R.string.my_sound_n, n)
         var n = 1
         while (_customEQs.value.any { it.name == name(n) }) n++
         val eq = CustomEQ(name = name(n), bands = SoundAxes.bands(tone), mode = EQMode.GRAPHIC, base = base).sanitized
-            .copy(found = FoundSound(tone, base, System.currentTimeMillis(), tuningBands()))
+            .copy(found = FoundSound(tone, base, System.currentTimeMillis(), tuningBands(), chosen = chosen))
         setList(_customEQs.value + eq)
         endPreview()
         applyCustom(eq.id)

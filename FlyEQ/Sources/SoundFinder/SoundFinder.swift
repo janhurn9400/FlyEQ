@@ -148,7 +148,7 @@ final class SoundFinder {
 
     /// Saves the result as a new EQ and plays it.
     func save() {
-        model.addFoundEQ(tone: tone, base: base)
+        model.addFoundEQ(tone: tone, base: base, chosen: search.tone)
     }
 
     /// Cancel or Discard: what played before.

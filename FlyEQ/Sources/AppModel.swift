@@ -547,13 +547,13 @@ final class AppModel {
 
     /// Stores the result of "Find my sound" (`SoundAxes`) as a graphic EQ on `base` and plays it.
     @discardableResult
-    func addFoundEQ(tone: [Double], base: EQPreset) -> UUID? {
+    func addFoundEQ(tone: [Double], base: EQPreset, chosen: [Double]? = nil) -> UUID? {
         guard canAddEQ else { return nil }
         var n = 1
         func name(_ n: Int) -> String { n == 1 ? String(localized: "Find My Sound") : String(localized: "Find My Sound \(n)") }
         while customEQs.contains(where: { $0.name == name(n) }) { n += 1 }
         var eq = CustomEQ(name: name(n), bands: SoundAxes.bands(tone), mode: .graphic, base: base).sanitized
-        eq.found = FoundSound(tone: tone, base: base, tuning: tuningBands)
+        eq.found = FoundSound(tone: tone, base: base, tuning: tuningBands, chosen: chosen)
         customEQs.append(eq)
         endPreview()
         applyCustom(eq.id)

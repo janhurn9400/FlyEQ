@@ -33,6 +33,9 @@ data class FoundSound(
     val tuning: List<PEQBand>? = null,
     /** Which controls [tone] holds: 1 [ToneEQ] (basic-mode EQ, found before 2026-12-08), 2 [SoundAxes] (graphic EQ). */
     val axes: Int = 2,
+    /** What the blind comparisons chose per control, before any dragging on the result (null: found before this was
+     *  recorded, 2026-12-16). Same axes as [tone]. */
+    val chosen: List<Double>? = null,
 ) {
     /** The EQ the test made from [tone]. */
     val mode: EQMode get() = if (axes == 1) EQMode.BASIC else EQMode.GRAPHIC
