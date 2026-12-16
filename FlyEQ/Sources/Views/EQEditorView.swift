@@ -112,30 +112,48 @@ struct EQEditorView: View {
 
     /// The factory tuning the curve builds on. The sliders change the sound relative to it.
     private func basePicker(_ eq: CustomEQ) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Sound base").font(.app(.body, weight: .demiBold))
-                Text(eq.base == nil ? String(localized: "Flat: your curve alone, without a factory tuning") : String(localized: "Your controls adjust this tuning"))
-                    .font(.app(.footnote))
-                    .foregroundStyle(.secondary)
+        // Side by side while the text fits on its line; otherwise the picker moves below it (a long choice such as
+        // "Flat (your own curve only)" squeezed the text to one word per line).
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                baseText(eq)
+                Spacer(minLength: 8)
+                baseMenu(eq)
             }
-            Spacer(minLength: 8)
-            Picker("Sound base", selection: Binding(
-                get: { eq.base },
-                set: { var c = eq; c.base = $0; model.updateCustom(c) })) {
-                ForEach(model.availablePresets) { preset in
-                    Label(model.presetName(preset), systemImage: preset.symbol).tag(Optional(preset))
-                }
-                Divider()
-                Label("Flat (your own curve only)", systemImage: "minus").tag(EQPreset?.none)
+            VStack(alignment: .leading, spacing: 6) {
+                baseText(eq)
+                baseMenu(eq)
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(AppColor.card, in: .rect(cornerRadius: 18))
+    }
+
+    private func baseText(_ eq: CustomEQ) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Sound base").font(.app(.body, weight: .demiBold))
+            Text(eq.base == nil ? String(localized: "Flat: your curve alone, without a factory tuning") : String(localized: "Your controls adjust this tuning"))
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func baseMenu(_ eq: CustomEQ) -> some View {
+        Picker("Sound base", selection: Binding(
+            get: { eq.base },
+            set: { var c = eq; c.base = $0; model.updateCustom(c) })) {
+            ForEach(model.availablePresets) { preset in
+                Label(model.presetName(preset), systemImage: preset.symbol).tag(Optional(preset))
+            }
+            Divider()
+            Label("Flat (your own curve only)", systemImage: "minus").tag(EQPreset?.none)
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .fixedSize()
     }
 
     /// Basic, 10-band or parametric. Moving to a simpler mode asks first if it would change the curve.
