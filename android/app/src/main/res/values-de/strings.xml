@@ -836,4 +836,5 @@
     <string name="transparency_detail_clearer">Klarere Stimmen, etwas mehr Rauschen in ruhigen Räumen.</string>
     <string name="transparency_detail_clearest">Am klarsten, deutliches Rauschen in ruhigen Räumen.</string>
     <string name="transparency_inactive">Schalte Transparenz ein, um sie zu ändern.</string>
+    <string name="extra_controls_footer">Von den Earbuds für die Flycc-App gespeichert. Solange sie mit einem iPhone, iPad oder Mac verbunden sind, richtet sich, was ein Drücken auslöst, nach dessen Bluetooth-Einstellungen.</string>
 </resources>

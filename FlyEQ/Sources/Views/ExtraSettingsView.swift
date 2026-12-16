@@ -18,8 +18,15 @@ struct ExtraSettingsSections: View {
                 } header: {
                     Text(Self.header(group))
                 } footer: {
-                    if group == lastGroup(readings) {
-                        Text("Shown as the earbuds report them. FlyEQ can't change these yet: each setting is tested on real earbuds first.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        if group == .controls {
+                            // S705 test 2026-12-16: the stored press-and-hold bytes did not change the press while
+                            // the buds were connected to a Mac; the Apple side (AACP) decides.
+                            Text("Stored by the earbuds for the Flycc app. While they are connected to an iPhone, iPad or Mac, what a press does follows that device's Bluetooth settings.")
+                        }
+                        if group == lastGroup(readings) {
+                            Text("Shown as the earbuds report them. FlyEQ can't change these yet: each setting is tested on real earbuds first.")
+                        }
                     }
                 }
                 .auraRows()

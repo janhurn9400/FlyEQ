@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Stored by the earbuds for the Flycc app. While they are connected to an iPhone, iPad or Mac, what a press does follows that device's Bluetooth settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von den Earbuds für die Flycc-App gespeichert. Solange sie mit einem iPhone, iPad oder Mac verbunden sind, richtet sich, was ein Drücken auslöst, nach dessen Bluetooth-Einstellungen."
+          }
+        }
+      }
+    },
     "Turn on Transparency to change it.": {
       "localizations": {
         "de": {

@@ -269,7 +269,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                     val readings = buds.extraReadings()
                     for (g in ExtraSetting.Group.entries) {
                         val rows = readings.filter { it.setting.group == g }
-                        if (rows.isNotEmpty()) item(key = "extra-$g") {
+                        if (rows.isNotEmpty()) item(key = "extra-$g") { Column {
                             Section(extraGroupTitle(g)) {
                                 Column {
                                     rows.forEach { r ->
@@ -283,7 +283,10 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                     }
                                 }
                             }
-                        }
+                            // S705 test 2026-12-16: the stored press-and-hold bytes did not change the press while the
+                            // buds were connected to a Mac; the Apple side decides.
+                            if (g == ExtraSetting.Group.CONTROLS) Footer(stringResource(R.string.extra_controls_footer))
+                        } }
                     }
                     item { Footer(stringResource(R.string.extra_footer)) }
                 }
