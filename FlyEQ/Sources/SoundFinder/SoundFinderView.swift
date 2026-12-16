@@ -391,6 +391,8 @@ struct SoundFinderView: View {
             .appGlass(.regular, in: .rect(cornerRadius: 18, style: .continuous))
             .animation(.smooth, value: finder.tone)
 
+            if !finder.isFlat { choices }
+
             Picker("Compare", selection: Binding(get: { finder.comparing }, set: { finder.compare(factory: $0) })) {
                 Text("Your sound").tag(false)
                 Text("Factory tuning").tag(true)
@@ -412,6 +414,41 @@ struct SoundFinderView: View {
                 Button("Save as EQ", systemImage: "checkmark") { save() }
                     .prominentButton()
             }
+        }
+    }
+
+    /// What the comparisons found per control, in words: the sides were blind while choosing, so this is where the
+    /// direction is revealed. From the search itself, not from dragging afterwards.
+    private var choices: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("In the comparisons you chose").font(.app(.subheadline, weight: .demiBold))
+            ForEach(0..<3, id: \.self) { i in
+                let v = finder.search.tone[i]
+                Label {
+                    HStack {
+                        Text(Self.choice(axis: i, v)).font(.app(.callout))
+                        Spacer(minLength: 8)
+                        if v != 0 { Text(Self.db(v)).font(.app(.callout)).monospacedDigit().foregroundStyle(.secondary) }
+                    }
+                } icon: {
+                    Image(systemName: v > 0 ? "arrow.up" : v < 0 ? "arrow.down" : "equal").foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    static func choice(axis: Int, _ v: Double) -> String {
+        switch (axis, v.sign == .minus ? -1 : v == 0 ? 0 : 1) {
+        case (0, 1): String(localized: "More bass")
+        case (0, -1): String(localized: "Less bass")
+        case (0, _): String(localized: "Bass as it was")
+        case (1, 1): String(localized: "Clearer vocals")
+        case (1, -1): String(localized: "More relaxed vocals")
+        case (1, _): String(localized: "Vocals as they were")
+        case (_, 1): String(localized: "Brighter treble")
+        case (_, -1): String(localized: "Softer treble")
+        default: String(localized: "Treble as it was")
         }
     }
 

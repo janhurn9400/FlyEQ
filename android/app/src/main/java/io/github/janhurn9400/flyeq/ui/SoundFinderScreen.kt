@@ -31,10 +31,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -474,6 +478,7 @@ private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Uni
             }
         }
     }
+    if (!finder.isFlat) Choices(finder.search.tone)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         listOf(false to R.string.sound_finder_yours, true to R.string.sound_finder_factory).forEachIndexed { i, (factory, label) ->
             FilledTonalToggleButton(
@@ -498,6 +503,31 @@ private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Uni
         }
     }
     Spacer(Modifier.height(8.dp))
+}
+
+/** What the comparisons found per control, in words: the sides were blind while choosing, so this is where the
+ *  direction is revealed. From the search itself, not from dragging afterwards. */
+@Composable
+private fun Choices(found: List<Double>) {
+    val words = listOf(
+        Triple(R.string.choice_more_bass, R.string.choice_less_bass, R.string.choice_bass_same),
+        Triple(R.string.choice_clearer_vocals, R.string.choice_relaxed_vocals, R.string.choice_vocals_same),
+        Triple(R.string.choice_brighter_treble, R.string.choice_softer_treble, R.string.choice_treble_same),
+    )
+    Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.choice_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        found.forEachIndexed { i, v ->
+            val (up, down, same) = words[i]
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(when { v > 0 -> Icons.Rounded.ArrowUpward; v < 0 -> Icons.Rounded.ArrowDownward; else -> Icons.Rounded.DragHandle },
+                    null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(when { v > 0 -> up; v < 0 -> down; else -> same }),
+                    Modifier.padding(start = 10.dp).weight(1f), style = MaterialTheme.typography.bodyMedium)
+                if (v != 0.0) Text(if (v > 0) "+${v.toInt()} dB" else "${v.toInt()} dB", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 @Composable

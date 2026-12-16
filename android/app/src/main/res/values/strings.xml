@@ -839,4 +839,14 @@
     <string name="transparency_detail_clearest">Clearest voices, noticeable hiss in quiet rooms.</string>
     <string name="transparency_inactive">Turn on Transparency to change it.</string>
     <string name="extra_controls_footer">Stored by the earbuds for the Flycc app. While they are connected to an iPhone, iPad or Mac, what a press does follows that device\'s Bluetooth settings.</string>
+    <string name="choice_title">In the comparisons you chose</string>
+    <string name="choice_more_bass">More bass</string>
+    <string name="choice_less_bass">Less bass</string>
+    <string name="choice_bass_same">Bass as it was</string>
+    <string name="choice_clearer_vocals">Clearer vocals</string>
+    <string name="choice_relaxed_vocals">More relaxed vocals</string>
+    <string name="choice_vocals_same">Vocals as they were</string>
+    <string name="choice_brighter_treble">Brighter treble</string>
+    <string name="choice_softer_treble">Softer treble</string>
+    <string name="choice_treble_same">Treble as it was</string>
 </resources>

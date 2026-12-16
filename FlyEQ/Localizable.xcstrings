@@ -1,6 +1,106 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "In the comparisons you chose": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Vergleich hast du gewählt"
+          }
+        }
+      }
+    },
+    "More bass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Bass"
+          }
+        }
+      }
+    },
+    "Less bass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger Bass"
+          }
+        }
+      }
+    },
+    "Bass as it was": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass unverändert"
+          }
+        }
+      }
+    },
+    "Clearer vocals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klarere Stimmen"
+          }
+        }
+      }
+    },
+    "More relaxed vocals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entspanntere Stimmen"
+          }
+        }
+      }
+    },
+    "Vocals as they were": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimmen unverändert"
+          }
+        }
+      }
+    },
+    "Brighter treble": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hellere Höhen"
+          }
+        }
+      }
+    },
+    "Softer treble": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weichere Höhen"
+          }
+        }
+      }
+    },
+    "Treble as it was": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhen unverändert"
+          }
+        }
+      }
+    },
     "Stored by the earbuds for the Flycc app. While they are connected to an iPhone, iPad or Mac, what a press does follows that device's Bluetooth settings.": {
       "localizations": {
         "de": {
