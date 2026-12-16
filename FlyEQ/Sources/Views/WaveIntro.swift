@@ -21,8 +21,23 @@ struct WaveIntro<Content: View>: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        GeometryReader { g in
-            let size = CGSize(width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom)
+        // The outer reader keeps the safe area (for laying out the setup exactly as it will sit afterwards, so it
+        // doesn't jump when the intro hands over); the inner one covers the whole screen.
+        GeometryReader { outer in
+            let insets = outer.safeAreaInsets
+            GeometryReader { g in
+                screen(size: g.size, insets: insets)
+            }
+            .ignoresSafeArea()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Welcome to FlyEQ")
+        .accessibilityHint("Pull the wave up")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { flood() }
+    }
+
+    private func screen(size: CGSize, insets: EdgeInsets) -> some View {
             TimelineView(.animation) { ctx in
                 let _ = sim.step(ctx.date, size: size, energy: energy.step(ctx.date))
                 let rise = clamp(sim.waterLevel / size.height, 0, 1.2)
@@ -30,7 +45,8 @@ struct WaveIntro<Content: View>: View {
                     WaveLayers(sim: sim, size: size, glow: scheme == .dark ? 0.3 : 0.4) {
                         title
                             .position(x: size.width / 2, y: size.height * 0.36 - rise * 120)
-                            .opacity(Double(1 - clamp((rise - 0.35) * 2.5, 0, 1)))
+                            // Fades late, high up, so it is seen bending through the water for most of the pull.
+                            .opacity(Double(1 - clamp((rise - 0.62) * 3.5, 0, 1)))
                     }
                     Text("Pull the wave up")
                         .font(.app(.footnote, weight: .medium))
@@ -41,7 +57,7 @@ struct WaveIntro<Content: View>: View {
                         .accessibilityHidden(true)
                     // The setup rides in with the water: it fills the screen from below as the wave floods it and
                     // covers whatever the water passes, instead of fading over it.
-                    content(g.safeAreaInsets)
+                    content(insets)
                         .frame(width: size.width, height: size.height)
                         .mask { WaveShape(heights: sim.surface, size: size) }
                         .opacity(flooded ? 1 : 0)
@@ -51,7 +67,6 @@ struct WaveIntro<Content: View>: View {
                 .frame(width: size.width, height: size.height)
             }
             .frame(width: size.width, height: size.height)
-            .position(x: g.size.width / 2, y: (g.size.height + g.safeAreaInsets.bottom - g.safeAreaInsets.top) / 2)
             .background(Color(uiColor: .systemBackground))
             .contentShape(.rect)
             .gesture(pull(size: size), isEnabled: !flooded)
@@ -61,13 +76,6 @@ struct WaveIntro<Content: View>: View {
                 energy.burst(0.5)
                 IntroHaptics.tick(.soft, 0.6)
             }
-        }
-        .ignoresSafeArea()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Welcome to FlyEQ")
-        .accessibilityHint("Pull the wave up")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { flood() }
     }
 
     private var title: some View {
