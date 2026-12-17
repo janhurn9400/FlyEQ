@@ -4,20 +4,17 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.14</title>
-      <sparkle:version>45</sparkle:version>
-      <sparkle:shortVersionString>0.9.14</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.15</title>
+      <sparkle:version>46</sparkle:version>
+      <sparkle:shortVersionString>0.9.15</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.14</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.15</link>
       <description><![CDATA[
 <ul>
-<li><b>New setup intro:</b> a wave of liquid glass that moves to music on its own. Pull it up and the setup rises in with the water (iPhone, Mac and Android; skipped with Reduce Motion).</li>
-<li><b>Find My Sound</b> now tells you what you chose per control (more bass, clearer vocals, …), revealed after the blind comparisons and kept on the found sound's page.</li>
-<li>EQ editor: the sound base picker no longer gets squeezed on narrow screens.</li>
-<li>More from the Earbuds: a note that an iPhone, iPad or Mac decides what a press does while connected.</li>
+<li><b>Show setup again:</b> Settings › Info now opens the first-launch setup with its wave intro on iPhone and Android, without resetting anything (the Mac has it in the menu).</li>
 </ul>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.14/FlyEQ-0.9.14.dmg" length="9504768" type="application/x-apple-diskimage" sparkle:edSignature="Rpzd+jzIzpWgjZ/ydB4qkOdluzxDbbt7il9kSAoHjrkCjSAh2ma0DClg9GQcVuSaa1A65/XO5YdJpmrks0NpDw=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.15/FlyEQ-0.9.15.dmg" length="9504768" type="application/x-apple-diskimage" sparkle:edSignature="qFHOSU82dZqcb8DMed7Z30t1ooT0Jc1aMRi9mRNBMcafJIcmDLp5Z7W5+O84+hgkCn98F7dbpbU5jJYhogiyCA=="/>
     </item>
   </channel>
 </rss>

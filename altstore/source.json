@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.15",
+          "buildVersion": "46",
+          "date": "2026-12-17",
+          "localizedDescription": "- **Show setup again:** Settings › Info now opens the first-launch setup with its wave intro on iPhone and Android, without resetting anything (the Mac has it in the menu).",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.15/FlyEQ-0.9.15.ipa",
+          "size": 7593462,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.14",
           "buildVersion": "45",
           "date": "2026-12-16",
