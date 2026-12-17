@@ -46,6 +46,11 @@ struct HearingSettingsSection: View {
             Button { SoundFinder.open(model, from: "sound.settings") } label: { row("Find My Sound …", "music.note.list") }
                 .disabled(!model.canUseHearing)
                 .zoomSource("sound.settings")
+            #if os(iOS)
+            NavigationLink { SoundCheckView() } label: { row("Sound Check", "speaker.wave.3") }
+            #else
+            Button { MenuBarController.shared?.showSoundCheck() } label: { row("Sound Check …", "speaker.wave.3") }
+            #endif
         } header: {
             Text("Sound")
         } footer: {
@@ -54,6 +59,7 @@ struct HearingSettingsSection: View {
                      ? "A short test finds the pitches you hear less well. FlyEQ then works a boost for them into every EQ."
                      : "Worked into every EQ automatically. EQs on the earbuds take it along when you save or update them.")
                 Text("Find My Sound compares two versions of your music at a time and makes an EQ from what you like.")
+                Text("Sound Check plays test sounds for balance, noise control and the seal.")
             }
         }
     }

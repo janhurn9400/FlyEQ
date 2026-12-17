@@ -1,0 +1,162 @@
+{
+  "_comment": "Sound check: test signals ported from AirReps Studio (MIT, src/lib/audioBench.ts). Expected values were computed by running Studio's TypeScript (commit 36a7857) on these inputs; rounded to 1e-9. Swift (RaceKit SoundCheck) and Android must match them.",
+  "volumeToSafeGain": [
+    {
+      "volume": 0,
+      "gain": 0
+    },
+    {
+      "volume": 0.1,
+      "gain": 0.005547126
+    },
+    {
+      "volume": 0.25,
+      "gain": 0.028864236
+    },
+    {
+      "volume": 0.5,
+      "gain": 0.100511106
+    },
+    {
+      "volume": 0.75,
+      "gain": 0.208534694
+    },
+    {
+      "volume": 1,
+      "gain": 0.35
+    },
+    {
+      "volume": 1.4,
+      "gain": 0.35
+    },
+    {
+      "volume": -1,
+      "gain": 0
+    }
+  ],
+  "sweepProgressToHz": [
+    {
+      "progress": 0,
+      "hz": 20
+    },
+    {
+      "progress": 0.25,
+      "hz": 112.468265038
+    },
+    {
+      "progress": 0.5,
+      "hz": 632.455532034
+    },
+    {
+      "progress": 0.75,
+      "hz": 3556.558820078
+    },
+    {
+      "progress": 1,
+      "hz": 20000
+    },
+    {
+      "progress": -0.5,
+      "hz": 20
+    },
+    {
+      "progress": 2,
+      "hz": 20000
+    }
+  ],
+  "hzToSweepProgress": [
+    {
+      "hz": 20,
+      "progress": 0
+    },
+    {
+      "hz": 100,
+      "progress": 0.232990001
+    },
+    {
+      "hz": 1000,
+      "progress": 0.566323335
+    },
+    {
+      "hz": 10000,
+      "progress": 0.899656668
+    },
+    {
+      "hz": 20000,
+      "progress": 1
+    },
+    {
+      "hz": 5,
+      "progress": 0
+    },
+    {
+      "hz": 40000,
+      "progress": 1
+    }
+  ],
+  "noise": {
+    "white": {
+      "length": 4096,
+      "seed": 769,
+      "head": [
+        -0.121161915,
+        -0.232754692,
+        0.197679564,
+        0.157262161,
+        0.770599902,
+        -0.595785022
+      ],
+      "tail": [
+        0.041400339,
+        0.786162555,
+        0.460359633,
+        -0.23396118
+      ],
+      "at1000": 0.638728976,
+      "peak": 0.850000024,
+      "mean": -0.001522667
+    },
+    "pink": {
+      "length": 4096,
+      "seed": 513,
+      "head": [
+        0.009800849,
+        -0.021860434,
+        -0.183519453,
+        -0.229727,
+        -0.25475505,
+        -0.234839708
+      ],
+      "tail": [
+        0.104948461,
+        -0.049183812,
+        -0.030509416,
+        -0.186961517
+      ],
+      "at1000": -0.226471543,
+      "peak": 0.849999964,
+      "mean": -0.000500065
+    },
+    "brown": {
+      "length": 4096,
+      "seed": 257,
+      "head": [
+        -0.012315611,
+        -0.052526023,
+        -0.042439438,
+        -0.126342505,
+        -0.194261193,
+        -0.195887044
+      ],
+      "tail": [
+        -0.114955157,
+        -0.056204379,
+        0.03761718,
+        0.135508135
+      ],
+      "at1000": -0.287491739,
+      "peak": 0.849999964,
+      "mean": 0.004817632
+    }
+  }
+}
