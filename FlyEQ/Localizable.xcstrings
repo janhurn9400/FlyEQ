@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung"
+          }
+        }
+      }
+    },
+    "Classic Bluetooth (RFCOMM)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klassisches Bluetooth (RFCOMM)"
+          }
+        }
+      }
+    },
+    "Bluetooth GATT": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth GATT"
+          }
+        }
+      }
+    },
     "Read test over the serial port": {
       "localizations": {
         "de": {

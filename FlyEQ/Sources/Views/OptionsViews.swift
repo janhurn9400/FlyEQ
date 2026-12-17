@@ -373,6 +373,9 @@ struct BudsSettingsView: View {
             if model.isReady {
                 AudioLinkRow()
             }
+            if let kind = model.connectionKind {
+                LabeledContent("Connection", value: kind)
+            }
             LabeledContent("Access", value: accessText)
             LabeledContent("App version", value: Self.appVersion)
             // Always offered: besides the diagnostics report, the gallery's "My Earbuds" filter goes by the model.

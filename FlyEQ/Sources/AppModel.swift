@@ -13,7 +13,8 @@ import UIKit
 final class AppModel {
     let session: BudsSession
     private let transport: RaceTransport
-    private let link: CoreBluetoothLink?
+    /// GATT on iOS; on the Mac GATT first and classic RFCOMM when GATT finds nothing (`MacRaceLink`).
+    private let link: (any RaceLink)?
 
     private(set) var linkState: CoreBluetoothLink.State = .idle
     private(set) var pendingNoise: NoiseControl?
@@ -97,7 +98,11 @@ final class AppModel {
             return
         }
         #endif
+        #if os(macOS)
+        let link = MacRaceLink(restoreIdentifier: "io.github.janhurn9400.FlyEQ.central")
+        #else
         let link = CoreBluetoothLink(restoreIdentifier: "io.github.janhurn9400.FlyEQ.central")
+        #endif
         self.link = link
         transport = link
         session = BudsSession(transport: link)
@@ -151,6 +156,15 @@ final class AppModel {
     }
 
     var isReady: Bool { session.isReady && transport.isReady }
+
+    /// How the buds are connected: GATT (Bluetooth LE service) or, on the Mac, classic RFCOMM; nil when not connected.
+    var connectionKind: String? {
+        guard isReady, link != nil else { return nil }
+        #if os(macOS)
+        if (link as? MacRaceLink)?.usesRFCOMM == true { return String(localized: "Classic Bluetooth (RFCOMM)") }
+        #endif
+        return String(localized: "Bluetooth GATT")
+    }
 
     /// Connected, and the chip is verified or speaks the Flycc channel (experimental). Everything else is read only.
     var canWrite: Bool { isReady && session.writeAccess != .readOnly }

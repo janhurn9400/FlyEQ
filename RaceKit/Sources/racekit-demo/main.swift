@@ -10,6 +10,8 @@
 //   swift run racekit-demo peq-long          live 10-band EQ (bass boost, 433-byte frame, RAM only), hold 8 s, restore
 //   swift run racekit-demo bridge [--host a] [--port p]  lend the buds to FlyEQ for Windows in a Parallels VM
 //
+//   --rfcomm  with any command but bridge: talk over classic RFCOMM (Airoha SPP) instead of GATT
+//
 // Close Flycc on the iPhone first. Terminal needs the Bluetooth permission.
 
 #if os(macOS)
@@ -24,6 +26,7 @@ func usage() -> Never {
     print("""
     Usage: racekit-demo status | listen [seconds] | noise <\(noiseNames.keys.sorted().joined(separator: "|"))> \
     | eq <\(eqNames.keys.sorted().joined(separator: "|"))> | slots | slot-test <1-4> | slot-select <1-4> | peq-long | bridge [--host a] [--port p]
+           [--rfcomm: classic RFCOMM instead of GATT]
     """)
     exit(2)
 }
@@ -64,11 +67,13 @@ func printSlots(_ s: BudsSession) async throws -> [CustomSlot] {
 
 @MainActor
 func run() async -> Int32 {
-    let args = Array(CommandLine.arguments.dropFirst())
+    let rfcommOnly = CommandLine.arguments.contains("--rfcomm")
+    let args = Array(CommandLine.arguments.dropFirst()).filter { $0 != "--rfcomm" }
     guard let cmd = args.first else { usage() }
     if cmd == "bridge" { await runBridge(Array(args.dropFirst())) }
 
-    let link = CoreBluetoothLink()
+    let link = MacRaceLink()
+    link.rfcommOnly = rfcommOnly
     let session = BudsSession(transport: link)
     session.keepAliveInterval = .zero
     session.onLog = { e in
