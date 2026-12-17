@@ -308,6 +308,16 @@ According to sonabud the ANC filter is at **payload index 8** and the ANC mode a
 - The channel is exclusive: Flycc must not be connected at the same time.
 - Without activity the buds stop answering at some point. sonabud therefore polls every 5 s.
 - Rename: `0x0A01` NVKEY `0xF203` (`03 F2` + name). Find me: `0x2C01`. Both are write commands, only after approval.
+- **Rename on S705 (firmware read, 2026-12-17, nothing sent):** the name lives in NVKEY `0xF203` (classic name, raw UTF-8,
+  no trailing NUL); at boot the firmware reads it (up to 31 bytes, used up to 30), falls back to `0xF202` (LE name) and
+  then to a name built from the address, and puts it into the inquiry/advertising data. `0x3901` is the name the
+  Apple-emulation layer reports over AACP (`0x1D` device info); when it is empty it is derived from `0xF203`. The
+  firmware has its own rename path: an AACP `0x1A` packet from an iPhone or Mac (`… 1A 00 01 <len u16> <name>`, i.e.
+  renaming in the system's Bluetooth settings) makes it write `0xF203` itself, update the live name and pass it to
+  the partner bud. A RACE `0x0A01` write to `0xF203` skips that live update, so the new name would show after the buds
+  restart, and phones that cached the old one may need to forget and re-pair. AirReps Studio writes `0xF203`, `0xF202`
+  and `0x3901` (the latter two only when set) with `0x0A01` on the agent and through the `0x0D01` relay on the
+  partner, max 32 bytes, and reads every copy back.
 
 ## Open questions
 
