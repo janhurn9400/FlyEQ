@@ -64,5 +64,5 @@ personal tuning (hearing test); Find My Sound; battery history; preset gallery w
 1. ~~Find my earbuds~~: silent on S705, dropped for AB1571AM.
 2. ~~Press and hold (6/7)~~: stored on S705 but the press behaviour follows the iPhone/Mac Bluetooth settings (AACP), so no effect; dropped. Double/triple/five taps and in-ear sensitivity: no effect on S705 (no firmware case / not present).
 3. ~~Sound check lab~~: done on iOS/macOS (balance, noise, sweep, tones). Reference loop and Android still open.
-4. Huilian read only, then HR read only, from Studio's drivers.
+4. ~~Huilian read only, then HR read only~~: Mac read tests over SPP (2026-12-17) with the already approved reads only; decoding from Studio (battery order, charging bit, HR `CE`). iOS can't open SPP. Next: more reads only after approval.
 5. Later, each after its own approval: the toggles from §1, rename, A2DP latency / chime volume.

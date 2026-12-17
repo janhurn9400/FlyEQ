@@ -198,11 +198,15 @@ final class AppModel {
         return session.chip?.isVerified == true ? preset.displayName : String(localized: "Preset \(i + 1)")
     }
 
+    /// Mac: the answer to the HR check (`AT+CB` over classic SPP, `HRCheckRow`), without serial numbers.
+    var hrStatus: HRBuild.Status?
+
     /// Diagnostic report (read only) as a JSON document for export.
     func makeDiagnostics(functionTest: FunctionTestReport? = nil) async -> DiagnosticsDocument? {
         guard isReady else { return nil }
         var report = await session.collectDiagnostics()
         report.functionTest = functionTest
+        report.hrProbe = hrStatus?.keys
         report.platform = Self.platformDescription
         if !CloneModels.candidates(chipName: session.chip?.name).isEmpty {
             report.model = ModelPicker.report(key: CloneModels.key(chipName: session.chip?.name))

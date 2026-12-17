@@ -1,0 +1,198 @@
+#if os(macOS)
+import Foundation
+@preconcurrency import IOBluetooth
+import RaceKit
+
+/// Classic SPP (0x1101) on the Mac, for the read-only tests of Huilian and HR builds (RaceKit `CloneReads`).
+/// Apps on iOS can't open SPP without MFi; the Mac can through IOBluetooth. Every frame passes the family's guard
+/// before it is written, and the channel is opened only for one test and closed again right after.
+@MainActor
+enum ClassicSPP {
+    /// A paired classic device that is connected now.
+    struct Device: Identifiable, Equatable {
+        var id: String { address }
+        let address: String
+        let name: String
+        let offersSPP: Bool
+        let offersAirohaSPP: Bool
+        let offersAAP: Bool
+
+        /// SPP without the Airoha channel: the Huilian read test may be offered.
+        var huilianCandidate: Bool { offersSPP && !offersAirohaSPP }
+        var looksLikeHuilian: Bool { huilianCandidate && offersAAP }
+        /// Airoha channel plus SPP: where an HR build answers `AT+CB`.
+        var hrCandidate: Bool { offersSPP && offersAirohaSPP }
+
+        /// For the report: the SDP services FlyEQ looked for, never the address.
+        var uuids: [String] {
+            [(offersSPP, Huilian.sppUUID), (offersAirohaSPP, "00000000-0000-0000-0099-aabbccddeeff"),
+             (offersAAP, Huilian.aapUUID)].filter(\.0).map(\.1)
+        }
+    }
+
+    enum SPPError: LocalizedError {
+        case notConnected, noSPP, refused, blocked
+
+        var errorDescription: String? {
+            switch self {
+            case .notConnected: String(localized: "The earbuds are not connected to this Mac.")
+            case .noSPP: String(localized: "The earbuds offer no serial port (SPP).")
+            case .refused: String(localized: "The earbuds did not open the serial port.")
+            case .blocked: String(localized: "FlyEQ blocked a command that is not approved.")
+            }
+        }
+    }
+
+    static func uuid(_ bytes: [UInt8]) -> IOBluetoothSDPUUID {
+        bytes.withUnsafeBytes { IOBluetoothSDPUUID(bytes: $0.baseAddress, length: bytes.count) }
+    }
+
+    static let spp = IOBluetoothSDPUUID(uuid16: 0x1101)
+    static let airohaSPP = uuid([0, 0, 0, 0, 0, 0, 0, 0, 0x00, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF])
+    static let aap = uuid([0x74, 0xEC, 0x21, 0x72, 0x0B, 0xAD, 0x4D, 0x01, 0x8F, 0x77, 0x99, 0x7B, 0x2B, 0xE0, 0x72, 0x2A])
+
+    /// Paired devices connected right now, from the system's SDP cache (nothing is sent).
+    static func connectedDevices() -> [Device] {
+        let all = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]) ?? []
+        return all.filter { $0.isConnected() }.compactMap { d in
+            guard let address = d.addressString else { return nil }
+            return Device(address: address, name: d.name ?? String(localized: "Bluetooth device"),
+                          offersSPP: d.getServiceRecord(for: spp) != nil,
+                          offersAirohaSPP: d.getServiceRecord(for: airohaSPP) != nil,
+                          offersAAP: d.getServiceRecord(for: aap) != nil)
+        }
+        .sorted { $0.name < $1.name }
+    }
+
+    /// Huilian read test: the four approved reads one after the other, 3 s each. Command → payload (nil = no answer).
+    static func huilianReads(_ device: Device) async throws -> [(Huilian.Read, [UInt8]?)] {
+        let link = try await Link.open(device)
+        defer { link.close() }
+        var out: [(Huilian.Read, [UInt8]?)] = []
+        for read in Huilian.Read.allCases {
+            var reader = Huilian.ReplyReader()
+            var payload: [UInt8]?
+            try await link.exchange(read.frame, guard: Huilian.Guard.check, timeout: Huilian.timeout) { bytes in
+                payload = reader.feed(bytes, cmd: read.rawValue)
+                return payload != nil
+            }
+            out.append((read, payload))
+        }
+        return out
+    }
+
+    /// HR check: exactly `AT+CB`, then the answer lines for up to 3 s. Serial numbers are dropped by the parser.
+    static func hrStatus(_ device: Device) async throws -> HRBuild.Status {
+        let link = try await Link.open(device)
+        defer { link.close() }
+        var text = ""
+        try await link.exchange(HRBuild.readStatus, guard: HRBuild.Guard.check, timeout: HRBuild.timeout) { bytes in
+            text += String(decoding: bytes, as: UTF8.self)
+            // BullSuper's burst ends with the status lines; stop early once `CB=` and an `OK` are in.
+            return text.contains("CB=") && text.contains("OK")
+        }
+        return HRBuild.Status(HRBuild.parse(text))
+    }
+
+    /// One RFCOMM channel to the device's SPP service.
+    @MainActor
+    final class Link: NSObject, IOBluetoothRFCOMMChannelDelegate {
+        private let device: IOBluetoothDevice
+        private var channel: IOBluetoothRFCOMMChannel?
+        private var openCont: CheckedContinuation<Void, Error>?
+        private var openSeq = 0
+        private var onData: (([UInt8]) -> Void)?
+
+        private init(device: IOBluetoothDevice) {
+            self.device = device
+        }
+
+        static func open(_ d: Device) async throws -> Link {
+            guard let device = IOBluetoothDevice(addressString: d.address), device.isConnected() else {
+                throw SPPError.notConnected
+            }
+            var ch: BluetoothRFCOMMChannelID = 0
+            guard let record = device.getServiceRecord(for: ClassicSPP.spp),
+                  record.getRFCOMMChannelID(&ch) == kIOReturnSuccess, ch != 0 else { throw SPPError.noSPP }
+            let link = Link(device: device)
+            // macOS 26 routes IOBluetooth through a CoreBluetooth shim; an RFCOMM open right away is sometimes
+            // dropped. One retry after a second covers it.
+            do {
+                try await link.openChannel(ch)
+            } catch {
+                try await Task.sleep(for: .seconds(1))
+                try await link.openChannel(ch)
+            }
+            return link
+        }
+
+        private func openChannel(_ id: BluetoothRFCOMMChannelID) async throws {
+            try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+                openCont = c
+                var ch: IOBluetoothRFCOMMChannel?
+                let status = device.openRFCOMMChannelAsync(&ch, withChannelID: id, delegate: self)
+                channel = ch
+                guard status == kIOReturnSuccess else { return finishOpen(SPPError.refused) }
+                openSeq += 1
+                let seq = openSeq
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(6))
+                    guard let self, self.openSeq == seq else { return }
+                    self.finishOpen(SPPError.refused)
+                }
+            }
+        }
+
+        private func finishOpen(_ error: Error?) {
+            guard let c = openCont else { return }
+            openCont = nil
+            if let error {
+                channel?.close()
+                channel = nil
+                c.resume(throwing: error)
+            } else {
+                c.resume()
+            }
+        }
+
+        /// Writes `frame` if `guard` lets it through, then feeds incoming bytes to `done` until it returns true or the
+        /// time is up. No answer is a result, not an error.
+        func exchange(_ frame: [UInt8], guard check: ([UInt8]) -> Bool, timeout: Duration,
+                      done: @escaping ([UInt8]) -> Bool) async throws {
+            guard check(frame) else { throw SPPError.blocked }
+            guard let channel, channel.isOpen() else { throw SPPError.notConnected }
+            var finished = false
+            onData = { bytes in if !finished, done(bytes) { finished = true } }
+            defer { onData = nil }
+            var bytes = frame
+            let status = bytes.withUnsafeMutableBytes { channel.writeSync($0.baseAddress, length: UInt16($0.count)) }
+            guard status == kIOReturnSuccess else { throw SPPError.refused }
+            let deadline = ContinuousClock.now + timeout
+            while !finished, ContinuousClock.now < deadline, channel.isOpen() {
+                try await Task.sleep(for: .milliseconds(50))
+            }
+        }
+
+        func close() {
+            channel?.setDelegate(nil)
+            channel?.close()
+            channel = nil
+        }
+
+        nonisolated func rfcommChannelData(_ rfcommChannel: IOBluetoothRFCOMMChannel!, data dataPointer: UnsafeMutableRawPointer!,
+                                           length dataLength: Int) {
+            guard let dataPointer, dataLength > 0 else { return }
+            let bytes = [UInt8](UnsafeRawBufferPointer(start: dataPointer, count: dataLength))
+            MainActor.assumeIsolated { onData?(bytes) }
+        }
+
+        nonisolated func rfcommChannelOpenComplete(_ rfcommChannel: IOBluetoothRFCOMMChannel!, status error: IOReturn) {
+            MainActor.assumeIsolated { finishOpen(error == kIOReturnSuccess ? nil : SPPError.refused) }
+        }
+
+        nonisolated func rfcommChannelClosed(_ rfcommChannel: IOBluetoothRFCOMMChannel!) {
+            MainActor.assumeIsolated { finishOpen(SPPError.refused) }
+        }
+    }
+}
+#endif

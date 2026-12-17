@@ -70,19 +70,43 @@ object Huilian {
     /** Readable form of an answer for the report and the dialog; null when the bytes do not fit. */
     fun describe(cmd: Int, payload: ByteArray): String? = when (cmd) {
         0x03, 0x05 -> payload.takeIf { p -> p.isNotEmpty() && p.all { it in 0x20..0x7E } }?.toString(Charsets.US_ASCII)
-        0x09 -> payload.takeIf { it.size >= 3 }?.let { p ->
-            fun pct(b: Byte) = (b.toInt() and 0xFF).let { if (it == 0xFF) "–" else "$it %" }
-            "L ${pct(p[0])}, R ${pct(p[1])}, Case ${pct(p[2])}"
-        }
-        0x59 -> payload.firstOrNull()?.let { b ->
-            when (b.toInt() and 0xFF) {
-                0 -> "Off"
-                1 -> "ANC"
-                2 -> "Transparency"
-                3, 5 -> "Adaptive"
-                else -> null
-            }
-        }
+        0x09 -> battery(payload)?.describe()
+        0x59 -> noiseMode(payload)?.label
         else -> null
     }
+
+    /** One battery byte: 0xFF not there, 0x7F unknown, bit 7 charging, else 0…100 %. */
+    fun level(raw: Int): CloneBatteryLevel = when (raw) {
+        0xFF, 0x7F -> CloneBatteryLevel(null, false)
+        in 0x80 until 0xFF -> CloneBatteryLevel(minOf(100, raw - 0x80), true)
+        in 0..100 -> CloneBatteryLevel(raw, false)
+        else -> CloneBatteryLevel(null, false)
+    }
+
+    /** `C0 09`: right, left, case (StarFun `HomeActivity2.setBatteryInfo`, via AirReps Studio). */
+    fun battery(payload: ByteArray): CloneBattery? = payload.takeIf { it.size >= 3 }?.let { p ->
+        CloneBattery(left = level(p[1].toInt() and 0xFF), right = level(p[0].toInt() and 0xFF), case = level(p[2].toInt() and 0xFF))
+    }
+
+    /** `C0 59`: OpenHuilian's index into {0, 1, 2, 5}; Studio reads 3 as adaptive too. */
+    fun noiseMode(payload: ByteArray): CloneNoiseMode? = when (payload.firstOrNull()?.toInt()?.and(0xFF)) {
+        0 -> CloneNoiseMode.OFF
+        1 -> CloneNoiseMode.ANC
+        2 -> CloneNoiseMode.TRANSPARENCY
+        3, 5 -> CloneNoiseMode.ADAPTIVE
+        else -> null
+    }
+}
+
+/** Battery of one side or the case as Huilian and HR builds report it: null percent = not there or unknown. */
+data class CloneBatteryLevel(val percent: Int?, val charging: Boolean) {
+    fun describe() = percent?.let { if (charging) "$it % (charging)" else "$it %" } ?: "–"
+}
+
+data class CloneBattery(val left: CloneBatteryLevel, val right: CloneBatteryLevel, val case: CloneBatteryLevel) {
+    fun describe() = "L ${left.describe()}, R ${right.describe()}, Case ${case.describe()}"
+}
+
+enum class CloneNoiseMode(val id: String, val label: String) {
+    OFF("off", "Off"), ANC("anc", "ANC"), TRANSPARENCY("transparency", "Transparency"), ADAPTIVE("adaptive", "Adaptive")
 }

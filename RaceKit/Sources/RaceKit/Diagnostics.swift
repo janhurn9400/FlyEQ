@@ -27,8 +27,8 @@ public struct Diagnostics: Codable, Sendable {
     /// Earbuds that do not speak RACE: what the system knows about them (read only). Set instead of the RACE fields
     /// when FlyEQ found no buds with the Airoha control channel.
     public var unknownDevices: UnknownDevicesReport?
-    /// HR check (Android only: `AT+CB` on SPP 0x1101, user's tap): answer keys → values without serials.
-    /// Mirror of the Kotlin field; the Apple apps never fill it (no classic SPP there).
+    /// HR check (Android and Mac: `AT+CB` on SPP 0x1101, user's tap): answer keys → values without serials.
+    /// iOS never fills it (no classic SPP there).
     public var hrProbe: [String: String]?
     /// The model the user picked from the community table (`CloneModels`), or id `unknown`; nil when not asked.
     public var model: ModelReport?

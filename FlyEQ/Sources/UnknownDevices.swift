@@ -17,6 +17,8 @@ final class UnknownDevicesProbe {
     private(set) var scanned = false
     var picked: Set<UUID> = []
     private(set) var inspected: [UnknownDevice] = []
+    /// Mac: devices read over classic SPP (`HuilianReadSection`), with their answers in `probe`.
+    private(set) var classic: [UnknownDevice] = []
     private(set) var busy: Busy?
     private(set) var errorMessage: String?
     var earbuds = ""
@@ -75,13 +77,20 @@ final class UnknownDevicesProbe {
     }
     #endif
 
-    var devices: [UnknownDevice] { connected + inspected }
-    var hasContent: Bool { checkedConnected || !inspected.isEmpty }
+    var devices: [UnknownDevice] { connected + inspected + classic }
+    var hasContent: Bool { checkedConnected || !inspected.isEmpty || !classic.isEmpty }
+
+    /// Adds or replaces (same name) a device from the serial port read test.
+    func addClassic(_ device: UnknownDevice) {
+        classic.removeAll { $0.name == device.name }
+        classic.append(device)
+    }
 
     func report() -> Diagnostics {
         var methods: [String] = []
         if checkedConnected { methods.append("connected") }
         if !inspected.isEmpty { methods.append("scan") }
+        if classic.contains(where: { $0.probe != nil }) { methods.append("huilian-read") }
         let note = earbuds.trimmingCharacters(in: .whitespacesAndNewlines)
         let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note,
                                           clone: clone?.rawValue)
@@ -270,6 +279,9 @@ struct UnknownDevicesView: View {
                     intro
                     connectedSection
                     scanSection
+                    #if os(macOS)
+                    HuilianReadSection(probe: probe)
+                    #endif
                     saveSection
                 }
                 .padding(20)

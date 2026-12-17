@@ -1,0 +1,300 @@
+{
+  "_comment": "Read-only decoding for Huilian (StarFun, C0 frames) and HR builds (BullSuper, AT over SPP). Battery and HR values were computed by running AirReps Studio's TypeScript (MIT, commit 36a7857, src/lib/huilian.ts and hr.ts) on these inputs. Huilian ANC follows OpenHuilian (0 off, 1 ANC, 2 transparency, 5 adaptive) plus Studio's 3 = adaptive; Studio names byte 0 'wind'. Never checked on real Huilian or HR buds. RaceKit (CloneReads.swift) and android/race test against this file.",
+  "huilian": {
+    "allowedFrames": [
+      "C003",
+      "C005",
+      "C009",
+      "C059"
+    ],
+    "blockedFrames": [
+      "C001",
+      "C002",
+      "C004",
+      "C006",
+      "C007",
+      "C051",
+      "C053",
+      "C054",
+      "C063",
+      "C069",
+      "C083",
+      "C0A0",
+      "C0A3",
+      "C0A4",
+      "C00300",
+      "C009FF",
+      "C3",
+      "",
+      "55AA"
+    ],
+    "replies": [
+      {
+        "stream": "C003053337374833",
+        "cmd": 3,
+        "payload": "3337374833",
+        "text": "377H3"
+      },
+      {
+        "stream": "00C0050B3230323530393031303031",
+        "cmd": 5,
+        "payload": "3230323530393031303031",
+        "text": "20250901001"
+      },
+      {
+        "stream": "C0590101C009035C594E",
+        "cmd": 9,
+        "payload": "5C594E"
+      },
+      {
+        "stream": "C00903",
+        "cmd": 9,
+        "payload": null
+      }
+    ],
+    "battery": [
+      {
+        "payload": "5C594E",
+        "left": 89,
+        "right": 92,
+        "case": 78,
+        "leftCharging": false,
+        "rightCharging": false,
+        "caseCharging": false
+      },
+      {
+        "payload": "D055FF",
+        "left": 85,
+        "right": 80,
+        "case": null,
+        "leftCharging": false,
+        "rightCharging": true,
+        "caseCharging": false
+      },
+      {
+        "payload": "7F64E4",
+        "left": 100,
+        "right": null,
+        "case": 100,
+        "leftCharging": false,
+        "rightCharging": false,
+        "caseCharging": true
+      },
+      {
+        "payload": "FFFFFF",
+        "left": null,
+        "right": null,
+        "case": null,
+        "leftCharging": false,
+        "rightCharging": false,
+        "caseCharging": false
+      },
+      {
+        "payload": "006580",
+        "left": null,
+        "right": 0,
+        "case": 0,
+        "leftCharging": false,
+        "rightCharging": false,
+        "caseCharging": true
+      }
+    ],
+    "anc": [
+      {
+        "byte": 0,
+        "mode": "off"
+      },
+      {
+        "byte": 1,
+        "mode": "anc"
+      },
+      {
+        "byte": 2,
+        "mode": "transparency"
+      },
+      {
+        "byte": 3,
+        "mode": "adaptive"
+      },
+      {
+        "byte": 5,
+        "mode": "adaptive"
+      },
+      {
+        "byte": 9,
+        "mode": null
+      }
+    ]
+  },
+  "hr": {
+    "readStatus": "41542B43420D0A",
+    "blockedFrames": [
+      "41542B43420A",
+      "41542B43453D310D0A",
+      "41542B534E0D0A",
+      "41542B43410D0A",
+      "41542B43430D0A",
+      "41542B43423D310D0A"
+    ],
+    "answers": [
+      {
+        "text": "CB=05E_1562AE,3A\r\nCA=Pro 2\r\nCC=80,75,40\r\nCE=0\r\nCH=2\r\nSN=ABC123\r\nSNL=L1\r\nVER=1.0.7\r\nPRO=P2\r\nOK\r\n",
+        "keys": {
+          "CB": "05E_1562AE,3A",
+          "CA": "Pro 2",
+          "CC": "80,75,40",
+          "CE": "0",
+          "CH": "2",
+          "VER": "1.0.7",
+          "PRO": "P2"
+        },
+        "isHR": true,
+        "version": "05E_1562AE",
+        "ancSelection": true,
+        "anc": "anc",
+        "eqPreset": 1
+      },
+      {
+        "text": "VER=2.1\r\n+CC=200,90,255\r\nCE=1\r\n",
+        "keys": {
+          "VER": "2.1",
+          "CC": "200,90,255",
+          "CE": "1"
+        },
+        "isHR": false,
+        "version": null,
+        "ancSelection": null,
+        "anc": "off",
+        "eqPreset": null
+      },
+      {
+        "text": "CB=02E\r\nCH=7\r\n",
+        "keys": {
+          "CB": "02E",
+          "CH": "7"
+        },
+        "isHR": true,
+        "version": "02E",
+        "ancSelection": false,
+        "anc": null,
+        "eqPreset": 6
+      }
+    ],
+    "battery": [
+      {
+        "raw": "80,75,40",
+        "left": 80,
+        "right": 75,
+        "case": 40,
+        "charging": {
+          "left": false,
+          "right": false,
+          "case": false
+        }
+      },
+      {
+        "raw": "200,90,255",
+        "left": 72,
+        "right": 90,
+        "case": null,
+        "charging": {
+          "left": true,
+          "right": false,
+          "case": null
+        }
+      },
+      {
+        "raw": "127, 100 ,228",
+        "left": null,
+        "right": 100,
+        "case": 100,
+        "charging": {
+          "left": null,
+          "right": false,
+          "case": true
+        }
+      },
+      {
+        "raw": "abc",
+        "left": null,
+        "right": null,
+        "case": null,
+        "charging": {
+          "left": null,
+          "right": null,
+          "case": null
+        }
+      },
+      {
+        "raw": "50,50",
+        "left": 50,
+        "right": 50,
+        "case": null,
+        "charging": {
+          "left": false,
+          "right": false,
+          "case": null
+        }
+      },
+      {
+        "raw": "101,0,128",
+        "left": null,
+        "right": 0,
+        "case": 0,
+        "charging": {
+          "left": null,
+          "right": false,
+          "case": true
+        }
+      }
+    ],
+    "anc": [
+      {
+        "code": 0,
+        "mode": "anc"
+      },
+      {
+        "code": 1,
+        "mode": "off"
+      },
+      {
+        "code": 2,
+        "mode": "transparency"
+      },
+      {
+        "code": 3,
+        "mode": "adaptive"
+      }
+    ],
+    "eq": [
+      {
+        "raw": "1",
+        "preset": 0
+      },
+      {
+        "raw": "2",
+        "preset": 1
+      },
+      {
+        "raw": "6",
+        "preset": 5
+      },
+      {
+        "raw": "7",
+        "preset": 6
+      },
+      {
+        "raw": "9",
+        "preset": 6
+      },
+      {
+        "raw": "0",
+        "preset": 0
+      },
+      {
+        "raw": "x",
+        "preset": 0
+      }
+    ]
+  }
+}

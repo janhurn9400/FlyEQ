@@ -751,7 +751,7 @@ BullSuper v1.4.58 (`com.hzm.contro.gearphone`), read statically with jadx, nothi
 | Command | Meaning (from the app) |
 |---|---|
 | `AT+CB` | Overall status on connect: `CB=<version>,<…>` plus further lines `CA=` name, `CC=` battery, `CE=` ANC, `CD=` ear detection, `CF`/`CG` volume/slider values, `CH=` EQ preset (0–6), `CI=` key mapping (L,R,mode), `CJ=` keys, `CK`, `CL=` gaming mode, `CO`, `CM=` popup icon, `CN=` EQ variant, `VER=`, `PRO=`, `MANU=` |
-| `AT+CE=<n>` | Set ANC: 0 off, 1 ANC, 2 transparency, 3 adaptive (order in the app: 1, 2, 3, 0) |
+| `AT+CE=<n>` | Set ANC: 0 ANC, 1 off, 2 transparency, 3 adaptive (corrected 2026-12-17 after AirReps Studio, which cites BullSuper `DevFragment.getATCEKeyByTabIndex`; before we read 0 as off) |
 | `AT+CH=<n>` | Set EQ preset |
 | `AT+CD=`, `AT+CL=`, `AT+CK=`, `AT+CO=`, `AT+VAD=` | Ear detection, gaming mode, further switches, conversation detection |
 | `AT+CJ=<l>,<r>`, `AT+CI=…` | Key mapping left/right |
@@ -764,7 +764,9 @@ BullSuper v1.4.58 (`com.hzm.contro.gearphone`), read statically with jadx, nothi
 
 **Detection without sending:** not unambiguous. HR buds do not identify themselves; BullSuper too only recognises them by the answer to `AT+CB`. Hints without sending: the chip name (NVKEY `0x1002`, which FlyEQ reads anyway) starts with `AB1562`/`AB1563`, and the SDP cache contains `0x1101`. That also fits TigerBuilder buds with the same chip, though.
 
-**HR check (`AT+CB`), approved by the maintainer 2026-12-05 (pure read command, Android):** only if the chip name and SDP cache match as above and the buds are not verified, the overview shows "Check for HR build". Only after a tap and confirmation, FlyEQ opens a second SPP channel (`0x1101`) to the connected buds, sends exactly `AT+CB\r\n` (guard `HR.Guard`: only these bytes), reads for at most 3 s and closes. The answer (`KEY=value`, without `SN…`) goes into the diagnostics export as `hrProbe`; if it contains `CB=`, the amber notice "HR build detected, not supported yet" appears. **Not tested yet** on real HR buds. iOS/Mac: not implemented (classic SPP is not available to apps there).
+**Decoding (2026-12-17, from AirReps Studio `hr.ts`, MIT):** `CC=<L>,<R>,<Case>` with ≥ 128 = charging (minus 128), 127 and 255 = not there; `CH=` is 1-based (1…7, 7 = custom EQ from the Airoha SDK); `CB=` versions containing `02`/`04`/`14` have no noise control selection. `CloneReads.swift` / `HR.kt`, vectors `shared/fixtures/clone-reads.json`.
+
+**HR check (`AT+CB`), approved by the maintainer 2026-12-05 (pure read command, Android; Mac since 2026-12-17):** only if the chip name and SDP cache match as above and the buds are not verified, the overview shows "Check for HR build". Only after a tap and confirmation, FlyEQ opens a second SPP channel (`0x1101`) to the connected buds, sends exactly `AT+CB\r\n` (guard `HR.Guard`: only these bytes), reads for at most 3 s and closes. The answer (`KEY=value`, without `SN…`) goes into the diagnostics export as `hrProbe`; if it contains `CB=`, the amber notice "HR build detected, not supported yet" appears. **Not tested yet** on real HR buds. **Mac (2026-12-17):** the same check via IOBluetooth RFCOMM on the SDP record of `0x1101` (`ClassicSPP.swift`, guard `HRBuild.Guard`), offered in Settings › About These Earbuds for unverified AB1562/AB1563 buds; FlyEQ talks GATT and knows no address, so it takes the connected classic device with SPP + Airoha SPP of the same name, or the only one. The status is shown read only and goes into the diagnostics export as `hrProbe`. iOS: not possible (no classic SPP for apps).
 
 ## Custom EQ level (2026-12-04)
 
@@ -800,7 +802,7 @@ Other AirPods clones use chips from **Huilian** (model codes 247, 277, 377, 377H
 |---|---|
 | `C0 03` | Marketing model (ASCII, e.g. `377H3`, `H3Pro`) |
 | `C0 05` | Firmware, 11 decimal digits (ASCII) |
-| `C0 09` | Battery, 3 bytes: left, right, case |
+| `C0 09` | Battery, 3 bytes: **right, left, case** (corrected 2026-12-17 after AirReps Studio, which cites StarFun `HomeActivity2.setBatteryInfo`); `0xFF` not there, `0x7F` unknown, bit 7 = charging |
 | `C0 59` | ANC mode (index into `{0,1,2,5}` = off, ANC, transparency, adaptive) |
 
 Further read commands according to OpenHuilian, not approved: `04` model literal, `0A` ear status, `10` answering bud, `12` link status, `52` EQ mode, `55` ear detection, `5A`–`5D` gestures, `5E` gaming mode. Deliberately never: `06`/`53` BT address, `07` device ID, `51`/`70`/`71` serial numbers, `54` name (personal).
@@ -813,6 +815,8 @@ Further read commands according to OpenHuilian, not approved: `04` model literal
 
 **Detection in FlyEQ (without sending):** the Android SDP cache contains SPP (`0x1101`) and the AAP service, but not the Airoha SPP UUID → "probably Huilian" (`UnknownDevice.guess = "huilian"`). Whether the cache really shows the AAP service for Huilian buds is unchecked. The report offers the **read test** for every audio device with SPP and without the Airoha UUID: on the user's tap, SPP via the UUID `0x1101`, exactly the four read commands above via `Huilian.Guard` (only lets `C0 03/05/09/59` without payload through), 3 s time limit each (as in StarFun), one after the other, answers raw (hex) in `unknownDevices.devices[].probe`. Nothing is written.
 
+**Mac (2026-12-17):** the same four reads via IOBluetooth RFCOMM on the SDP record of `0x1101` (`ClassicSPP.swift`, guard `Huilian.Guard`), in the unknown earbuds report under "Read test over the serial port", only for connected devices with SPP and without the Airoha SPP UUID, after a tap and confirmation. Answers raw in `probe` (method `huilian-read`) and decoded on screen (`CloneReads.swift`, vectors `shared/fixtures/clone-reads.json`). Checked only that IOBluetooth lists paired devices inside the sandbox; never run against real Huilian buds. iOS: not possible.
+
 ### StarFun APK (v2.0.7.16, decompiled 2026-12-05, read only)
 
 Static analysis with jadx, nothing executed. Confirms OpenHuilian and adds:
@@ -821,7 +825,7 @@ Static analysis with jadx, nothing executed. Confirms OpenHuilian and adds:
 - **GATT (probably the iOS path, unconfirmed):** the SDK contains GATT UUIDs that the Android app itself does not use: service `0000fff0-…` with write characteristic `0000fff1-…` (app → buds), read/notify `0000fff2-…`, error `0000fff3-…`, plus a service `fff00000-e8a5-bfe5-ae89-e7bb85e8819a` (buds → app). `FFF0` is a generic service many devices have; it alone does not identify a Huilian device. The iOS/Mac report already lists these services.
 - **Handshake:** the app first sends `C0 01 3D` + 61 random ASCII characters, the buds answer with `SL` (`53 4C`) from byte 3, then `C0 02 3D …` as an encryption check. This is how the app checks whether the buds are genuine (if they do not answer with `SL`, it reports "not supported"). Only then it reads `C0 11`, `03`, `04`, `05`, `06`, `07`, `08`, `09`. Whether the firmware also answers read commands without the handshake is not stated in the APK; OpenHuilian says yes. FlyEQ does **not** send the handshake (if nothing comes back in the read test, it says "no answer", which is a result too).
 - **Answer:** the app takes the payload from byte 3 and drops the **last byte** (probably a checksum or terminator). Whether `len` counts this byte is open. The report therefore stores the answer raw.
-- **Battery `C0 09`:** left, right, case; `0xFF` = no value (bud in the case/off).
+- **Battery `C0 09`:** `0xFF` = no value (bud in the case/off). Order right, left, case according to AirReps Studio (see the table above).
 - **Further read commands from the app (not approved):** `C0 0C` ANC support (`00` none, `01` ANC, `A1` ANC + adaptive), `C0 11` working status, `C0 17` EQ support, `C0 90` list of factory EQs, `C0 92`/`93`/`94` custom EQ (parameters, length, data).
 - **Write (not approved):** `C0 A0 01 <n>` select factory EQ, `C0 A3 <len> <data>` send custom EQ, `C0 A4 …` save custom EQ (probably flash), EQ band = `00 <band> 00 00 <gain float32 LE>`. So Huilian buds would also have a freely adjustable EQ.
 - **Another product line in the same SDK:** "BIU" frames with head `0A`, 16-byte header (sequence, command `0x800x`, split, length, offset, CRC8-Maxim) for `metabuds_tws`, `MS7369`, `MS7771`. Not Huilian, irrelevant for FlyEQ.

@@ -58,9 +58,40 @@ object HR {
 
     /** Battery `CC=` as "L 80 %, R 75 %, Case 40 %" when it has three numbers, else null. */
     fun battery(answer: Map<String, String>): String? {
-        val parts = answer["CC"]?.split(',')?.mapNotNull { it.trim().toIntOrNull() } ?: return null
-        if (parts.size < 3) return null
-        fun pct(v: Int) = if (v in 0..100) "$v %" else "–"
-        return "L ${pct(parts[0])}, R ${pct(parts[1])}, Case ${pct(parts[2])}"
+        val raw = answer["CC"] ?: return null
+        if (raw.split(',').mapNotNull { it.trim().toIntOrNull() }.size < 3) return null
+        return parseBattery(raw).describe()
     }
+
+    /** `CC=<L>,<R>,<Case>`; ≥ 128 = charging, 127 and 255 = not there (BullSuper, via AirReps Studio). */
+    fun parseBattery(raw: String): CloneBattery {
+        val parts = raw.split(',').map { it.trim().toIntOrNull() }
+        fun level(i: Int): CloneBatteryLevel {
+            val n = parts.getOrNull(i)
+            if (n == null || n < 0 || n == 127 || n == 255) return CloneBatteryLevel(null, false)
+            val charging = n >= 128
+            val pct = if (charging) n - 128 else n
+            return if (pct <= 100) CloneBatteryLevel(pct, charging) else CloneBatteryLevel(null, false)
+        }
+        return CloneBattery(level(0), level(1), level(2))
+    }
+
+    /** `CE=`: 0 ANC, 1 off, 2 transparency, 3 adaptive (BullSuper `DevFragment`, via AirReps Studio). */
+    fun noiseMode(code: Int): CloneNoiseMode? = when (code) {
+        0 -> CloneNoiseMode.ANC
+        1 -> CloneNoiseMode.OFF
+        2 -> CloneNoiseMode.TRANSPARENCY
+        3 -> CloneNoiseMode.ADAPTIVE
+        else -> null
+    }
+
+    /** `CH=` is 1-based (1…7); 0-based here, 6 = custom EQ. */
+    fun eqPreset(raw: String): Int = raw.trim().toIntOrNull()?.let { (it - 1).coerceIn(0, 6) } ?: 0
+
+    /** `CB=<version>,<…>`: the version part, e.g. `05E_1562AE`. */
+    fun version(answer: Map<String, String>): String? = answer["CB"]?.split(',')?.first()?.trim()
+
+    /** Version 02/04/14 builds have no noise control selection (BullSuper, via AirReps Studio). */
+    fun hasNoiseSelection(answer: Map<String, String>): Boolean? =
+        version(answer)?.let { v -> listOf("02", "04", "14").none { v.contains(it) } }
 }

@@ -1,6 +1,276 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Read test over the serial port": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesetest über die serielle Schnittstelle"
+          }
+        }
+      }
+    },
+    "For earbuds without the Airoha channel, e.g. with a Huilian chip. FlyEQ asks for model, firmware, battery and noise control mode, nothing else, and writes nothing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Earbuds ohne Airoha-Kanal, z. B. mit Huilian-Chip. FlyEQ fragt Modell, Firmware, Akku und Geräuschkontrolle ab, sonst nichts, und schreibt nichts."
+          }
+        }
+      }
+    },
+    "Find connected earbuds with a serial port": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbundene Earbuds mit serieller Schnittstelle suchen"
+          }
+        }
+      }
+    },
+    "No connected device offers a serial port without the Airoha channel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein verbundenes Gerät bietet eine serielle Schnittstelle ohne Airoha-Kanal."
+          }
+        }
+      }
+    },
+    "Probably Huilian (AirPods emulation found)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wahrscheinlich Huilian (AirPods-Emulation gefunden)"
+          }
+        }
+      }
+    },
+    "Run the read test?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesetest starten?"
+          }
+        }
+      }
+    },
+    "FlyEQ opens the serial port of these earbuds briefly and sends four read commands. Nothing is changed on the earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ öffnet kurz die serielle Schnittstelle dieser Earbuds und sendet vier Lesebefehle. An den Earbuds wird nichts verändert."
+          }
+        }
+      }
+    },
+    "no answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keine Antwort"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell"
+          }
+        }
+      }
+    },
+    "Noise control": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräuschkontrolle"
+          }
+        }
+      }
+    },
+    "Check for HR build …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf HR-Build prüfen …"
+          }
+        }
+      }
+    },
+    "HR build detected (BullSuper app). FlyEQ can only show its status for now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HR-Build erkannt (BullSuper-App). FlyEQ kann vorerst nur den Status anzeigen."
+          }
+        }
+      }
+    },
+    "No HR answer: these are probably not an HR build.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine HR-Antwort: Das ist wahrscheinlich kein HR-Build."
+          }
+        }
+      }
+    },
+    "Check for HR build?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf HR-Build prüfen?"
+          }
+        }
+      }
+    },
+    "FlyEQ opens the serial port of the earbuds briefly and sends one read command (AT+CB). Nothing is changed on the earbuds. The answer goes into the diagnostics report, without serial numbers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ öffnet kurz die serielle Schnittstelle der Earbuds und sendet einen Lesebefehl (AT+CB). An den Earbuds wird nichts verändert. Die Antwort kommt ohne Seriennummern in den Diagnosebericht."
+          }
+        }
+      }
+    },
+    "No connected earbuds offer a serial port next to the Airoha channel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine verbundenen Earbuds bieten neben dem Airoha-Kanal eine serielle Schnittstelle."
+          }
+        }
+      }
+    },
+    "Several earbuds are connected. Leave only these connected and check again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehrere Earbuds sind verbunden. Lass nur diese verbunden und prüf noch einmal."
+          }
+        }
+      }
+    },
+    "%lld %% (charging)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %% (lädt)"
+          }
+        }
+      }
+    },
+    "L %@, R %@, Case %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L %@, R %@, Case %@"
+          }
+        }
+      }
+    },
+    "Noise Cancellation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräuschunterdrückung"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
+    "EQ preset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ-Preset"
+          }
+        }
+      }
+    },
+    "The earbuds are not connected to this Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Earbuds sind nicht mit diesem Mac verbunden."
+          }
+        }
+      }
+    },
+    "The earbuds offer no serial port (SPP).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Earbuds bieten keine serielle Schnittstelle (SPP)."
+          }
+        }
+      }
+    },
+    "The earbuds did not open the serial port.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Earbuds haben die serielle Schnittstelle nicht geöffnet."
+          }
+        }
+      }
+    },
+    "FlyEQ blocked a command that is not approved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ hat einen nicht freigegebenen Befehl blockiert."
+          }
+        }
+      }
+    },
+    "Bluetooth device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth-Gerät"
+          }
+        }
+      }
+    },
     "Sound Check": {
       "localizations": {
         "de": {

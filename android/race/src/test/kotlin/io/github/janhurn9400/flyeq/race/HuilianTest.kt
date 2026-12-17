@@ -48,7 +48,9 @@ class HuilianTest {
     @Test
     fun describesAnswers() {
         assertEquals("377H3", Huilian.describe(0x03, "377H3".toByteArray()))
-        assertEquals("L 80 %, R 75 %, Case 40 %", Huilian.describe(0x09, byteArrayOf(80, 75, 40)))
+        // C0 09 is right, left, case (StarFun via AirReps Studio); bit 7 = charging.
+        assertEquals("L 80 %, R 75 %, Case 40 %", Huilian.describe(0x09, byteArrayOf(75, 80, 40)))
+        assertEquals("L 80 % (charging), R –, Case 40 %", Huilian.describe(0x09, byteArrayOf(0xFF.toByte(), 0xD0.toByte(), 40)))
         assertEquals("Transparency", Huilian.describe(0x59, byteArrayOf(2)))
         assertNull(Huilian.describe(0x05, byteArrayOf(0, 1)))
     }
