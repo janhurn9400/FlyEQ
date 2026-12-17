@@ -63,12 +63,14 @@ class MainActivity : ComponentActivity() {
             val debugTask = if (BuildConfig.DEBUG) intent.getStringExtra("task") else null
             var afterSetup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(debugTask) }
             FlyEQTheme(look) {
+                androidx.compose.runtime.CompositionLocalProvider(io.github.janhurn9400.flyeq.ui.LocalShowSetup provides { setup = true }) {
                 androidx.compose.animation.Crossfade(setup,
                     androidx.compose.ui.Modifier.fillMaxSize().background(io.github.janhurn9400.flyeq.ui.LocalPageColor.current),
                     label = "setup") { s ->
                     if (s) SetupScreen(model, onRequestPermission = ::requestPermission) { task ->
                         Setup.finish(this@MainActivity); afterSetup = task; setup = false
                     } else HomeScreen(model, onRequestPermission = ::requestPermission, initialTask = afterSetup)
+                }
                 }
             }
         }

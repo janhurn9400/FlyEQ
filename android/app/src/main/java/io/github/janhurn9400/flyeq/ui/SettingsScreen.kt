@@ -49,6 +49,7 @@ import io.github.janhurn9400.flyeq.ui.share.TransferSendDialog
 import io.github.janhurn9400.flyeq.ui.share.readLimited
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -337,6 +338,13 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 // Earbuds not verified yet: the guided test (same steps and report as on iOS and the Mac).
                                 if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED) FunctionTestRow(model)
                                 else UnknownDevicesRow(model)
+                                // The first-launch setup with its intro, again. Nothing is reset.
+                                val showSetup = LocalShowSetup.current
+                                ListItem(
+                                    onClick = showSetup,
+                                    leadingContent = { Icon(Icons.Rounded.AutoAwesome, null) },
+                                    colors = transparentItem(),
+                                ) { Text(stringResource(R.string.show_setup_again)) }
                                 ListItem(
                                     onClick = onShowLog,
                                     leadingContent = { Icon(Icons.Rounded.Terminal, null) },

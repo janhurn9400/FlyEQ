@@ -387,6 +387,14 @@ struct BudsSettingsView: View {
             if model.isReady, model.session.writeAccess != .verified {
                 FunctionTestButton(prominent: false)
             }
+            #if os(iOS)
+            // The first-launch setup with its intro, again (the Mac has "Setup …" in the menu). Nothing is reset.
+            Button {
+                UserDefaults.standard.set(false, forKey: SetupView.doneKey)
+            } label: {
+                Label("Show setup again", systemImage: "sparkles")
+            }
+            #endif
         } header: {
             Text("Info")
         } footer: {

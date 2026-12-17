@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Show setup again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setup erneut zeigen"
+          }
+        }
+      }
+    },
     "Pull the wave up": {
       "localizations": {
         "de": {

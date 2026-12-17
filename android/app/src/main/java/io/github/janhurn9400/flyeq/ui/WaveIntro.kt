@@ -65,6 +65,9 @@ import kotlin.math.sin
  * off in the system settings.
  */
 
+/** Opens the first-launch setup again (Settings › About); provided by the activity. */
+val LocalShowSetup = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 /** Whether the intro plays: not when the system's animations are switched off. */
 fun waveIntroPlays(context: Context): Boolean =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
