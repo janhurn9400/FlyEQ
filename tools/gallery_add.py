@@ -4,8 +4,8 @@
 Usage: tools/gallery_add.py --issue <number>   (a "Gallery: …" issue; needs the gh CLI)
        tools/gallery_add.py --check            (validate the whole gallery)
 
-The author is the GitHub account that opened the issue (so it can't be faked), the description comes from the
-issue's "**Description:**" line, the preset from its ```json block. Checks the same limits as the apps
+The author is the GitHub account that opened the issue (so it can't be faked), the name and description come from the
+issue's "**Name:**" and "**Description:**" lines, the preset from its ```json block. Checks the same limits as the apps
 (shared/preset-format.md) so nothing invalid lands in the gallery; the apps check again on their own. The id is
 made from the name, the date is today. Review the issue before adding it.
 """
@@ -79,7 +79,12 @@ def from_issue(number):
     assert block, "no ```json block in the issue"
     desc = re.search(r"\*\*Description:\*\*\s*(.+)", body)
     assert desc, "no **Description:** line in the issue"
-    return json.loads(block.group(1)), issue["author"]["login"], clean_description(desc.group(1))
+    preset = json.loads(block.group(1))
+    # The "**Name:**" line wins over the JSON's name: submitters rename their EQ there (the app fills in its own name).
+    name = re.search(r"\*\*Name:\*\*\s*(.+)", body)
+    if name and clean_description(name.group(1)):
+        preset["name"] = clean_description(name.group(1))[:40]
+    return preset, issue["author"]["login"], clean_description(desc.group(1))
 
 
 def slug(name):

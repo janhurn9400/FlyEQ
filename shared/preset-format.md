@@ -152,7 +152,9 @@ Implementation: `PresetGallery` in RaceKit and `android/race`, test vectors in `
 - `id`: 1–60 of `a-z 0-9 -`, unique. `added`: `YYYY-MM-DD`; the apps show the newest first.
 - `github`: the GitHub account that submitted the preset (shown as `@name`). Required.
 - `description`: what the EQ is for, one line, at most 140 characters (longer text is cut).
-- `official`: `true` only for FlyEQ's own starter presets (badge "FlyEQ"); everything else shows "Community".
+- `official`: `true` would mark a preset by FlyEQ itself (badge "FlyEQ"); everything else shows "Community". Since
+  2026-12-18 the gallery holds community presets only: no invented starters, each one made and tuned on real earbuds
+  (`device` / `model` say which), added from a "Gallery: …" issue.
 - `preset`: an ordinary `.flyeq` object with the usual validation. An entry that fails any check is left out;
   the file as a whole needs the right `format` and a `version` the app understands.
 

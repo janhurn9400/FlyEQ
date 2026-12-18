@@ -4,135 +4,103 @@
  "_comment": "FlyEQ preset gallery. Add presets with tools/gallery_add.py; format in shared/preset-format.md (Gallery).",
  "presets": [
   {
-   "id": "bass-boost",
-   "added": "2026-12-07",
-   "github": "janhurn9400",
-   "official": true,
-   "description": "More punch in the low end for hip-hop and electronic music, treble kept clear.",
+   "id": "v7-tb-balanced",
+   "added": "2026-12-18",
+   "github": "zwan9303",
+   "description": "Balanced",
    "preset": {
-    "format": "flyeq-preset",
-    "version": 1,
-    "chip": "AB157x",
-    "name": "Bass Boost",
-    "author": "FlyEQ",
     "base": 0,
-    "mode": "basic",
-    "tone": [
-     5,
-     0,
-     1
-    ],
-    "theme": 0
-   }
-  },
-  {
-   "id": "less-bass",
-   "added": "2026-12-07",
-   "github": "janhurn9400",
-   "official": true,
-   "description": "Tames a boomy factory tuning: less low end, a touch more air.",
-   "preset": {
-    "format": "flyeq-preset",
-    "version": 1,
     "chip": "AB157x",
-    "name": "Less Bass",
-    "author": "FlyEQ",
-    "base": 0,
-    "mode": "basic",
-    "tone": [
-     -3,
-     0,
-     1
-    ],
-    "theme": 1
-   }
-  },
-  {
-   "id": "vocal-clarity",
-   "added": "2026-12-07",
-   "github": "janhurn9400",
-   "official": true,
-   "description": "Brings voices forward: mids up, bass down. Good for singer-songwriter and live recordings.",
-   "preset": {
+    "device": "Pro 3 V7 TB",
     "format": "flyeq-preset",
-    "version": 1,
-    "chip": "AB157x",
-    "name": "Vocal Clarity",
-    "author": "FlyEQ",
-    "base": 0,
-    "mode": "basic",
-    "tone": [
-     -2,
+    "gains": [
      3,
-     2
-    ],
-    "theme": 2
-   }
-  },
-  {
-   "id": "bright-and-airy",
-   "added": "2026-12-07",
-   "github": "janhurn9400",
-   "official": true,
-   "description": "More detail and sparkle on top for acoustic and classical music.",
-   "preset": {
-    "format": "flyeq-preset",
-    "version": 1,
-    "chip": "AB157x",
-    "name": "Bright & Airy",
-    "author": "FlyEQ",
-    "base": 0,
-    "mode": "basic",
-    "tone": [
-     0,
-     -1,
-     4
-    ],
-    "theme": 3
-   }
-  },
-  {
-   "id": "warm-and-relaxed",
-   "added": "2026-12-07",
-   "github": "janhurn9400",
-   "official": true,
-   "description": "Softer treble and a little warmth for long listening sessions.",
-   "preset": {
-    "format": "flyeq-preset",
-    "version": 1,
-    "chip": "AB157x",
-    "name": "Warm & Relaxed",
-    "author": "FlyEQ",
-    "base": 0,
-    "mode": "basic",
-    "tone": [
+     3,
      2,
      1,
-     -3
+     0,
+     1,
+     2,
+     2,
+     3,
+     3
     ],
-    "theme": 4
+    "mode": "graphic",
+    "model": "tb-pro3-v7",
+    "name": "V7 TB Balanced",
+    "theme": 1,
+    "tuning": "ea6ff13f",
+    "version": 1,
+    "author": "zwan9303"
    }
   },
   {
-   "id": "podcasts",
-   "added": "2026-12-07",
-   "github": "janhurn9400",
-   "official": true,
-   "description": "Clear speech for podcasts and audiobooks, less rumble.",
+   "id": "eq-von-den-earbuds-1",
+   "added": "2026-12-18",
+   "github": "Linde612",
+   "description": "Bassy Rock",
    "preset": {
-    "format": "flyeq-preset",
-    "version": 1,
-    "chip": "AB157x",
-    "name": "Podcasts",
-    "author": "FlyEQ",
-    "base": 0,
-    "mode": "basic",
-    "tone": [
-     -4,
-     3,
-     1
+    "bands": [
+     {
+      "frequency": 45,
+      "gain": 3.1,
+      "q": 3
+     },
+     {
+      "frequency": 75,
+      "gain": 4.6,
+      "q": 0.5
+     },
+     {
+      "frequency": 150,
+      "gain": -3.1,
+      "q": 1.5
+     },
+     {
+      "frequency": 250,
+      "gain": -3.2,
+      "q": 2
+     },
+     {
+      "frequency": 450,
+      "gain": -3.2,
+      "q": 1
+     },
+     {
+      "frequency": 2500,
+      "gain": -2.7,
+      "q": 2
+     },
+     {
+      "frequency": 9400,
+      "gain": 3,
+      "q": 1
+     },
+     {
+      "frequency": 6000,
+      "gain": -1,
+      "q": 1
+     },
+     {
+      "frequency": 12000,
+      "gain": 2.7,
+      "q": 2
+     },
+     {
+      "frequency": 16000,
+      "gain": 1,
+      "q": 0.8
+     }
     ],
-    "theme": 5
+    "chip": "AB157x",
+    "device": "Pro 3 V7 TB",
+    "format": "flyeq-preset",
+    "mode": "parametric",
+    "model": "tb-pro3-v7",
+    "name": "EQ von den Earbuds 1",
+    "theme": 4,
+    "version": 1,
+    "author": "Linde612"
    }
   }
  ]
