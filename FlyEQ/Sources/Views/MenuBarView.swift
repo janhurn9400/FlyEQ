@@ -387,7 +387,6 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var soundFinderWindow: NSWindow?
     private var batteryWindow: NSWindow?
     private var galleryWindow: NSWindow?
-    private var soundCheckWindow: NSWindow?
     private var closeTask: Task<Void, Never>?
     private var shareCloseTask: Task<Void, Never>?
     private var lastClose = Date.distantPast
@@ -521,13 +520,6 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(2.5))
                 self?.showHearingTest(sample: args.contains("-hearingSample"))
-            }
-        }
-        // Debug: open the sound check (-showSoundCheck).
-        if args.contains("-showSoundCheck") {
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(2.5))
-                self?.showSoundCheck()
             }
         }
         #endif
@@ -1040,34 +1032,6 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         hearingWindow = window
-        DockPresence.present(window)
-    }
-
-    /// The sound check in its own window.
-    func showSoundCheck() {
-        close()
-        if let soundCheckWindow, soundCheckWindow.isVisible {
-            DockPresence.present(soundCheckWindow)
-            return
-        }
-        let view = NavigationStack { SoundCheckView() }
-            .frame(minWidth: 400, idealWidth: 440, minHeight: 520, idealHeight: 680)
-            .environment(model)
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = String(localized: "Sound Check")
-        window.animationBehavior = .documentWindow
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-        window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 440, height: 680))
-        window.center()
-        // Tear the view down on close, so the sound stops and the audio engine is released.
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.soundCheckWindow?.contentViewController = nil
-                self?.soundCheckWindow = nil
-            }
-        }
-        soundCheckWindow = window
         DockPresence.present(window)
     }
 

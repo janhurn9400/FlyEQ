@@ -49,7 +49,7 @@ we have no hardware for; **excluded** = against hard rules 1–2.
 
 | Studio | FlyEQ | Verdict |
 |---|---|---|
-| Sound check lab: L/C/R balance chime, noise profiles for ANC/seal checks, 20 Hz–20 kHz sweep, single tones, reference loop with EQ preview | hearing test tones, Find My Sound | **ported** on Apple (`RaceKit/SoundCheck.swift`, Settings › Sound › Sound Check; noise bit-exact with Studio, `shared/fixtures/sound-check.json`). Reference loop with EQ preview **deliberately not ported** (2026-12-18): FlyEQ already plays the real EQ on the buds live via `0x0E03`, so a software EQ preview would only stack on top of it, and judging an EQ works better with your own music (Find My Sound). Not yet: Android (AudioTrack) |
+| Sound check lab: L/C/R balance chime, noise profiles for ANC/seal checks, 20 Hz–20 kHz sweep, single tones, reference loop with EQ preview | hearing test tones, Find My Sound | **not taken** (2026-12-18): ported on 2026-12-17 and removed again a day later. It adds nothing FlyEQ needs: your own music shows balance, noise control and the EQ better, and the hearing test already gives a balance hint. FlyEQ takes findings from Studio (protocol decoding, safety caveats), not whole features |
 | QC / share card of the earbuds | preset share card | maybe, low priority |
 | Curated EQ profiles, share codes | gallery, QR/link, AirReps code import (done) | done |
 | Connection help per OS | setup | compare texts, take what helps |
@@ -63,6 +63,6 @@ personal tuning (hearing test); Find My Sound; battery history; preset gallery w
 
 1. ~~Find my earbuds~~: silent on S705, dropped for AB1571AM.
 2. ~~Press and hold (6/7)~~: stored on S705 but the press behaviour follows the iPhone/Mac Bluetooth settings (AACP), so no effect; dropped. Double/triple/five taps and in-ear sensitivity: no effect on S705 (no firmware case / not present).
-3. ~~Sound check lab~~: done on iOS/macOS (balance, noise, sweep, tones). Reference loop deliberately not ported; Android still open.
+3. ~~Sound check lab~~: not taken (ported, then removed on 2026-12-18; own music is the better test).
 4. ~~Huilian read only, then HR read only~~: Mac read tests over SPP (2026-12-17) with the already approved reads only; decoding from Studio (battery order, charging bit, HR `CE`). iOS can't open SPP. Next: more reads only after approval.
 5. Later, each after its own approval: the toggles from §1, rename, A2DP latency / chime volume.
