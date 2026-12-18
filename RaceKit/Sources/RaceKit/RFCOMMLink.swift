@@ -36,7 +36,7 @@ public final class RFCOMMLink: NSObject, RaceTransport {
     private var framesWritten = 0
     private var lastWriteError: String?
 
-    public enum LinkError: Error { case noDevice, noService, refused }
+    public enum LinkError: Error { case noDevice, noService, refused, wrongChannel }
 
     /// Connected devices with the Airoha SPP service in the system's SDP cache. Sends nothing.
     public static func candidates() -> [Candidate] {
@@ -58,9 +58,10 @@ public final class RFCOMMLink: NSObject, RaceTransport {
         guard let device = IOBluetoothDevice(addressString: candidate.address), device.isConnected() else {
             throw LinkError.noDevice
         }
-        var ch: BluetoothRFCOMMChannelID = 0
-        guard let record = device.getServiceRecord(for: raceUUID),
-              record.getRFCOMMChannelID(&ch) == kIOReturnSuccess, ch != 0 else { throw LinkError.noService }
+        // The channel from the record itself (`SDPChannel`): macOS can report Handsfree instead.
+        guard let record = device.getServiceRecord(for: raceUUID), let ch = SDPChannel.rfcomm(record) else {
+            throw LinkError.noService
+        }
         let link = RFCOMMLink(device: device)
         link.channelID = ch
         // macOS 26 routes IOBluetooth through a CoreBluetooth shim that comes up asynchronously; an open issued
@@ -161,7 +162,12 @@ extension RFCOMMLink: IOBluetoothRFCOMMChannelDelegate {
     }
 
     nonisolated public func rfcommChannelOpenComplete(_ rfcommChannel: IOBluetoothRFCOMMChannel!, status error: IOReturn) {
-        MainActor.assumeIsolated { finishOpen(error == kIOReturnSuccess ? nil : LinkError.refused) }
+        let opened = rfcommChannel?.getID()
+        MainActor.assumeIsolated {
+            guard error == kIOReturnSuccess else { return finishOpen(LinkError.refused) }
+            // Nothing is sent unless the channel that opened is the one the record names.
+            finishOpen(opened == channelID ? nil : LinkError.wrongChannel)
+        }
     }
 
     nonisolated public func rfcommChannelClosed(_ rfcommChannel: IOBluetoothRFCOMMChannel!) {

@@ -182,6 +182,18 @@ class SessionTest {
         assertEquals(6, s.state.value.eqSelection)
     }
 
+    /** The name the user gave the earbuds stays out of the log and the diagnostics report. Mirror of RaceKit. */
+    @Test fun userDeviceNameIsHiddenInReportAndLog() = runTest {
+        val name = "Anna's Buds".toByteArray()
+        val (s, _) = make { nvkeys = mapOf(0xF203 to name) }
+        s.refresh()
+        val d = s.collectDiagnostics(platform = "Test")
+        assertEquals("set, ${name.size} bytes (content hidden)", d.nvkeys["0xF203 Device name (user)"])
+        val hexName = name.hex()
+        assertTrue(s.log.value.none { it.bytes.hex().contains(hexName) })
+        assertTrue(s.log.value.any { it.text.contains("content hidden (${name.size} bytes)") })
+    }
+
     @Test fun diagnosticsOnlyReadAndRecordAnswers() = runTest {
         val (s, buds) = make()
         s.refresh()

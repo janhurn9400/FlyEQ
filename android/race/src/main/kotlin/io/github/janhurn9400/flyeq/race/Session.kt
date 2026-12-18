@@ -655,7 +655,13 @@ class BudsSession(
         val nvkeys = linkedMapOf<String, String>()
         for ((key, label) in Diagnostics.nvKeys) {
             nvkeys["0x%04X %s".format(key, label)] = try {
-                readNVKey(key, short).let { if (it.isEmpty()) "empty" else it.hex() }
+                readNVKey(key, short).let {
+                    when {
+                        it.isEmpty() -> "empty"
+                        key in PRIVATE_NVKEYS -> "set, ${it.size} bytes (content hidden)"
+                        else -> it.hex()
+                    }
+                }
             } catch (e: BudsError.NotConnected) {
                 throw e
             } catch (_: Exception) {
@@ -701,9 +707,28 @@ class BudsSession(
 
     /** One NVKEY read (`0x0A00`), queued behind any other NVKEY read. */
     suspend fun readNVKey(key: Int, timeoutMillis: Long? = null): ByteArray = nvkeyLock.withLock {
-        val msg = request(FlyccCommand.requestNVKey(key), timeoutMillis) { it is FlyccMessage.NvkeyValue }
-        (msg as FlyccMessage.NvkeyValue).value
+        nvkeyQuietUntil?.let { until ->
+            val wait = until - System.nanoTime() / 1_000_000
+            if (wait > 0) delay(wait)
+        }
+        nvkeyQuietUntil = null
+        maskNVKeyReply = key in PRIVATE_NVKEYS
+        try {
+            val msg = request(FlyccCommand.requestNVKey(key), timeoutMillis) { it is FlyccMessage.NvkeyValue }
+            (msg as FlyccMessage.NvkeyValue).value
+        } catch (e: BudsError.Timeout) {
+            // A late answer lands as unsolicited during the pause instead of answering the next read.
+            nvkeyQuietUntil = System.nanoTime() / 1_000_000 + NVKEY_LATE_GRACE_MILLIS
+            throw e
+        } finally {
+            maskNVKeyReply = false
+        }
     }
+
+    /** Set while a private NVKEY is being read: its answer is logged without content. */
+    private var maskNVKeyReply = false
+    /** No NVKEY read before this (after a timeout, see [NVKEY_LATE_GRACE_MILLIS]). */
+    private var nvkeyQuietUntil: Long? = null
 
     private suspend fun setAndVerify(frame: ByteArray, setting: Int, label: String, check: (DeviceSettings) -> Boolean) {
         val ack = request(frame) { it is FlyccMessage.SetAck && it.setting == setting } as FlyccMessage.SetAck
@@ -754,7 +779,13 @@ class BudsSession(
                     }
                     val p = item.packet
                     val msg = FlyccMessage.of(p)
-                    append(LogEntry.Direction.RX, describe(p), p.bytes)
+                    if (maskNVKeyReply && msg is FlyccMessage.NvkeyValue) {
+                        // The user's own name: keep the header and length, not the text.
+                        append(LogEntry.Direction.RX, "${describe(p)}, content hidden (${msg.value.size} bytes)",
+                            p.bytes.copyOf(minOf(8, p.bytes.size)))
+                    } else {
+                        append(LogEntry.Direction.RX, describe(p), p.bytes)
+                    }
                     apply(msg)
                     val w = waiters.firstOrNull { it.match(msg) }
                     if (w != null) {
@@ -843,6 +874,18 @@ class BudsSession(
     companion object {
         /** Status event `0D 06`: case lid / case state changed (sonabud). */
         const val CASE_EVENT = 0x06
+
+        /**
+         * NVKEYs that may hold what the user typed (the earbuds' name): the session log and the diagnostics report
+         * show only their length, since reports often end up in public GitHub issues. Mirror of RaceKit.
+         */
+        val PRIVATE_NVKEYS = setOf(0xF203)
+
+        /**
+         * After an NVKEY read timed out, the next one waits this long: the answer names no key, so a late answer to
+         * the first would otherwise be taken for the second (AirReps Studio hit the same with late flash page replies).
+         */
+        const val NVKEY_LATE_GRACE_MILLIS = 1_000L
 
         fun describe(p: RacePacket): String {
             val prefix = "${p.type.shortName} 0x%04X".format(p.id)

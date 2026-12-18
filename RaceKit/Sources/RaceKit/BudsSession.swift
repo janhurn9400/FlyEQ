@@ -113,6 +113,10 @@ public final class BudsSession {
     @ObservationIgnored private var chipTask: Task<Void, Never>?
     /// NVKEY answers do not name their key, so NVKEY reads run one after another (never two in flight).
     @ObservationIgnored private var nvkeyChain: Task<Void, Never>?
+    /// Set while a private NVKEY is being read: its answer is logged without content.
+    @ObservationIgnored private var maskNVKeyReply = false
+    /// No NVKEY read before this (after a timeout, see `nvkeyLateGrace`).
+    @ObservationIgnored private var nvkeyQuietUntil: ContinuousClock.Instant?
 
     public init(transport: RaceTransport) {
         self.transport = transport
@@ -338,7 +342,8 @@ public final class BudsSession {
             let name = String(format: "0x%04X %@", key, label)
             do {
                 let v = try await readNVKey(key, timeout: short)
-                report.nvkeys[name] = v.isEmpty ? "empty" : hexString(v)
+                report.nvkeys[name] = v.isEmpty ? "empty"
+                    : Self.privateNVKeys.contains(key) ? "set, \(v.count) bytes (content hidden)" : hexString(v)
             } catch {
                 report.nvkeys[name] = "no answer"
             }
@@ -447,16 +452,35 @@ public final class BudsSession {
 
     // MARK: - Internals
 
+    /// NVKEYs that may hold what the user typed (the earbuds' name): the session log and the diagnostics report
+    /// show only their length, since reports often end up in public GitHub issues.
+    public static let privateNVKeys: Set<UInt16> = [0xF203]
+    /// After an NVKEY read timed out, the next one waits this long: the answer names no key, so a late answer to the
+    /// first would otherwise be taken for the second (AirReps Studio hit the same with late flash page replies).
+    static let nvkeyLateGrace: Duration = .seconds(1)
+
     /// One NVKEY read (`0x0A00`), queued behind any other NVKEY read.
     func readNVKey(_ key: UInt16, timeout: Duration? = nil) async throws -> [UInt8] {
         let previous = nvkeyChain
         let task = Task { () async throws -> [UInt8] in
             await previous?.value
-            let msg = try await self.request(FlyccCommand.requestNVKey(key), timeout: timeout) {
-                if case .nvkeyValue = $0 { true } else { false }
+            if let quiet = self.nvkeyQuietUntil, quiet > .now {
+                try? await Task.sleep(until: quiet)
             }
-            guard case .nvkeyValue(let v) = msg else { throw BudsError.rejected }
-            return v
+            self.nvkeyQuietUntil = nil
+            self.maskNVKeyReply = Self.privateNVKeys.contains(key)
+            defer { self.maskNVKeyReply = false }
+            do {
+                let msg = try await self.request(FlyccCommand.requestNVKey(key), timeout: timeout) {
+                    if case .nvkeyValue = $0 { true } else { false }
+                }
+                guard case .nvkeyValue(let v) = msg else { throw BudsError.rejected }
+                return v
+            } catch BudsError.timeout {
+                // A late answer lands as unsolicited during the pause instead of answering the next read.
+                self.nvkeyQuietUntil = .now + Self.nvkeyLateGrace
+                throw BudsError.timeout
+            }
         }
         nvkeyChain = Task { _ = try? await task.value }
         return try await task.value
@@ -525,7 +549,12 @@ public final class BudsSession {
                     }
                 }
                 let msg = FlyccMessage(p)
-                append(.rx, Self.describe(p), p.bytes)
+                if maskNVKeyReply, case .nvkeyValue(let v) = msg {
+                    // The user's own name: keep the header and length, not the text.
+                    append(.rx, "\(Self.describe(p)), content hidden (\(v.count) bytes)", Array(p.bytes.prefix(8)))
+                } else {
+                    append(.rx, Self.describe(p), p.bytes)
+                }
                 apply(msg)
                 if let i = waiters.firstIndex(where: { $0.match(msg) }) {
                     waiters.remove(at: i).cont.resume(returning: msg)

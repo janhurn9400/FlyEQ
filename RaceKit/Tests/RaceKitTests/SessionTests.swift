@@ -20,6 +20,7 @@ final class MockBuds: RaceTransport {
     var nvkeys: [UInt16: [UInt8]] = [:]  // further NVKEY values (anything else answers [0])
     var group = 1                         // 0x0900 / 0x0901 EQ group
     var failWritesTo: UInt16?             // simulate a 0x0A01 that is refused for this key
+    var nvkeyDelays: [UInt16: Duration] = [:]  // answer these NVKEY reads late
 
     func write(_ frame: [UInt8]) throws(TransportError) {
         let v = OutgoingGuard.check(frame)
@@ -32,7 +33,11 @@ final class MockBuds: RaceTransport {
                 : key == ChipInfo.firmwareKey ? Array("V310.1.705.59".utf8) : nvkeys[key] ?? [0]
             let frame = RaceFrame.encode(type: .response, id: RaceID.nvkeyRead,
                                          payload: [UInt8(value.count & 0xFF), UInt8(value.count >> 8)] + value)
-            Task { @MainActor in self.onData?(frame) }
+            let delay = nvkeyDelays[key]
+            Task { @MainActor in
+                if let delay { try? await Task.sleep(for: delay) }
+                self.onData?(frame)
+            }
             return
         }
         func answer(_ payload: [UInt8]) {
@@ -110,6 +115,31 @@ final class DeadLink: RaceTransport {
         s.keepAliveInterval = .zero
         s.requestTimeout = .milliseconds(300)
         return (s, buds)
+    }
+
+    /// The answer to 0x0A00 names no key: a late answer to a timed-out read must not answer the next one.
+    @Test func lateNVKeyAnswerDoesNotAnswerTheNextRead() async throws {
+        let (s, buds) = makeSession()
+        buds.nvkeys[0xE410] = [0xAA]
+        buds.nvkeys[0xE411] = [0xBB]
+        buds.nvkeyDelays[0xE410] = .milliseconds(500)  // after the 300 ms timeout
+        buds.nvkeyDelays[0xE411] = .milliseconds(250)  // A's late answer would come first
+        await #expect(throws: BudsError.self) { try await s.readNVKey(0xE410) }
+        #expect(try await s.readNVKey(0xE411) == [0xBB])
+    }
+
+    /// The name the user gave the earbuds stays out of the log and the diagnostics report.
+    @Test func userDeviceNameIsHiddenInReportAndLog() async throws {
+        let (s, buds) = makeSession()
+        let name = Array("Anna's Buds".utf8)
+        buds.nvkeys[0xF203] = name
+        let report = await s.collectDiagnostics()
+        #expect(report.nvkeys["0xF203 Device name (user)"] == "set, \(name.count) bytes (content hidden)")
+        let hexName = name.map { String(format: "%02x", $0) }.joined()
+        #expect(!s.log.contains { e in
+            e.bytes.map { String(format: "%02x", $0) }.joined().contains(hexName)
+        })
+        #expect(s.log.contains { $0.text.contains("content hidden (\(name.count) bytes)") })
     }
 
     @Test func refreshReadsInfoBatteryAndSettings() async throws {

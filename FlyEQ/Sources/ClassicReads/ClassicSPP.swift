@@ -31,7 +31,7 @@ enum ClassicSPP {
     }
 
     enum SPPError: LocalizedError {
-        case notConnected, noSPP, refused, blocked
+        case notConnected, noSPP, refused, blocked, wrongChannel
 
         var errorDescription: String? {
             switch self {
@@ -39,6 +39,7 @@ enum ClassicSPP {
             case .noSPP: String(localized: "The earbuds offer no serial port (SPP).")
             case .refused: String(localized: "The earbuds did not open the serial port.")
             case .blocked: String(localized: "FlyEQ blocked a command that is not approved.")
+            case .wrongChannel: String(localized: "macOS opened a different channel than the serial port, so FlyEQ sent nothing.")
             }
         }
     }
@@ -101,6 +102,8 @@ enum ClassicSPP {
         private var channel: IOBluetoothRFCOMMChannel?
         private var openCont: CheckedContinuation<Void, Error>?
         private var openSeq = 0
+        /// The channel asked for; the one that opens must match it before anything is sent.
+        private var requested: BluetoothRFCOMMChannelID = 0
         private var onData: (([UInt8]) -> Void)?
 
         private init(device: IOBluetoothDevice) {
@@ -111,9 +114,10 @@ enum ClassicSPP {
             guard let device = IOBluetoothDevice(addressString: d.address), device.isConnected() else {
                 throw SPPError.notConnected
             }
-            var ch: BluetoothRFCOMMChannelID = 0
-            guard let record = device.getServiceRecord(for: ClassicSPP.spp),
-                  record.getRFCOMMChannelID(&ch) == kIOReturnSuccess, ch != 0 else { throw SPPError.noSPP }
+            // The channel from the record itself (`SDPChannel`): macOS can report Handsfree instead.
+            guard let record = device.getServiceRecord(for: ClassicSPP.spp), let ch = SDPChannel.rfcomm(record) else {
+                throw SPPError.noSPP
+            }
             let link = Link(device: device)
             // macOS 26 routes IOBluetooth through a CoreBluetooth shim; an RFCOMM open right away is sometimes
             // dropped. One retry after a second covers it.
@@ -129,6 +133,7 @@ enum ClassicSPP {
         private func openChannel(_ id: BluetoothRFCOMMChannelID) async throws {
             try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
                 openCont = c
+                requested = id
                 var ch: IOBluetoothRFCOMMChannel?
                 let status = device.openRFCOMMChannelAsync(&ch, withChannelID: id, delegate: self)
                 channel = ch
@@ -187,7 +192,11 @@ enum ClassicSPP {
         }
 
         nonisolated func rfcommChannelOpenComplete(_ rfcommChannel: IOBluetoothRFCOMMChannel!, status error: IOReturn) {
-            MainActor.assumeIsolated { finishOpen(error == kIOReturnSuccess ? nil : SPPError.refused) }
+            let opened = rfcommChannel?.getID()
+            MainActor.assumeIsolated {
+                guard error == kIOReturnSuccess else { return finishOpen(SPPError.refused) }
+                finishOpen(opened == requested ? nil : SPPError.wrongChannel)
+            }
         }
 
         nonisolated func rfcommChannelClosed(_ rfcommChannel: IOBluetoothRFCOMMChannel!) {
