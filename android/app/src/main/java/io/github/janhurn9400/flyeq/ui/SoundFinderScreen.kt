@@ -88,6 +88,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
 import io.github.janhurn9400.flyeq.race.AirohaPEQ
+import io.github.janhurn9400.flyeq.race.BlindConfirmation
 import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.PEQFit
 import io.github.janhurn9400.flyeq.race.PreferenceSearch
@@ -113,17 +114,25 @@ class SoundFinderRunner(private val model: AppModel) {
     var heard by mutableStateOf(emptySet<Side>()); private set
     var tone by mutableStateOf(listOf(0.0, 0.0, 0.0)); private set
     var comparing by mutableStateOf(false); private set
+    /** The blind final check (found sound against the factory tuning), after the search when it found a preference. */
+    var confirmation by mutableStateOf<BlindConfirmation?>(null); private set
     private var previous: AppModel.Choice? = null
 
     val canAnswer get() = heard.size == 2
-    val comparison get() = search.answered + 1
-    val maxComparisons get() = search.answered + search.remainingAtMost
-    val progress get() = search.answered.toFloat() / maxOf(maxComparisons, 1)
-    val isCheck get() = search.current?.isCheck == true
+    /** The blind final check is playing: found sound against factory tuning. */
+    val isFinal get() = confirmation?.isFinished == false
+    private val answered get() = search.answered + (confirmation?.round ?: 0)
+    val comparison get() = answered + 1
+    /** Upper bound, the final check included (it only runs when the search found a preference). */
+    val maxComparisons get() = answered + (confirmation?.remainingAtMost ?: (search.remainingAtMost + BlindConfirmation.ROUNDS))
+    val progress get() = answered.toFloat() / maxOf(maxComparisons, 1)
+    val isCheck get() = !isFinal && search.current?.isCheck == true
     /** The control the current pair is about (0 bass, 1 mids, 2 treble): the passage should have it. */
-    val axis get() = search.current?.axis
+    val axis get() = if (isFinal) null else search.current?.axis
     /** "Hard to hear right now" is still possible for this pair (once per control, not for the checks). */
-    val canSkip get() = search.canSkip
+    val canSkip get() = !isFinal && search.canSkip
+    /** How the blind final check ended; null when it did not run. */
+    val verdict get() = confirmation?.verdict
     val isFlat get() = tone.all { it == 0.0 }
     val hadInconsistency get() = search.checks.contains(false)
 
@@ -135,6 +144,16 @@ class SoundFinderRunner(private val model: AppModel) {
     }
 
     fun play(side: Side) {
+        val check = confirmation
+        if (check != null && isFinal) {
+            playing = side
+            heard = heard + side
+            val flat = listOf(0.0, 0.0, 0.0)
+            val (tf, tb) = trims(search.tone, flat)
+            val found = (side == Side.A) == check.currentFoundOnA
+            model.previewSound(if (found) search.tone else flat, base, if (found) tf else tb)
+            return
+        }
         val pair = search.current ?: return
         playing = side
         heard = heard + side
@@ -145,8 +164,17 @@ class SoundFinderRunner(private val model: AppModel) {
 
     /** The answer for the current pair; null: no difference. */
     fun choose(side: Side?) {
-        val pair = search.current ?: return
         if (!canAnswer) return
+        val check = confirmation
+        if (check != null && isFinal) {
+            val choice = when (side) {
+                null -> BlindConfirmation.Choice.SAME
+                else -> if ((side == Side.A) == check.currentFoundOnA) BlindConfirmation.Choice.FOUND else BlindConfirmation.Choice.FACTORY
+            }
+            confirmation = check.copy().also { it.answer(choice) }
+            return next()
+        }
+        val pair = search.current ?: return
         val choice = when (side) {
             null -> PreferenceSearch.Choice.SAME
             else -> if ((side == Side.A) == !pair.swapped) PreferenceSearch.Choice.FIRST else PreferenceSearch.Choice.SECOND
@@ -163,8 +191,13 @@ class SoundFinderRunner(private val model: AppModel) {
     }
 
     fun back() {
-        if (search.answered == 0) return
-        search = search.undone()
+        val check = confirmation
+        when {
+            check != null && check.round > 0 -> confirmation = check.copy().also { it.undo() }
+            check != null -> { confirmation = null; search = search.undone() }
+            search.answered == 0 -> return
+            else -> search = search.undone()
+        }
         phase = Phase.RUNNING
         next()
     }
@@ -172,7 +205,11 @@ class SoundFinderRunner(private val model: AppModel) {
     private fun next() {
         heard = emptySet()
         playing = null
-        if (search.isFinished) {
+        if (search.isFinished && confirmation == null && search.tone.any { it != 0.0 }) {
+            // A preference was found: confirm it blind against the factory tuning before the result.
+            confirmation = BlindConfirmation(List(BlindConfirmation.ROUNDS) { Random.nextBoolean() })
+        }
+        if (search.isFinished && !isFinal) {
             tone = search.tone
             comparing = false
             phase = Phase.RESULT
@@ -360,12 +397,16 @@ private fun Comparisons(model: AppModel, finder: SoundFinderRunner) {
     LaunchedEffect(Unit) { while (true) { playing = model.isMusicPlaying(); delay(1000) } }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(if (finder.isCheck) R.string.sound_finder_check else R.string.sound_finder_question),
+        Text(stringResource(when { finder.isFinal -> R.string.sound_finder_final; finder.isCheck -> R.string.sound_finder_check
+            else -> R.string.sound_finder_question }),
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.sound_finder_progress, finder.comparison, finder.maxComparisons),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     LinearWavyProgressIndicator(progress = { finder.progress }, modifier = Modifier.fillMaxWidth())
+    // Blind: which side is which stays hidden until the result.
+    if (finder.isFinal) Text(stringResource(R.string.sound_finder_final_text),
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     finder.axis?.let { axis ->
         // What to listen for, and the kind of passage that has it (blind: not which side has more).
         Text(stringResource(when (axis) { 0 -> R.string.sound_finder_listen_bass; 1 -> R.string.sound_finder_listen_vocals
@@ -409,7 +450,7 @@ private fun Comparisons(model: AppModel, finder: SoundFinderRunner) {
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (finder.search.answered > 0) {
+        if (finder.comparison > 1) {
             TextButton(onClick = finder::back) {
                 Icon(Icons.AutoMirrored.Rounded.Undo, null)
                 Text(stringResource(R.string.back), Modifier.padding(start = 6.dp))
@@ -489,6 +530,12 @@ private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Uni
                 modifier = Modifier.weight(1f),
             ) { Text(stringResource(label)) }
         }
+    }
+    when (finder.verdict) {
+        BlindConfirmation.Verdict.CONFIRMED -> Note(Icons.Rounded.Verified, stringResource(R.string.sound_finder_verdict_confirmed))
+        BlindConfirmation.Verdict.FACTORY_PREFERRED -> Note(Icons.Rounded.Warning, stringResource(R.string.sound_finder_verdict_factory))
+        BlindConfirmation.Verdict.UNCLEAR -> Note(Icons.Rounded.Info, stringResource(R.string.sound_finder_verdict_unclear))
+        null -> {}
     }
     if (finder.hadInconsistency) Note(Icons.Rounded.Warning, stringResource(R.string.sound_finder_inconsistent))
     else if (finder.search.checks.isNotEmpty()) Note(Icons.Rounded.Verified, stringResource(R.string.sound_finder_consistent))

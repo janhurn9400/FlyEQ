@@ -545,7 +545,7 @@
     <string name="sound_finder_bullet_axes">Probiert werden mehr oder weniger Bass, Mitten und Höhen, aufbauend auf %1$s, der Werks-Abstimmung, die gerade läuft.</string>
     <string name="sound_finder_bullet_level">Beide Versionen spielen gleich laut, und welche Seite die Änderung bekommt, ist zufällig: Lauter oder „A“ soll nicht von selbst gewinnen.</string>
     <string name="sound_finder_bullet_switch">Wechsle zwischen A und B, so oft du willst. Kein Unterschied? Sag es, auch das ist eine Antwort.</string>
-    <string name="sound_finder_bullet_checks">Am Ende kommen zwei Paare noch einmal, um zu prüfen, ob deine Wahl eindeutig war.</string>
+    <string name="sound_finder_bullet_checks">Zwei Paare kommen zur Kontrolle noch einmal. Danach eine blinde Endrunde: dein Sound gegen die Werks-Abstimmung.</string>
     <string name="sound_finder_bullet_hearing">Deine persönliche Abstimmung bleibt an, damit du den Klang so beurteilst, wie er später spielt.</string>
     <string name="sound_finder_music_ok">Musik läuft</string>
     <string name="sound_finder_music">Starte deine Musik: Die Earbuds übernehmen einen EQ nur, während etwas spielt</string>
@@ -553,6 +553,11 @@
     <string name="open_music_app">Musik-App öffnen</string>
     <string name="open_music_app_named">%1$s öffnen</string>
     <string name="sound_finder_question">Was klingt besser?</string>
+    <string name="sound_finder_final">Letzter Check</string>
+    <string name="sound_finder_final_text">Eine Seite ist dein gefundener Sound, die andere die Werks-Abstimmung. Was gefällt dir besser?</string>
+    <string name="sound_finder_verdict_confirmed">Blinder letzter Check: Du hast deinen Sound der Werks-Abstimmung vorgezogen. Er ist für dich wirklich besser.</string>
+    <string name="sound_finder_verdict_factory">Blinder letzter Check: Du hast die Werks-Abstimmung deinem Sound vorgezogen. Die Änderungen helfen dir vielleicht nicht; vergleiche beide unten, bevor du speicherst.</string>
+    <string name="sound_finder_verdict_unclear">Blinder letzter Check: Dein Sound und die Werks-Abstimmung waren kaum zu unterscheiden. Der Unterschied ist klein.</string>
     <string name="sound_finder_check">Noch einmal, zur Sicherheit</string>
     <string name="sound_finder_progress">%1$d von höchstens %2$d</string>
     <string name="sound_finder_hint_listen">Hör dir beide an: Tippe auf A und B.</string>

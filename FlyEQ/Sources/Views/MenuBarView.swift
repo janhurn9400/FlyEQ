@@ -1092,7 +1092,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             DockPresence.present(soundFinderWindow)
             return
         }
-        let host = NSHostingController(rootView: SoundFinderView(finder: SoundFinder(model: model)) { [weak self] in
+        let host = NSHostingController(rootView: SoundFinderView(finder: SoundFinder.make(model)) { [weak self] in
             self?.soundFinderWindow?.close()
         }.environment(model))
         host.sizingOptions = [.preferredContentSize]

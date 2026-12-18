@@ -26,6 +26,8 @@ final class SoundFinder {
     private(set) var tone: [Double] = [0, 0, 0]
     /// Result page: the factory tuning plays for comparison.
     private(set) var comparing = false
+    /// The blind final check (found sound against the factory tuning), after the search when it found a preference.
+    private(set) var confirmation: BlindConfirmation?
     private var previousEQ: AppModel.EQChoice?
 
     init(model: AppModel) {
@@ -35,14 +37,23 @@ final class SoundFinder {
 
     var canStart: Bool { model.canUseHearing && model.stockCurves[base] != nil }
     var canAnswer: Bool { heard.count == 2 }
-    var comparison: Int { search.answered + 1 }
-    var maxComparisons: Int { search.answered + search.remainingAtMost }
-    var progress: Double { Double(search.answered) / Double(max(maxComparisons, 1)) }
-    var isCheck: Bool { search.current?.isCheck == true }
+    /// The blind final check is playing: found sound against factory tuning.
+    var isFinal: Bool { confirmation.map { !$0.isFinished } ?? false }
+    private var answered: Int { search.answered + (confirmation?.round ?? 0) }
+    var comparison: Int { answered + 1 }
+    /// Upper bound, the final check included (it only runs when the search found a preference).
+    var maxComparisons: Int {
+        if let confirmation { return answered + confirmation.remainingAtMost }
+        return answered + search.remainingAtMost + BlindConfirmation.rounds
+    }
+    var progress: Double { Double(answered) / Double(max(maxComparisons, 1)) }
+    var isCheck: Bool { !isFinal && search.current?.isCheck == true }
     /// The control the current pair is about (0 bass, 1 vocals, 2 treble): the passage should have it.
-    var axis: Int? { search.current?.axis }
+    var axis: Int? { isFinal ? nil : search.current?.axis }
     /// "Hard to hear right now" is still possible for this pair (once per control, not for the checks).
-    var canSkip: Bool { search.canSkip }
+    var canSkip: Bool { !isFinal && search.canSkip }
+    /// How the blind final check ended; nil when it did not run.
+    var verdict: BlindConfirmation.Verdict? { confirmation?.verdict }
     var isFlat: Bool { tone.allSatisfy { $0 == 0 } }
     /// Some preference changed when its pair played again (that control was softened).
     var hadInconsistency: Bool { search.checks.contains(false) }
@@ -58,6 +69,14 @@ final class SoundFinder {
 
     /// Plays side A or B of the current pair.
     func play(_ side: Side) {
+        if let confirmation, isFinal {
+            playing = side
+            heard.insert(side)
+            let found = (side == .a) == confirmation.currentFoundOnA
+            let trims = Self.trims(search.tone, [0, 0, 0])
+            model.previewSound(found ? search.tone : [0, 0, 0], base: base, trim: found ? trims.first : trims.second)
+            return
+        }
         guard let pair = search.current else { return }
         playing = side
         heard.insert(side)
@@ -69,7 +88,17 @@ final class SoundFinder {
 
     /// The answer for the current pair; nil: no difference.
     func choose(_ side: Side?) {
-        guard let pair = search.current, canAnswer else { return }
+        guard canAnswer else { return }
+        if var confirmation, isFinal {
+            let choice: BlindConfirmation.Choice = switch side {
+            case nil: .same
+            case let s?: (s == .a) == confirmation.currentFoundOnA ? .found : .factory
+            }
+            confirmation.answer(choice)
+            self.confirmation = confirmation
+            return next()
+        }
+        guard let pair = search.current else { return }
         let choice: PreferenceSearch.Choice = switch side {
         case nil: .same
         case let s?: (s == .a) == !pair.swapped ? .first : .second
@@ -87,8 +116,18 @@ final class SoundFinder {
 
     /// Takes the last answer back.
     func back() {
-        guard search.answered > 0 else { return }
-        search.undo()
+        if var confirmation {
+            if confirmation.round > 0 {
+                confirmation.undo()
+                self.confirmation = confirmation
+            } else {
+                self.confirmation = nil
+                search.undo()
+            }
+        } else {
+            guard search.answered > 0 else { return }
+            search.undo()
+        }
         phase = .running
         next()
     }
@@ -96,7 +135,11 @@ final class SoundFinder {
     private func next() {
         heard = []
         playing = nil
-        if search.isFinished {
+        if search.isFinished, confirmation == nil, search.tone.contains(where: { $0 != 0 }) {
+            // A preference was found: confirm it blind against the factory tuning before the result.
+            confirmation = BlindConfirmation(foundOnA: (0..<BlindConfirmation.rounds).map { _ in Bool.random() })
+        }
+        if search.isFinished, !isFinal {
             tone = search.tone
             comparing = false
             phase = .result
@@ -122,6 +165,11 @@ final class SoundFinder {
             play(.b)
             let likesFirst = pair.first[0] + pair.first[2] >= pair.second[0] + pair.second[2]
             choose(likesFirst == !pair.swapped ? .a : .b)
+        }
+        while phase == .running, isFinal {
+            // The found sound wins the final check.
+            play(.b)
+            choose(confirmation!.currentFoundOnA ? .a : .b)
         }
     }
     #endif

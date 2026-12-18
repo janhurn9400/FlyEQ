@@ -1,0 +1,16 @@
+{
+  "_comment": "Find My Sound's blind final check (RaceKit BlindConfirmation, android/race BlindConfirmation): the found sound against the factory tuning, until one side has won twice, three rounds at most. Each case: the answers given, how many of them count (the check stops early), and the verdict.",
+  "rounds": 3,
+  "cases": [
+    { "answers": ["found", "found"], "counted": 2, "verdict": "confirmed" },
+    { "answers": ["found", "found", "factory"], "counted": 2, "verdict": "confirmed" },
+    { "answers": ["found", "factory", "found"], "counted": 3, "verdict": "confirmed" },
+    { "answers": ["same", "found", "found"], "counted": 3, "verdict": "confirmed" },
+    { "answers": ["factory", "factory"], "counted": 2, "verdict": "factoryPreferred" },
+    { "answers": ["found", "factory", "factory"], "counted": 3, "verdict": "factoryPreferred" },
+    { "answers": ["same", "same", "same"], "counted": 3, "verdict": "unclear" },
+    { "answers": ["found", "same", "factory"], "counted": 3, "verdict": "unclear" },
+    { "answers": ["found", "same", "same"], "counted": 3, "verdict": "unclear" },
+    { "answers": ["found"], "counted": 1, "verdict": null }
+  ]
+}

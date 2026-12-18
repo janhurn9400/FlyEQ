@@ -1,6 +1,56 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Final check": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Check"
+          }
+        }
+      }
+    },
+    "One is the sound you found, the other the factory tuning. Which do you like better?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Seite ist dein gefundener Sound, die andere die Werks-Abstimmung. Was gefällt dir besser?"
+          }
+        }
+      }
+    },
+    "Blind final check: you picked your sound over the factory tuning. It really is better for you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blinder letzter Check: Du hast deinen Sound der Werks-Abstimmung vorgezogen. Er ist für dich wirklich besser."
+          }
+        }
+      }
+    },
+    "Blind final check: you picked the factory tuning over your sound. The changes may not help you; compare both below before saving.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blinder letzter Check: Du hast die Werks-Abstimmung deinem Sound vorgezogen. Die Änderungen helfen dir vielleicht nicht; vergleiche beide unten, bevor du speicherst."
+          }
+        }
+      }
+    },
+    "Blind final check: your sound and the factory tuning were hard to tell apart. The difference is small.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blinder letzter Check: Dein Sound und die Werks-Abstimmung waren kaum zu unterscheiden. Der Unterschied ist klein."
+          }
+        }
+      }
+    },
     "Connection": {
       "localizations": {
         "de": {
@@ -7128,12 +7178,12 @@
         }
       }
     },
-    "Two pairs come back at the end to check that your choice was clear.": {
+    "Two pairs come back to check your answers. Then a blind final round: your sound against the factory tuning.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am Ende kommen zwei Paare noch einmal, um zu prüfen, ob deine Wahl eindeutig war."
+            "value": "Zwei Paare kommen zur Kontrolle noch einmal. Danach eine blinde Endrunde: dein Sound gegen die Werks-Abstimmung."
           }
         }
       }

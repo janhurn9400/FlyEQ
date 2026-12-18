@@ -110,7 +110,7 @@ struct SoundFinderView: View {
             bullet("slider.horizontal.3", String(localized: "It tries more or less bass, mids and treble, on top of \(model.presetName(finder.base)), the factory tuning that plays now."))
             bullet("speaker.wave.2", String(localized: "Both versions play equally loud, and which side gets the change is random: louder or \u{201C}A\u{201D} should not win by itself."))
             bullet("arrow.left.arrow.right", String(localized: "Switch between A and B as often as you like. No difference? Say so, that is an answer too."))
-            bullet("checkmark.seal", String(localized: "Two pairs come back at the end to check that your choice was clear."))
+            bullet("checkmark.seal", String(localized: "Two pairs come back to check your answers. Then a blind final round: your sound against the factory tuning."))
             if model.hearing?.enabled == true {
                 bullet("ear.badge.waveform", String(localized: "Your personal tuning stays on, so you judge the sound as it will play."))
             }
@@ -216,7 +216,8 @@ struct SoundFinderView: View {
         VStack(spacing: 22) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(finder.isCheck ? String(localized: "Once more, to be sure") : String(localized: "Which sounds better?"))
+                    Text(finder.isFinal ? String(localized: "Final check")
+                         : finder.isCheck ? String(localized: "Once more, to be sure") : String(localized: "Which sounds better?"))
                         .font(.app(.title3, weight: .bold))
                         .contentTransition(.opacity)
                     Spacer()
@@ -230,7 +231,15 @@ struct SoundFinderView: View {
             }
             .animation(.smooth, value: finder.comparison)
 
-            if let axis = finder.axis {
+            if finder.isFinal {
+                // Blind: which side is which stays hidden until the result.
+                Label("One is the sound you found, the other the factory tuning. Which do you like better?", systemImage: "eye.slash")
+                    .font(.app(.callout, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            } else if let axis = finder.axis {
                 // What to listen for, and the kind of passage that has it (blind: not which side has more).
                 Label(Self.listenFor(axis), systemImage: Self.listenSymbol(axis))
                     .font(.app(.callout, weight: .medium))
@@ -295,7 +304,7 @@ struct SoundFinderView: View {
             .sensoryFeedback(.success, trigger: finder.comparison)
 
             HStack {
-                if finder.search.answered > 0 {
+                if finder.comparison > 1 {
                     Button("Back", systemImage: "arrow.uturn.backward") { finder.back() }
                         .glassButton()
                         .transition(.opacity)
@@ -400,6 +409,16 @@ struct SoundFinderView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
 
+            if let verdict = finder.verdict {
+                switch verdict {
+                case .confirmed:
+                    note("checkmark.seal", String(localized: "Blind final check: you picked your sound over the factory tuning. It really is better for you."))
+                case .factoryPreferred:
+                    note("exclamationmark.triangle", String(localized: "Blind final check: you picked the factory tuning over your sound. The changes may not help you; compare both below before saving."))
+                case .unclear:
+                    note("equal.circle", String(localized: "Blind final check: your sound and the factory tuning were hard to tell apart. The difference is small."))
+                }
+            }
             if finder.hadInconsistency {
                 note("exclamationmark.triangle", String(localized: "A pair that came back got a different answer the second time, so that part was softened. The difference there was probably small."))
             } else if !finder.search.checks.isEmpty {

@@ -547,7 +547,7 @@
     <string name="sound_finder_bullet_axes">It tries more or less bass, mids and treble, on top of %1$s, the factory tuning that plays now.</string>
     <string name="sound_finder_bullet_level">Both versions play equally loud, and which side gets the change is random: louder or “A” should not win by itself.</string>
     <string name="sound_finder_bullet_switch">Switch between A and B as often as you like. No difference? Say so, that is an answer too.</string>
-    <string name="sound_finder_bullet_checks">Two pairs come back at the end to check that your choice was clear.</string>
+    <string name="sound_finder_bullet_checks">Two pairs come back to check your answers. Then a blind final round: your sound against the factory tuning.</string>
     <string name="sound_finder_bullet_hearing">Your personal tuning stays on, so you judge the sound as it will play.</string>
     <string name="sound_finder_music_ok">Music is playing</string>
     <string name="sound_finder_music">Start your music: the earbuds take an EQ only while something plays</string>
@@ -555,6 +555,11 @@
     <string name="open_music_app">Open music app</string>
     <string name="open_music_app_named">Open %1$s</string>
     <string name="sound_finder_question">Which sounds better?</string>
+    <string name="sound_finder_final">Final check</string>
+    <string name="sound_finder_final_text">One is the sound you found, the other the factory tuning. Which do you like better?</string>
+    <string name="sound_finder_verdict_confirmed">Blind final check: you picked your sound over the factory tuning. It really is better for you.</string>
+    <string name="sound_finder_verdict_factory">Blind final check: you picked the factory tuning over your sound. The changes may not help you; compare both below before saving.</string>
+    <string name="sound_finder_verdict_unclear">Blind final check: your sound and the factory tuning were hard to tell apart. The difference is small.</string>
     <string name="sound_finder_check">Once more, to be sure</string>
     <string name="sound_finder_progress">%1$d of up to %2$d</string>
     <string name="sound_finder_hint_listen">Listen to both: tap A and B.</string>
