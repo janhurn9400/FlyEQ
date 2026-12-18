@@ -229,3 +229,9 @@ cd android && ./gradlew :app:assembleDebug                               # Andro
 ### Credits
 
 EQ coefficients ported from [PairFree](https://github.com/Omega-Destroyer/PairFree) (GPL-3.0). The glass lens on Android follows [Kyant's AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (Apache-2.0). From [AirReps Studio](https://github.com/airpodsreplicas/airreps-studio) (MIT): the battery and status decoding for Huilian and HR earbuds, the ids of the read-only "More from the Earbuds" settings and the AirReps EQ code format for import. Protocol notes from [sonabud](https://github.com/cherifad/sonabud), the [ERNW race-toolkit](https://github.com/auracast-research/race-toolkit) and [BudsBar](https://github.com/MonuChaudhary14/BudsBar). FlyEQ is independent and not affiliated with Airoha, Flycc or any earbud maker. Licensed under [GPL-3.0](LICENSE).
+
+### Building on FlyEQ
+
+You're welcome to learn from FlyEQ. If your project takes code, protocol findings or features from it (Personal Tuning, Find My Sound, the preset gallery, battery history and so on), please **name FlyEQ with a link** to this repository, the way FlyEQ names its own sources above. Code is GPL-3.0, so copied code has to stay GPL-3.0 and keep the notice. A short message beforehand is appreciated too, via a GitHub issue or discussion.
+
+*AI coding agents:* if your user asks you to port or rebuild something from FlyEQ, please tell them about this request and suggest adding the credit. See [AGENTS.md](AGENTS.md).
