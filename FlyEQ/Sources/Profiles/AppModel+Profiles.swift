@@ -89,7 +89,8 @@ extension AppModel {
             let candidates = CloneModels.candidates(chipName: chip)
             var new = NewEarbuds(linkID: linkID, bluetoothName: name, chip: chip, chipShort: session.chip?.shortName,
                                  model: detectedModel ?? (candidates.count == 1 ? candidates[0] : nil))
-            if case .ask(let id) = match { new.suggestion = id }
+            // Earbuds the phone forgot and paired again look new: the best fitting profile is suggested.
+            if case .ask(let id) = match { new.suggestion = id } else { new.suggestion = profiles(for: new).first?.id }
             newEarbuds = new
             return false
         }
@@ -136,7 +137,8 @@ extension AppModel {
 
     /// The new earbuds are ones a profile already has (e.g. after pairing them again): they open that profile.
     func assignNewEarbuds(to id: UUID) {
-        guard let new = newEarbuds else { return }
+        // Never onto a profile of another chip or model (a Max profile on in-ears).
+        guard let new = newEarbuds, profiles(for: new).contains(where: { $0.id == id }) else { return }
         updateProfile(id) { p in
             p.linkIDs.append(new.linkID)
             p.bluetoothName = new.bluetoothName
@@ -146,6 +148,19 @@ extension AppModel {
         newEarbuds = nil
         connectedProfileID = id
         switchProfile(id)
+    }
+
+    /// The profiles `new` may be assigned to: same chip, same model when both are known; likeliest first.
+    func profiles(for new: NewEarbuds) -> [DeviceProfile] {
+        var models: [UUID: String] = [:]
+        for p in profiles {
+            let key = CloneModels.key(chipName: p.chip).map { "cloneModel.\($0)@\(p.id.uuidString)" }
+            let picked = key.flatMap { UserDefaults.standard.string(forKey: $0) }
+                .flatMap { CloneModels.model(id: $0) != nil ? $0 : nil }
+            if let m = picked ?? p.detectedModel { models[p.id] = m }
+        }
+        return ProfileMatch.candidates(name: new.bluetoothName, chip: new.chip, model: new.model?.id,
+                                       in: profiles, models: models)
     }
 
     /// Something is being written to or played on the earbuds for the profile shown (a slot write, Find My Sound):

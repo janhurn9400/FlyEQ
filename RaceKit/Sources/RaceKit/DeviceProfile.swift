@@ -70,6 +70,25 @@ public enum ProfileMatch: Equatable, Sendable {
     /// New earbuds: a profile of their own.
     case new
 
+    /// Profiles new earbuds may be assigned to ("Already Added", e.g. after the phone forgot them), best guess first.
+    /// Only profiles of the same chip, and of the same model when both are known: a Max profile never goes onto
+    /// in-ears. `models`: the model known per profile (picked or given away by the earbuds). A profile that never saw
+    /// a chip fits any earbuds.
+    public static func candidates(name: String, chip: String?, model: String?, in profiles: [DeviceProfile],
+                                  models: [UUID: String] = [:]) -> [DeviceProfile] {
+        let fitting = profiles.filter { p in
+            guard let chip else { return p.chip == nil }
+            if let pc = p.chip, pc != chip { return false }
+            if let model, let pm = models[p.id], pm != model { return false }
+            return true
+        }
+        func score(_ p: DeviceProfile) -> Int {
+            (p.bluetoothName == name ? 2 : 0) + (model != nil && models[p.id] == model ? 1 : 0)
+        }
+        // Stable: equal scores keep the list's order.
+        return fitting.enumerated().sorted { (score($0.element), -$0.offset) > (score($1.element), -$1.offset) }.map(\.element)
+    }
+
     /// The kind of a link id ("ble", "bt"): ids of one kind identify one physical pair on this device.
     static func kind(_ linkID: String) -> Substring { linkID.prefix { $0 != ":" } }
 

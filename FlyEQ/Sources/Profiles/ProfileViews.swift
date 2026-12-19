@@ -163,7 +163,7 @@ struct NewEarbudsCard: View {
                 HStack(spacing: 10) {
                     Button("Yes") { model.assignNewEarbuds(to: suggested.id) }
                         .prominentButton()
-                    Button("No, Other Earbuds") { askedNo = true }
+                    Button("No, New Earbuds") { askedNo = true }
                         .glassButton()
                 }
             } else {
@@ -174,9 +174,10 @@ struct NewEarbudsCard: View {
             HStack(spacing: 10) {
                 Button("Add", systemImage: "plus") { model.addNewEarbuds(name: name) }
                     .prominentButton()
-                if !model.profiles.isEmpty {
+                let fitting = model.profiles(for: new)
+                if !fitting.isEmpty {
                     Menu("Already Added") {
-                        ForEach(model.profiles) { p in
+                        ForEach(fitting) { p in
                             Button(p.name) { model.assignNewEarbuds(to: p.id) }
                         }
                     }
@@ -185,7 +186,9 @@ struct NewEarbudsCard: View {
                 }
             }
             }
-            Text("They get a profile of their own: own EQs and Personal Tuning, also to edit when they are not connected.")
+            Text(suggested != nil
+                 ? String(localized: "Same chip and model as this profile. If you paired them again (e.g. after forgetting them in the Bluetooth settings), they keep their EQs.")
+                 : String(localized: "They get a profile of their own: own EQs and Personal Tuning, also to edit when they are not connected."))
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

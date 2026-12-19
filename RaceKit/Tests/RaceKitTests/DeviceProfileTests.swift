@@ -45,6 +45,20 @@ struct DeviceProfileTests {
         #expect(ProfileMatch.find(linkID: "bt:x", name: "cc ultimate", chip: "AB1571AM_Earbuds", in: [home, gym]) == .ask(home.id))
     }
 
+    /// After the phone forgot the earbuds: only profiles they can be are offered, the likeliest first.
+    @Test func forgottenEarbudsAreOfferedOnlyFittingProfiles() {
+        let gym = DeviceProfile(name: "Gym", linkIDs: ["ble:B"], bluetoothName: "Pro 2", chip: "AB1571AM_Earbuds")
+        let home = DeviceProfile(name: "Home", linkIDs: ["ble:A"], bluetoothName: "cc ultimate", chip: "AB1571AM_Earbuds")
+        let pro3 = DeviceProfile(name: "Pro 3", linkIDs: ["ble:D"], bluetoothName: "cc ultimate", chip: "AB1571AM_Earbuds")
+        let all = [max, gym, home, pro3]
+        let found = ProfileMatch.candidates(name: "cc ultimate", chip: "AB1571AM_Earbuds", model: "pro2-v53",
+                                            in: all, models: [pro3.id: "pro3", home.id: "pro2-v53"])
+        // No Max (other chip), no Pro 3 (other model); same name first.
+        #expect(found.map(\.name) == ["Home", "Gym"])
+        // Earbuds whose chip is not known yet go nowhere.
+        #expect(ProfileMatch.candidates(name: "cc ultimate", chip: nil, model: nil, in: all).isEmpty)
+    }
+
     @Test func decodesOlderEntries() throws {
         let json = #"{"id":"\#(UUID().uuidString)","name":"Old"}"#
         let p = try JSONDecoder().decode(DeviceProfile.self, from: Data(json.utf8))
