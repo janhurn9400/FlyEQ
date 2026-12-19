@@ -28,11 +28,15 @@ class BatteryLog(context: Context, private val demo: Boolean, private val scope:
     private var lastSave = 0L
     private var dirty = false
 
-    /** Switches to the log of [name] (a different pair keeps its own history). */
-    fun use(name: String) {
+    /**
+     * Switches to the log of [name] (a different pair keeps its own history). [legacyName]: the Bluetooth name the log
+     * was kept under before profiles; that file moves over once, to the first profile that asks for it.
+     */
+    fun use(name: String, legacyName: String? = null) {
         if (name == device) return
         save()
         device = name
+        if (legacyName != null && !file(name).exists()) file(legacyName).takeIf { it.exists() }?.renameTo(file(name))
         var h = file(name).takeIf { it.exists() }?.let { runCatching { BatteryHistory.decode(it.readText()) }.getOrNull() }
         if (demo && (h == null || h.samples.isEmpty())) h = DemoBatteryHistory.make(System.currentTimeMillis() / 1000.0)
         _history.value = h ?: BatteryHistory()
@@ -66,6 +70,16 @@ class BatteryLog(context: Context, private val demo: Boolean, private val scope:
                 tmp.renameTo(file(name))
             }
         }
+    }
+
+    /** Deletes the log of a device profile that was deleted. */
+    fun remove(name: String) {
+        if (name == device) {
+            device = null
+            _history.value = BatteryHistory()
+            dirty = false
+        }
+        file(name).delete()
     }
 
     /** Deletes the log of the current earbuds. */

@@ -187,7 +187,11 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
                     }
                 },
             )
+            val profiles by model.profiles.collectAsStateWithLifecycle()
+            // The first time, the app opens only with earbuds added: without them there is nothing to show, and an
+            // EQ made without hearing it would play on the first earbuds that connect.
             Footer(step, steps, ready = connection is Connection.Ready, personalize = personalize,
+                waits = step == Step.EARBUDS && profiles.isEmpty(),
                 onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
                 onNext = {
                     when {
@@ -268,7 +272,11 @@ private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPe
         Title(stringResource(R.string.setup_earbuds), stringResource(R.string.setup_earbuds_detail))
         StatusPane(c, buds)
         val chip = buds.chip
+        val newEarbuds by model.newEarbuds.collectAsStateWithLifecycle()
+        val offersUnknown by model.offersUnknownReport.collectAsStateWithLifecycle()
         when {
+            // New earbuds are added here first (their own profile), then their chip check shows.
+            newEarbuds != null -> NewEarbudsCard(model)
             ready && chip != null -> Features(model, chip, buds.writeAccess)
             ready && buds.chipUnknown -> Unsupported(model, null)
             c == Connection.NoPermission -> {
@@ -279,6 +287,8 @@ private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPe
             c == Connection.Unsupported -> Unit
             !ready -> Hint(stringResource(R.string.hint_searching))
         }
+        // Earbuds without RACE never connect: the way to help is the report (the setup waits for earbuds).
+        if (offersUnknown && !ready) UnknownDevicesOffer(model)
     }
 }
 
@@ -431,7 +441,7 @@ private fun Contribute(model: AppModel) {
 }
 
 @Composable
-private fun Footer(step: Step, steps: List<Step>, ready: Boolean, personalize: Boolean, onBack: () -> Unit, onNext: () -> Unit) {
+private fun Footer(step: Step, steps: List<Step>, ready: Boolean, personalize: Boolean, waits: Boolean, onBack: () -> Unit, onNext: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (step != Step.WELCOME) TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
@@ -446,12 +456,12 @@ private fun Footer(step: Step, steps: List<Step>, ready: Boolean, personalize: B
             val label = stringResource(when (step) {
                 Step.WELCOME -> R.string.setup_start
                 Step.LOOK -> R.string.setup_continue
-                Step.EARBUDS -> if (personalize) R.string.setup_continue else if (ready) R.string.done else R.string.setup_later
+                Step.EARBUDS -> if (personalize || waits) R.string.setup_continue else if (ready) R.string.done else R.string.setup_later
                 Step.PERSONALIZE -> R.string.setup_personalize_later
             })
             // "Later" only skips: outlined, so the two choices above stay the page's main actions.
             if (step == Step.PERSONALIZE) OutlinedButton(onClick = onNext) { Text(label, maxLines = 1) }
-            else Button(onClick = onNext) { Text(label, maxLines = 1) }
+            else Button(onClick = onNext, enabled = !waits) { Text(label, maxLines = 1) }
         }
     }
 }

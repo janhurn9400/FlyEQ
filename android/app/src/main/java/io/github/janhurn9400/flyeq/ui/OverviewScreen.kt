@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NoiseAware
 import androidx.compose.material.icons.rounded.NoiseControlOff
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -112,6 +113,11 @@ import io.github.janhurn9400.flyeq.race.WriteAccess
 fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission: () -> Unit, onShowLog: () -> Unit, onBattery: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val connection by model.connection.collectAsStateWithLifecycle()
+    val shows by model.showsConnected.collectAsStateWithLifecycle()
+    val newEarbuds by model.newEarbuds.collectAsStateWithLifecycle()
+    val connectedID by model.connectedProfileID.collectAsStateWithLifecycle()
+    // The connected earbuds' controls only for their own profile (another profile shown, or new earbuds not added).
+    val otherShown = newEarbuds != null || (connectedID != null && !shows)
     val updater = androidx.compose.ui.platform.LocalContext.current.flyEQUpdater
     val update by updater.state.collectAsStateWithLifecycle()
     val skipped by updater.dismissed.collectAsStateWithLifecycle()
@@ -151,7 +157,9 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
             ) {
                 if (showsUpdate(update, skipped, includeDismissed = false)) item { UpdateCard(updater) }
                 item { StatusCard(model, connection, buds, onRequestPermission) }
-                item {
+                if (newEarbuds != null) item { NewEarbudsCard(model) }
+                if (otherShown && newEarbuds == null) item { OtherProfileCard(model) }
+                if (!otherShown) item {
                     Section(stringResource(R.string.section_battery)) {
                         Column {
                             BatteryRow(buds.battery, model.isHeadphones())
@@ -160,8 +168,8 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                         }
                     }
                 }
-                item { NoiseSection(model, buds) }
-                item {
+                if (!otherShown) item { NoiseSection(model, buds) }
+                if (!otherShown) item {
                     Section(null) {
                         OptionSwitch(model, buds, BudsOption.GAME_MODE, R.string.option_game_mode, R.string.option_game_mode_detail)
                     }
@@ -189,13 +197,21 @@ fun statusText(c: Connection, buds: BudsState): String = when (c) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onRequestPermission: () -> Unit) {
-    val ready = c is Connection.Ready
-    val name = when (c) {
+    val shows by model.showsConnected.collectAsStateWithLifecycle()
+    val profiles by model.profiles.collectAsStateWithLifecycle()
+    val current by model.currentProfileID.collectAsStateWithLifecycle()
+    val newEarbuds by model.newEarbuds.collectAsStateWithLifecycle()
+    // Ready for the profile shown; another profile or new earbuds before "Add" read as not connected here.
+    val ready = c is Connection.Ready && shows
+    val profileName = profiles.firstOrNull { it.id == current }?.name
+    val name = profileName ?: when (c) {
         is Connection.Ready -> c.name
         is Connection.Connecting -> c.name
         is Connection.Reconnecting -> c.name
         else -> stringResource(R.string.earbuds)
     }
+    val offline = c is Connection.Ready && !shows && (newEarbuds != null || profileName != null)
+    val status = if (offline || (profileName != null && c !is Connection.Ready && c !is Connection.Connecting)) offlineStatus(model) else statusText(c, buds)
     val spin = rememberInfiniteTransition(label = "spin")
     val angle by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "angle")
     val settle by animateFloatAsState(if (ready) 0f else 1f, MaterialTheme.motionScheme.slowSpatialSpec(), label = "settle")
@@ -213,15 +229,26 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
                         tint = if (ready) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text(statusText(c, buds), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (profiles.isEmpty()) {
+                        Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    } else {
+                        ProfileMenu(model) { open ->
+                            androidx.compose.material3.TextButton(onClick = open, contentPadding = PaddingValues(0.dp)) {
+                                Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                    color = MaterialTheme.colorScheme.onSurface)
+                                Icon(Icons.Rounded.UnfoldMore, null, Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 AnimatedVisibility(c is Connection.Connecting || c is Connection.Searching || c is Connection.Reconnecting || c == Connection.Starting,
                     enter = popIn(), exit = popOut()) {
                     LoadingIndicator(Modifier.size(40.dp))
                 }
             }
-            Hint(model, c, buds, onRequestPermission)
+            if (!offline) Hint(model, c, buds, onRequestPermission)
         }
     }
 }

@@ -157,6 +157,12 @@ class BudsSession(
     /** Called each time the link is ready and the first refresh finished (also after reconnects). */
     var onConnected: (() -> Unit)? = null
 
+    /**
+     * The app's say on writes: false while the connected earbuds are not recognised yet, or another device profile
+     * is shown, so no path (screen, widget, tile) sends one profile's settings to other earbuds. Reads go on.
+     */
+    var writesAllowed: () -> Boolean = { true }
+
     /** Messages the buds sent on their own (nothing was waiting for them), newest last. */
     /** Messages the buds sent on their own (no request waiting for them), with the raw frame, newest last. */
     val unsolicited = ArrayDeque<Unsolicited>()
@@ -315,6 +321,7 @@ class BudsSession(
 
     /** Writes go to a verified chip, or experimentally to another chip whose settings have the Flycc layout. */
     internal suspend fun checkWritable() {
+        if (!writesAllowed()) throw BudsError.Blocked("earbuds not recognised yet")
         ensureChip()
         val s = _state.value
         if (s.chip == null && !s.chipUnknown) throw BudsError.Timeout // no answer; not a verdict on the chip

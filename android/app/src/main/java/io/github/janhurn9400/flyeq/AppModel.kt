@@ -8,6 +8,8 @@ import android.app.Application
 import io.github.janhurn9400.flyeq.bt.DemoHuilian
 import io.github.janhurn9400.flyeq.race.HR
 import io.github.janhurn9400.flyeq.race.CloneModels
+import io.github.janhurn9400.flyeq.race.DeviceProfile
+import io.github.janhurn9400.flyeq.race.ProfileMatch
 import io.github.janhurn9400.flyeq.bt.SppLink
 import io.github.janhurn9400.flyeq.race.BudsError
 import io.github.janhurn9400.flyeq.race.BudsOption
@@ -96,6 +98,48 @@ class AppModel(private val app: Application) {
     val buds: StateFlow<BudsState> = session.state
     val log = session.log
 
+    // ---- Device profiles (one per pair of earbuds; mirror of AppModel+Profiles on iOS and the Mac)
+    //
+    // Each pair keeps its own EQs, Personal Tuning, factory tunings, model choice and battery log. Known earbuds open
+    // their profile when they connect; new ones are offered ("Add"). Another profile can be viewed and edited
+    // offline; nothing is written to the connected earbuds then (`session.writesAllowed`). On Android the earbuds are
+    // told apart by their Bluetooth address, so two identical pairs keep two profiles.
+
+    private val profileStore = ProfileStore(app, isDemo)
+    private val _profiles = MutableStateFlow(profileStore.migrateIfNeeded(app.getString(R.string.profile_my_earbuds)))
+    val profiles: StateFlow<List<DeviceProfile>> = _profiles.asStateFlow()
+    private val _currentProfileID = MutableStateFlow(
+        profileStore.currentID?.takeIf { id -> _profiles.value.any { it.id == id } } ?: _profiles.value.firstOrNull()?.id
+    )
+    /** The profile shown: the connected earbuds' one, or any other one to look at and edit offline. */
+    val currentProfileID: StateFlow<String?> = _currentProfileID.asStateFlow()
+    private val _connectedProfileID = MutableStateFlow<String?>(null)
+    /** The profile of the earbuds connected now; null while none are connected or new ones wait for "Add". */
+    val connectedProfileID: StateFlow<String?> = _connectedProfileID.asStateFlow()
+
+    /** Earbuds connected that no profile knows yet, waiting for "Add" (or "Are these your …?"). */
+    data class NewEarbuds(
+        val linkID: String, val bluetoothName: String, val chip: String?, val chipShort: String?,
+        val model: CloneModel?, val suggestion: String?,
+    )
+    private val _newEarbuds = MutableStateFlow<NewEarbuds?>(null)
+    val newEarbuds: StateFlow<NewEarbuds?> = _newEarbuds.asStateFlow()
+    /** Known earbuds connected while something runs for the profile shown: offered instead of switching at once. */
+    private val _switchOffer = MutableStateFlow<String?>(null)
+    val switchOffer: StateFlow<String?> = _switchOffer.asStateFlow()
+    /** The connected earbuds are recognised and their profile is the one shown: only then is anything written. */
+    private val _showsConnected = MutableStateFlow(false)
+    val showsConnected: StateFlow<Boolean> = _showsConnected.asStateFlow()
+
+    private fun updateShown() {
+        _showsConnected.value = _connectedProfileID.value != null && _connectedProfileID.value == _currentProfileID.value
+    }
+
+    fun currentProfile(): DeviceProfile? = _profiles.value.firstOrNull { it.id == _currentProfileID.value }
+    fun connectedProfile(): DeviceProfile? = _profiles.value.firstOrNull { it.id == _connectedProfileID.value }
+    /** EQs belong to a pair of earbuds: none can be made or imported before the first earbuds were added. */
+    fun hasProfile(): Boolean = _currentProfileID.value != null
+
     val connection: StateFlow<Connection> =
         (link?.state ?: MutableStateFlow(SppLink.State.Ready(DemoMode.name))).combine(session.state) { l, s ->
             when (l) {
@@ -136,7 +180,7 @@ class AppModel(private val app: Application) {
     val pendingEQ: StateFlow<EQPreset?> = _pendingEQ.asStateFlow()
 
     /** Factory tuning per preset (NVKEY `0xE410 + n`, read only), cached for one pair of buds and firmware. */
-    private val prefs = app.getSharedPreferences("stock", 0)
+    private var prefs = profileStore.stockPrefs(_currentProfileID.value)
     private val _stockCurves = MutableStateFlow(loadStock())
     val stockCurves: StateFlow<Map<EQPreset, StockCurve>> = _stockCurves.asStateFlow()
 
@@ -194,17 +238,20 @@ class AppModel(private val app: Application) {
         // Once per connection, after the chip is known: read the factory curves the app does not have yet.
         viewModelScope.launch {
             // Keyed on the live EQ too: picking a model that unlocks it (Max V3 TB) reads its factory tunings then.
-            buds.map { it.isReady && it.chip != null && it.allowsCustomEQ }.distinctUntilChanged().filter { it }.collect {
+            buds.combine(_showsConnected) { b, shown -> shown && b.isReady && b.chip != null && b.allowsCustomEQ }
+                .distinctUntilChanged().filter { it }.collect {
                 readStockCurves()
                 // The buds keep a custom curve in RAM only: send the active one again.
                 if (keepActiveCustom()) activeCustomID.value?.let(::customEQ)?.let(::send)
                 readSlots()
                 if (activeCustomID.value == null && hearingBands().isNotEmpty()) applyHearing()
+                rememberCapabilities()
             }
         }
         // The transparency level, once per connection after the chip is known (read only).
         viewModelScope.launch {
-            buds.map { it.isReady && it.supportsTransparencyGain }.distinctUntilChanged().filter { it }.collect {
+            buds.combine(_showsConnected) { b, shown -> shown && b.isReady && b.supportsTransparencyGain }
+                .distinctUntilChanged().filter { it }.collect {
                 session.readTransparencyGain()
             }
         }
@@ -234,10 +281,14 @@ class AppModel(private val app: Application) {
     init {
         // Every battery reading while connected; the log drops repeats itself.
         viewModelScope.launch {
-            connection.combine(buds) { c, b -> Triple((c as? Connection.Ready)?.name, b.battery, b.noiseControl) }
-                .collect { (name, battery, noise) ->
-                    if (name == null || battery == null) return@collect
-                    batteryLog.use(name)
+            // The battery page shows the history of the profile shown, also offline.
+            currentProfile()?.let { batteryLog.use("profile:${it.id}", it.bluetoothName) }
+            // Only for the recognised earbuds shown now, so a reading never lands in another profile's history.
+            combine(connection, buds, _showsConnected) { c, b, shown -> Triple(shown && c is Connection.Ready, b.battery, b.noiseControl) }
+                .collect { (ok, battery, noise) ->
+                    val profile = currentProfile()
+                    if (!ok || battery == null || profile == null) return@collect
+                    batteryLog.use("profile:${profile.id}", profile.bluetoothName)
                     batteryLog.record(battery, noise)
                 }
         }
@@ -450,7 +501,8 @@ class AppModel(private val app: Application) {
 
     // ---- Custom EQ
 
-    private val store = CustomEQStore(app, isDemo)
+    /** The shown profile's EQs and tuning ("none": nothing is kept before the first earbuds were added). */
+    private var store = CustomEQStore(app, isDemo, _currentProfileID.value ?: "none")
     private val _customEQs = MutableStateFlow(store.load())
     val customEQs: StateFlow<List<CustomEQ>> = _customEQs.asStateFlow()
 
@@ -474,6 +526,8 @@ class AppModel(private val app: Application) {
 
     private fun setActive(id: String?) {
         if (id == null) store.activeOverSelection = null
+        // Chosen for earbuds that are not connected: it plays as soon as they connect.
+        else if (!_showsConnected.value) store.activeOverSelection = null
         else if (id != _activeCustomID.value) store.activeOverSelection = buds.value.eqSelection
         _activeCustomID.value = id
         store.activeID = id
@@ -525,6 +579,10 @@ class AppModel(private val app: Application) {
     fun canAddEQ(): Boolean = _customEQs.value.size < MAX_EQS
 
     private fun checkRoom(): Boolean {
+        if (!hasProfile()) {
+            _error.value = getApplication<Application>().getString(R.string.profile_connect_first)
+            return false
+        }
         if (canAddEQ()) return true
         _error.value = getApplication<Application>().getString(R.string.import_full, MAX_EQS)
         return false
@@ -570,7 +628,13 @@ class AppModel(private val app: Application) {
     /** What an EQ text import left out or changed, shown in the preview. */
     private val _incomingNote = MutableStateFlow<String?>(null)
     val incomingNote: StateFlow<String?> = _incomingNote.asStateFlow()
-    private fun offer(p: SharedPreset?, note: String? = null) { _incomingNote.value = note; _incomingPreset.value = p }
+    private fun offer(p: SharedPreset?, note: String? = null) {
+        if (p != null && !hasProfile()) {
+            _error.value = getApplication<Application>().getString(R.string.profile_connect_first)
+            return
+        }
+        _incomingNote.value = note; _incomingPreset.value = p
+    }
 
     /** A collection of EQs from another device, waiting for confirmation. */
     data class IncomingLibrary(
@@ -602,9 +666,25 @@ class AppModel(private val app: Application) {
      * family (e.g. "AB1562AE") or the detection guess ("huilian"). Goes into the diagnostics report; on a model marked
      * `liveEQ` it also unlocks the live custom EQ.
      */
-    private val _cloneModels = MutableStateFlow(
-        ui.all.mapNotNull { (k, v) -> if (k.startsWith("cloneModel.") && v is String) k.removePrefix("cloneModel.") to v else null }.toMap()
-    )
+    private val _cloneModels = MutableStateFlow(loadCloneModels())
+
+    /**
+     * The model choices of the profile shown (`cloneModel.<chip>@<profile>`): earbuds with the same chip can be
+     * different models. Huilian buds (the unknown-earbuds report) have no profile and keep one choice.
+     */
+    private fun loadCloneModels(): Map<String, String> {
+        val suffix = _currentProfileID.value?.let { "@$it" }
+        return ui.all.mapNotNull { (k, v) ->
+            if (!k.startsWith("cloneModel.") || v !is String) return@mapNotNull null
+            val key = k.removePrefix("cloneModel.")
+            when {
+                key == "huilian" -> key to v
+                suffix == null -> if ('@' in key) null else key to v
+                key.endsWith(suffix) -> key.removeSuffix(suffix) to v
+                else -> null
+            }
+        }.toMap()
+    }
     val cloneModels: StateFlow<Map<String, String>> = _cloneModels.asStateFlow()
     /**
      * The model the user picked in the community table ([CloneModels] id), for the chip connected now or, offline, the
@@ -612,11 +692,14 @@ class AppModel(private val app: Application) {
      */
     fun myModel(): String? {
         val picked = _cloneModels.value
-        cloneModelKey(buds.value.chip?.name)?.let { key ->
+        val shown = _showsConnected.value
+        val chip = if (shown) buds.value.chip?.name else currentProfile()?.chip ?: buds.value.chip?.name
+        cloneModelKey(chip)?.let { key ->
             picked[key]?.takeIf { CloneModels.model(it) != null }?.let { return it }
-            detectedModel()?.let { return it.id }
+            // Offline, what the profile's earbuds gave away last time (the connected ones may be others).
+            (if (shown) detectedModel()?.id else currentProfile()?.detectedModel)?.let { return it }
             // A chip only one model uses needs no question.
-            return CloneModels.candidates(buds.value.chip?.name).singleOrNull()?.id
+            return CloneModels.candidates(chip).singleOrNull()?.id
         }
         return picked.values.filter { CloneModels.model(it) != null }.toSet().singleOrNull()
     }
@@ -665,7 +748,8 @@ class AppModel(private val app: Application) {
 
     fun chooseCloneModel(key: String, id: String) {
         _cloneModels.value = _cloneModels.value + (key to id)
-        ui.edit().putString("cloneModel.$key", id).apply()
+        val profile = _currentProfileID.value
+        ui.edit().putString(if (key == "huilian" || profile == null) "cloneModel.$key" else "cloneModel.$key@$profile", id).apply()
     }
     private val _shareAuthor = MutableStateFlow(ui.getString("shareAuthor", "") ?: "")
     val shareAuthor: StateFlow<String> = _shareAuthor.asStateFlow()
@@ -742,6 +826,10 @@ class AppModel(private val app: Application) {
     }
 
     private fun receive(library: PresetLibrary, transfer: Boolean) {
+        if (!hasProfile()) {
+            _error.value = getApplication<Application>().getString(R.string.profile_connect_first)
+            return
+        }
         // Personal Tuning when it differs from the one here. Outside "Transfer to another device" (a collection that came
         // the preset way) it is only ever taken with its own button, never by default.
         val tuning = library.tuning?.takeIf { it != _hearing.value?.transferTuning() }
@@ -795,6 +883,7 @@ class AppModel(private val app: Application) {
      */
     fun importLibrary(library: PresetLibrary, tuning: PresetLibrary.Tuning? = null) {
         _incomingLibrary.value = null
+        if (!hasProfile()) return
         val before = _hearing.value
         if (tuning != null) setHearing(HearingCompensation.fromTransfer(tuning))
         val added = mutableListOf<String>()
@@ -1546,7 +1635,194 @@ class AppModel(private val app: Application) {
         }
     }
 
+    // ---- Device profiles: recognising, adding, switching
+
+    init {
+        // Nothing is written unless the connected earbuds are recognised and shown (widget and tile included).
+        session.writesAllowed = { _showsConnected.value }
+        // Once the earbuds answered (chip read, or found unreadable): whose are they? Gone: forget which profile.
+        viewModelScope.launch {
+            buds.map { it.isReady && !it.isSilent && (it.chip != null || it.chipUnknown) }.distinctUntilChanged().collect { known ->
+                if (known) resolveProfile() else if (!buds.value.isReady) earbudsGone()
+            }
+        }
+    }
+
+    /** The link's id of the connected earbuds: their Bluetooth address; demo mode has none, the name stands in. */
+    private fun linkID(name: String): String? =
+        if (link == null) "name:$name" else link.connectedAddress?.let { "bt:" + it.lowercase() }
+
+    private fun resolveProfile() {
+        val s = buds.value
+        val name = (link?.state?.value as? SppLink.State.Ready)?.name ?: if (link == null) DemoMode.name else return
+        // A real link always has an address when it is ready; without one nothing is recognised.
+        val linkID = linkID(name) ?: return
+        val chip = s.chip?.name
+        when (val match = ProfileMatch.find(linkID, name, chip, _profiles.value)) {
+            is ProfileMatch.Known, is ProfileMatch.Adopt -> {
+                val id = if (match is ProfileMatch.Known) match.id else (match as ProfileMatch.Adopt).id
+                updateProfile(id) { p ->
+                    // The profile from older data ("My Earbuds") takes the earbuds' name when they claim it.
+                    val named = if (p.nameIsAuto || p.isUnclaimed) p.copy(name = name, nameIsAuto = true) else p
+                    named.copy(
+                        linkIDs = if (linkID in p.linkIDs) p.linkIDs else p.linkIDs + linkID,
+                        bluetoothName = name, chip = chip ?: p.chip, firmware = s.chip?.firmware ?: p.firmware,
+                        lastSeen = System.currentTimeMillis(),
+                    )
+                }
+                _connectedProfileID.value = id
+                _newEarbuds.value = null
+                if (_currentProfileID.value == id) { updateShown(); return }
+                if (isBusyWithEarbuds()) { _switchOffer.value = id; updateShown(); return }
+                switchProfile(id)
+            }
+            is ProfileMatch.Ask, ProfileMatch.New -> {
+                _connectedProfileID.value = null
+                updateShown()
+                val candidates = CloneModels.candidates(chip)
+                val new = NewEarbuds(linkID, name, chip, s.chip?.shortName,
+                    detectedModel() ?: candidates.singleOrNull(), suggestion = null)
+                // Earbuds the phone forgot and paired again get a new address only rarely on Android, but a pair
+                // with the same name is suggested all the same; only one it may be assigned to, so "Yes" works.
+                val fitting = profilesFor(new)
+                val suggestion = (match as? ProfileMatch.Ask)?.id?.takeIf { id -> fitting.any { it.id == id } } ?: fitting.firstOrNull()?.id
+                _newEarbuds.value = new.copy(suggestion = suggestion)
+            }
+        }
+    }
+
+    /** The connected earbuds' features, so their profile shows the same controls offline. */
+    private fun rememberCapabilities() {
+        val id = _connectedProfileID.value ?: return
+        if (!_showsConnected.value) return
+        val s = buds.value
+        updateProfile(id) {
+            it.copy(presetCount = availablePresets(s).size, hasSlots = s.customSlots != null,
+                detectedModel = detectedModel()?.id, lastSeen = System.currentTimeMillis())
+        }
+    }
+
+    private fun earbudsGone() {
+        _connectedProfileID.value = null
+        _newEarbuds.value = null
+        _switchOffer.value = null
+        updateShown()
+    }
+
+    /** A slot write or Find My Sound runs for the profile shown: no switching until it is done. */
+    fun isBusyWithEarbuds(): Boolean = _pendingSlot.value != null || preview != null
+
+    /** The profiles [new] may be assigned to: same chip, same model when both are known; likeliest first. */
+    fun profilesFor(new: NewEarbuds): List<DeviceProfile> {
+        val models = _profiles.value.mapNotNull { p ->
+            val picked = cloneModelKey(p.chip)?.let { ui.getString("cloneModel.$it@${p.id}", null) }?.takeIf { CloneModels.model(it) != null }
+            (picked ?: p.detectedModel)?.let { p.id to it }
+        }.toMap()
+        return ProfileMatch.candidates(new.bluetoothName, new.chip, new.model?.id, _profiles.value, models)
+    }
+
+    /** The name the card suggests, with a number when a profile has it already ("Pro 3", "Pro 3 (2)"). */
+    fun suggestedName(new: NewEarbuds): String {
+        val base = new.model?.name ?: new.bluetoothName
+        val taken = _profiles.value.map { it.name }.toSet()
+        if (base !in taken) return base
+        return (2..99).map { "$base ($it)" }.firstOrNull { it !in taken } ?: base
+    }
+
+    fun addNewEarbuds(name: String) {
+        val new = _newEarbuds.value ?: return
+        val trimmed = name.trim().take(40)
+        val profile = DeviceProfile(
+            name = trimmed.ifEmpty { new.bluetoothName }, nameIsAuto = trimmed.isEmpty() || trimmed == new.bluetoothName,
+            linkIDs = listOf(new.linkID), bluetoothName = new.bluetoothName, chip = new.chip,
+            firmware = buds.value.chip?.firmware, lastSeen = System.currentTimeMillis(),
+        )
+        setProfiles(_profiles.value + profile)
+        _newEarbuds.value = null
+        _connectedProfileID.value = profile.id
+        switchProfile(profile.id)
+    }
+
+    /** The new earbuds are ones a profile already has (e.g. after pairing them again): they open that profile. */
+    fun assignNewEarbuds(id: String) {
+        val new = _newEarbuds.value ?: return
+        // Never onto a profile of another chip or model (a Max profile on in-ears).
+        if (profilesFor(new).none { it.id == id }) return
+        updateProfile(id) {
+            it.copy(linkIDs = if (new.linkID in it.linkIDs) it.linkIDs else it.linkIDs + new.linkID,
+                bluetoothName = new.bluetoothName, chip = new.chip ?: it.chip, lastSeen = System.currentTimeMillis())
+        }
+        _newEarbuds.value = null
+        _connectedProfileID.value = id
+        switchProfile(id)
+    }
+
+    /** Shows another profile. Nothing is sent: its earbuds get their EQ when they connect. */
+    fun switchProfile(id: String) {
+        if (_profiles.value.none { it.id == id }) return
+        if (isBusyWithEarbuds() && id != _currentProfileID.value) return
+        _switchOffer.value = null
+        val changed = _currentProfileID.value != id
+        _currentProfileID.value = id
+        profileStore.currentID = id
+        if (changed) loadProfileData()
+        // Back on the connected earbuds: the readers above run again (factory tunings, active EQ, slots).
+        updateShown()
+    }
+
+    fun renameProfile(id: String, name: String) {
+        val trimmed = name.trim().take(40)
+        if (trimmed.isEmpty()) return
+        updateProfile(id) { it.copy(name = trimmed, nameIsAuto = false) }
+    }
+
+    /** The profile of connected earbuds stays (it would come back as new earbuds at once). */
+    fun canDeleteProfile(id: String): Boolean = id != _connectedProfileID.value
+
+    fun deleteProfile(id: String) {
+        if (!canDeleteProfile(id)) return
+        setProfiles(_profiles.value.filter { it.id != id })
+        profileStore.removeData(id)
+        batteryLog.remove("profile:$id")
+        if (_currentProfileID.value != id) return
+        val next = _connectedProfileID.value ?: _profiles.value.firstOrNull()?.id
+        if (next != null) switchProfile(next) else {
+            _currentProfileID.value = null
+            profileStore.currentID = null
+            loadProfileData()
+            updateShown()
+        }
+    }
+
+    private fun setProfiles(list: List<DeviceProfile>) {
+        _profiles.value = list
+        profileStore.save(list)
+    }
+
+    private fun updateProfile(id: String, change: (DeviceProfile) -> DeviceProfile) {
+        val list = _profiles.value
+        val i = list.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        val p = change(list[i])
+        if (p != list[i]) setProfiles(list.toMutableList().also { it[i] = p })
+    }
+
+    /** Puts the shown profile's EQs, tuning, factory tunings and model choice in place. Sends nothing. */
+    private fun loadProfileData() {
+        val id = _currentProfileID.value
+        store = CustomEQStore(app, isDemo, id ?: "none")
+        prefs = profileStore.stockPrefs(id)
+        queuedCurve = null
+        lastFit = null
+        _customEQs.value = store.load()
+        _activeCustomID.value = store.activeID?.takeIf { a -> _customEQs.value.any { it.id == a } }
+        _hearing.value = store.hearing
+        _stockCurves.value = loadStock()
+        _cloneModels.value = loadCloneModels()
+        currentProfile()?.let { batteryLog.use("profile:${it.id}", it.bluetoothName) }
+    }
+
     private fun report(e: Throwable) {
+        if (e is BudsError.Blocked && e.reason == NOT_RECOGNISED) return
         _error.value = message(e)
     }
 
@@ -1579,6 +1855,8 @@ class AppModel(private val app: Application) {
         fun canWrite(s: BudsState) = s.isReady && s.writeAccess != WriteAccess.READ_ONLY
 
         /** The factory presets the buds have: all five on verified chips, else as many as their settings announce. */
+        const val NOT_RECOGNISED = "earbuds not recognised yet"
+
         fun availablePresets(s: BudsState): List<EQPreset> =
             if (s.chip?.isVerified == true) EQPreset.entries
             else EQPreset.entries.take(s.settings?.eqPresetCount ?: EQPreset.entries.size)

@@ -12,31 +12,54 @@ import org.json.JSONObject
 /**
  * The user's curves and the active choice, as JSON in SharedPreferences (same fields as the iOS `customEQs.v2`).
  * Demo mode keeps its own list, so trying things out never touches the real one.
+ *
+ * [profile]: the device profile the data belongs to (keys end in `@<id>`, like iOS); null = the keys of app versions
+ * without profiles, which stay as they were.
  */
-class CustomEQStore(context: Context, demo: Boolean) {
+class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null) {
     private val prefs = context.getSharedPreferences(if (demo) "customEQs.demo" else "customEQs", 0)
 
+    fun key(base: String) = if (profile == null) base else "$base@$profile"
+
+    /** True when anything is stored under this store's keys. */
+    fun hasData(): Boolean = KEYS.any { prefs.contains(key(it)) }
+
+    /** Copies this store's values to [to] (older data into a profile). */
+    fun copy(to: CustomEQStore) {
+        val all = prefs.all
+        prefs.edit().apply {
+            for (k in KEYS) when (val v = all[key(k)]) {
+                is String -> putString(to.key(k), v)
+                is Int -> putInt(to.key(k), v)
+            }
+        }.apply()
+    }
+
+    fun clear() {
+        prefs.edit().apply { KEYS.forEach { remove(key(it)) } }.apply()
+    }
+
     fun load(): List<CustomEQ> = runCatching {
-        val a = JSONArray(prefs.getString("list.v2", "[]"))
+        val a = JSONArray(prefs.getString(key("list.v2"), "[]"))
         (0 until a.length()).mapNotNull { runCatching { decode(a.getJSONObject(it)).sanitized }.getOrNull() }
     }.getOrDefault(emptyList())
 
     fun save(list: List<CustomEQ>) {
-        prefs.edit().putString("list.v2", JSONArray(list.map(::encode)).toString()).apply()
+        prefs.edit().putString(key("list.v2"), JSONArray(list.map(::encode)).toString()).apply()
     }
 
     var activeID: String?
-        get() = prefs.getString("active.v2", null)
-        set(v) = prefs.edit().putString("active.v2", v).apply()
+        get() = prefs.getString(key("active.v2"), null)
+        set(v) = prefs.edit().putString(key("active.v2"), v).apply()
 
     /** The preset or slot the buds reported when the active custom EQ was chosen ([AppModel.keepActiveCustom]). */
     var activeOverSelection: Int?
-        get() = prefs.getInt("activeOverSelection", -1).takeIf { it >= 0 }
-        set(v) = prefs.edit().putInt("activeOverSelection", v ?: -1).apply()
+        get() = prefs.getInt(key("activeOverSelection"), -1).takeIf { it >= 0 }
+        set(v) = prefs.edit().putInt(key("activeOverSelection"), v ?: -1).apply()
 
     var hearing: HearingCompensation?
-        get() = prefs.getString("hearing.v1", null)?.let(HearingCompensation::parse)
-        set(v) = prefs.edit().putString("hearing.v1", v?.json()).apply()
+        get() = prefs.getString(key("hearing.v1"), null)?.let(HearingCompensation::parse)
+        set(v) = prefs.edit().putString(key("hearing.v1"), v?.json()).apply()
 
     /** Like RaceKit: `kind` and `enabled` only when they differ from a plain peaking band. */
     private fun bandsJSON(b: List<PEQBand>) = JSONArray(b.map {
@@ -91,5 +114,10 @@ class CustomEQStore(context: Context, demo: Boolean) {
                     f.optJSONArray("chosen")?.let { c -> (0 until c.length()).map { c.getDouble(it) } }?.takeIf { it.size == 3 })
             },
         )
+    }
+
+    companion object {
+        /** Everything a profile keeps here (the factory tunings sit in their own preferences, `stock@<id>`). */
+        val KEYS = listOf("list.v2", "active.v2", "activeOverSelection", "hearing.v1")
     }
 }

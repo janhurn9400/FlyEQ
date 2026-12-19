@@ -183,6 +183,24 @@ class SessionTest {
     }
 
     /** The name the user gave the earbuds stays out of the log and the diagnostics report. Mirror of RaceKit. */
+    /** Earbuds not recognised yet (or another profile shown): nothing is written, reads go on. */
+    @Test fun noWritesWhileTheAppHoldsThemBack() = runTest {
+        val (s, buds) = make()
+        s.refresh()
+        s.writesAllowed = { false }
+        buds.written.clear()
+        try {
+            s.setNoiseControl(NoiseControl.TRANSPARENCY)
+            fail("written")
+        } catch (e: BudsError.Blocked) {
+            assertTrue(e.reason.contains("not recognised"))
+        }
+        try { s.setEQPreset(EQPreset.PURE_VOICE); fail("written") } catch (_: BudsError.Blocked) {}
+        assertTrue(buds.written.isEmpty())
+        s.readSettings()
+        assertFalse(buds.written.isEmpty())
+    }
+
     @Test fun userDeviceNameIsHiddenInReportAndLog() = runTest {
         val name = "Anna's Buds".toByteArray()
         val (s, _) = make { nvkeys = mapOf(0xF203 to name) }
