@@ -91,6 +91,7 @@ struct SetupView: View {
         .padding(28)
         .animation(.smooth(duration: 0.45), value: step)
         .animation(.smooth, value: style)
+        .animation(.smooth, value: model.newEarbuds)
     }
 
 
@@ -195,7 +196,16 @@ struct SetupView: View {
         ScrollView {
             VStack(spacing: 18) {
                 title(String(localized: "Connect your earbuds"), String(localized: "FlyEQ detects the chip in your earbuds and shows what it can do."))
-                EarbudsCheck()
+                // New earbuds are added here first (their own profile), then their chip check shows.
+                if let new = model.newEarbuds {
+                    NewEarbudsCard(new: new)
+                        .padding(16)
+                        .frame(maxWidth: 420)
+                        .background(AppColor.card, in: .rect(cornerRadius: 22))
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                } else {
+                    EarbudsCheck()
+                }
             }
         }
         .scrollBounceBehavior(.basedOnSize)

@@ -61,6 +61,9 @@ struct HomeView: View {
             }
         }
         .auraRows()
+        if model.newEarbuds != nil || model.connectedProfile != nil || model.switchOffer != nil {
+            Section { ProfileBanner().padding(.vertical, 4) }.auraRows()
+        }
         if model.errorMessage != nil {
             Section { ErrorBanner() }
                 .listRowBackground(Color.clear)
@@ -140,10 +143,12 @@ struct HomeView: View {
                 statusSections
                 if model.isUnsupported {
                     Section { UnsupportedCard().padding(.vertical, 6) }.auraRows()
-                } else {
+                } else if model.hasNoEarbuds {
+                    Section { NoEarbudsCard() }.auraRows()
                     if model.offersUnknownReport {
                         Section { UnknownEarbudsCard().padding(.vertical, 6) }.auraRows()
                     }
+                } else if model.newEarbuds == nil, !model.viewsOtherThanConnected {
                     Section("Battery") {
                         BatteryRow(battery: model.session.battery, headphones: model.isHeadphones)
                             .padding(.vertical, 6)
@@ -185,6 +190,11 @@ struct HomeView: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                 }
+                if model.hasNoEarbuds {
+                    Section { NoEarbudsCard() }.auraRows()
+                } else if model.newEarbuds != nil {
+                    Section { ProfileBanner().padding(.vertical, 4) }.auraRows()
+                } else {
                 Section("Stock Equalizer") {
                     ForEach(model.availablePresets) { preset in
                         Button { model.setEQ(preset) } label: {
@@ -256,6 +266,7 @@ struct HomeView: View {
                     Text("EQs shared by other FlyEQ users: listen, then add the ones you like.")
                 }
                 .auraRows()
+                }
             }
             .listStyle(.insetGrouped)
             .auraPage()

@@ -21,9 +21,7 @@ struct StatusHeader: View {
                 .frame(width: 42, height: 42)
                 .appGlass(.regular, in: .circle)
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.deviceName)
-                    .font(.app(.headline, weight: .demiBold))
-                    .lineLimit(1)
+                ProfileMenu()
                 HStack(spacing: 5) {
                     Circle()
                         .fill(model.isReady && !model.session.isSilent ? AppColor.good : AppColor.warn)
@@ -37,7 +35,7 @@ struct StatusHeader: View {
             Spacer(minLength: 0)
         }
         .animation(.smooth, value: model.statusText)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 

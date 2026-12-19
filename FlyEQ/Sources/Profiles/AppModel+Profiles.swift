@@ -1,0 +1,187 @@
+import Foundation
+import RaceKit
+
+/// Earbuds connected that no profile knows yet, waiting for "Add".
+struct NewEarbuds: Equatable {
+    let linkID: String
+    let bluetoothName: String
+    let chip: String?
+    /// "AB1571AM" for the card.
+    let chipShort: String?
+    /// The model, when the earbuds give it away or their chip has only one.
+    let model: CloneModel?
+}
+
+/// Device profiles: each pair of earbuds keeps its own EQs, Personal Tuning and factory tunings. Known earbuds open
+/// their profile when they connect; new ones are offered ("Add"). Any profile can be opened and edited offline;
+/// nothing is sent to earbuds while another profile is shown (`isReady` is false then).
+extension AppModel {
+    var currentProfile: DeviceProfile? { profiles.first { $0.id == currentProfileID } }
+
+    /// The connected earbuds are the ones shown. True before their profile is known (the first reads after
+    /// connecting), so connecting works as without profiles.
+    var showsConnectedEarbuds: Bool {
+        if newEarbuds != nil { return false }
+        guard let connectedProfileID else { return true }
+        return connectedProfileID == currentProfileID
+    }
+
+    /// Earbuds are connected, but another profile is shown (or new earbuds wait for "Add").
+    var viewsOtherThanConnected: Bool {
+        session.isReady && transport.isReady && !showsConnectedEarbuds
+    }
+
+    /// The profile of the earbuds connected now, when it is not the one shown.
+    var connectedProfile: DeviceProfile? {
+        guard viewsOtherThanConnected, let connectedProfileID else { return nil }
+        return profiles.first { $0.id == connectedProfileID }
+    }
+
+    /// Status line for a profile that is not connected.
+    var offlineStatus: String {
+        if newEarbuds != nil { return String(localized: "Not connected · new earbuds found") }
+        if let other = connectedProfile { return String(localized: "Not connected · \(other.name) is connected") }
+        if let seen = currentProfile?.lastSeen {
+            return String(localized: "Not connected · last seen \(seen.formatted(.relative(presentation: .named)))")
+        }
+        return String(localized: "Not connected")
+    }
+
+    /// No earbuds added yet and none waiting to be added: the screens show how to connect them instead of controls.
+    var hasNoEarbuds: Bool { profiles.isEmpty && newEarbuds == nil && !(session.isReady && transport.isReady) }
+
+    /// Chip of the earbuds shown: read from them when connected, else what their profile remembers.
+    var shownChipName: String? { isReady ? session.chip?.name : currentProfile?.chip ?? session.chip?.name }
+
+    // MARK: Connecting
+
+    /// Finds the profile of the earbuds that just connected; switches to it, or offers new earbuds. True when the
+    /// connected earbuds are the ones shown now.
+    func resolveProfile() -> Bool {
+        let name = linkName ?? String(localized: "Earbuds")
+        let linkID = linkDeviceID ?? "name:\(name)"
+        let chip = session.chip?.name
+        switch ProfileMatch.find(linkID: linkID, name: name, chip: chip, in: profiles) {
+        case .known(let id), .adopt(let id):
+            updateProfile(id) { p in
+                if !p.linkIDs.contains(linkID) { p.linkIDs.append(linkID) }
+                p.bluetoothName = name
+                if p.nameIsAuto || p.isUnclaimed { p.name = name; p.nameIsAuto = true }
+                if let chip { p.chip = chip }
+                p.firmware = session.chip?.firmware ?? p.firmware
+                p.lastSeen = .now
+            }
+            connectedProfileID = id
+            newEarbuds = nil
+            guard currentProfileID != id else { return true }
+            if isEditing || preview != nil {
+                // Not under an open editor or a running test: offered instead.
+                switchOffer = id
+                return false
+            }
+            switchProfile(id)  // starts what connecting does
+            return false
+        case .new:
+            connectedProfileID = nil
+            let candidates = CloneModels.candidates(chipName: chip)
+            newEarbuds = NewEarbuds(linkID: linkID, bluetoothName: name, chip: chip, chipShort: session.chip?.shortName,
+                                    model: detectedModel ?? (candidates.count == 1 ? candidates[0] : nil))
+            return false
+        }
+    }
+
+    /// The connected earbuds' features, so their profile shows the same controls offline.
+    func rememberCapabilities() {
+        guard isReady, let id = connectedProfileID else { return }
+        let presets = availablePresets.count
+        let slots = session.customSlots != nil
+        updateProfile(id) { p in
+            p.presetCount = presets
+            p.hasSlots = slots
+            p.lastSeen = .now
+        }
+    }
+
+    /// The link lost the earbuds: forget which profile they had (the shown one stays).
+    func earbudsGone() {
+        connectedProfileID = nil
+        newEarbuds = nil
+        switchOffer = nil
+    }
+
+    // MARK: Profiles
+
+    /// Adds the new earbuds as a profile under `name` and shows it.
+    func addNewEarbuds(name: String) {
+        guard let new = newEarbuds else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let profile = DeviceProfile(name: trimmed.isEmpty ? new.bluetoothName : String(trimmed.prefix(40)),
+                                    nameIsAuto: trimmed.isEmpty || trimmed == new.bluetoothName,
+                                    linkIDs: [new.linkID], bluetoothName: new.bluetoothName, chip: new.chip,
+                                    firmware: session.chip?.firmware, lastSeen: .now)
+        // EQs imported before any earbuds were added (kept without a profile) go to the first ones.
+        if profiles.isEmpty { profileStore.copyUnassignedData(to: profile.id) }
+        profiles.append(profile)
+        newEarbuds = nil
+        connectedProfileID = profile.id
+        switchProfile(profile.id)
+    }
+
+    /// The new earbuds are ones a profile already has (e.g. after pairing them again): they open that profile.
+    func assignNewEarbuds(to id: UUID) {
+        guard let new = newEarbuds else { return }
+        updateProfile(id) { p in
+            p.linkIDs.append(new.linkID)
+            p.bluetoothName = new.bluetoothName
+            if let chip = new.chip { p.chip = chip }
+            p.lastSeen = .now
+        }
+        newEarbuds = nil
+        connectedProfileID = id
+        switchProfile(id)
+    }
+
+    /// Shows another profile. Nothing is sent: its earbuds get their EQ when they connect.
+    func switchProfile(_ id: UUID) {
+        guard profiles.contains(where: { $0.id == id }) else { return }
+        switchOffer = nil
+        let wasShown = currentProfileID == id
+        currentProfileID = id
+        if !wasShown { loadProfileData() }
+        // Back on the connected earbuds: read what they play and their slots again.
+        if connectedProfileID == id { startProfileSession() }
+    }
+
+    func renameProfile(_ id: UUID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        updateProfile(id) { p in
+            p.name = String(trimmed.prefix(40))
+            p.nameIsAuto = false
+        }
+    }
+
+    /// The profile of connected earbuds stays (it would come back as new earbuds at once).
+    func canDeleteProfile(_ id: UUID) -> Bool { id != connectedProfileID }
+
+    /// Deletes a profile with its EQs and tuning; shows another one (or none) afterwards.
+    func deleteProfile(_ id: UUID) {
+        guard canDeleteProfile(id) else { return }
+        profiles.removeAll { $0.id == id }
+        profileStore.removeData(of: id)
+        guard currentProfileID == id else { return }
+        if let next = connectedProfileID ?? profiles.first?.id {
+            switchProfile(next)
+        } else {
+            currentProfileID = nil
+            loadProfileData()
+        }
+    }
+
+    private func updateProfile(_ id: UUID, _ change: (inout DeviceProfile) -> Void) {
+        guard let i = profiles.firstIndex(where: { $0.id == id }) else { return }
+        var p = profiles[i]
+        change(&p)
+        if p != profiles[i] { profiles[i] = p }
+    }
+}

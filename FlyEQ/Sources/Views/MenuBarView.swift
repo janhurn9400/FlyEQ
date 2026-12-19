@@ -18,32 +18,17 @@ struct MenuBarView: View {
             }
             if !model.isUnsupported { HintText() }
             ErrorBanner()
+            if model.newEarbuds != nil || model.connectedProfile != nil || model.switchOffer != nil {
+                module { ProfileBanner() }
+            }
 
             if model.isUnsupported {
                 module { UnsupportedCard() }
-            } else if model.offersUnknownReport {
-                module { UnknownEarbudsCard(inMenuBar: true) }
-            } else {
-                module {
-                    BatteryRow(battery: model.session.battery, headphones: model.isHeadphones)
-                    Divider()
-                    Button { MenuBarController.shared?.showBattery() } label: {
-                        HStack {
-                            BatteryRemainingLabel()
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                        }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
-                module(String(localized: "Noise Control")) {
-                    NoiseControlPicker()
-                    NoiseOptions()
-                }
-                module {
-                    OptionToggle(option: .gameMode, showsDetail: false)
-                }
+            } else if model.hasNoEarbuds {
+                module { NoEarbudsCard() }
+                if model.offersUnknownReport { module { UnknownEarbudsCard(inMenuBar: true) } }
+            } else if model.newEarbuds == nil {
+                if !model.viewsOtherThanConnected { deviceModules }
                 module(String(localized: "Stock Equalizer")) {
                     EQPresetList()
                 }
@@ -56,6 +41,9 @@ struct MenuBarView: View {
             }
         }
         .animation(.smooth, value: model.isUnsupported)
+        .animation(.smooth, value: model.hasNoEarbuds)
+        .animation(.smooth, value: model.currentProfileID)
+        .animation(.smooth, value: model.newEarbuds)
         .animation(.smooth, value: model.offersUnknownReport)
         .padding(14)
         .frame(width: 340)
@@ -69,6 +57,30 @@ struct MenuBarView: View {
             return !urls.isEmpty
         }
         .animation(.smooth, value: model.errorMessage)
+    }
+
+    /// Battery, noise control and switches: only for the earbuds connected now.
+    @ViewBuilder private var deviceModules: some View {
+        module {
+            BatteryRow(battery: model.session.battery, headphones: model.isHeadphones)
+            Divider()
+            Button { MenuBarController.shared?.showBattery() } label: {
+                HStack {
+                    BatteryRemainingLabel()
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        }
+        module(String(localized: "Noise Control")) {
+            NoiseControlPicker()
+            NoiseOptions()
+        }
+        module {
+            OptionToggle(option: .gameMode, showsDetail: false)
+        }
     }
 
     /// Refresh and an overflow menu, both as round glass buttons.

@@ -31,6 +31,7 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
     public var onData: (([UInt8]) -> Void)?
     public var onDisconnect: (() -> Void)?
     public var isReady: Bool { if case .ready = state { true } else { false } }
+    public var deviceID: String? { isReady ? peripheral.map { "ble:" + $0.identifier.uuidString } : nil }
 
     /// Seconds between reconnect attempts after the link dropped.
     public var reconnectDelay: TimeInterval = 3

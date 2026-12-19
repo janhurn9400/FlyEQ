@@ -1,0 +1,41 @@
+import Foundation
+import Testing
+@testable import RaceKit
+
+/// Which profile connected earbuds open.
+struct DeviceProfileTests {
+    let pro = DeviceProfile(name: "cc ultimate", linkIDs: ["ble:A"], bluetoothName: "cc ultimate", chip: "AB1571AM_Earbuds")
+    let max = DeviceProfile(name: "Max", nameIsAuto: false, linkIDs: ["ble:B"], bluetoothName: "Max V3", chip: "AB1562E")
+
+    @Test func knownLinkOpensItsProfile() {
+        #expect(ProfileMatch.find(linkID: "ble:B", name: "renamed", chip: nil, in: [pro, max]) == .known(max.id))
+    }
+
+    @Test func sameBudsOverAnotherTransportAreAdopted() {
+        #expect(ProfileMatch.find(linkID: "bt:aa:bb", name: "Max V3", chip: "AB1562E", in: [pro, max]) == .adopt(max.id))
+        // Same name on another chip is other earbuds.
+        #expect(ProfileMatch.find(linkID: "bt:aa:bb", name: "Max V3", chip: "AB1571AM_Earbuds", in: [pro, max]) == .new)
+        // Without the chip a name alone is not enough.
+        #expect(ProfileMatch.find(linkID: "bt:aa:bb", name: "Max V3", chip: nil, in: [pro, max]) == .new)
+    }
+
+    @Test func dataFromBeforeProfilesGoesToTheFirstEarbuds() {
+        let old = DeviceProfile(name: "My Earbuds")
+        #expect(old.isUnclaimed)
+        #expect(ProfileMatch.find(linkID: "ble:C", name: "x", chip: "AB1571AM", in: [old]) == .adopt(old.id))
+        #expect(ProfileMatch.find(linkID: "ble:C", name: "x", chip: "AB1571AM", in: [pro]) == .new)
+    }
+
+    /// Older data whose factory tunings came from the in-ears must not go to headphones that connect first.
+    @Test func dataFromBeforeProfilesWaitsForItsChip() {
+        let old = DeviceProfile(name: "My Earbuds", chip: "AB1571AM_Earbuds")
+        #expect(ProfileMatch.find(linkID: "ble:M", name: "Max V3", chip: "AB1562E", in: [old]) == .new)
+        #expect(ProfileMatch.find(linkID: "ble:P", name: "cc ultimate", chip: "AB1571AM_Earbuds", in: [old]) == .adopt(old.id))
+    }
+
+    @Test func decodesOlderEntries() throws {
+        let json = #"{"id":"\#(UUID().uuidString)","name":"Old"}"#
+        let p = try JSONDecoder().decode(DeviceProfile.self, from: Data(json.utf8))
+        #expect(p.linkIDs.isEmpty && !p.hasSlots && !p.nameIsAuto)
+    }
+}

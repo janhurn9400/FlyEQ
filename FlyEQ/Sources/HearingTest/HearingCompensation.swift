@@ -68,15 +68,15 @@ extension HearingCompensation {
 }
 
 extension CustomEQStore {
-    private static let hearingKey = "hearingCompensation.v1"
+    private var hearingKey: String { key("hearingCompensation.v1") }
 
     var hearing: HearingCompensation? {
-        get { defaults.data(forKey: Self.hearingKey).flatMap { try? JSONDecoder().decode(HearingCompensation.self, from: $0) }?.migrated() }
+        get { defaults.data(forKey: hearingKey).flatMap { try? JSONDecoder().decode(HearingCompensation.self, from: $0) }?.migrated() }
         nonmutating set {
             if let newValue, let data = try? JSONEncoder().encode(newValue) {
-                defaults.set(data, forKey: Self.hearingKey)
+                defaults.set(data, forKey: hearingKey)
             } else {
-                defaults.removeObject(forKey: Self.hearingKey)
+                defaults.removeObject(forKey: hearingKey)
             }
         }
     }

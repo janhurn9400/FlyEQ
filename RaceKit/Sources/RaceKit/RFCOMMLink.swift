@@ -26,6 +26,8 @@ public final class RFCOMMLink: NSObject, RaceTransport {
     public var onDisconnect: (() -> Void)?
     public private(set) var isReady = false
     public let name: String
+    /// The Bluetooth address, for the app's device profiles.
+    public var deviceID: String? { device.addressString.map { "bt:" + $0.lowercased() } }
 
     private let device: IOBluetoothDevice
     private var channel: IOBluetoothRFCOMMChannel?

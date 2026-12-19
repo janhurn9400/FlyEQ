@@ -12,7 +12,7 @@ import UIKit
 @Observable
 final class AppModel {
     let session: BudsSession
-    private let transport: RaceTransport
+    let transport: RaceTransport
     /// GATT on iOS; on the Mac GATT first and classic RFCOMM when GATT finds nothing (`MacRaceLink`).
     private let link: (any RaceLink)?
 
@@ -23,13 +23,17 @@ final class AppModel {
     var errorMessage: String?
 
     // Custom EQ
-    private let store = CustomEQStore()
+    /// The shown profile's EQs, tuning and factory curves (`switchProfile` points it at another profile).
+    @ObservationIgnored private var store = CustomEQStore()
     var customEQs: [CustomEQ] { didSet { store.save(customEQs) } }
     /// The user's choice: a custom curve (nil = Flycc preset). Re-sent on every connect (the buds keep it in RAM only).
     private(set) var activeCustomID: UUID? {
         didSet {
             store.activeID = activeCustomID
+            guard !loadingProfile else { return }
             if activeCustomID == nil { liveOverSelection = nil }
+            // Chosen for earbuds that are not connected: it plays as soon as they connect.
+            else if !isReady { liveOverSelection = nil }
             else if oldValue != activeCustomID { liveOverSelection = session.eqSelection }
         }
     }
@@ -48,7 +52,7 @@ final class AppModel {
     private(set) var isSendingCustom = false
     @ObservationIgnored private var queuedCurve: (eq: CustomEQ, trim: Double)?
     /// "Find my sound" plays its variants live; sent again when audio starts, instead of the active EQ.
-    @ObservationIgnored private var preview: (eq: CustomEQ, trim: Double)?
+    @ObservationIgnored private(set) var preview: (eq: CustomEQ, trim: Double)?
     /// Factory tuning per preset, read from the buds (NVKEY, read only) and cached.
     private(set) var stockCurves: [EQPreset: StockCurve] { didSet { store.saveStock(stockCurves) } }
     @ObservationIgnored private var lastFit: [PEQBand]?
@@ -56,6 +60,7 @@ final class AppModel {
     var hearing: HearingCompensation? {
         didSet {
             store.hearing = hearing
+            guard !loadingProfile else { return }
             if oldValue?.enabled != hearing?.enabled || oldValue?.bands != hearing?.bands {
                 applyHearing()
                 // A slot saved with this compensation baked in (on another device) can be recognised now.
@@ -73,12 +78,34 @@ final class AppModel {
     /// Every battery reading while connected, for the battery page (remaining time, health).
     let batteryLog: BatteryLog
 
+    // Device profiles (see `AppModel+Profiles.swift`)
+    @ObservationIgnored let profileStore = ProfileStore()
+    var profiles: [DeviceProfile] { didSet { profileStore.save(profiles) } }
+    /// The profile shown: the connected earbuds' one, or any other one to look at and edit offline.
+    var currentProfileID: UUID? { didSet { profileStore.currentID = currentProfileID } }
+    /// The profile of the earbuds connected now; nil while none are connected or new ones were not added yet.
+    var connectedProfileID: UUID?
+    /// Earbuds connected that no profile knows: offered as new ones ("Add").
+    var newEarbuds: NewEarbuds?
+    /// Known earbuds connected while an EQ of another profile is being edited: offered instead of switching at once.
+    var switchOffer: UUID?
+    /// An EQ editor is open (set by the editor), so a connect does not switch the profile under it.
+    @ObservationIgnored var isEditing = false
+    /// Set while another profile's data is put in place: nothing is sent or re-matched meanwhile.
+    @ObservationIgnored var loadingProfile = false
+
     init() {
         #if DEBUG
         batteryLog = BatteryLog(demo: DemoBuds.isRequested)
         #else
         batteryLog = BatteryLog()
         #endif
+        let known = ProfileStore().migrateIfNeeded()
+        profiles = known
+        let current = ProfileStore().currentID.flatMap { id in known.contains { $0.id == id } ? id : nil }
+            ?? known.first?.id
+        currentProfileID = current
+        store = CustomEQStore(profile: current)
         let list = store.load()
         customEQs = list
         let active = store.activeID.flatMap { id in list.contains { $0.id == id } ? id : nil }
@@ -115,12 +142,30 @@ final class AppModel {
         link.onStateChange = { [weak self] in self?.linkChanged($0) }
     }
 
+    /// The link's identifier of the connected earbuds (demo mode: none, the name stands in).
+    var linkDeviceID: String? { link?.deviceID }
+
+    /// Puts the shown profile's EQs, tuning and factory tunings in place. Sends nothing.
+    func loadProfileData() {
+        loadingProfile = true
+        defer { loadingProfile = false }
+        store = CustomEQStore(profile: currentProfileID)
+        queuedCurve = nil
+        lastFit = nil
+        customEQs = store.load()
+        activeCustomID = store.activeID.flatMap { id in customEQs.contains { $0.id == id } ? id : nil }
+        liveOverSelection = activeCustomID == nil ? nil : store.activeOverSelection
+        stockCurves = store.loadStock()
+        hearing = store.hearing
+    }
+
     /// Still no RACE buds some seconds after the search began: the UI offers the report for unknown earbuds.
     private(set) var searchingLong = false
     @ObservationIgnored private var searchTimer: Task<Void, Never>?
 
     private func linkChanged(_ state: CoreBluetoothLink.State) {
         linkState = state
+        if case .ready = state {} else { earbudsGone() }
         switch state {
         case .searching, .disconnected:
             guard searchTimer == nil else { return }
@@ -155,7 +200,8 @@ final class AppModel {
         }
     }
 
-    var isReady: Bool { session.isReady && transport.isReady }
+    /// Connected, and the earbuds shown are the connected ones (not another profile, not new earbuds before "Add").
+    var isReady: Bool { session.isReady && transport.isReady && showsConnectedEarbuds }
 
     /// How the buds are connected: GATT (Bluetooth LE service) or, on the Mac, classic RFCOMM; nil when not connected.
     var connectionKind: String? {
@@ -173,6 +219,8 @@ final class AppModel {
     /// announce (the Max V3 TB has 3).
     var availablePresets: [EQPreset] {
         let all = EQPreset.allCases
+        // Offline: as many as the profile's earbuds had (the Max V3 TB has 3).
+        guard isReady else { return Array(all.prefix(currentProfile?.presetCount ?? all.count)) }
         guard session.chip?.isVerified != true, let n = session.settings?.eqPresetCount else { return Array(all) }
         return Array(all.prefix(n))
     }
@@ -234,11 +282,11 @@ final class AppModel {
     /// the only one ever picked.
     var myModel: String? {
         let d = UserDefaults.standard
-        if let key = CloneModels.key(chipName: session.chip?.name) {
+        if let key = CloneModels.key(chipName: shownChipName) {
             if let id = d.string(forKey: ModelPicker.defaultsKey(key)), CloneModels.model(id: id) != nil { return id }
             if let detectedModel { return detectedModel.id }
             // A chip only one model uses needs no question.
-            let candidates = CloneModels.candidates(chipName: session.chip?.name)
+            let candidates = CloneModels.candidates(chipName: shownChipName)
             return candidates.count == 1 ? candidates[0].id : nil
         }
         let picked = Set(d.dictionaryRepresentation().compactMap { k, v in
@@ -288,14 +336,20 @@ final class AppModel {
     }
 
     var deviceName: String {
+        currentProfile?.name ?? linkName ?? String(localized: "Earbuds")
+    }
+
+    /// The Bluetooth name of the earbuds connecting or connected now.
+    var linkName: String? {
         switch linkState {
         case .connecting(let n), .ready(let n): n
-        default: "Earbuds"
+        default: nil
         }
     }
 
     var statusText: String {
-        switch linkState {
+        if viewsOtherThanConnected { return offlineStatus }
+        return switch linkState {
         case .idle: String(localized: "Starting …")
         case .bluetoothOff: String(localized: "Bluetooth is off")
         case .unauthorized: String(localized: "No Bluetooth permission")
@@ -420,7 +474,7 @@ final class AppModel {
     func setEQ(_ value: EQPreset) {
         // Same preset again only when the compensation has to be added or removed.
         let compensated = session.customEQ != nil
-        guard pendingEQ == nil, value != session.eqPreset || activeCustomID != nil || activeSlot != nil
+        guard canWrite, pendingEQ == nil, value != session.eqPreset || activeCustomID != nil || activeSlot != nil
                 || compensated != !hearingBands.isEmpty else { return }
         pendingEQ = value
         Task {
@@ -453,6 +507,7 @@ final class AppModel {
     var eqChoice: EQChoice? {
         if let p = pendingEQ { return .preset(p) }
         if let id = activeCustomID { return .custom(id) }
+        guard isReady else { return nil }
         if let slot = activeSlot { return slotOwner(slot).map { .custom($0.id) } ?? .slot(slot.index) }
         return session.eqPreset.map(EQChoice.preset)
     }
@@ -921,6 +976,15 @@ final class AppModel {
 
     private func connected() {
         if playback == nil { playback = PlaybackWatcher { [weak self] in self?.audioStarted() } }
+        // Only earbuds with a profile get their EQ: new ones wait for "Add", and nothing goes out while another
+        // profile is shown.
+        guard resolveProfile() else { return }
+        startProfileSession()
+    }
+
+    /// What connecting does once the earbuds' profile is shown: factory tunings, the active EQ, slots, tuning.
+    func startProfileSession() {
+        guard isReady else { return }
         lastLiveEQ = modelHasLiveEQ
         Task {
             await readStockCurves()
@@ -928,6 +992,7 @@ final class AppModel {
             await readSlots()
             if activeCustomID == nil, !hearingBands.isEmpty { applyHearing() }
             await session.readTransparencyGain()
+            rememberCapabilities()
         }
     }
 
@@ -958,13 +1023,13 @@ final class AppModel {
     @ObservationIgnored private var savingEQ: UUID?
 
     /// The four custom slots, empty until read (only on a verified chip: the layout is known for AB157x only).
-    var slots: [CustomSlot] { session.customSlots ?? [] }
+    var slots: [CustomSlot] { isReady ? session.customSlots ?? [] : [] }
 
     var canUseSlots: Bool { canWrite && session.chip?.isVerified == true && !slots.isEmpty && pendingSlot == nil }
 
     /// The slot the buds play from (selected and not overridden by a live curve).
     var activeSlot: CustomSlot? {
-        guard session.customEQ == nil, let sel = session.eqSelection else { return nil }
+        guard isReady, session.customEQ == nil, let sel = session.eqSelection else { return nil }
         return slots.first { $0.selection == sel }
     }
 
@@ -982,7 +1047,7 @@ final class AppModel {
 
     func budsState(_ eq: CustomEQ) -> BudsState {
         if savingEQ == eq.id { return .saving }
-        guard session.chip?.isVerified == true, session.customSlots != nil else { return .unknown }
+        guard isReady, session.chip?.isVerified == true, session.customSlots != nil else { return .unknown }
         guard let slot = savedSlot(eq) else { return .appOnly }
         // Also outdated when the hearing compensation changed since the slot was written (it is baked in).
         let current = eq.slotBands == nil

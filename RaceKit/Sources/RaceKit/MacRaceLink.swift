@@ -26,6 +26,7 @@ public final class MacRaceLink: RaceLink {
     public var isReady: Bool { rfcomm?.isReady ?? gatt.isReady }
     /// The buds are talked to over RFCOMM right now (for the diagnostics report and the settings).
     public var usesRFCOMM: Bool { rfcomm?.isReady == true }
+    public var deviceID: String? { rfcomm?.isReady == true ? rfcomm?.deviceID : gatt.deviceID }
 
     private var wanted = false
     private var fallbackTask: Task<Void, Never>?

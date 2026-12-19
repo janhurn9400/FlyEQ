@@ -91,8 +91,11 @@ struct EQEditorView: View {
             #endif
             .onAppear {
                 selected = min(selected, eq.bands.count - 1)
+                model.isEditing = true
                 if model.activeCustomID != id { model.applyCustom(id) }
             }
+            // Known earbuds that connect meanwhile are offered, not switched to under the editor.
+            .onDisappear { model.isEditing = false }
             .confirmationDialog(pendingMode.map { String(localized: "Switch to \($0.title)?") } ?? "",
                                 isPresented: Binding(get: { pendingMode != nil }, set: { if !$0 { pendingMode = nil } }),
                                 titleVisibility: .visible) {

@@ -4,6 +4,9 @@
 public protocol RaceLink: RaceTransport {
     var state: CoreBluetoothLink.State { get }
     var onStateChange: ((CoreBluetoothLink.State) -> Void)? { get set }
+    /// Identifies the connected earbuds on this device (CoreBluetooth's peripheral UUID, or the Bluetooth address
+    /// over RFCOMM); nil while nothing is connected. Differs between devices and between GATT and RFCOMM.
+    var deviceID: String? { get }
     /// Start connecting and keep the link up.
     func start()
     /// Try again right now (the user pressed refresh).

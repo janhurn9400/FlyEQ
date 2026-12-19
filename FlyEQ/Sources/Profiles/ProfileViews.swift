@@ -1,0 +1,203 @@
+import RaceKit
+import SwiftUI
+
+/// The earbuds' name in the header; with profiles a native menu: switch, rename, delete, add earbuds.
+struct ProfileMenu: View {
+    @Environment(AppModel.self) private var model
+    @State private var renaming: DeviceProfile?
+    @State private var newName = ""
+    @State private var deleting: DeviceProfile?
+    @State private var addHelp = false
+
+    var body: some View {
+        if model.profiles.isEmpty {
+            title
+        } else {
+            Menu {
+                Picker(selection: Binding(get: { model.currentProfileID }, set: { if let id = $0 { model.switchProfile(id) } })) {
+                    ForEach(model.profiles) { p in
+                        Label {
+                            Text(p.name)
+                            Text(subtitle(p))
+                        } icon: {
+                            Image(systemName: symbol(p))
+                        }
+                        .tag(Optional(p.id))
+                    }
+                } label: { EmptyView() }
+                .pickerStyle(.inline)
+                .disabled(model.preview != nil)
+                if let current = model.currentProfile {
+                    Divider()
+                    Button("Rename …", systemImage: "pencil") {
+                        newName = current.name
+                        renaming = current
+                    }
+                    Button("Delete Profile …", systemImage: "trash", role: .destructive) { deleting = current }
+                        .disabled(!model.canDeleteProfile(current.id))
+                }
+                Divider()
+                Button("Add Earbuds …", systemImage: "plus") { addHelp = true }
+            } label: {
+                HStack(spacing: 4) {
+                    title
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(.rect)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel(Text("Earbuds: \(model.deviceName)"))
+            .alert("Rename Earbuds", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                TextField("Name", text: $newName)
+                Button("Rename") { if let p = renaming { model.renameProfile(p.id, to: newName) } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Only in FlyEQ: the Bluetooth name of the earbuds stays.")
+            }
+            .confirmationDialog("Delete “\(deleting?.name ?? "")”?",
+                                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                                titleVisibility: .visible, presenting: deleting) { p in
+                Button("Delete Profile", role: .destructive) { model.deleteProfile(p.id) }
+            } message: { _ in
+                Text("Its EQs and Personal Tuning are removed from this device. EQs saved on the earbuds stay there.")
+            }
+            .alert("Add Earbuds", isPresented: $addHelp) {
+                #if os(macOS)
+                Button("Open Bluetooth Settings") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings")!)
+                }
+                #endif
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Connect the other earbuds to this device in the Bluetooth settings. FlyEQ recognises them by itself and offers to add them.")
+            }
+        }
+    }
+
+    private var title: some View {
+        Text(model.deviceName)
+            .font(.app(.headline, weight: .demiBold))
+            .lineLimit(1)
+    }
+
+    private func symbol(_ p: DeviceProfile) -> String {
+        CloneModels.candidates(chipName: p.chip).allSatisfy(\.headphones) && p.chip != nil
+            && !CloneModels.candidates(chipName: p.chip).isEmpty ? "headphones" : "earbuds"
+    }
+
+    private func subtitle(_ p: DeviceProfile) -> String {
+        if p.id == model.connectedProfileID { return String(localized: "Connected") }
+        if let seen = p.lastSeen { return String(localized: "Last connected \(seen.formatted(.relative(presentation: .named)))") }
+        return String(localized: "Not connected yet")
+    }
+}
+
+/// Under the header: new earbuds to add, or the connected ones while another profile is shown.
+struct ProfileBanner: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Group {
+            if let new = model.newEarbuds {
+                NewEarbudsCard(new: new)
+            } else if let id = model.switchOffer ?? model.connectedProfile?.id,
+                      let p = model.profiles.first(where: { $0.id == id }) {
+                HStack(spacing: 10) {
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                        .foregroundStyle(AppColor.accent)
+                    Text("\(p.name) is connected")
+                        .font(.app(.subheadline, weight: .medium))
+                    Spacer(minLength: 0)
+                    Button("Switch") { model.switchProfile(id) }
+                        .glassButton()
+                }
+            }
+        }
+        .animation(.smooth, value: model.newEarbuds)
+        .animation(.smooth, value: model.connectedProfileID)
+    }
+}
+
+/// "New earbuds recognised": name them and add them, or say which profile they belong to.
+struct NewEarbudsCard: View {
+    @Environment(AppModel.self) private var model
+    let new: NewEarbuds
+    @State private var name = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: new.model?.headphones == true ? "headphones" : "earbuds")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(AppColor.accent)
+                    .symbolEffect(.bounce, options: .nonRepeating, value: new)
+                    .frame(width: 46, height: 46)
+                    .appGlass(.regular, in: .circle)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(new.model.map { String(localized: "\($0.name) recognised") } ?? String(localized: "New earbuds recognised"))
+                        .font(.app(.headline, weight: .demiBold))
+                    Text([new.bluetoothName, new.chipShort].compactMap { $0 }.joined(separator: " · "))
+                        .font(.app(.footnote, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            TextField("Name", text: $name)
+                .textFieldStyle(.roundedBorder)
+                .submitLabel(.done)
+                .onSubmit { model.addNewEarbuds(name: name) }
+            HStack(spacing: 10) {
+                Button("Add", systemImage: "plus") { model.addNewEarbuds(name: name) }
+                    .prominentButton()
+                if !model.profiles.isEmpty {
+                    Menu("Already Added") {
+                        ForEach(model.profiles) { p in
+                            Button(p.name) { model.assignNewEarbuds(to: p.id) }
+                        }
+                    }
+                    .fixedSize()
+                    .glassButton()
+                }
+            }
+            Text("They get a profile of their own: own EQs and Personal Tuning, also to edit when they are not connected.")
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .onAppear { name = new.model?.name ?? new.bluetoothName }
+        .onChange(of: new) { name = new.model?.name ?? new.bluetoothName }
+    }
+}
+
+/// No earbuds added yet and none connected: what to do, instead of controls that cannot work.
+struct NoEarbudsCard: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "earbuds")
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(AppColor.accent)
+                .symbolEffect(.pulse)
+                .frame(width: 64, height: 64)
+                .appGlass(.regular, in: .circle)
+            Text("Connect your earbuds")
+                .font(.app(.headline, weight: .demiBold))
+            Text("Take them out of the case and connect them in the Bluetooth settings. FlyEQ recognises them by itself.")
+                .font(.app(.subheadline))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            #if os(macOS)
+            Button("Open Bluetooth Settings") {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings")!)
+            }
+            .glassButton()
+            #endif
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+    }
+}

@@ -354,15 +354,21 @@ enum GraphicEQ {
     }
 }
 
-/// Persists the user's curves, the active choice and the factory curves read from the buds in UserDefaults.
+/// Persists the user's curves, the active choice and the factory curves read from the buds in UserDefaults, per
+/// device profile (`profile` nil: the keys of app versions without profiles, read once for the migration).
 struct CustomEQStore {
-    private let stockKey = "stockCurves.v1"
-    private let stockOwnerKey = "stockCurves.owner"
+    var profile: UUID?
+
+    /// The key of `base` in this store's profile.
+    func key(_ base: String) -> String { profile.map { "\(base)@\($0.uuidString)" } ?? base }
+
+    private var stockKey: String { key("stockCurves.v1") }
+    private var stockOwnerKey: String { key("stockCurves.owner") }
 
     /// The preset or slot the buds reported when the active custom EQ was chosen (`AppModel.liveOverSelection`).
     var activeOverSelection: Int? {
-        get { defaults.object(forKey: "activeOverSelection") as? Int }
-        nonmutating set { defaults.set(newValue, forKey: "activeOverSelection") }
+        get { defaults.object(forKey: key("activeOverSelection")) as? Int }
+        nonmutating set { defaults.set(newValue, forKey: key("activeOverSelection")) }
     }
 
     /// Chip and firmware the cached factory curves were read from.
@@ -386,8 +392,12 @@ struct CustomEQStore {
     let defaults = ProcessInfo.processInfo.arguments.contains("-demo")
         ? UserDefaults(suiteName: "io.github.janhurn9400.FlyEQ.demo") ?? .standard
         : .standard
-    private let listKey = "customEQs.v2"
-    private let activeKey = "activeCustomEQ.v2"
+    private var listKey: String { key("customEQs.v2") }
+    private var activeKey: String { key("activeCustomEQ.v2") }
+
+    /// Every key a profile owns, for copying older data into the first profile and for deleting a profile.
+    static let profileKeys = ["stockCurves.v1", "stockCurves.owner", "activeOverSelection", "customEQs.v2",
+                              "activeCustomEQ.v2", "hearingCompensation.v1"]
 
     func load() -> [CustomEQ] {
         guard let data = defaults.data(forKey: listKey),

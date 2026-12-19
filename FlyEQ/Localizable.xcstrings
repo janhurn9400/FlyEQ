@@ -1,6 +1,266 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Not connected · %@ is connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verbunden · %@ ist verbunden"
+          }
+        }
+      }
+    },
+    "Not connected · last seen %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verbunden · zuletzt gesehen %@"
+          }
+        }
+      }
+    },
+    "Not connected · new earbuds found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verbunden · neue Earbuds gefunden"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verbunden"
+          }
+        }
+      }
+    },
+    "Rename …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbenennen …"
+          }
+        }
+      }
+    },
+    "Delete Profile …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil löschen …"
+          }
+        }
+      }
+    },
+    "Add Earbuds …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earbuds hinzufügen …"
+          }
+        }
+      }
+    },
+    "Earbuds: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earbuds: %@"
+          }
+        }
+      }
+    },
+    "Rename Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earbuds umbenennen"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbenennen"
+          }
+        }
+      }
+    },
+    "Only in FlyEQ: the Bluetooth name of the earbuds stays.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur in FlyEQ: Der Bluetooth-Name der Earbuds bleibt."
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ löschen?"
+          }
+        }
+      }
+    },
+    "Delete Profile": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil löschen"
+          }
+        }
+      }
+    },
+    "Its EQs and Personal Tuning are removed from this device. EQs saved on the earbuds stay there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seine EQs und Personal Tuning werden von diesem Gerät entfernt. Auf den Earbuds gespeicherte EQs bleiben dort."
+          }
+        }
+      }
+    },
+    "Add Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earbuds hinzufügen"
+          }
+        }
+      }
+    },
+    "Open Bluetooth Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth-Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Connect the other earbuds to this device in the Bluetooth settings. FlyEQ recognises them by itself and offers to add them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde die anderen Earbuds in den Bluetooth-Einstellungen mit diesem Gerät. FlyEQ erkennt sie von selbst und bietet an, sie hinzuzufügen."
+          }
+        }
+      }
+    },
+    "Last connected %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt verbunden %@"
+          }
+        }
+      }
+    },
+    "Not connected yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht verbunden"
+          }
+        }
+      }
+    },
+    "%@ is connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist verbunden"
+          }
+        }
+      }
+    },
+    "%@ recognised": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ erkannt"
+          }
+        }
+      }
+    },
+    "New earbuds recognised": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Earbuds erkannt"
+          }
+        }
+      }
+    },
+    "Already Added": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon hinzugefügt"
+          }
+        }
+      }
+    },
+    "They get a profile of their own: own EQs and Personal Tuning, also to edit when they are not connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie bekommen ein eigenes Profil: eigene EQs und Personal Tuning, auch ohne Verbindung bearbeitbar."
+          }
+        }
+      }
+    },
+    "Take them out of the case and connect them in the Bluetooth settings. FlyEQ recognises them by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm sie aus dem Case und verbinde sie in den Bluetooth-Einstellungen. FlyEQ erkennt sie von selbst."
+          }
+        }
+      }
+    },
     "macOS opened a different channel than the serial port, so FlyEQ sent nothing.": {
       "localizations": {
         "de": {
