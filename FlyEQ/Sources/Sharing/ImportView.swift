@@ -37,6 +37,7 @@ struct ImportView: View {
     /// Add, or Listen (live only: asked about the buds when its editor closes or later). With the list full, asks
     /// first which EQ makes room.
     private func add(listen: Bool) {
+        guard model.hasProfile else { return }
         guard model.canAddEQ else {
             listenAfter = listen
             makeRoom = true
@@ -79,7 +80,14 @@ struct ImportView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                if !preset.matchesChip {
+                if !model.hasProfile {
+                    Label("Connect your earbuds first, then open it again: FlyEQ keeps EQs per pair of earbuds.",
+                          systemImage: "earbuds")
+                        .font(.app(.footnote, weight: .medium))
+                        .foregroundStyle(AppColor.warn)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if !preset.matchesChip {
                     Label("Made for \(preset.chip). It may sound different on your earbuds.", systemImage: "exclamationmark.triangle")
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(AppColor.warn)
@@ -111,6 +119,7 @@ struct ImportView: View {
                         Text("Add").frame(maxWidth: .infinity)
                     }
                     .glassButton()
+                    .disabled(!model.hasProfile)
                     Button {
                         add(listen: true)
                     } label: {

@@ -55,6 +55,10 @@ struct DeviceProfileTests {
                                             in: all, models: [pro3.id: "pro3", home.id: "pro2-v53"])
         // No Max (other chip), no Pro 3 (other model); same name first.
         #expect(found.map(\.name) == ["Home", "Gym"])
+        // A profile whose chip was never read is not offered to earbuds with a chip, and the other way round.
+        let silent = DeviceProfile(name: "Silent", linkIDs: ["ble:S"], bluetoothName: "cc ultimate")
+        #expect(!ProfileMatch.candidates(name: "cc ultimate", chip: "AB1571AM_Earbuds", model: nil, in: [silent]).contains(silent))
+        #expect(ProfileMatch.candidates(name: "cc ultimate", chip: nil, model: nil, in: [silent]) == [silent])
         // Earbuds whose chip is not known yet go nowhere.
         #expect(ProfileMatch.candidates(name: "cc ultimate", chip: nil, model: nil, in: all).isEmpty)
     }

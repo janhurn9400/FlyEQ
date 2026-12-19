@@ -14,7 +14,7 @@ final class AppModel {
     let session: BudsSession
     let transport: RaceTransport
     /// GATT on iOS; on the Mac GATT first and classic RFCOMM when GATT finds nothing (`MacRaceLink`).
-    private let link: (any RaceLink)?
+    let link: (any RaceLink)?
 
     private(set) var linkState: CoreBluetoothLink.State = .idle
     private(set) var pendingNoise: NoiseControl?
@@ -396,7 +396,7 @@ final class AppModel {
     }
 
     func setNoise(_ value: NoiseControl) {
-        guard pendingNoise == nil, value != session.noiseControl else { return }
+        guard isReady, pendingNoise == nil, value != session.noiseControl else { return }
         pendingNoise = value
         Task {
             defer { pendingNoise = nil }
@@ -422,7 +422,7 @@ final class AppModel {
     private var queuedTransparency: Int?
 
     func setTransparencyGain(_ centi: Int) {
-        guard transparencyLevelActive else { return }
+        guard isReady, transparencyLevelActive else { return }
         if pendingTransparency != nil {
             // The slider stays usable while one level is written: the latest pick follows right after.
             queuedTransparency = centi
@@ -477,7 +477,7 @@ final class AppModel {
     var unapprovedOptions: [BudsOption] { BudsOption.allCases.filter { !OutgoingGuard.isApproved($0) } }
 
     func setOption(_ option: BudsOption, _ value: UInt8) {
-        guard pendingOption == nil, session.settings?.value(option) != value else { return }
+        guard isReady, pendingOption == nil, session.settings?.value(option) != value else { return }
         pendingOption = option
         Task {
             defer { pendingOption = nil }
@@ -575,9 +575,13 @@ final class AppModel {
         }
     }
 
+    /// EQs belong to a pair of earbuds: none can be made or imported before the first earbuds were added, so no EQ
+    /// made without hearing it on real earbuds plays on the first ones that connect.
+    var hasProfile: Bool { currentProfileID != nil }
+
     @discardableResult
     func newCustom() -> UUID? {
-        guard canAddEQ else { return nil }
+        guard hasProfile, canAddEQ else { return nil }
         var n = customEQs.count + 1
         while customEQs.contains(where: { $0.name == String(localized: "My EQ \(n)") }) { n += 1 }
         // Same starting point as what plays now (also when an EQ plays from its slot).
@@ -640,7 +644,7 @@ final class AppModel {
     /// Stores the result of "Find my sound" (`SoundAxes`) as a graphic EQ on `base` and plays it.
     @discardableResult
     func addFoundEQ(tone: [Double], base: EQPreset, chosen: [Double]? = nil) -> UUID? {
-        guard canAddEQ else { return nil }
+        guard hasProfile, canAddEQ else { return nil }
         var n = 1
         func name(_ n: Int) -> String { n == 1 ? String(localized: "Find My Sound") : String(localized: "Find My Sound \(n)") }
         while customEQs.contains(where: { $0.name == name(n) }) { n += 1 }
@@ -875,6 +879,10 @@ final class AppModel {
     }
 
     private func receive(_ library: PresetLibrary, transfer: Bool) {
+        guard hasProfile else {
+            errorMessage = String(localized: "Connect your earbuds first, then open it again: FlyEQ keeps EQs per pair of earbuds.")
+            return
+        }
         let existing = library.presets.filter(hasEQ).count
         // Personal Tuning when it differs from the one here. Outside "Transfer to another device" (a collection that came
         // the preset way, say a camera scan) it is only ever taken with its own button, never by default.
@@ -900,6 +908,7 @@ final class AppModel {
     /// written to the buds: EQs already there are recognised (also those saved with that tuning baked in).
     func importLibrary(_ library: PresetLibrary, tuning: PresetLibrary.Tuning? = nil) {
         incomingLibrary = nil
+        guard hasProfile else { return }
         let before = hearing
         if let tuning { hearing = HearingCompensation(transfer: tuning) }
         var added: [UUID] = []
@@ -926,7 +935,7 @@ final class AppModel {
     /// Stores a confirmed preset as a new custom EQ (name made unique).
     @discardableResult
     func importPreset(_ preset: SharedPreset) -> UUID? {
-        guard canAddEQ else { return nil }
+        guard hasProfile, canAddEQ else { return nil }
         var eq = CustomEQ(preset)
         var name = eq.name, n = 2
         while customEQs.contains(where: { $0.name == name }) { name = "\(eq.name) \(n)"; n += 1 }
@@ -938,7 +947,7 @@ final class AppModel {
     }
 
     func duplicateCustom(_ id: UUID) {
-        guard let eq = customEQ(id), canAddEQ else { return }
+        guard hasProfile, let eq = customEQ(id), canAddEQ else { return }
         var copy = CustomEQ(name: String(localized: "\(eq.name) Copy"), bands: eq.bands, mode: eq.mode, tone: eq.tone, base: eq.base)
         copy.theme = eq.theme
         customEQs.append(copy)
@@ -976,7 +985,7 @@ final class AppModel {
 
     /// Writes a flat curve: the slot counts as free again (the buds cannot delete a slot).
     private func freeSlot(_ index: Int) {
-        guard pendingSlot == nil else { return }
+        guard isReady, pendingSlot == nil else { return }
         pendingSlot = index
         Task {
             defer { pendingSlot = nil }
@@ -1181,7 +1190,7 @@ final class AppModel {
 
     /// Stores the curve the app also sends live (factory base + own bands, fitted) on the buds and activates it.
     func saveToSlot(_ id: UUID, _ index: Int) {
-        guard let eq = customEQ(id), pendingSlot == nil else { return }
+        guard isReady, let eq = customEQ(id), pendingSlot == nil else { return }
         let replaced = slots.first { $0.index == index }.flatMap(slotOwner).flatMap { $0.id == id ? nil : $0 }
         pendingSlot = index
         savingEQ = id
@@ -1240,7 +1249,7 @@ final class AppModel {
     /// stays: a slot that was playing is selected again afterwards.
     func updateSlotsForTuning() {
         let todo = slotsWithOldTuning
-        guard let first = todo.first, pendingSlot == nil else { return }
+        guard isReady, let first = todo.first, pendingSlot == nil else { return }
         let playing: Int? = switch eqChoice {
         case .custom(let id): todo.first { $0.eq.id == id }?.index
         default: nil
@@ -1274,7 +1283,7 @@ final class AppModel {
 
     /// Plays a slot (stored on the buds, stays after a restart).
     private func selectSlot(_ index: Int) {
-        guard pendingSlot == nil else { return }
+        guard isReady, pendingSlot == nil else { return }
         pendingSlot = index
         Task {
             defer { pendingSlot = nil }

@@ -60,7 +60,9 @@ extension AppModel {
     /// connected earbuds are the ones shown now.
     func resolveProfile() -> Bool {
         let name = linkName ?? String(localized: "Earbuds")
-        let linkID = linkDeviceID ?? "name:\(name)"
+        // Demo mode has no link id; the name stands in. A real link always has one when it is ready: without it,
+        // nothing is recognised (two identical pairs would share "name:…").
+        guard let linkID = linkDeviceID ?? (link == nil ? "name:\(name)" : nil) else { return false }
         let chip = session.chip?.name
         let match = ProfileMatch.find(linkID: linkID, name: name, chip: chip, in: profiles)
         switch match {
@@ -89,8 +91,14 @@ extension AppModel {
             let candidates = CloneModels.candidates(chipName: chip)
             var new = NewEarbuds(linkID: linkID, bluetoothName: name, chip: chip, chipShort: session.chip?.shortName,
                                  model: detectedModel ?? (candidates.count == 1 ? candidates[0] : nil))
-            // Earbuds the phone forgot and paired again look new: the best fitting profile is suggested.
-            if case .ask(let id) = match { new.suggestion = id } else { new.suggestion = profiles(for: new).first?.id }
+            // Earbuds the phone forgot and paired again look new: the best fitting profile is suggested. Only one
+            // they may be assigned to, so "Yes" always works.
+            let fitting = profiles(for: new)
+            if case .ask(let id) = match, fitting.contains(where: { $0.id == id }) {
+                new.suggestion = id
+            } else {
+                new.suggestion = fitting.first?.id
+            }
             newEarbuds = new
             return false
         }
@@ -140,7 +148,7 @@ extension AppModel {
         // Never onto a profile of another chip or model (a Max profile on in-ears).
         guard let new = newEarbuds, profiles(for: new).contains(where: { $0.id == id }) else { return }
         updateProfile(id) { p in
-            p.linkIDs.append(new.linkID)
+            if !p.linkIDs.contains(new.linkID) { p.linkIDs.append(new.linkID) }
             p.bluetoothName = new.bluetoothName
             if let chip = new.chip { p.chip = chip }
             p.lastSeen = .now
@@ -161,6 +169,15 @@ extension AppModel {
         }
         return ProfileMatch.candidates(name: new.bluetoothName, chip: new.chip, model: new.model?.id,
                                        in: profiles, models: models)
+    }
+
+    /// The name the card suggests: the model or Bluetooth name, with a number when a profile has it already
+    /// (two identical pairs: "Pro 3", "Pro 3 (2)").
+    func suggestedName(for new: NewEarbuds) -> String {
+        let base = new.model?.name ?? new.bluetoothName
+        let taken = Set(profiles.map(\.name))
+        guard taken.contains(base) else { return base }
+        return (2...99).lazy.map { "\(base) (\($0))" }.first { !taken.contains($0) } ?? base
     }
 
     /// Something is being written to or played on the earbuds for the profile shown (a slot write, Find My Sound):
@@ -195,6 +212,11 @@ extension AppModel {
         guard canDeleteProfile(id) else { return }
         profiles.removeAll { $0.id == id }
         profileStore.removeData(of: id)
+        batteryLog.remove(device: "profile:\(id.uuidString)")
+        let suffix = "@\(id.uuidString)"
+        for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("cloneModel.") && key.hasSuffix(suffix) {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
         guard currentProfileID == id else { return }
         if let next = connectedProfileID ?? profiles.first?.id {
             switchProfile(next)

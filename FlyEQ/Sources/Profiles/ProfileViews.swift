@@ -193,9 +193,9 @@ struct NewEarbudsCard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .onAppear { name = new.model?.name ?? new.bluetoothName }
+        .onAppear { name = model.suggestedName(for: new) }
         .onChange(of: new) {
-            name = new.model?.name ?? new.bluetoothName
+            name = model.suggestedName(for: new)
             askedNo = false
         }
         .animation(.smooth, value: askedNo)

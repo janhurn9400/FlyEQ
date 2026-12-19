@@ -72,13 +72,12 @@ public enum ProfileMatch: Equatable, Sendable {
 
     /// Profiles new earbuds may be assigned to ("Already Added", e.g. after the phone forgot them), best guess first.
     /// Only profiles of the same chip, and of the same model when both are known: a Max profile never goes onto
-    /// in-ears. `models`: the model known per profile (picked or given away by the earbuds). A profile that never saw
-    /// a chip fits any earbuds.
+    /// in-ears. `models`: the model known per profile (picked or given away by the earbuds). A profile whose chip was
+    /// never read fits only earbuds whose chip cannot be read either.
     public static func candidates(name: String, chip: String?, model: String?, in profiles: [DeviceProfile],
                                   models: [UUID: String] = [:]) -> [DeviceProfile] {
         let fitting = profiles.filter { p in
-            guard let chip else { return p.chip == nil }
-            if let pc = p.chip, pc != chip { return false }
+            guard p.chip == chip else { return false }
             if let model, let pm = models[p.id], pm != model { return false }
             return true
         }

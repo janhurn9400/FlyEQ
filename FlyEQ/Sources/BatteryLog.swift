@@ -72,6 +72,16 @@ final class BatteryLog {
         try? FileManager.default.removeItem(at: url(for: device))
     }
 
+    /// Deletes the log of a device profile that was deleted.
+    func remove(device name: String) {
+        if name == device {
+            history = BatteryHistory()
+            dirty = false
+            device = nil
+        }
+        try? FileManager.default.removeItem(at: url(for: name))
+    }
+
     private func url(for device: String) -> URL {
         // The name may contain anything; a stable hash keeps the file name safe.
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325

@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Connect your earbuds first, then open it again: FlyEQ keeps EQs per pair of earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde zuerst deine Earbuds und öffne es dann noch einmal: FlyEQ speichert EQs pro Earbud-Paar."
+          }
+        }
+      }
+    },
     "Same chip and model as this profile. If you paired them again (e.g. after forgetting them in the Bluetooth settings), they keep their EQs.": {
       "localizations": {
         "de": {
