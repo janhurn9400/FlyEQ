@@ -1,0 +1,29 @@
+{
+  "comment": "Which profile connected earbuds belong to (ProfileMatch in RaceKit and android/race). Profiles are referred to by name here; ids are made up by the tests. match: known/adopt/ask take a profile name, new takes none. candidates: the profiles new earbuds may be assigned to, best first.",
+  "profiles": [
+    {"name": "Home", "linkIDs": ["ble:A", "bt:11:22"], "bluetoothName": "cc ultimate", "chip": "AB1571AM_Earbuds", "model": "pro2-v53"},
+    {"name": "Max", "linkIDs": ["bt:aa:bb"], "bluetoothName": "Max V3", "chip": "AB1562E"},
+    {"name": "Pro 3", "linkIDs": ["ble:D"], "bluetoothName": "cc ultimate", "chip": "AB1571AM_Earbuds", "model": "pro3"},
+    {"name": "Silent", "linkIDs": ["ble:S"], "bluetoothName": "Buds"}
+  ],
+  "find": [
+    {"case": "known id opens its profile", "linkID": "bt:11:22", "name": "renamed", "chip": "AB1571AM_Earbuds", "match": "known", "profile": "Home"},
+    {"case": "the id wins over another chip read", "linkID": "ble:A", "name": "cc ultimate", "chip": "AB1562E", "match": "known", "profile": "Home"},
+    {"case": "identical second pair over a known kind of link", "linkID": "ble:B", "name": "cc ultimate", "chip": "AB1571AM_Earbuds", "match": "new"},
+    {"case": "same name over a kind of link the profile never used", "linkID": "ble:M", "name": "Max V3", "chip": "AB1562E", "match": "ask", "profile": "Max"},
+    {"case": "same name, other chip", "linkID": "ble:M", "name": "Max V3", "chip": "AB1571AM_Earbuds", "match": "new"},
+    {"case": "chip unknown never asks", "linkID": "ble:M", "name": "Max V3", "chip": null, "match": "new"}
+  ],
+  "candidates": [
+    {"case": "same chip and model, same name first", "name": "cc ultimate", "chip": "AB1571AM_Earbuds", "model": "pro2-v53", "expect": ["Home"]},
+    {"case": "model unknown: every profile with the chip, same name first", "name": "Pro 2", "chip": "AB1571AM_Earbuds", "model": null, "expect": ["Home", "Pro 3"]},
+    {"case": "never another chip", "name": "cc ultimate", "chip": "AB1562E", "model": null, "expect": ["Max"]},
+    {"case": "a profile without chip only for earbuds without one", "name": "Buds", "chip": null, "model": null, "expect": ["Silent"]},
+    {"case": "nothing fits", "name": "x", "chip": "AB1585", "model": null, "expect": []}
+  ],
+  "unclaimed": [
+    {"case": "older data waits for its chip", "chip": "AB1571AM_Earbuds", "linkID": "bt:99", "name": "Max V3", "earbudsChip": "AB1562E", "match": "new"},
+    {"case": "older data goes to earbuds with its chip", "chip": "AB1571AM_Earbuds", "linkID": "bt:99", "name": "cc ultimate", "earbudsChip": "AB1571AM_Earbuds", "match": "adopt"},
+    {"case": "older data without chip goes to the first earbuds", "chip": null, "linkID": "bt:99", "name": "Max V3", "earbudsChip": "AB1562E", "match": "adopt"}
+  ]
+}

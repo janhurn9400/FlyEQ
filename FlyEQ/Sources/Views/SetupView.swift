@@ -312,6 +312,7 @@ struct SetupView: View {
                 Button(nextTitle, action: next).glassButton().oneLine()
             } else {
                 Button(nextTitle, action: next).prominentButton().oneLine()
+                    .disabled(waitsForEarbuds)
             }
         }
         .controlSize(.large)
@@ -319,12 +320,17 @@ struct SetupView: View {
         .padding(.top, 12)
     }
 
+    /// The first time, the app opens only with earbuds added: without them there is nothing to show, and an EQ made
+    /// without hearing it would play on the first earbuds that connect. Earbuds FlyEQ cannot control get the
+    /// report on this page instead; once a profile exists the app opens and waits for its earbuds.
+    private var waitsForEarbuds: Bool { step == .earbuds && model.profiles.isEmpty }
+
     private var nextTitle: String {
         switch step {
         case .welcome: String(localized: "Let's go")
         case .look: String(localized: "Continue")
         case .earbuds:
-            offersPersonalize ? String(localized: "Continue")
+            offersPersonalize || waitsForEarbuds ? String(localized: "Continue")
                 : model.isReady ? String(localized: "Done") : String(localized: "Connect later")
         case .personalize: String(localized: "Later")
         }
