@@ -19,7 +19,14 @@ struct ModelPicker: View {
         _choice = AppStorage(wrappedValue: "", ModelPicker.defaultsKey(key))
     }
 
-    static func defaultsKey(_ key: String) -> String { "cloneModel.\(key)" }
+    /// The device profile shown: earbuds with the same chip can be different models, so the choice is kept per
+    /// profile. Huilian buds (the unknown-earbuds report) have no profile and keep one choice.
+    nonisolated(unsafe) static var profile: UUID?
+
+    static func defaultsKey(_ key: String) -> String {
+        guard key != "huilian", let profile else { return "cloneModel.\(key)" }
+        return "cloneModel.\(key)@\(profile.uuidString)"
+    }
 
     /// The stored choice for the report (an id or `unknown`), nil when the user did not pick.
     static func report(key: String?) -> ModelReport? {

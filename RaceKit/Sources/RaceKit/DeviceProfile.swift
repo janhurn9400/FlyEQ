@@ -18,6 +18,8 @@ public struct DeviceProfile: Codable, Hashable, Identifiable, Sendable {
     public var presetCount: Int?
     /// The buds have custom EQ slots (read on a verified chip).
     public var hasSlots: Bool
+    /// The model the earbuds gave away themselves (`CloneModels.detect`), for their controls offline.
+    public var detectedModel: String?
     public var lastSeen: Date?
 
     public init(id: UUID = UUID(), name: String, nameIsAuto: Bool = true, linkIDs: [String] = [],
@@ -50,6 +52,7 @@ public struct DeviceProfile: Codable, Hashable, Identifiable, Sendable {
         firmware = try c.decodeIfPresent(String.self, forKey: .firmware)
         presetCount = try c.decodeIfPresent(Int.self, forKey: .presetCount)
         hasSlots = try c.decodeIfPresent(Bool.self, forKey: .hasSlots) ?? false
+        detectedModel = try c.decodeIfPresent(String.self, forKey: .detectedModel)
         lastSeen = try c.decodeIfPresent(Date.self, forKey: .lastSeen)
     }
 }
@@ -58,18 +61,28 @@ public struct DeviceProfile: Codable, Hashable, Identifiable, Sendable {
 public enum ProfileMatch: Equatable, Sendable {
     /// Seen before with this link: that profile.
     case known(UUID)
-    /// Not seen with this link, but recognisable: same chip and Bluetooth name (the Mac reaches the same buds over
-    /// GATT and RFCOMM with different ids), or the profile made from older data that no earbuds have claimed yet.
+    /// The profile made from older data that no earbuds have claimed yet, and these earbuds have its chip.
     case adopt(UUID)
+    /// Maybe that profile's earbuds over another way (the Mac reaches the same buds over GATT and RFCOMM with
+    /// different ids): same chip and Bluetooth name, and the profile has no id of this kind yet. Two identical pairs
+    /// look the same, so the user is asked once.
+    case ask(UUID)
     /// New earbuds: a profile of their own.
     case new
+
+    /// The kind of a link id ("ble", "bt"): ids of one kind identify one physical pair on this device.
+    static func kind(_ linkID: String) -> Substring { linkID.prefix { $0 != ":" } }
 
     /// `linkID`: the link's identifier; `name`: Bluetooth name; `chip`: chip name read from the buds (nil if unknown).
     public static func find(linkID: String, name: String, chip: String?, in profiles: [DeviceProfile]) -> ProfileMatch {
         if let p = profiles.first(where: { $0.linkIDs.contains(linkID) }) { return .known(p.id) }
-        if let chip, let p = profiles.first(where: { $0.chip == chip && $0.bluetoothName == name }) { return .adopt(p.id) }
         // Older data goes to the earbuds it was made with: same chip, or any when it never saw one.
         if let p = profiles.first(where: { $0.isUnclaimed && ($0.chip == nil || $0.chip == chip) }) { return .adopt(p.id) }
+        // A profile that already knows an id of this kind belongs to other earbuds (an identical second pair).
+        let kind = Self.kind(linkID)
+        if let chip, let p = profiles.first(where: { p in
+            p.chip == chip && p.bluetoothName == name && !p.linkIDs.contains { Self.kind($0) == kind }
+        }) { return .ask(p.id) }
         return .new
     }
 }

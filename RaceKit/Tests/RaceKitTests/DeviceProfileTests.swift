@@ -11,8 +11,8 @@ struct DeviceProfileTests {
         #expect(ProfileMatch.find(linkID: "ble:B", name: "renamed", chip: nil, in: [pro, max]) == .known(max.id))
     }
 
-    @Test func sameBudsOverAnotherTransportAreAdopted() {
-        #expect(ProfileMatch.find(linkID: "bt:aa:bb", name: "Max V3", chip: "AB1562E", in: [pro, max]) == .adopt(max.id))
+    @Test func sameLookingBudsOverAnotherTransportAreAsked() {
+        #expect(ProfileMatch.find(linkID: "bt:aa:bb", name: "Max V3", chip: "AB1562E", in: [pro, max]) == .ask(max.id))
         // Same name on another chip is other earbuds.
         #expect(ProfileMatch.find(linkID: "bt:aa:bb", name: "Max V3", chip: "AB1571AM_Earbuds", in: [pro, max]) == .new)
         // Without the chip a name alone is not enough.
@@ -31,6 +31,18 @@ struct DeviceProfileTests {
         let old = DeviceProfile(name: "My Earbuds", chip: "AB1571AM_Earbuds")
         #expect(ProfileMatch.find(linkID: "ble:M", name: "Max V3", chip: "AB1562E", in: [old]) == .new)
         #expect(ProfileMatch.find(linkID: "ble:P", name: "cc ultimate", chip: "AB1571AM_Earbuds", in: [old]) == .adopt(old.id))
+    }
+
+    /// Gym and home pair: same chip, model and name. Each keeps its own profile.
+    @Test func identicalPairsStayApart() {
+        let home = DeviceProfile(name: "Home", linkIDs: ["ble:A"], bluetoothName: "cc ultimate", chip: "AB1571AM_Earbuds")
+        // The second pair on the same transport has another id: other earbuds, a profile of their own.
+        #expect(ProfileMatch.find(linkID: "ble:B", name: "cc ultimate", chip: "AB1571AM_Earbuds", in: [home]) == .new)
+        let gym = DeviceProfile(name: "Gym", linkIDs: ["ble:B"], bluetoothName: "cc ultimate", chip: "AB1571AM_Earbuds")
+        #expect(ProfileMatch.find(linkID: "ble:A", name: "cc ultimate", chip: "AB1571AM_Earbuds", in: [home, gym]) == .known(home.id))
+        #expect(ProfileMatch.find(linkID: "ble:B", name: "cc ultimate", chip: "AB1571AM_Earbuds", in: [home, gym]) == .known(gym.id))
+        // Over RFCOMM neither has an id yet: asked, never merged silently.
+        #expect(ProfileMatch.find(linkID: "bt:x", name: "cc ultimate", chip: "AB1571AM_Earbuds", in: [home, gym]) == .ask(home.id))
     }
 
     @Test func decodesOlderEntries() throws {

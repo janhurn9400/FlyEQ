@@ -6,6 +6,13 @@ import RaceKit
 struct ProfileStore {
     private let profilesKey = "deviceProfiles.v1"
     private let currentKey = "currentProfile.v1"
+    /// Set once the data from before profiles was looked at, so it is never taken over twice (e.g. after the user
+    /// deleted every profile).
+    private let migratedKey = "deviceProfiles.migrated"
+
+    /// Where EQs imported before any earbuds were added are kept; the first earbuds added take them
+    /// (`copyUnassignedData`). Not the keys of the old app versions, which stay as they were.
+    static let unassigned = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
     var defaults: UserDefaults { CustomEQStore().defaults }
 
     func load() -> [DeviceProfile] {
@@ -28,22 +35,34 @@ struct ProfileStore {
     /// version still finds its data.
     func migrateIfNeeded() -> [DeviceProfile] {
         let list = load()
-        guard list.isEmpty else { return list }
+        let done = defaults.bool(forKey: migratedKey)
+        defaults.set(true, forKey: migratedKey)
+        guard list.isEmpty, !done else { return list }
         let old = CustomEQStore()
         let hasData = CustomEQStore.profileKeys.contains { defaults.object(forKey: $0) != nil }
         guard hasData else { return [] }
         // The factory tunings' owner ("<chip> <firmware>") tells which earbuds the EQs were made with.
         let chip = defaults.string(forKey: old.key("stockCurves.owner"))?.split(separator: " ").first.map(String.init)
         let profile = DeviceProfile(name: String(localized: "My Earbuds"), chip: chip)
-        copyUnassignedData(to: profile.id)
+        copy(from: old, to: CustomEQStore(profile: profile.id))
+        // The model picked per chip goes to this profile (the picker keeps it per profile now).
+        let standard = UserDefaults.standard
+        for (key, value) in standard.dictionaryRepresentation() where key.hasPrefix("cloneModel.") && !key.contains("@")
+            && key != "cloneModel.huilian" {
+            standard.set(value, forKey: "\(key)@\(profile.id.uuidString)")
+        }
         save([profile])
         currentID = profile.id
         return [profile]
     }
 
-    /// Copies what was kept without a profile (before any earbuds were added) to `id`.
+    /// Moves what was kept without a profile (before any earbuds were added) to `id`.
     func copyUnassignedData(to id: UUID) {
-        let old = CustomEQStore(), new = CustomEQStore(profile: id)
+        copy(from: CustomEQStore(profile: Self.unassigned), to: CustomEQStore(profile: id))
+        removeData(of: Self.unassigned)
+    }
+
+    private func copy(from old: CustomEQStore, to new: CustomEQStore) {
         for key in CustomEQStore.profileKeys {
             if let value = defaults.object(forKey: old.key(key)) { defaults.set(value, forKey: new.key(key)) }
         }

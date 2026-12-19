@@ -3,7 +3,7 @@ import Observation
 import RaceKit
 
 /// The battery log of the connected earbuds: every reading the app sees while connected, kept on this device only
-/// (Application Support, one file per pair, by Bluetooth name). `BatteryHistory` turns it into remaining time, the
+/// (Application Support, one file per device profile; before profiles, per Bluetooth name). `BatteryHistory` turns it into remaining time, the
 /// length of a full charge, battery health and charge cycles.
 @MainActor
 @Observable
@@ -23,11 +23,18 @@ final class BatteryLog {
         self.demo = demo
     }
 
-    /// Switches to the log of `name` (a different pair of earbuds keeps its own history).
-    func use(device name: String) {
+    /// Switches to the log of `name` (a different pair of earbuds keeps its own history). `legacyName`: the
+    /// Bluetooth name the log was kept under before profiles; that file moves over once, to the first profile that
+    /// asks for it (two pairs with the same name would otherwise share one history).
+    func use(device name: String, legacyName: String? = nil) {
         guard name != device else { return }
         save()
         device = name
+        let target = url(for: name)
+        if let legacyName, !FileManager.default.fileExists(atPath: target.path) {
+            let old = url(for: legacyName)
+            if FileManager.default.fileExists(atPath: old.path) { try? FileManager.default.moveItem(at: old, to: target) }
+        }
         history = Self.load(url(for: name)) ?? BatteryHistory()
         #if DEBUG
         if demo, history.samples.isEmpty { history = DemoBatteryHistory.make(now: .now) }

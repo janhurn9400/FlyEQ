@@ -10,6 +10,8 @@ struct NewEarbuds: Equatable {
     let chipShort: String?
     /// The model, when the earbuds give it away or their chip has only one.
     let model: CloneModel?
+    /// A profile these may belong to (same chip and name, reached another way): asked "Are these your …?".
+    var suggestion: UUID? = nil
 }
 
 /// Device profiles: each pair of earbuds keeps its own EQs, Personal Tuning and factory tunings. Known earbuds open
@@ -18,17 +20,16 @@ struct NewEarbuds: Equatable {
 extension AppModel {
     var currentProfile: DeviceProfile? { profiles.first { $0.id == currentProfileID } }
 
-    /// The connected earbuds are the ones shown. True before their profile is known (the first reads after
-    /// connecting), so connecting works as without profiles.
+    /// The connected earbuds are the ones shown. False until their profile is known: in the moment between
+    /// connecting and recognising them, a tap must not send another profile's EQ to them.
     var showsConnectedEarbuds: Bool {
-        if newEarbuds != nil { return false }
-        guard let connectedProfileID else { return true }
-        return connectedProfileID == currentProfileID
+        connectedProfileID != nil && connectedProfileID == currentProfileID
     }
 
-    /// Earbuds are connected, but another profile is shown (or new earbuds wait for "Add").
+    /// Earbuds are connected and recognised, but another profile is shown (or new earbuds wait for "Add").
     var viewsOtherThanConnected: Bool {
-        session.isReady && transport.isReady && !showsConnectedEarbuds
+        session.isReady && transport.isReady
+            && (newEarbuds != nil || (connectedProfileID != nil && connectedProfileID != currentProfileID))
     }
 
     /// The profile of the earbuds connected now, when it is not the one shown.
@@ -61,12 +62,14 @@ extension AppModel {
         let name = linkName ?? String(localized: "Earbuds")
         let linkID = linkDeviceID ?? "name:\(name)"
         let chip = session.chip?.name
-        switch ProfileMatch.find(linkID: linkID, name: name, chip: chip, in: profiles) {
+        let match = ProfileMatch.find(linkID: linkID, name: name, chip: chip, in: profiles)
+        switch match {
         case .known(let id), .adopt(let id):
             updateProfile(id) { p in
+                // The profile from older data ("My Earbuds") takes the earbuds' name when they claim it.
+                if p.nameIsAuto || p.isUnclaimed { p.name = name; p.nameIsAuto = true }
                 if !p.linkIDs.contains(linkID) { p.linkIDs.append(linkID) }
                 p.bluetoothName = name
-                if p.nameIsAuto || p.isUnclaimed { p.name = name; p.nameIsAuto = true }
                 if let chip { p.chip = chip }
                 p.firmware = session.chip?.firmware ?? p.firmware
                 p.lastSeen = .now
@@ -74,18 +77,20 @@ extension AppModel {
             connectedProfileID = id
             newEarbuds = nil
             guard currentProfileID != id else { return true }
-            if isEditing || preview != nil {
+            if isEditing || isBusyWithEarbuds {
                 // Not under an open editor or a running test: offered instead.
                 switchOffer = id
                 return false
             }
             switchProfile(id)  // starts what connecting does
             return false
-        case .new:
+        case .new, .ask:
             connectedProfileID = nil
             let candidates = CloneModels.candidates(chipName: chip)
-            newEarbuds = NewEarbuds(linkID: linkID, bluetoothName: name, chip: chip, chipShort: session.chip?.shortName,
-                                    model: detectedModel ?? (candidates.count == 1 ? candidates[0] : nil))
+            var new = NewEarbuds(linkID: linkID, bluetoothName: name, chip: chip, chipShort: session.chip?.shortName,
+                                 model: detectedModel ?? (candidates.count == 1 ? candidates[0] : nil))
+            if case .ask(let id) = match { new.suggestion = id }
+            newEarbuds = new
             return false
         }
     }
@@ -95,9 +100,11 @@ extension AppModel {
         guard isReady, let id = connectedProfileID else { return }
         let presets = availablePresets.count
         let slots = session.customSlots != nil
+        let detected = detectedModel?.id
         updateProfile(id) { p in
             p.presetCount = presets
             p.hasSlots = slots
+            p.detectedModel = detected
             p.lastSeen = .now
         }
     }
@@ -141,9 +148,13 @@ extension AppModel {
         switchProfile(id)
     }
 
+    /// Something is being written to or played on the earbuds for the profile shown (a slot write, Find My Sound):
+    /// the profile cannot be switched until it is done, so its result lands in the right profile.
+    var isBusyWithEarbuds: Bool { pendingSlot != nil || preview != nil }
+
     /// Shows another profile. Nothing is sent: its earbuds get their EQ when they connect.
     func switchProfile(_ id: UUID) {
-        guard profiles.contains(where: { $0.id == id }) else { return }
+        guard profiles.contains(where: { $0.id == id }), !isBusyWithEarbuds || id == currentProfileID else { return }
         switchOffer = nil
         let wasShown = currentProfileID == id
         currentProfileID = id

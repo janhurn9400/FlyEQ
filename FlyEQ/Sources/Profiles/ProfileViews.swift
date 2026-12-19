@@ -26,7 +26,7 @@ struct ProfileMenu: View {
                     }
                 } label: { EmptyView() }
                 .pickerStyle(.inline)
-                .disabled(model.preview != nil)
+                .disabled(model.isBusyWithEarbuds)
                 if let current = model.currentProfile {
                     Divider()
                     Button("Rename …", systemImage: "pencil") {
@@ -128,6 +128,17 @@ struct NewEarbudsCard: View {
     @Environment(AppModel.self) private var model
     let new: NewEarbuds
     @State private var name = ""
+    @State private var askedNo = false
+
+    private var suggested: DeviceProfile? {
+        guard !askedNo, let id = new.suggestion else { return nil }
+        return model.profiles.first { $0.id == id }
+    }
+
+    private var title: String {
+        if let suggested { return String(localized: "Are these your \(suggested.name)?") }
+        return new.model.map { String(localized: "\($0.name) recognised") } ?? String(localized: "New earbuds recognised")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -139,13 +150,23 @@ struct NewEarbudsCard: View {
                     .frame(width: 46, height: 46)
                     .appGlass(.regular, in: .circle)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(new.model.map { String(localized: "\($0.name) recognised") } ?? String(localized: "New earbuds recognised"))
+                    Text(title)
                         .font(.app(.headline, weight: .demiBold))
                     Text([new.bluetoothName, new.chipShort].compactMap { $0 }.joined(separator: " · "))
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
             }
+            if let suggested {
+                // Same chip and name as these, reached another way: most likely the same pair, but two identical
+                // pairs look alike, so the user says.
+                HStack(spacing: 10) {
+                    Button("Yes") { model.assignNewEarbuds(to: suggested.id) }
+                        .prominentButton()
+                    Button("No, Other Earbuds") { askedNo = true }
+                        .glassButton()
+                }
+            } else {
             TextField("Name", text: $name)
                 .textFieldStyle(.roundedBorder)
                 .submitLabel(.done)
@@ -163,13 +184,18 @@ struct NewEarbudsCard: View {
                     .glassButton()
                 }
             }
+            }
             Text("They get a profile of their own: own EQs and Personal Tuning, also to edit when they are not connected.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .onAppear { name = new.model?.name ?? new.bluetoothName }
-        .onChange(of: new) { name = new.model?.name ?? new.bluetoothName }
+        .onChange(of: new) {
+            name = new.model?.name ?? new.bluetoothName
+            askedNo = false
+        }
+        .animation(.smooth, value: askedNo)
     }
 }
 
@@ -199,5 +225,24 @@ struct NoEarbudsCard: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
+    }
+}
+
+/// Settings of earbuds that are not the connected ones: they can only be read from the earbuds themselves.
+struct OtherProfileNote: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("The settings of \(model.deviceName) show when they are connected. Their EQs can be edited now.")
+                .font(.app(.subheadline))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let other = model.connectedProfile {
+                Button("Switch to \(other.name)") { model.switchProfile(other.id) }
+                    .glassButton()
+            }
+        }
+        .padding(.vertical, 4)
     }
 }

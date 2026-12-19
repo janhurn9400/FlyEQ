@@ -82,7 +82,12 @@ final class AppModel {
     @ObservationIgnored let profileStore = ProfileStore()
     var profiles: [DeviceProfile] { didSet { profileStore.save(profiles) } }
     /// The profile shown: the connected earbuds' one, or any other one to look at and edit offline.
-    var currentProfileID: UUID? { didSet { profileStore.currentID = currentProfileID } }
+    var currentProfileID: UUID? {
+        didSet {
+            profileStore.currentID = currentProfileID
+            ModelPicker.profile = currentProfileID
+        }
+    }
     /// The profile of the earbuds connected now; nil while none are connected or new ones were not added yet.
     var connectedProfileID: UUID?
     /// Earbuds connected that no profile knows: offered as new ones ("Add").
@@ -105,7 +110,8 @@ final class AppModel {
         let current = ProfileStore().currentID.flatMap { id in known.contains { $0.id == id } ? id : nil }
             ?? known.first?.id
         currentProfileID = current
-        store = CustomEQStore(profile: current)
+        ModelPicker.profile = current
+        store = CustomEQStore(profile: current ?? ProfileStore.unassigned)
         let list = store.load()
         customEQs = list
         let active = store.activeID.flatMap { id in list.contains { $0.id == id } ? id : nil }
@@ -149,7 +155,7 @@ final class AppModel {
     func loadProfileData() {
         loadingProfile = true
         defer { loadingProfile = false }
-        store = CustomEQStore(profile: currentProfileID)
+        store = CustomEQStore(profile: currentProfileID ?? ProfileStore.unassigned)
         queuedCurve = nil
         lastFit = nil
         customEQs = store.load()
@@ -157,6 +163,10 @@ final class AppModel {
         liveOverSelection = activeCustomID == nil ? nil : store.activeOverSelection
         stockCurves = store.loadStock()
         hearing = store.hearing
+        // The battery page shows the history of the profile shown, also offline.
+        if let id = currentProfileID {
+            batteryLog.use(device: "profile:\(id.uuidString)", legacyName: currentProfile?.bluetoothName)
+        }
     }
 
     /// Still no RACE buds some seconds after the search began: the UI offers the report for unknown earbuds.
@@ -182,8 +192,9 @@ final class AppModel {
     }
 
     private func logBattery(_ battery: Battery) {
-        guard case .ready(let name) = linkState else { return }
-        batteryLog.use(device: name)
+        // Only for recognised earbuds shown now, so a reading never lands in another profile's history.
+        guard isReady, let id = currentProfileID else { return }
+        batteryLog.use(device: "profile:\(id.uuidString)", legacyName: currentProfile?.bluetoothName)
         batteryLog.record(battery, noise: session.noiseControl)
     }
 
@@ -191,6 +202,9 @@ final class AppModel {
     var offersUnknownReport: Bool { searchingLong && !isReady }
 
     func start() {
+        if let id = currentProfileID {
+            batteryLog.use(device: "profile:\(id.uuidString)", legacyName: currentProfile?.bluetoothName)
+        }
         if let link {
             link.start()
         } else {
@@ -284,13 +298,17 @@ final class AppModel {
         let d = UserDefaults.standard
         if let key = CloneModels.key(chipName: shownChipName) {
             if let id = d.string(forKey: ModelPicker.defaultsKey(key)), CloneModels.model(id: id) != nil { return id }
-            if let detectedModel { return detectedModel.id }
+            // Offline, what the profile's earbuds gave away last time (the connected ones may be others).
+            if let id = isReady ? detectedModel?.id : currentProfile?.detectedModel { return id }
             // A chip only one model uses needs no question.
             let candidates = CloneModels.candidates(chipName: shownChipName)
             return candidates.count == 1 ? candidates[0].id : nil
         }
+        // No chip known: the one model picked for this profile.
+        let suffix = currentProfileID.map { "@\($0.uuidString)" } ?? ""
         let picked = Set(d.dictionaryRepresentation().compactMap { k, v in
-            k.hasPrefix(ModelPicker.defaultsKey("")) ? (v as? String).flatMap { $0.isEmpty ? nil : $0 } : nil
+            k.hasPrefix("cloneModel.") && (suffix.isEmpty ? !k.contains("@") : k.hasSuffix(suffix))
+                ? (v as? String).flatMap { $0.isEmpty ? nil : $0 } : nil
         })
         return picked.count == 1 ? picked.first : nil
     }
@@ -357,6 +375,7 @@ final class AppModel {
         case .searching: String(localized: "Looking for earbuds …")
         case .connecting: String(localized: "Connecting …")
         case .ready where session.isSilent: String(localized: "Connected, no answer")
+        case .ready where connectedProfileID == nil && newEarbuds == nil: String(localized: "Connecting …")
         case .ready: session.chip.map { String(localized: "Connected · \($0.shortName)") } ?? String(localized: "Connected")
         case .disconnected: String(localized: "Disconnected, reconnecting …")
         }
@@ -1281,9 +1300,13 @@ final class AppModel {
             stockCurves = [:]
             store.stockOwner = owner
         }
+        // Read for the profile shown now; a switch meanwhile must not put these curves into another profile.
+        let profile = currentProfileID
         for preset in availablePresets where stockCurves[preset] == nil {
             for _ in 0..<2 where stockCurves[preset] == nil {
-                if let curve = try? await session.readStockCurve(preset) { stockCurves[preset] = curve }
+                let curve = try? await session.readStockCurve(preset)
+                guard currentProfileID == profile, isReady else { return }
+                if let curve { stockCurves[preset] = curve }
             }
         }
     }

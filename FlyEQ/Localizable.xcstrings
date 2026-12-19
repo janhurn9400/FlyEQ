@@ -1,6 +1,46 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Are these your %@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sind das deine %@?"
+          }
+        }
+      }
+    },
+    "No, Other Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein, andere Earbuds"
+          }
+        }
+      }
+    },
+    "The settings of %@ show when they are connected. Their EQs can be edited now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einstellungen von %@ erscheinen, wenn sie verbunden sind. Ihre EQs kannst du jetzt bearbeiten."
+          }
+        }
+      }
+    },
+    "Switch to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu %@ wechseln"
+          }
+        }
+      }
+    },
     "Not connected · %@ is connected": {
       "localizations": {
         "de": {

@@ -260,6 +260,10 @@ struct BudsSettingsView: View {
             // own settings each one level down, so the page fits on a screen.
             HearingSettingsSection()
                 .auraRows()
+            // Another profile shown while other earbuds are connected: their settings would be the wrong ones.
+            if model.viewsOtherThanConnected {
+                Section("Earbuds") { OtherProfileNote() }.auraRows()
+            } else {
             Section("Earbuds") {
                 page("Noise Control", symbol: "waveform") { noiseSection }
                 page("Playback", symbol: "play.fill") { playbackSection }
@@ -270,6 +274,7 @@ struct BudsSettingsView: View {
                 }
             }
             .auraRows()
+            }
             Section("App") {
                 page("Appearance", symbol: "paintpalette.fill") { AppearanceSection() }
                 page("Transfer to Another Device", symbol: "arrow.left.arrow.right") { TransferSection() }
@@ -277,17 +282,21 @@ struct BudsSettingsView: View {
                 LanguagePicker()
             }
             .auraRows()
+            if !model.viewsOtherThanConnected {
             Section {
                 page("About These Earbuds", symbol: "info.circle") { infoSection }
             } footer: {
                 lockNote
             }
             .auraRows()
+            }
             #else
             if pane == nil || pane == .sound {
                 HearingSettingsSection()
             }
-            if pane == nil || pane == .earbuds {
+            if pane == nil || pane == .earbuds, model.viewsOtherThanConnected {
+                Section { OtherProfileNote() }
+            } else if pane == nil || pane == .earbuds {
                 playbackSection
                 noiseSection
                 controlsSection
