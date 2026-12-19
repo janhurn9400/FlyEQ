@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.16",
+          "buildVersion": "47",
+          "date": "2026-12-19",
+          "localizedDescription": "- **Device profiles (iPhone, Mac, Android):** every pair of earbuds gets its own profile with its own EQs, Personal Tuning, factory tunings, model choice and battery history. Known earbuds open their profile by themselves when they connect; new ones are recognised (\"Pro 2 V5.3 TB recognised · Add\"). Switch, rename or delete profiles from the menu on the earbuds' name, and edit another pair's EQs while it is not connected – nothing is sent to the connected earbuds then.\n- **Two identical pairs stay apart** (say one for the gym, one for home): earbuds are told apart by their device id (on Android their Bluetooth address). Earbuds that only look the same are asked about once (\"Are these your …?\"), and only profiles with the same chip and model are ever offered – a Max profile never lands on in-ears. Your EQs from before this version move to the earbuds they were made with.\n- **First launch waits for your earbuds:** the app opens once earbuds are added. Earbuds FlyEQ cannot control yet get the report on that page. No EQ can be made or imported before the first earbuds, so nothing you never heard plays on them.\n- **Find My Sound:** a blind final check of the found sound against the factory tuning; the result says whether it held up.\n- **Mac:** RACE over classic Bluetooth (RFCOMM) when the earbuds have no GATT service, and the read-only Huilian and HR checks from the unknown-earbuds report.\n- **Preset Gallery:** community presets only, each tile names the earbuds it was made on.\n- **Safety:** the classic Bluetooth channel is checked against the earbuds' service record before anything is sent; your own device name is hidden in the diagnostics report and log; a late answer to an NVKEY read can no longer be taken for the next one.\n\nCredits: Huilian and HR decoding, the RFCOMM channel check, log masking and the late-answer fix were learned from [AirReps Studio](https://github.com/airpodsreplicas/airreps-studio).",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.16/FlyEQ-0.9.16.ipa",
+          "size": 7772232,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.15",
           "buildVersion": "46",
           "date": "2026-12-17",
