@@ -428,6 +428,9 @@
     <string name="unknown_bes_probe">Lesetest (BES)</string>
     <string name="unknown_bes_probe_title">BES-Lesetest starten?</string>
     <string name="unknown_bes_probe_hint">FlyEQ verbindet sich kurz über Bluetooth mit diesen Earbuds und sendet fünf Lesebefehle (Akku, Geräuschmodus, EQ). Das ist für BES2600-Earbuds (HBluetooth-App) und bei ihnen noch nicht bestätigt, sie antworten also vielleicht nicht. Es wird nichts geschrieben oder verändert.</string>
+    <string name="unknown_bluetrum_probe">Lesetest (Pro 3 SE)</string>
+    <string name="unknown_bluetrum_probe_title">Pro-3-SE-Lesetest starten?</string>
+    <string name="unknown_bluetrum_probe_hint">FlyEQ öffnet kurz den seriellen Port dieser Earbuds und sendet vier Lesebefehle (EQ, Geräuschsteuerung, Dynamikumfang, Telefonmikro). Das ist für Pro 3 SE / XiaoBai-Earbuds (Bluetrum-Chip) und bei ihnen noch nicht getestet, sie antworten also vielleicht nicht. Es wird nichts geschrieben oder verändert.</string>
     <string name="hr_check">Auf HR-Build prüfen</string>
     <string name="hr_check_title">Auf HR-Build prüfen?</string>
     <string name="hr_check_hint">Manche Airoha-Earbuds (HR-Builds, BullSuper-App) nutzen eigene Text-Befehle statt des Flycc-Kanals. FlyEQ öffnet einen zweiten Kanal zu deinen Earbuds, schickt eine Statusabfrage (AT+CB) und schließt ihn wieder. Es wird nichts geschrieben oder verändert. An echten HR-Earbuds noch nicht getestet; schließ vorher die BullSuper-App. Seriennummern werden nie gespeichert.</string>

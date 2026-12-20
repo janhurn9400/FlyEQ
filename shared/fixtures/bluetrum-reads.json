@@ -1,0 +1,49 @@
+{
+  "_comment": "Read-only Bluetrum vectors (Pro 3 SE / XiaoBai, BT892x/893x, issue #11). Ported from AirReps Studio (MIT, src/lib/bluetrum.ts, docs/bluetrum-pro3-se.md), hardware-verified there on a real Pro 3 SE, NOT tested by us. Transport: classic SPP (RFCOMM ch 1). allowedFrames are the four ASCII read queries. blockedFrames include the FOT/OTA auth magic (must never be sent), the writes, and malformed input. The replies are the documented hardware answers; CRC-16/CCITT-FALSE is verified for EQ and DRC. RaceKit (Bluetrum.swift) and android/race (Bluetrum.kt) test against this file.",
+  "bluetrum": {
+    "allowedFrames": [
+      "45513f23",
+      "414e433f",
+      "44523f23",
+      "6165633f"
+    ],
+    "blockedFrames": [
+      "ccaa55ee1219e4",
+      "45513023",
+      "414e4300",
+      "61656308140800000000",
+      "",
+      "45",
+      "45513f",
+      "0000"
+    ],
+    "eq": {
+      "stream": "4551312a06000c04050127db",
+      "maxBands": 12,
+      "ancEqSupported": true,
+      "protocolVersion": 1,
+      "_note": "EQ1*, 12-band Q27 PEQ, flags=0x01 (ANC EQ enabled). Trailing 27 db = CRC-16/CCITT-FALSE."
+    },
+    "drc": {
+      "stream": "4452302a0600040000010378",
+      "bands": 4,
+      "protocolVersion": 0,
+      "_note": "DR0*, 4-band DRC. Trailing 03 78 = CRC."
+    },
+    "anc": {
+      "stream": "414e432a",
+      "present": true,
+      "_note": "ANC*: the noise-control subsystem is present (no mode read-back opcode)."
+    },
+    "aec": {
+      "stream": "6165630814080000000000",
+      "micAnalogGain": 8,
+      "micDigitalGain": 20,
+      "micPostGain": 8,
+      "noiseThreshold": 0,
+      "echoLevel": 0,
+      "farOffset": 0,
+      "_note": "aec reply: analog=8, digital=0x14=20, post=8, noise/echo/offset=0."
+    }
+  }
+}

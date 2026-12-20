@@ -430,6 +430,9 @@
     <string name="unknown_bes_probe">Read test (BES)</string>
     <string name="unknown_bes_probe_title">Run the BES read test?</string>
     <string name="unknown_bes_probe_hint">FlyEQ connects to these earbuds briefly over Bluetooth and sends five read commands (battery, noise mode, EQ). This is for BES2600 earbuds (HBluetooth app) and isn\'t confirmed on them yet, so they may not answer. Nothing is written or changed.</string>
+    <string name="unknown_bluetrum_probe">Read test (Pro 3 SE)</string>
+    <string name="unknown_bluetrum_probe_title">Run the Pro 3 SE read test?</string>
+    <string name="unknown_bluetrum_probe_hint">FlyEQ opens the serial port of these earbuds briefly and sends four read commands (EQ, noise control, dynamic range, call mic). This is for Pro 3 SE / XiaoBai earbuds (Bluetrum chip) and isn\'t tested on them yet, so they may not answer. Nothing is written or changed.</string>
     <string name="hr_check">Check for HR build</string>
     <string name="hr_check_title">Check for HR build?</string>
     <string name="hr_check_hint">Some Airoha earbuds (HR builds, BullSuper app) use their own text commands instead of the Flycc channel. FlyEQ opens a second channel to your earbuds, sends one status request (AT+CB) and closes it again. Nothing is written or changed. Not tested on real HR earbuds yet; close the BullSuper app first. Serial numbers are never kept.</string>

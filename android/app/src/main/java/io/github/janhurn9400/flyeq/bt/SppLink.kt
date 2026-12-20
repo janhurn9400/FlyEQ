@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import io.github.janhurn9400.flyeq.BuildConfig
 import io.github.janhurn9400.flyeq.race.HR
+import io.github.janhurn9400.flyeq.race.Bluetrum
 import io.github.janhurn9400.flyeq.race.Huilian
 import io.github.janhurn9400.flyeq.race.OutgoingGuard
 import io.github.janhurn9400.flyeq.race.RaceTransport
@@ -406,6 +407,57 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
                 val bytes = raw.toByteArray().takeIf { it.isNotEmpty() }
                 if (BuildConfig.DEBUG) Log.d(TAG, "huilian ← " + (bytes?.hex() ?: "–"))
                 ProbeAnswer(cmd, label, bytes, payload)
+            }
+        } finally {
+            runCatching { s.close() }
+        }
+    }
+
+    /** One answer of the Bluetrum read test: the ASCII query, its label and the raw bytes received (null = none). */
+    data class BluetrumAnswer(val query: String, val label: String, val raw: ByteArray?)
+
+    /**
+     * Harmless read test for Bluetrum earbuds (Pro 3 SE / XiaoBai, issue #11; docs/protocol.md → "Bluetrum earbuds"),
+     * only on the user's tap and only for a device connected for audio right now. Opens SPP (0x1101, RFCOMM channel 1),
+     * sends exactly the four ASCII queries of [Bluetrum.probeReads], each through [Bluetrum.Guard], waits up to
+     * [Bluetrum.TIMEOUT_MS] per read and closes again. The FOT/OTA auth magic is never sent and nothing is written.
+     */
+    suspend fun probeBluetrum(address: String): List<BluetrumAnswer> = withContext(Dispatchers.IO) {
+        val adapter = adapter ?: throw IOException("Bluetooth not available")
+        if (!hasPermission() || !adapter.isEnabled) throw IOException("Bluetooth off or no permission")
+        val connected = buildSet {
+            a2dp?.connectedDevices?.forEach { add(it.address) }
+            headset?.connectedDevices?.forEach { add(it.address) }
+        }
+        if (address !in connected) throw IOException("Device not connected")
+        val device = adapter.getRemoteDevice(address)
+        val s = device.createRfcommSocketToServiceRecord(UUID.fromString(Bluetrum.SPP_UUID))
+        try {
+            s.connect()
+            val input = s.inputStream
+            val output = s.outputStream
+            val buffer = ByteArray(512)
+            Bluetrum.probeReads.map { (frame, label) ->
+                check(Bluetrum.Guard.check(frame)) { "Bluetrum guard blocked ${frame.hex()}" }
+                if (BuildConfig.DEBUG) Log.d(TAG, "bluetrum → " + frame.hex())
+                output.write(frame)
+                output.flush()
+                val raw = java.io.ByteArrayOutputStream()
+                var deadline = System.currentTimeMillis() + Bluetrum.TIMEOUT_MS
+                while (System.currentTimeMillis() < deadline) {
+                    if (input.available() > 0) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        raw.write(buffer, 0, n)
+                        // A reply that parses is complete; a short grace window catches a trailing byte.
+                        if (Bluetrum.describe(label, raw.toByteArray()) != null) deadline = System.currentTimeMillis() + 150
+                    } else {
+                        kotlinx.coroutines.delay(30)
+                    }
+                }
+                val bytes = raw.toByteArray().takeIf { it.isNotEmpty() }
+                if (BuildConfig.DEBUG) Log.d(TAG, "bluetrum ← " + (bytes?.hex() ?: "–"))
+                BluetrumAnswer(String(frame, Charsets.US_ASCII), label, bytes)
             }
         } finally {
             runCatching { s.close() }

@@ -406,12 +406,17 @@ class AppModel(private val app: Application) {
         val report = io.github.janhurn9400.flyeq.race.UnknownDevicesReport(
             methods = buildList {
                 add("bonded")
-                if (entries.any { probeResults.containsKey(it.first) && it.first !in besProbed }) add("huilian-read")
+                if (entries.any { probeResults.containsKey(it.first) && it.first !in besProbed && it.first !in bluetrumProbed }) add("huilian-read")
+                if (entries.any { it.first in bluetrumProbed }) add("bluetrum-read")
                 if (entries.any { it.first in besProbed }) add("bes-read")
             },
             devices = entries.map { (address, d) ->
                 val withProbe = probeResults[address]?.let { d.copy(probe = it) } ?: d
-                if (address in besProbed && withProbe.probe != null) withProbe.copy(guess = "bes") else withProbe
+                when {
+                    address in besProbed && withProbe.probe != null -> withProbe.copy(guess = "bes")
+                    address in bluetrumProbed && withProbe.probe != null -> withProbe.copy(guess = "xiaobai")
+                    else -> withProbe
+                }
             },
             earbuds = earbuds.trim().ifEmpty { null },
             clone = clone,
@@ -434,6 +439,9 @@ class AppModel(private val app: Application) {
 
     /** Addresses that were probed over BLE GATT as BES (issue #13), so the report records `bes-read`, not `huilian-read`. */
     private val besProbed = mutableSetOf<String>()
+
+    /** Addresses probed as Bluetrum (Pro 3 SE / XiaoBai, issue #11), so the report records `bluetrum-read`. */
+    private val bluetrumProbed = mutableSetOf<String>()
 
     /**
      * Runs the harmless Huilian read test on one connected device (user's tap, see [SppLink.probeHuilian]) and keeps
@@ -472,6 +480,26 @@ class AppModel(private val app: Application) {
         }
         besProbed.add(address)
         return result
+    }
+
+    /**
+     * Runs the harmless Bluetrum read test (Pro 3 SE / XiaoBai, issue #11) over classic SPP on one connected device
+     * (user's tap, see [SppLink.probeBluetrum]) and keeps the answers for the report. The FOT/OTA magic is never sent.
+     * Returns the answers readable for the dialog, or throws with the reason.
+     */
+    suspend fun probeBluetrum(address: String): List<SppLink.BluetrumAnswer> {
+        val answers = try {
+            (link ?: throw java.io.IOException("Bluetooth not available")).probeBluetrum(address)
+        } catch (e: Exception) {
+            probeResults[address] = mapOf("SPP" to "could not connect: ${e.message ?: e.javaClass.simpleName}")
+            bluetrumProbed.add(address)
+            throw e
+        }
+        probeResults[address] = answers.associate { a ->
+            "${a.query} ${a.label}" to (a.raw?.joinToString(" ") { "%02X".format(it) } ?: "no answer")
+        }
+        bluetrumProbed.add(address)
+        return answers
     }
 
     /** Still no RACE buds some seconds after the search began: the UI offers the report for unknown earbuds. */

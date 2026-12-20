@@ -1,0 +1,73 @@
+package io.github.janhurn9400.flyeq.race
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Bluetrum read-only decoding (Pro 3 SE / XiaoBai, issue #11), same vectors as RaceKit
+ * (shared/fixtures/bluetrum-reads.json). Ported from AirReps Studio; not verified on real Bluetrum buds.
+ */
+class BluetrumTest {
+    private val dir = File(System.getProperty("fixtures") ?: "../../shared/fixtures")
+    private val bt = Json.parseToJsonElement(File(dir, "bluetrum-reads.json").readText()).jsonObject["bluetrum"]!!.jsonObject
+
+    private fun bytes(hex: String) = ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    private fun obj(key: String) = bt[key]!!.jsonObject
+    private fun stream(key: String) = bytes(obj(key)["stream"]!!.jsonPrimitive.content)
+
+    @Test fun guardAllowsOnlyTheFourQueries() {
+        for (f in bt["allowedFrames"]!!.jsonArray) assertTrue(f.jsonPrimitive.content, Bluetrum.Guard.check(bytes(f.jsonPrimitive.content)))
+        for (f in bt["blockedFrames"]!!.jsonArray) assertFalse(f.jsonPrimitive.content, Bluetrum.Guard.check(bytes(f.jsonPrimitive.content)))
+        assertTrue(Bluetrum.probeReads.all { Bluetrum.Guard.check(it.first) })
+    }
+
+    @Test fun fotMagicIsNeverAllowed() {
+        assertFalse(Bluetrum.Guard.check(Bluetrum.FOT_AUTH_MAGIC))
+    }
+
+    @Test fun crcMatchesTheDocumentedReplies() {
+        assertTrue(Bluetrum.verifyCrc16(stream("eq")))
+        assertTrue(Bluetrum.verifyCrc16(stream("drc")))
+        val bad = stream("eq"); bad[6] = (bad[6].toInt() xor 0xFF).toByte()
+        assertFalse(Bluetrum.verifyCrc16(bad))
+    }
+
+    @Test fun parsesEqCaps() {
+        val eq = obj("eq")
+        val caps = Bluetrum.parseEqCaps(stream("eq"))
+        assertNotNull(caps)
+        assertEquals(eq["maxBands"]!!.jsonPrimitive.int, caps!!.maxBands)
+        assertEquals(eq["ancEqSupported"]!!.jsonPrimitive.booleanOrNull, caps.ancEqSupported)
+        assertEquals(eq["protocolVersion"]!!.jsonPrimitive.int, caps.protocolVersion)
+    }
+
+    @Test fun parsesDrcCaps() {
+        val caps = Bluetrum.parseDrcCaps(stream("drc"))
+        assertNotNull(caps)
+        assertEquals(obj("drc")["bands"]!!.jsonPrimitive.int, caps!!.bands)
+    }
+
+    @Test fun detectsAncPresence() {
+        assertTrue(Bluetrum.ancPresent(stream("anc")))
+        assertFalse(Bluetrum.ancPresent(byteArrayOf(0, 0, 0, 0)))
+    }
+
+    @Test fun parsesAec() {
+        val aec = obj("aec")
+        val a = Bluetrum.parseAec(stream("aec"))
+        assertNotNull(a)
+        assertEquals(aec["micAnalogGain"]!!.jsonPrimitive.int, a!!.micAnalogGain)
+        assertEquals(aec["micDigitalGain"]!!.jsonPrimitive.int, a.micDigitalGain)
+    }
+}
+
+private val kotlinx.serialization.json.JsonPrimitive.int: Int get() = content.toInt()

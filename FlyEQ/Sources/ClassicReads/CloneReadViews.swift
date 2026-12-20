@@ -131,6 +131,110 @@ struct HuilianReadSection: View {
     }
 }
 
+/// Mac only: the read test for Bluetrum earbuds (Pro 3 SE / XiaoBai, issue #11) over classic SPP, in the unknown
+/// earbuds report. Shown when the GATT survey recognised a XiaoBai device. Lists connected devices with SPP but
+/// without the Airoha channel; a tap sends the four ASCII read queries (EQ, noise control, DRC, call mic) and shows
+/// what came back. The FOT/OTA magic is never sent and nothing is written. The answers go into the report.
+struct BluetrumReadSection: View {
+    let probe: UnknownDevicesProbe
+    @State private var devices: [ClassicSPP.Device] = []
+    @State private var checked = false
+    @State private var running: String?
+    @State private var results: [String: Result] = [:]
+    @State private var asking: ClassicSPP.Device?
+
+    struct Result {
+        var rows: [(String, String)] = []
+        var error: String?
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Read test for the Pro 3 SE").font(.app(.headline, weight: .demiBold))
+            Text("For Pro 3 SE / XiaoBai earbuds (Bluetrum chip). FlyEQ asks over the serial port what the EQ, noise control, dynamic range and call microphone look like, nothing else, and writes nothing. Ported from AirReps Studio and not yet tested on these earbuds.")
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                devices = ClassicSPP.connectedDevices().filter(\.huilianCandidate)
+                checked = true
+            } label: {
+                Label("Find connected earbuds with a serial port", systemImage: "cable.connector")
+                    .oneLine().frame(maxWidth: .infinity)
+            }
+            .glassButton()
+            .disabled(running != nil)
+            if checked, devices.isEmpty {
+                Text("No connected device offers a serial port. The Pro 3 SE needs to be connected to this Mac.")
+                    .font(.app(.footnote))
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(devices) { device in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(device.name).font(.app(.callout, weight: .demiBold))
+                        Spacer()
+                        if running == device.id {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Button("Read") { asking = device }
+                                .glassButton()
+                                .disabled(running != nil)
+                        }
+                    }
+                    if let result = results[device.id] {
+                        if let error = result.error {
+                            Text(error).font(.app(.footnote)).foregroundStyle(.orange)
+                        }
+                        ForEach(result.rows, id: \.0) { row in
+                            LabeledContent(row.0, value: row.1).font(.app(.footnote))
+                        }
+                    }
+                }
+                .padding(12)
+                .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
+            }
+        }
+        .alert("Run the read test?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+               presenting: asking) { device in
+            Button("Read") { Task { await run(device) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("FlyEQ opens the serial port of these earbuds briefly and sends four read commands. Nothing is changed on the earbuds.")
+        }
+    }
+
+    private func run(_ device: ClassicSPP.Device) async {
+        running = device.id
+        defer { running = nil }
+        var result = Result()
+        var entry = UnknownDevice(name: device.name, source: "classic", connected: true, uuids: device.uuids)
+        entry.guess = "xiaobai"
+        do {
+            let answers = try await ClassicSPP.bluetrumReads(device)
+            var probeMap: [String: String] = [:]
+            for (read, payload) in answers {
+                let query = String(decoding: read.frame, as: UTF8.self)
+                let key = "\(query) \(read.label)"
+                guard let payload else {
+                    probeMap[key] = "no answer"
+                    result.rows.append((read.label, String(localized: "no answer")))
+                    continue
+                }
+                probeMap[key] = payload.map { String(format: "%02X", $0) }.joined(separator: " ")
+                let hex = probeMap[key]!
+                result.rows.append((read.label, Bluetrum.describe(read, payload) ?? hex))
+            }
+            entry.probe = probeMap
+        } catch {
+            result.error = error.localizedDescription
+            entry.probe = ["SPP": "could not connect: \(error.localizedDescription)"]
+        }
+        results[device.id] = result
+        probe.addClassic(entry)
+    }
+}
+
 /// Mac only: "Check for HR build" for connected Airoha buds that FlyEQ can't control (chip AB1562/AB1563, not
 /// verified). Sends exactly `AT+CB` on the serial port and shows the status read only.
 struct HRCheckRow: View {

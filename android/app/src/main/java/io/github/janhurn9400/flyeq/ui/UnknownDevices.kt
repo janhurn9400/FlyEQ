@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.Box
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.race.CloneModel
 import io.github.janhurn9400.flyeq.race.Bes
+import io.github.janhurn9400.flyeq.race.Bluetrum
 import io.github.janhurn9400.flyeq.race.Huilian
 import io.github.janhurn9400.flyeq.race.UnknownDevicesReport
 import io.github.janhurn9400.flyeq.race.UnknownDevicesReport.CloneAnswer
@@ -76,6 +77,9 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
     // BES read test (BLE GATT): which device is asked about / running.
     var besAsk by remember { mutableStateOf<String?>(null) }
     var besRunning by remember { mutableStateOf<String?>(null) }
+    // Bluetrum read test (Pro 3 SE / XiaoBai, classic SPP): which device is asked about / running.
+    var bluetrumAsk by remember { mutableStateOf<String?>(null) }
+    var bluetrumRunning by remember { mutableStateOf<String?>(null) }
     val noAnswer = stringResource(R.string.unknown_probe_no_answer)
     var issue by remember { mutableStateOf<io.github.janhurn9400.flyeq.race.IssueLink?>(null) }
     // "Are these AirPods-style earbuds?": FlyEQ is made for clones; brand headphones open no issue.
@@ -133,14 +137,25 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
                                 Text(stringResource(R.string.unknown_qualcomm_guess), color = AppColor.warn,
                                     style = MaterialTheme.typography.labelLarge)
                             }
-                            // Read test only for connected devices with SPP and without the Airoha channel.
+                            // Read test only for connected devices with SPP and without the Airoha channel. Both the
+                            // Huilian and the Pro 3 SE (Bluetrum) buds use the same serial port, so FlyEQ can't tell
+                            // them apart here; it offers both and the user picks the one that matches their earbuds.
                             if (d.connected == true && Huilian.canProbe(d.uuids)) {
+                                val busy = probeRunning != null || bluetrumRunning != null || besRunning != null
                                 if (probeRunning == address) {
                                     Text(stringResource(R.string.unknown_probe_running), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 } else {
-                                    OutlinedButton(enabled = probeRunning == null, onClick = { probeAsk = address }) {
+                                    OutlinedButton(enabled = !busy, onClick = { probeAsk = address }) {
                                         Text(stringResource(R.string.unknown_probe))
+                                    }
+                                }
+                                if (bluetrumRunning == address) {
+                                    Text(stringResource(R.string.unknown_probe_running), style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                } else {
+                                    OutlinedButton(enabled = !busy, onClick = { bluetrumAsk = address }) {
+                                        Text(stringResource(R.string.unknown_bluetrum_probe))
                                     }
                                 }
                                 probeLines[address]?.forEach { line ->
@@ -275,6 +290,35 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
                 }) { Text(stringResource(R.string.unknown_probe_start)) }
             },
             dismissButton = { TextButton(onClick = { besAsk = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    bluetrumAsk?.let { address ->
+        // Explicit consent: the Pro 3 SE (Bluetrum) read test over classic SPP (four ASCII queries, no writes, never
+        // the FOT/OTA magic), ported from AirReps Studio and not yet verified on these earbuds.
+        AlertDialog(
+            onDismissRequest = { bluetrumAsk = null },
+            title = { Text(stringResource(R.string.unknown_bluetrum_probe_title)) },
+            text = { Text(stringResource(R.string.unknown_bluetrum_probe_hint)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    bluetrumAsk = null
+                    bluetrumRunning = address
+                    scope.launch {
+                        val lines = try {
+                            model.probeBluetrum(address).map { a ->
+                                val text = a.raw?.let { Bluetrum.describe(a.label, it) ?: it.joinToString(" ") { b -> "%02X".format(b) } }
+                                    ?: noAnswer
+                                "${a.label}: $text"
+                            }
+                        } catch (e: Exception) {
+                            listOf(context.getString(R.string.unknown_probe_failed, e.message ?: e.javaClass.simpleName))
+                        }
+                        probeLines = probeLines + (address to lines)
+                        bluetrumRunning = null
+                    }
+                }) { Text(stringResource(R.string.unknown_probe_start)) }
+            },
+            dismissButton = { TextButton(onClick = { bluetrumAsk = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     issue?.let { link ->

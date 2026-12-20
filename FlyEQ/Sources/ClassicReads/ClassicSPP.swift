@@ -82,6 +82,33 @@ enum ClassicSPP {
         return out
     }
 
+    /// Bluetrum read test (Pro 3 SE / XiaoBai): the four ASCII queries one after the other. Command → raw reply
+    /// (nil = no answer). Each frame passes `Bluetrum.Guard` first; the FOT/OTA magic is never sent.
+    static func bluetrumReads(_ device: Device) async throws -> [(Bluetrum.Read, [UInt8]?)] {
+        let link = try await Link.open(device)
+        defer { link.close() }
+        var out: [(Bluetrum.Read, [UInt8]?)] = []
+        for read in Bluetrum.Read.allCases {
+            var buffer: [UInt8] = []
+            try await link.exchange(read.frame, guard: Bluetrum.Guard.check, timeout: Bluetrum.timeout) { bytes in
+                buffer += bytes
+                return Self.bluetrumComplete(read, buffer)
+            }
+            out.append((read, buffer.isEmpty ? nil : buffer))
+        }
+        return out
+    }
+
+    /// A Bluetrum reply looks complete once it parses (CRC-checked for EQ/DRC), so the read can stop before the timeout.
+    private static func bluetrumComplete(_ read: Bluetrum.Read, _ b: [UInt8]) -> Bool {
+        switch read {
+        case .eqCaps: Bluetrum.parseEqCaps(b) != nil
+        case .drcCaps: Bluetrum.parseDrcCaps(b) != nil
+        case .ancMode: Bluetrum.ancPresent(b)
+        case .aec: Bluetrum.parseAec(b) != nil
+        }
+    }
+
     /// HR check: exactly `AT+CB`, then the answer lines for up to 3 s. Serial numbers are dropped by the parser.
     static func hrStatus(_ device: Device) async throws -> HRBuild.Status {
         let link = try await Link.open(device)

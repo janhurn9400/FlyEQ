@@ -110,9 +110,10 @@ final class UnknownDevicesProbe {
         var methods: [String] = []
         if checkedConnected { methods.append("connected") }
         if !inspected.isEmpty { methods.append("scan") }
-        let huilianRead = classic.contains { $0.probe != nil }           // Mac/Android over classic SPP
-            || devices.contains { $0.guess == "huilian" && $0.probe != nil } // iPhone over BLE GATT
+        let huilianRead = classic.contains { $0.probe != nil && $0.guess != "xiaobai" } // Mac/Android over classic SPP
+            || devices.contains { $0.guess == "huilian" && $0.probe != nil }            // iPhone over BLE GATT
         if huilianRead { methods.append("huilian-read") }
+        if classic.contains(where: { $0.guess == "xiaobai" && $0.probe != nil }) { methods.append("bluetrum-read") }
         if devices.contains(where: { $0.guess == "bes" && $0.probe != nil }) { methods.append("bes-read") }
         let note = earbuds.trimmingCharacters(in: .whitespacesAndNewlines)
         let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note,
@@ -240,16 +241,23 @@ struct QualcommNotice: View {
     }
 }
 
-/// XiaoBai earbuds (Jenny Pro 3 SE): no Airoha chip and no companion app whose commands FlyEQ could learn.
+/// XiaoBai earbuds (Jenny Pro 3 SE): a Bluetrum chip, no Airoha channel. Controlled only over a serial port (SPP),
+/// which the Mac and Android can reach but the iPhone cannot.
 struct XiaoBaiNotice: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Probably XiaoBai earbuds (e.g. Pro 3 SE)").font(.app(.callout, weight: .demiBold))
                     .foregroundStyle(AppColor.warn)
-                Text("These earbuds have no Airoha chip and no companion app, so FlyEQ can't control them.")
+                #if os(macOS)
+                Text("These have a Bluetrum chip, not Airoha. They talk over a serial port instead. FlyEQ can't control them yet, but there's a read test below.")
                     .font(.app(.footnote))
                     .fixedSize(horizontal: false, vertical: true)
+                #else
+                Text("These have a Bluetrum chip, not Airoha. They can only be reached over a serial port, which the iPhone doesn't allow — so FlyEQ can't talk to them here. On a Mac or on Android there's a read test. Your report still helps.")
+                    .font(.app(.footnote))
+                    .fixedSize(horizontal: false, vertical: true)
+                #endif
             }
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(AppColor.warn)
@@ -304,6 +312,10 @@ struct UnknownDevicesView: View {
                     scanSection
                     BESReadSection(probe: probe)
                     #if os(macOS)
+                    if probe.devices.contains(where: { $0.guess == "xiaobai" })
+                        || probe.hits.contains(where: { $0.device.guess == "xiaobai" }) {
+                        BluetrumReadSection(probe: probe)
+                    }
                     HuilianReadSection(probe: probe)
                     #else
                     HuilianBLEReadSection(probe: probe)

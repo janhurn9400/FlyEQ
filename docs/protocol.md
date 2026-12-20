@@ -54,7 +54,7 @@ Every write command is approved by the maintainer one by one and added to both a
 Test procedure (`race_cli.py set-noise` / `set-eq`): read the settings and back them up to `captures/settings-backup-*.hex` → set → read back (index 9) → compare with the state before → reset after 10 s and check again. `set-eq` reports all changed bytes (index 10 too) to find the position of the preset in the settings array. The preset to return to is passed with `--back`.
 Deviation from CLAUDE.md rule 3: the first test ran in the CLI instead of the web app, because Chrome on the Mac cannot connect (see below).
 
-Approved read commands outside RACE (own guards, only on the user's tap): Huilian `C0 03/05/09/59` (see "Huilian earbuds"), HR `AT+CB` (see "HR builds").
+Approved read commands outside RACE (own guards, only on the user's tap): Huilian `C0 03/05/09/59` (see "Huilian earbuds"), HR `AT+CB` (see "HR builds"), BES five getters (see "BES2600 earbuds"), Bluetrum `EQ?#`/`ANC?`/`DR?#`/`aec?` (see "Bluetrum earbuds").
 
 ## Connecting from the Mac (verified 2026-12-03)
 
@@ -899,3 +899,28 @@ These are getters only. The allowlist `BES.Guard` (RaceKit `CloneReads.swift`, v
 **Detection in FlyEQ (without sending):** the GATT survey sees the BES service → `UnknownDevice.gattGuess` returns `"bes"`, which keeps the report's issue gate open (BES is not a foreign chip). The unknown-earbuds report then offers "Read test over Bluetooth" (`BESReadSection`) on the user's tap and confirmation.
 
 **Not supported for control yet:** without a real capture of HBluetooth (and without a read command for the current ANC/EQ state) nothing is written to BES buds. The read test exists to collect the first real response bytes.
+
+## Bluetrum earbuds (Pro 3 SE / XiaoBai), no RACE (research 2026-12-20)
+
+Issue #11 (Linde612) reported "Pro 3 SE – Jenny" earbuds. They are **Bluetrum (中科蓝讯) BT892x/BT893x** silicon, not Airoha, with no companion app. All of the following is **ported from AirReps Studio** (MIT, `src/lib/bluetrum.ts`, `docs/bluetrum-pro3-se.md`), where it is hardware-verified on a real Pro 3 SE; **we have not tested it on these earbuds**. Only facts taken over, no code copied verbatim.
+
+**Transport:** classic Bluetooth, **SPP/RFCOMM channel 1** (`0x1101`, MTU 256). Over BLE they expose only a spoofed Apple Device Information service (`180A`: the `A3065` / firmware strings our report already reads) and a spoofed Find My service (`4715650B-5E9D-4AC2-B898-A4FC0AA5DF78`); the consumer control GATT services are **not** enabled on this firmware. So the control path is SPP only: the **Mac** (IOBluetooth) and **Android** (RFCOMM) can reach it, the **iPhone cannot** (no SPP for third-party apps, no GATT control channel). iOS therefore detects and reports these buds but offers no read test.
+
+**Detection (without sending):** the GATT survey sees the Find My service → `UnknownDevice.gattGuess` returns `"xiaobai"` (keeps the report's issue gate open; these are clones, not a foreign chip). On the Mac the report then shows `BluetrumReadSection`; on Android, where SDP shows only SPP (the same as Huilian), both the Huilian and the Pro 3 SE read test are offered and the user picks.
+
+**Approved read commands (own guard `Bluetrum.Guard`, only on the user's tap):** four plain ASCII queries, no CRC on the way out.
+
+| Query | Bytes | Reply | Meaning |
+|---|---|---|---|
+| `EQ?#` | `45 51 3F 23` | `EQ0*`/`EQ1*` + 12-byte caps | handshake; PEQ band count, ANC-EQ flag |
+| `ANC?` | `41 4E 43 3F` | `ANC*` (`41 4E 43 2A`) | noise-control subsystem present (no mode read-back) |
+| `DR?#` | `44 52 3F 23` | `DR0*` + 12-byte caps | dynamic-range (DRC) band count |
+| `aec?` | `61 65 63 3F` | 11-byte `aec…` | call mic analog/digital/post gain + AEC |
+
+Replies carry a trailing **CRC-16/CCITT-FALSE** (poly `0x1021`, init `0xFFFF`, non-reflected, little-endian on the wire); `Bluetrum.verifyCrc16` checks EQ and DRC. Parsers and these vectors live in RaceKit `Bluetrum.swift`, mirrored in `android/race/Bluetrum.kt`, tested against `shared/fixtures/bluetrum-reads.json` (`swift test`, `:race:test`). The read test is `ClassicSPP.bluetrumReads` (Mac) and `SppLink.probeBluetrum` (Android); answers are stored raw (hex) in `unknownDevices.devices[].probe`, method `bluetrum-read`, decoded on screen where possible.
+
+**Safety — the FOT/OTA magic is NEVER sent:** AirReps Studio documents that the auth sequence `CC AA 55 EE 12 19 E4` latches the firmware into FOT (OTA) mode, after which the SPP dispatcher swallows every later frame until the link drops. `Bluetrum.fotAuthMagic` is kept only so a test asserts the guard rejects it. This matches CLAUDE.md hard rule 1 (no OTA/flash) anyway.
+
+**Not supported for control yet:** the writes (`EQ0#` live PEQ, `ANC` 16-byte, `aec` 10-byte) are RAM-only in Studio but each needs a CLI test on real Bluetrum buds and approval (rules 3/6) before FlyEQ would send them. The read test exists to collect the first real response bytes.
+
+Credit: AirReps Studio (github.com/airpodsreplicas/airreps-studio), Bluetrum support.
