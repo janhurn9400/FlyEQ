@@ -562,13 +562,13 @@ offline Android 15 emulator, recovered the parts the 2026-12-08 review could not
 RACE command was sent**; the emulator passed only the privacy consent dialog (Bluetooth/Wi-Fi off). Everything below
 is recovered Java/SDK code, not observed traffic, and is **not confirmed on AB1571**.
 
-**Caveat on which app this is.** The recovered manifest package is `com.airoha.twshelper` with launcher classes under
-`com.airoha.utapp.sdk`, 107 layouts and a full engineer MMI — that looks like **Airoha's SDK helper/test app**, not
-the slim consumer Flycc. The user believes they downloaded the normal Flycc, so this is likely a mislabeled download
-(or the Android build ships on that package; unconfirmed). Consequence: the **password mode and ear-detection
-sensitivity** were found in the `com.airoha.yfy.*` namespace, which looks like the consumer app and probably applies
-to real Flycc; the **broad engineer menu** (BLE select, Restore NVR, Custom Command, FOTA, antenna, ANC dump) lives in
-`com.airoha.utapp.sdk` and is the helper app's — do not assume a normal user's Flycc exposes it.
+**Which app this is (clarified 2026-12-20).** This **is** the consumer Flycc; the visible app, the password dialog and
+the engineering setting are Flycc's own. Its manifest package reads `com.airoha.twshelper` with launcher classes under
+`com.airoha.utapp.sdk` because Flycc **bundles the Airoha SDK**, which is why the dump also shows a broad engineer MMI.
+Consequence: the **password mode and ear-detection sensitivity** (`com.airoha.yfy.*`) are real Flycc UI and apply to
+the consumer app; the **broad engineer menu** (BLE select, Restore NVR, Custom Command, FOTA, antenna, ANC dump) comes
+from the bundled SDK path and **could not be opened from Flycc's UI** in the emulator, so a normal user very likely
+cannot reach it. We never implement it regardless.
 
 - **The password mode is not what we hoped.** `com.airoha.yfy.SettingFragment`: tap the batch-number label **five
   times within one second while no device is connected**, then enter password **`789456`** (stores
