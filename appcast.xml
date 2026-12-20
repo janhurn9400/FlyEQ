@@ -4,23 +4,20 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.18</title>
-      <sparkle:version>49</sparkle:version>
-      <sparkle:shortVersionString>0.9.18</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.19</title>
+      <sparkle:version>50</sparkle:version>
+      <sparkle:shortVersionString>0.9.19</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.18</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.19</link>
       <description><![CDATA[
-<h2>FlyEQ 0.9.18</h2>
-<p>New read-only test paths for more earbuds that aren't Airoha, so owners can send a diagnostics report that helps add support later. Nothing is ever written to the earbuds — every command passes an allowlist.</p>
+<h2>FlyEQ 0.9.19</h2>
+<p>A fix to the read-only test for earbuds that aren't Airoha. Nothing is ever written to the earbuds — every command passes an allowlist.</p>
 <ul>
-<li><b>Pro 3 SE / XiaoBai (Bluetrum chip):</b> a read test over the serial port on Mac and Android (EQ, noise control, dynamic range, call mic). The iPhone can't reach these earbuds over Bluetooth, so there it's detection and reporting only — the in-app notice now explains why.</li>
-<li><b>Huilian earbuds on iPhone:</b> a best-effort read test over Bluetooth LE, matching the one already on Mac and Android.</li>
-<li><b>BES2600 earbuds on Android:</b> the read test that was already on iPhone and Mac.</li>
+<li><b>macOS:</b> the serial-port read test for unsupported earbuds now identifies the chip itself. A Huilian chip and a Bluetrum one (Pro 3 SE / XiaoBai) can't be told apart from the serial port alone, so FlyEQ used to show two separate tests — and running the wrong one just returned "no answer". There is now a single test that probes both and reports the chip from whichever answers. Still read-only.</li>
 </ul>
-<p>These test paths are not yet verified on the respective hardware; they exist to collect the first real responses.</p>
-<p>Credits: Pro 3 SE (Bluetrum) support ported from AirReps Studio (https://github.com/airpodsreplicas/airreps-studio).</p>
+<p>Credits: Bluetrum (Pro 3 SE / XiaoBai) read commands ported from AirReps Studio (https://github.com/airpodsreplicas/airreps-studio).</p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.18/FlyEQ-0.9.18.dmg" length="10236928" type="application/x-apple-diskimage" sparkle:edSignature="2s5GX8M3JAtlSHlwKOJtFCX71AeQLukO6bmdBK2QgC294rF9IKOGUIaT8mlDfxNwc87hzQRfER8wWBRPCAkoCg=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.19/FlyEQ-0.9.19.dmg" length="10207232" type="application/x-apple-diskimage" sparkle:edSignature="HwumT/vSyDRsudUnrW0XzZeiq9D5pXEQT2ex63gZWnG4ipb+AX1lTUMIWH2+BYtSUZajAklkZMaUoeb9jgrNAA=="/>
     </item>
   </channel>
 </rss>

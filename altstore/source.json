@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.19",
+          "buildVersion": "50",
+          "date": "2026-12-21",
+          "localizedDescription": "# FlyEQ 0.9.19\n\nA fix to the read-only test for earbuds that aren't Airoha. Nothing is ever written to the earbuds — every command passes an allowlist.\n\n- **macOS:** the serial-port read test for unsupported earbuds now identifies the chip itself. A Huilian chip and a Bluetrum one (Pro 3 SE / XiaoBai) can't be told apart from the serial port alone, so FlyEQ used to show two separate tests — and running the wrong one just returned \"no answer\". There is now a single test that probes both and reports the chip from whichever answers. Still read-only.\n\nCredits: Bluetrum (Pro 3 SE / XiaoBai) read commands ported from AirReps Studio (https://github.com/airpodsreplicas/airreps-studio).",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.19/FlyEQ-0.9.19.ipa",
+          "size": 7853691,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.18",
           "buildVersion": "49",
           "date": "2026-12-20",

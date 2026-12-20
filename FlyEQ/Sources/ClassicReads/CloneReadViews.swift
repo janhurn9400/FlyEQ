@@ -3,18 +3,23 @@ import SwiftUI
 
 #if os(macOS)
 
-/// Mac only: the read test for Huilian earbuds over classic SPP, in the unknown earbuds report. Lists the connected
-/// devices with SPP but without the Airoha channel; a tap runs the four approved reads (model, firmware, battery,
-/// noise mode) and shows what came back. Nothing is written. The answers go into the report.
-struct HuilianReadSection: View {
+/// Mac only: one serial-port read test for AirPods-style clones without the Airoha channel, in the unknown earbuds
+/// report. A Huilian chip and a Bluetrum chip (Pro 3 SE / XiaoBai) can't be told apart from the serial port alone —
+/// both use SPP `0x1101` — so instead of making the user pick the right test, a tap probes both: it sends the
+/// Bluetrum ASCII queries first and, only if the `EQ?#` handshake doesn't answer, the Huilian `C0` reads, then
+/// identifies the chip from whichever replied. Every frame passes its family's guard; the FOT/OTA magic is never
+/// sent and nothing is written. The answers and the identified chip go into the report.
+struct ClassicReadSection: View {
     let probe: UnknownDevicesProbe
     @State private var devices: [ClassicSPP.Device] = []
     @State private var checked = false
     @State private var running: String?
-    @State private var results: [String: HuilianResult] = [:]
+    @State private var results: [String: Result] = [:]
     @State private var asking: ClassicSPP.Device?
 
-    struct HuilianResult {
+    struct Result {
+        /// "xiaobai", "huilian", or nil when neither protocol answered.
+        var chip: String?
         var rows: [(String, String)] = []
         var error: String?
     }
@@ -22,7 +27,7 @@ struct HuilianReadSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Read test over the serial port").font(.app(.headline, weight: .demiBold))
-            Text("For earbuds without the Airoha channel, e.g. with a Huilian chip. FlyEQ asks for model, firmware, battery and noise control mode, nothing else, and writes nothing.")
+            Text("For earbuds without the Airoha channel — a Huilian or a Bluetrum chip (Pro 3 SE / XiaoBai). FlyEQ can't tell those apart from the serial port alone, so it tries both read protocols, identifies the chip from what answers, and writes nothing. The Bluetrum part is ported from AirReps Studio and not yet tested on these earbuds.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -36,7 +41,7 @@ struct HuilianReadSection: View {
             .glassButton()
             .disabled(running != nil)
             if checked, devices.isEmpty {
-                Text("No connected device offers a serial port without the Airoha channel.")
+                Text("No connected device offers a serial port without the Airoha channel. The earbuds need to be connected to this Mac.")
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
             }
@@ -45,8 +50,16 @@ struct HuilianReadSection: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(device.name).font(.app(.callout, weight: .demiBold))
-                            if device.looksLikeHuilian {
-                                Text("Probably Huilian (AirPods emulation found)")
+                            if let chip = results[device.id]?.chip {
+                                Text(chip == "xiaobai"
+                                     ? String(localized: "Bluetrum (XiaoBai) answered")
+                                     : String(localized: "Huilian answered"))
+                                    .font(.app(.caption)).foregroundStyle(AppColor.good)
+                            } else if results[device.id] != nil {
+                                Text("Neither protocol answered")
+                                    .font(.app(.caption)).foregroundStyle(.secondary)
+                            } else if device.looksLikeHuilian {
+                                Text("AirPods emulation found — the chip is identified when you read")
                                     .font(.app(.caption)).foregroundStyle(.secondary)
                             }
                         }
@@ -77,130 +90,7 @@ struct HuilianReadSection: View {
             Button("Read") { Task { await run(device) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("FlyEQ opens the serial port of these earbuds briefly and sends four read commands. Nothing is changed on the earbuds.")
-        }
-    }
-
-    private func run(_ device: ClassicSPP.Device) async {
-        running = device.id
-        defer { running = nil }
-        var result = HuilianResult()
-        var entry = UnknownDevice(name: device.name, source: "classic", connected: true, uuids: device.uuids)
-        entry.guess = device.looksLikeHuilian ? "huilian" : nil
-        do {
-            let answers = try await ClassicSPP.huilianReads(device)
-            var probeMap: [String: String] = [:]
-            for (read, payload) in answers {
-                let key = String(format: "C0 %02X %@", read.rawValue, read.label)
-                guard let payload else {
-                    probeMap[key] = "no answer"
-                    result.rows.append((Self.title(read), String(localized: "no answer")))
-                    continue
-                }
-                probeMap[key] = ([0xC0, read.rawValue, UInt8(payload.count)] + payload)
-                    .map { String(format: "%02X", $0) }.joined(separator: " ")
-                result.rows.append((Self.title(read), Self.describe(read, payload)))
-            }
-            entry.probe = probeMap
-            // An answer at all is the strongest hint: other devices ignore `C0` frames.
-            if answers.contains(where: { $0.1 != nil }) { entry.guess = "huilian" }
-        } catch {
-            result.error = error.localizedDescription
-            entry.probe = ["SPP": "could not connect: \(error.localizedDescription)"]
-        }
-        results[device.id] = result
-        probe.addClassic(entry)
-    }
-
-    static func title(_ read: Huilian.Read) -> String {
-        switch read {
-        case .model: String(localized: "Model")
-        case .firmware: String(localized: "Firmware")
-        case .battery: String(localized: "Battery")
-        case .noiseMode: String(localized: "Noise control")
-        }
-    }
-
-    static func describe(_ read: Huilian.Read, _ payload: [UInt8]) -> String {
-        let hex = payload.map { String(format: "%02X", $0) }.joined(separator: " ")
-        switch read {
-        case .model, .firmware: return Huilian.text(payload) ?? hex
-        case .battery: return Huilian.battery(payload).map(CloneStatusText.battery) ?? hex
-        case .noiseMode: return Huilian.noiseMode(payload).map(CloneStatusText.noise) ?? hex
-        }
-    }
-}
-
-/// Mac only: the read test for Bluetrum earbuds (Pro 3 SE / XiaoBai, issue #11) over classic SPP, in the unknown
-/// earbuds report. Shown when the GATT survey recognised a XiaoBai device. Lists connected devices with SPP but
-/// without the Airoha channel; a tap sends the four ASCII read queries (EQ, noise control, DRC, call mic) and shows
-/// what came back. The FOT/OTA magic is never sent and nothing is written. The answers go into the report.
-struct BluetrumReadSection: View {
-    let probe: UnknownDevicesProbe
-    @State private var devices: [ClassicSPP.Device] = []
-    @State private var checked = false
-    @State private var running: String?
-    @State private var results: [String: Result] = [:]
-    @State private var asking: ClassicSPP.Device?
-
-    struct Result {
-        var rows: [(String, String)] = []
-        var error: String?
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Read test for the Pro 3 SE").font(.app(.headline, weight: .demiBold))
-            Text("For Pro 3 SE / XiaoBai earbuds (Bluetrum chip). FlyEQ asks over the serial port what the EQ, noise control, dynamic range and call microphone look like, nothing else, and writes nothing. Ported from AirReps Studio and not yet tested on these earbuds.")
-                .font(.app(.footnote))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                devices = ClassicSPP.connectedDevices().filter(\.huilianCandidate)
-                checked = true
-            } label: {
-                Label("Find connected earbuds with a serial port", systemImage: "cable.connector")
-                    .oneLine().frame(maxWidth: .infinity)
-            }
-            .glassButton()
-            .disabled(running != nil)
-            if checked, devices.isEmpty {
-                Text("No connected device offers a serial port. The Pro 3 SE needs to be connected to this Mac.")
-                    .font(.app(.footnote))
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(devices) { device in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(device.name).font(.app(.callout, weight: .demiBold))
-                        Spacer()
-                        if running == device.id {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Button("Read") { asking = device }
-                                .glassButton()
-                                .disabled(running != nil)
-                        }
-                    }
-                    if let result = results[device.id] {
-                        if let error = result.error {
-                            Text(error).font(.app(.footnote)).foregroundStyle(.orange)
-                        }
-                        ForEach(result.rows, id: \.0) { row in
-                            LabeledContent(row.0, value: row.1).font(.app(.footnote))
-                        }
-                    }
-                }
-                .padding(12)
-                .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
-            }
-        }
-        .alert("Run the read test?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
-               presenting: asking) { device in
-            Button("Read") { Task { await run(device) } }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("FlyEQ opens the serial port of these earbuds briefly and sends four read commands. Nothing is changed on the earbuds.")
+            Text("FlyEQ opens the serial port of these earbuds briefly and sends only read commands, for both chip families until one answers. Nothing is changed on the earbuds.")
         }
     }
 
@@ -209,29 +99,77 @@ struct BluetrumReadSection: View {
         defer { running = nil }
         var result = Result()
         var entry = UnknownDevice(name: device.name, source: "classic", connected: true, uuids: device.uuids)
-        entry.guess = "xiaobai"
+        var probeMap: [String: String] = [:]
         do {
-            let answers = try await ClassicSPP.bluetrumReads(device)
-            var probeMap: [String: String] = [:]
-            for (read, payload) in answers {
-                let query = String(decoding: read.frame, as: UTF8.self)
-                let key = "\(query) \(read.label)"
-                guard let payload else {
+            // 1. Bluetrum first: short ASCII queries. `EQ?#` is the handshake; a valid CRC reply identifies the chip,
+            //    and then we never send the Huilian `C0` frames to it.
+            let bluetrum = try await ClassicSPP.bluetrumReads(device)
+            var bluetrumRows: [(String, String)] = []
+            for (read, payload) in bluetrum {
+                let key = "\(String(decoding: read.frame, as: UTF8.self)) \(read.label)"
+                if let payload {
+                    let hex = payload.map { String(format: "%02X", $0) }.joined(separator: " ")
+                    probeMap[key] = hex
+                    bluetrumRows.append((read.label, Bluetrum.describe(read, payload) ?? hex))
+                } else {
                     probeMap[key] = "no answer"
-                    result.rows.append((read.label, String(localized: "no answer")))
-                    continue
+                    bluetrumRows.append((read.label, String(localized: "no answer")))
                 }
-                probeMap[key] = payload.map { String(format: "%02X", $0) }.joined(separator: " ")
-                let hex = probeMap[key]!
-                result.rows.append((read.label, Bluetrum.describe(read, payload) ?? hex))
+            }
+            let eqReply = bluetrum.first { $0.0 == .eqCaps }?.1
+            let isBluetrum = eqReply.flatMap(Bluetrum.parseEqCaps) != nil
+            if isBluetrum {
+                result.chip = "xiaobai"
+                entry.guess = "xiaobai"
+                result.rows = bluetrumRows
+            } else {
+                // 2. No Bluetrum handshake — try the Huilian `C0` reads. Huilian ignores the ASCII frames above
+                //    (its framing starts with `0xC0`), so sending them first does nothing to a Huilian device.
+                var huilianRows: [(String, String)] = []
+                let huilian = try await ClassicSPP.huilianReads(device)
+                for (read, payload) in huilian {
+                    let key = String(format: "C0 %02X %@", read.rawValue, read.label)
+                    if let payload {
+                        probeMap[key] = ([0xC0, read.rawValue, UInt8(payload.count)] + payload)
+                            .map { String(format: "%02X", $0) }.joined(separator: " ")
+                        huilianRows.append((Self.huilianTitle(read), Self.huilianDescribe(read, payload)))
+                    } else {
+                        probeMap[key] = "no answer"
+                        huilianRows.append((Self.huilianTitle(read), String(localized: "no answer")))
+                    }
+                }
+                // An answer at all is the strongest hint: other devices ignore `C0` frames.
+                if huilian.contains(where: { $0.1 != nil }) {
+                    result.chip = "huilian"
+                    entry.guess = "huilian"
+                }
+                result.rows = huilianRows
             }
             entry.probe = probeMap
         } catch {
             result.error = error.localizedDescription
-            entry.probe = ["SPP": "could not connect: \(error.localizedDescription)"]
+            entry.probe = probeMap.isEmpty ? ["SPP": "could not connect: \(error.localizedDescription)"] : probeMap
         }
         results[device.id] = result
         probe.addClassic(entry)
+    }
+
+    static func huilianTitle(_ read: Huilian.Read) -> String {
+        switch read {
+        case .model: String(localized: "Model")
+        case .firmware: String(localized: "Firmware")
+        case .battery: String(localized: "Battery")
+        case .noiseMode: String(localized: "Noise control")
+        }
+    }
+
+    static func huilianDescribe(_ read: Huilian.Read, _ payload: [UInt8]) -> String {
+        let hex = payload.map { String(format: "%02X", $0) }.joined(separator: " ")
+        switch read {
+        case .model, .firmware: return Huilian.text(payload) ?? hex
+        case .battery: return Huilian.battery(payload).map(CloneStatusText.battery) ?? hex
+        case .noiseMode: return Huilian.noiseMode(payload).map(CloneStatusText.noise) ?? hex
+        }
     }
 }
 

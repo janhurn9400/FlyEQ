@@ -17,7 +17,7 @@ final class UnknownDevicesProbe {
     private(set) var scanned = false
     var picked: Set<UUID> = []
     private(set) var inspected: [UnknownDevice] = []
-    /// Mac: devices read over classic SPP (`HuilianReadSection`), with their answers in `probe`.
+    /// Mac: devices read over classic SPP (`ClassicReadSection`), with their answers in `probe`.
     private(set) var classic: [UnknownDevice] = []
     /// BES2600 earbuds read over BLE GATT (`BESReadSection`), with their answers in `probe`. Only used as a fallback
     /// when the device isn't already in `connected`/`inspected`.
@@ -110,10 +110,13 @@ final class UnknownDevicesProbe {
         var methods: [String] = []
         if checkedConnected { methods.append("connected") }
         if !inspected.isEmpty { methods.append("scan") }
-        let huilianRead = classic.contains { $0.probe != nil && $0.guess != "xiaobai" } // Mac/Android over classic SPP
-            || devices.contains { $0.guess == "huilian" && $0.probe != nil }            // iPhone over BLE GATT
-        if huilianRead { methods.append("huilian-read") }
-        if classic.contains(where: { $0.guess == "xiaobai" && $0.probe != nil }) { methods.append("bluetrum-read") }
+        // Mac serial-port test: labelled by the frames actually sent, which are the keys in the probe map.
+        let classicProbes = classic.compactMap(\.probe)
+        let sentBluetrum = classicProbes.contains { $0.keys.contains { $0.hasPrefix("EQ?#") } }
+        let sentHuilianClassic = classicProbes.contains { $0.keys.contains { $0.hasPrefix("C0 ") } }
+        let huilianBLE = devices.contains { $0.guess == "huilian" && $0.probe != nil } // iPhone over BLE GATT
+        if sentHuilianClassic || huilianBLE { methods.append("huilian-read") }
+        if sentBluetrum { methods.append("bluetrum-read") }
         if devices.contains(where: { $0.guess == "bes" && $0.probe != nil }) { methods.append("bes-read") }
         let note = earbuds.trimmingCharacters(in: .whitespacesAndNewlines)
         let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note,
@@ -312,11 +315,7 @@ struct UnknownDevicesView: View {
                     scanSection
                     BESReadSection(probe: probe)
                     #if os(macOS)
-                    if probe.devices.contains(where: { $0.guess == "xiaobai" })
-                        || probe.hits.contains(where: { $0.device.guess == "xiaobai" }) {
-                        BluetrumReadSection(probe: probe)
-                    }
-                    HuilianReadSection(probe: probe)
+                    ClassicReadSection(probe: probe)
                     #else
                     HuilianBLEReadSection(probe: probe)
                     #endif
