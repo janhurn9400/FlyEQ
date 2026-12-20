@@ -71,7 +71,7 @@ struct BESReadSection: View {
                 rows.append((answer.read.label, Self.describe(answer.read, bytes) ?? hex))
             }
             // An answer at all is the strongest hint these really are BES buds that speak this protocol.
-            probe.attachBES(name: result.deviceName ?? device.name, guess: "bes", probe: map)
+            probe.attachProbe(name: result.deviceName ?? device.name, guess: "bes", probe: map)
         } catch BESReadProbe.ProbeError.notFound {
             errorText = String(localized: "No connected earbuds with a BES service were found.")
         } catch BESReadProbe.ProbeError.bluetoothOff {

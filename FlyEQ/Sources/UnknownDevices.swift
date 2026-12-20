@@ -89,8 +89,9 @@ final class UnknownDevicesProbe {
         classic.append(device)
     }
 
-    /// Attaches a BES read result to the matching device in place, or keeps it as its own entry if it isn't listed yet.
-    func attachBES(name: String?, guess: String?, probe map: [String: String]) {
+    /// Attaches a read-test result (BES or Huilian over GATT) to the matching device in place, or keeps it as its own
+    /// entry if it isn't listed yet.
+    func attachProbe(name: String?, guess: String?, probe map: [String: String]) {
         func patch(_ list: inout [UnknownDevice]) -> Bool {
             guard let i = list.firstIndex(where: { $0.name == name }) else { return false }
             list[i].probe = map
@@ -109,7 +110,9 @@ final class UnknownDevicesProbe {
         var methods: [String] = []
         if checkedConnected { methods.append("connected") }
         if !inspected.isEmpty { methods.append("scan") }
-        if classic.contains(where: { $0.probe != nil }) { methods.append("huilian-read") }
+        let huilianRead = classic.contains { $0.probe != nil }           // Mac/Android over classic SPP
+            || devices.contains { $0.guess == "huilian" && $0.probe != nil } // iPhone over BLE GATT
+        if huilianRead { methods.append("huilian-read") }
         if devices.contains(where: { $0.guess == "bes" && $0.probe != nil }) { methods.append("bes-read") }
         let note = earbuds.trimmingCharacters(in: .whitespacesAndNewlines)
         let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note,
@@ -302,6 +305,8 @@ struct UnknownDevicesView: View {
                     BESReadSection(probe: probe)
                     #if os(macOS)
                     HuilianReadSection(probe: probe)
+                    #else
+                    HuilianBLEReadSection(probe: probe)
                     #endif
                     saveSection
                 }
