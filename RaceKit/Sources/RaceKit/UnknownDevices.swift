@@ -142,6 +142,7 @@ public struct UnknownDevice: Codable, Sendable, Equatable {
         let all = Set(((services ?? []).map(\.uuid) + (uuids ?? [])).map(normalizedUUID))
         if all.contains(starFunService) { return "huilian" }
         if all.contains(xiaoBaiService) { return "xiaobai" }
+        if all.contains(normalizedUUID(BES.serviceUUID)) { return "bes" }
         if all.contains(where: { $0.hasSuffix(qualcommBase) }) { return "qualcomm" }
         return nil
     }

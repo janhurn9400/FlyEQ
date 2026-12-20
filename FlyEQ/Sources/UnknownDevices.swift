@@ -19,6 +19,9 @@ final class UnknownDevicesProbe {
     private(set) var inspected: [UnknownDevice] = []
     /// Mac: devices read over classic SPP (`HuilianReadSection`), with their answers in `probe`.
     private(set) var classic: [UnknownDevice] = []
+    /// BES2600 earbuds read over BLE GATT (`BESReadSection`), with their answers in `probe`. Only used as a fallback
+    /// when the device isn't already in `connected`/`inspected`.
+    private(set) var besRead: [UnknownDevice] = []
     private(set) var busy: Busy?
     private(set) var errorMessage: String?
     var earbuds = ""
@@ -77,8 +80,8 @@ final class UnknownDevicesProbe {
     }
     #endif
 
-    var devices: [UnknownDevice] { connected + inspected + classic }
-    var hasContent: Bool { checkedConnected || !inspected.isEmpty || !classic.isEmpty }
+    var devices: [UnknownDevice] { connected + inspected + classic + besRead }
+    var hasContent: Bool { checkedConnected || !inspected.isEmpty || !classic.isEmpty || !besRead.isEmpty }
 
     /// Adds or replaces (same name) a device from the serial port read test.
     func addClassic(_ device: UnknownDevice) {
@@ -86,11 +89,28 @@ final class UnknownDevicesProbe {
         classic.append(device)
     }
 
+    /// Attaches a BES read result to the matching device in place, or keeps it as its own entry if it isn't listed yet.
+    func attachBES(name: String?, guess: String?, probe map: [String: String]) {
+        func patch(_ list: inout [UnknownDevice]) -> Bool {
+            guard let i = list.firstIndex(where: { $0.name == name }) else { return false }
+            list[i].probe = map
+            if let guess { list[i].guess = guess }
+            return true
+        }
+        if patch(&connected) || patch(&inspected) { return }
+        besRead.removeAll { $0.name == name }
+        var d = UnknownDevice(name: name, source: "connected", connected: true)
+        d.guess = guess
+        d.probe = map
+        besRead.append(d)
+    }
+
     func report() -> Diagnostics {
         var methods: [String] = []
         if checkedConnected { methods.append("connected") }
         if !inspected.isEmpty { methods.append("scan") }
         if classic.contains(where: { $0.probe != nil }) { methods.append("huilian-read") }
+        if devices.contains(where: { $0.guess == "bes" && $0.probe != nil }) { methods.append("bes-read") }
         let note = earbuds.trimmingCharacters(in: .whitespacesAndNewlines)
         let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note,
                                           clone: clone?.rawValue)
@@ -279,6 +299,7 @@ struct UnknownDevicesView: View {
                     intro
                     connectedSection
                     scanSection
+                    BESReadSection(probe: probe)
                     #if os(macOS)
                     HuilianReadSection(probe: probe)
                     #endif

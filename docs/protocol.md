@@ -831,3 +831,29 @@ Static analysis with jadx, nothing executed. Confirms OpenHuilian and adds:
 - **Write (not approved):** `C0 A0 01 <n>` select factory EQ, `C0 A3 <len> <data>` send custom EQ, `C0 A4 …` save custom EQ (probably flash), EQ band = `00 <band> 00 00 <gain float32 LE>`. So Huilian buds would also have a freely adjustable EQ.
 - **Another product line in the same SDK:** "BIU" frames with head `0A`, 16-byte header (sequence, command `0x800x`, split, length, offset, CRC8-Maxim) for `metabuds_tws`, `MS7369`, `MS7771`. Not Huilian, irrelevant for FlyEQ.
 - **Product types (`C0 08`):** standard TWS devices of the 2nd/3rd generation, "pro", custom shapes and `yp3`; chip names include `TWS200`, `TWS200G`, `TWS206`.
+
+## BES2600 earbuds (HBluetooth), no RACE (research 2026-12-20)
+
+Another family of AirPods clones uses a **Bestechnic BES2600** chip (issue #13, "CsPro2 Hyb" / "Pro 3 V6 TB" area) and the **HBluetooth** app (iOS, `com.hsc.hbluetooth`). These are **not Airoha** and speak no RACE. Everything here comes from **static analysis of the decrypted HBluetooth binary** (`bes-lab/bes-findings.md`), **never tested on real BES hardware**, and no real response frame has been captured yet. Only facts taken over, no code.
+
+**Transport:** BLE **GATT** (not SPP), so the read test runs on iPhone too, unlike Huilian/HR. Primary service `01000100-0000-1000-8000-009078563412`; TX (write / write-without-response) `03000300-0000-1000-8000-009278563412`, RX (notify) `02000200-0000-1000-8000-009178563412`. A second service `66666666-…`/`77777777-…` appears in the issue #13 report but not as a string in the app binary; its role is unknown and FlyEQ does not touch it. TX/RX roles are probable, not yet confirmed on a live link.
+
+**Framing:** `A5 00 <len> <body>`, where `len = len(body) + 1` (one byte at offset 2). Body = command ID (u16 **little-endian**) + subcommand + parameters. No CRC in the getter path (a separate `assemblyData`/`getCrcData` path exists in the app; whether it wraps these commands before the BLE write is unconfirmed). Reply framing also starts with `A5` (response-field meanings not established; no complete captured reply).
+
+**Read (approved by the maintainer 2026-12-20 for the harmless read test, only these five):**
+
+| Command | Frame | Content |
+|---|---|---|
+| Supported functions | `A5 00 06 05 01 01 00 00` | `getSupportedFunctions` (cmd `0x0105`) |
+| Battery | `A5 00 06 0F 01 27 00 00` | `getCangInfo` (cmd `0x010F`); parser reads reply offsets 8/9/10, each masked `0x7F` = left/right/case, top bit unknown |
+| Noise mode | `A5 00 06 41 01 09 00 00` | `getCurrentNoiseReductionParameters` (cmd `0x0141`) |
+| EQ (normal) | `A5 00 06 31 01 14 00 00` | `getsNormalEqualization` (cmd `0x0131`) |
+| EQ (custom) | `A5 00 06 32 01 10 00 00` | `getsCustomEqualization` (cmd `0x0132`) |
+
+These are getters only. The allowlist `BES.Guard` (RaceKit `CloneReads.swift`, vectors `shared/fixtures/bes-reads.json`) lets exactly these five frames through and blocks everything else. On iOS and Mac the read test is `BESReadProbe` (its own CoreBluetooth central): connect to the peripheral offering the BES service, subscribe to RX, write each getter, collect the raw reply, disconnect. Answers are stored raw (hex) in `unknownDevices.devices[].probe` (method `bes-read`); the battery reply is also decoded on screen where possible. Nothing is written.
+
+**Write (not approved, only after a capture or CLI test on real BES buds and approval, rules 3/6):** the noise-control setter `setNoiseReductionState:` body `12 01 39 00 01 <value>` (full packet `A5 00 07 12 01 39 00 01 <value>`, UI maps `0` off / `1` ANC / `2` transparency), and the array-based custom-EQ setter `setsCustomEqualizationWithArray:HasData:` (16 bytes per band, one value scaled by 1000 when the entry has key `k`; per-band wire layout not yet decoded).
+
+**Detection in FlyEQ (without sending):** the GATT survey sees the BES service → `UnknownDevice.gattGuess` returns `"bes"`, which keeps the report's issue gate open (BES is not a foreign chip). The unknown-earbuds report then offers "Read test over Bluetooth" (`BESReadSection`) on the user's tap and confirmation.
+
+**Not supported for control yet:** without a real capture of HBluetooth (and without a read command for the current ANC/EQ state) nothing is written to BES buds. The read test exists to collect the first real response bytes.

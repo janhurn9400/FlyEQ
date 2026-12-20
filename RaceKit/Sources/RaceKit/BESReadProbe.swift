@@ -1,0 +1,187 @@
+@preconcurrency import CoreBluetooth
+import Foundation
+
+/// Read-only probe for BES2600 earbuds (HBluetooth, issue #13) over BLE GATT. Unlike Huilian/HR (classic SPP,
+/// Mac/Android only), these buds publish a BLE GATT service, so this runs on iPhone too.
+///
+/// It uses its own central, connects to one peripheral that offers the BES service (the audio link stays as it is),
+/// discovers the service, subscribes to the RX notify characteristic, writes **only** the getter frames from
+/// `BES.Read` — each one checked against `BES.Guard` first — collects the raw reply, and disconnects. It never writes
+/// a setter and never sends anything the guard does not allow. Approved by the maintainer 2026-12-20 (docs/protocol.md
+/// → "BES2600 earbuds"). Not yet verified on real BES hardware.
+@MainActor
+public final class BESReadProbe: NSObject {
+    public enum ProbeError: Error, Sendable, Equatable {
+        case bluetoothOff, unauthorized, bluetoothUnavailable
+        case notFound        // no connected peripheral offers the BES service
+        case blocked         // a frame failed the guard (should never happen: only getters are sent)
+    }
+
+    /// One command and the raw bytes the buds answered with (nil = no answer within the timeout).
+    public struct Answer: Sendable {
+        public let read: BES.Read
+        public let bytes: [UInt8]?
+    }
+
+    /// What the probe read, for the report and the UI.
+    public struct Result: Sendable {
+        public let deviceName: String?
+        public let answers: [Answer]
+        public var gotAnyAnswer: Bool { answers.contains { $0.bytes != nil } }
+    }
+
+    private var central: CBCentralManager?
+    private var current: CBPeripheral?
+    private var tx: CBCharacteristic?
+    private var rx: CBCharacteristic?
+    private var replyBuffer: [UInt8] = []
+
+    private var waiter: CheckedContinuation<Bool, Never>?
+    private var waiterID = 0
+
+    override public init() { super.init() }
+
+    private static let service = CBUUID(string: BES.serviceUUID)
+    private static let txUUID = CBUUID(string: BES.txUUID)
+    private static let rxUUID = CBUUID(string: BES.rxUUID)
+
+    /// Finds a connected peripheral that offers the BES service and runs the getter reads on it.
+    public func read(_ reads: [BES.Read] = BES.Read.allCases) async throws(ProbeError) -> Result {
+        let central = try await poweredCentral()
+        let peripherals = central.retrieveConnectedPeripherals(withServices: [Self.service])
+        guard let p = peripherals.first else { throw .notFound }
+        return try await run(p, reads: reads)
+    }
+
+    // MARK: Steps
+
+    private func poweredCentral() async throws(ProbeError) -> CBCentralManager {
+        if central == nil { central = CBCentralManager(delegate: self, queue: .main) }
+        guard let central else { throw .bluetoothUnavailable }
+        if central.state != .poweredOn { _ = await wait(seconds: 15) {} }
+        switch central.state {
+        case .poweredOn: return central
+        case .poweredOff: throw .bluetoothOff
+        case .unauthorized: throw .unauthorized
+        default: throw .bluetoothUnavailable
+        }
+    }
+
+    private func run(_ p: CBPeripheral, reads: [BES.Read]) async throws(ProbeError) -> Result {
+        guard let central else { throw .bluetoothUnavailable }
+        p.delegate = self
+        current = p
+        tx = nil; rx = nil
+        defer {
+            if let rx { p.setNotifyValue(false, for: rx) }
+            current = nil
+            central.cancelPeripheralConnection(p)
+        }
+
+        if p.state != .connected {
+            guard await wait(seconds: 10, { central.connect(p) }), p.state == .connected else { throw .notFound }
+        }
+        guard await wait(seconds: 10, { p.discoverServices([Self.service]) }),
+              let service = p.services?.first(where: { $0.uuid == Self.service }) else { throw .notFound }
+        guard await wait(seconds: 10, { p.discoverCharacteristics([Self.txUUID, Self.rxUUID], for: service) }) else {
+            throw .notFound
+        }
+        let chars = service.characteristics ?? []
+        tx = chars.first { $0.uuid == Self.txUUID }
+        rx = chars.first { $0.uuid == Self.rxUUID }
+        guard let tx, let rx else { throw .notFound }
+
+        _ = await wait(seconds: 5) { p.setNotifyValue(true, for: rx) }
+
+        let writeType: CBCharacteristicWriteType =
+            tx.properties.contains(.write) ? .withResponse : .withoutResponse
+
+        var answers: [Answer] = []
+        for read in reads {
+            let frame = read.frame
+            // Belt and braces: only getters this class produces, but the guard decides, never the loop.
+            guard BES.Guard.check(frame) else { throw .blocked }
+            replyBuffer = []
+            _ = await wait(seconds: 3) { p.writeValue(Data(frame), for: tx, type: writeType) }
+            answers.append(Answer(read: read, bytes: replyBuffer.isEmpty ? nil : replyBuffer))
+        }
+        return Result(deviceName: p.name, answers: answers)
+    }
+
+    /// Runs `start` and waits until a callback calls `finish`, or the time runs out (returns false).
+    private func wait(seconds: Double, _ start: () -> Void) async -> Bool {
+        finish(false)
+        waiterID += 1
+        let id = waiterID
+        return await withCheckedContinuation { c in
+            waiter = c
+            start()
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                guard let self, self.waiterID == id else { return }
+                self.finish(false)
+            }
+        }
+    }
+
+    private func finish(_ ok: Bool) {
+        let w = waiter
+        waiter = nil
+        w?.resume(returning: ok)
+    }
+}
+
+extension BESReadProbe: @preconcurrency CBCentralManagerDelegate {
+    public func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        guard current == nil else { return }
+        if central.state != .unknown, central.state != .resetting { finish(central.state == .poweredOn) }
+    }
+
+    public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard peripheral === current else { return }
+        finish(true)
+    }
+
+    public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        guard peripheral === current else { return }
+        finish(false)
+    }
+
+    public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
+                               error: Error?) {
+        guard peripheral === current else { return }
+        finish(false)
+    }
+}
+
+extension BESReadProbe: @preconcurrency CBPeripheralDelegate {
+    public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        guard peripheral === current else { return }
+        finish(error == nil)
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        guard peripheral === current else { return }
+        finish(error == nil)
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
+                           error: Error?) {
+        guard peripheral === current, characteristic.uuid == Self.rxUUID else { return }
+        finish(error == nil)
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        // The reply comes on the RX notify, not here; nothing to finish on a write ack.
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral === current, characteristic.uuid == Self.rxUUID,
+              let value = characteristic.value, error == nil else { return }
+        replyBuffer.append(contentsOf: value)
+        // Finish as soon as one full A5-framed reply has arrived (frame length = 2 + length byte at offset 2).
+        if replyBuffer.count >= 3, replyBuffer[0] == 0xA5, replyBuffer.count >= 2 + Int(replyBuffer[2]) {
+            finish(true)
+        }
+    }
+}

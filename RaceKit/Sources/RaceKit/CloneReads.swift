@@ -219,3 +219,84 @@ public enum HRBuild {
     public static let eqPresetNames = ["Balanced", "Bass Boost", "Soft Treble", "Vocal Boost", "Light Music",
                                        "Treble & Bass", "Custom"]
 }
+
+// MARK: - BES2600 (HBluetooth)
+
+/// Read-only support for BES2600 clones (HBluetooth app, issue #13). Unlike Huilian and HR builds (classic SPP,
+/// Mac/Android only), these buds publish BLE GATT services, so the read test can run on iPhone too. Built from static
+/// findings in the decrypted HBluetooth binary (bes-lab/bes-findings.md); every value here is probable, NOT verified
+/// on real BES buds, and no real response frame has been captured yet. Only getter/query commands are ever built; the
+/// noise and EQ setters are recorded in the findings but deliberately not here (CLAUDE.md hard rules 3, 6, 7). Its own
+/// guard, like `OutgoingGuard` for RACE. Vectors: shared/fixtures/bes-reads.json.
+public enum BES {
+    /// Primary GATT service (probable). TX = write, RX = notify. UUIDs from the issue #13 report and the app binary.
+    public static let serviceUUID = "01000100-0000-1000-8000-009078563412"
+    public static let txUUID = "03000300-0000-1000-8000-009278563412"
+    public static let rxUUID = "02000200-0000-1000-8000-009178563412"
+    public static let timeout: Duration = .seconds(3)
+
+    /// Frame envelope: `A5 00 <len> <body>`, where len = body length + 1 (one byte at offset 2).
+    public static let prefix: [UInt8] = [0xA5, 0x00]
+
+    /// The only commands ever sent: state getters. Body = command ID (u16 LE) + subcommand + `00 00`.
+    public enum Read: CaseIterable, Sendable {
+        case supportedFunctions, battery, noiseState, normalEq, customEq
+
+        var id: (cmd: UInt16, sub: UInt8) {
+            switch self {
+            case .supportedFunctions: (0x0105, 0x01)
+            case .battery: (0x010F, 0x27)
+            case .noiseState: (0x0141, 0x09)
+            case .normalEq: (0x0131, 0x14)
+            case .customEq: (0x0132, 0x10)
+            }
+        }
+
+        public var label: String {
+            switch self {
+            case .supportedFunctions: "Supported functions"
+            case .battery: "Battery"
+            case .noiseState: "Noise mode"
+            case .normalEq: "EQ (normal)"
+            case .customEq: "EQ (custom)"
+            }
+        }
+
+        public var frame: [UInt8] { BES.query(id.cmd, id.sub) }
+    }
+
+    /// Wrap a command body in the `A5 00 <len>` envelope.
+    public static func frame(body: [UInt8]) -> [UInt8] {
+        precondition(!body.isEmpty, "empty body")
+        precondition(body.count + 1 <= 0xFF, "body too long for a one-byte length field")
+        return prefix + [UInt8(body.count + 1)] + body
+    }
+
+    /// A getter: command ID (u16 LE) + subcommand + `00 00` (no parameters).
+    static func query(_ cmd: UInt16, _ sub: UInt8) -> [UInt8] {
+        frame(body: [UInt8(cmd & 0xFF), UInt8(cmd >> 8), sub, 0x00, 0x00])
+    }
+
+    /// Read-only allowlist: exactly the five getter frames, nothing else.
+    public enum Guard {
+        public static func check(_ frame: [UInt8]) -> Bool { Read.allCases.contains { $0.frame == frame } }
+    }
+
+    /// Mirror of HBluetooth's `getDeviceElectricityModelWithData:`: offsets 8/9/10, each masked with `0x7f` =
+    /// left/right/case. The top bit's meaning is unknown (likely charging), so charging is reported false for now.
+    /// UNVERIFIED against a real frame; kept identical to the app parser so a captured reply can confirm it.
+    public static func parseBattery(_ data: [UInt8]) -> CloneBattery? {
+        guard data.count >= 11 else { return nil }
+        func level(_ i: Int) -> CloneBatteryLevel {
+            let pct = Int(data[i] & 0x7F)
+            return pct <= 100 ? CloneBatteryLevel(percent: pct, charging: false)
+                              : CloneBatteryLevel(percent: nil, charging: false)
+        }
+        return CloneBattery(left: level(8), right: level(9), case: level(10))
+    }
+
+    /// GATT shows the BES service: the read test may be offered. Sends nothing.
+    public static func canProbe(uuids: [String]) -> Bool {
+        Set(uuids.map(UnknownDevice.normalizedUUID)).contains(UnknownDevice.normalizedUUID(serviceUUID))
+    }
+}

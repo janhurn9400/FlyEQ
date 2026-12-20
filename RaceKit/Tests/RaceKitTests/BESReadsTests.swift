@@ -1,0 +1,66 @@
+import Foundation
+import Testing
+@testable import RaceKit
+
+/// BES2600 read-only decoding (HBluetooth, issue #13). Vectors: shared/fixtures/bes-reads.json.
+/// Everything here is checked against the documented bytes; none of it is verified on real BES buds.
+struct BESReadsTests {
+    static func fixture() throws -> [String: Any] {
+        let url = URL(filePath: #filePath).deletingLastPathComponent()
+            .appending(path: "../../../shared/fixtures/bes-reads.json").standardized
+        let root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        return try #require(root["bes"] as? [String: Any])
+    }
+
+    static let bytes = AudioLinkTests.bytes
+
+    @Test func guardAllowsOnlyTheFiveGetters() throws {
+        let f = try Self.fixture()
+        for frame in f["allowedFrames"] as! [String] { #expect(BES.Guard.check(Self.bytes(frame)), "\(frame)") }
+        for frame in f["blockedFrames"] as! [String] { #expect(!BES.Guard.check(Self.bytes(frame)), "\(frame)") }
+        #expect(BES.Read.allCases.map(\.frame).allSatisfy(BES.Guard.check))
+    }
+
+    @Test func getterFramesMatchTheDocumentedBytes() throws {
+        let allowed = Set((try Self.fixture()["allowedFrames"] as! [String]).map(Self.bytes))
+        #expect(Set(BES.Read.allCases.map(\.frame)) == allowed)
+        // Spot-check one by hand: battery query A5 00 06 0F 01 27 00 00.
+        #expect(BES.Read.battery.frame == [0xA5, 0x00, 0x06, 0x0F, 0x01, 0x27, 0x00, 0x00])
+    }
+
+    @Test func framingLengthIsBodyPlusOne() {
+        let body: [UInt8] = [0x12, 0x01, 0x39, 0x00, 0x01]
+        let framed = BES.frame(body: body)
+        #expect(framed.prefix(2) == ArraySlice([0xA5, 0x00]))
+        #expect(framed[2] == UInt8(body.count + 1))
+        #expect(Array(framed.dropFirst(3)) == body)
+    }
+
+    @Test func batteryParserMasksTopBit() throws {
+        for b in try Self.fixture()["battery"] as! [[String: Any]] {
+            let bat = try #require(BES.parseBattery(Self.bytes(b["stream"] as! String)))
+            #expect(bat.left.percent == b["left"] as? Int)
+            #expect(bat.right.percent == b["right"] as? Int)
+            #expect(bat.case.percent == b["case"] as? Int)
+        }
+    }
+
+    @Test func batteryParserReportsOutOfRangeAsUnknown() throws {
+        let v = try #require(Self.fixture()["batteryUnknownCase"] as? [String: Any])
+        let bat = try #require(BES.parseBattery(Self.bytes(v["stream"] as! String)))
+        #expect(bat.case.percent == nil)   // 0x7F = 127 is out of range
+        #expect(bat.left.percent == 75)
+        #expect(bat.right.percent == 80)
+    }
+
+    @Test func batteryParserRejectsShortFrames() {
+        #expect(BES.parseBattery([0xA5, 0x00, 0x06, 0x0F, 0x01, 0x27, 0x00, 0x00]) == nil)
+    }
+
+    @Test func detectionSpotsTheBESService() {
+        let services = [GATTService(uuid: UnknownDevice.normalizedUUID(BES.serviceUUID), primary: true, characteristics: [])]
+        #expect(UnknownDevice.gattGuess(services: services) == "bes")
+        #expect(BES.canProbe(uuids: [BES.serviceUUID]))
+        #expect(!BES.canProbe(uuids: ["180A"]))
+    }
+}
