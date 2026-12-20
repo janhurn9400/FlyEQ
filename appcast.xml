@@ -4,24 +4,18 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.16</title>
-      <sparkle:version>47</sparkle:version>
-      <sparkle:shortVersionString>0.9.16</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.17</title>
+      <sparkle:version>48</sparkle:version>
+      <sparkle:shortVersionString>0.9.17</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.16</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.17</link>
       <description><![CDATA[
-<ul>
-<li><b>Device profiles (iPhone, Mac, Android):</b> every pair of earbuds gets its own profile with its own EQs, Personal Tuning, factory tunings, model choice and battery history. Known earbuds open their profile by themselves when they connect; new ones are recognised ("Pro 2 V5.3 TB recognised · Add"). Switch, rename or delete profiles from the menu on the earbuds' name, and edit another pair's EQs while it is not connected – nothing is sent to the connected earbuds then.</li>
-<li><b>Two identical pairs stay apart</b> (say one for the gym, one for home): earbuds are told apart by their device id (on Android their Bluetooth address). Earbuds that only look the same are asked about once ("Are these your …?"), and only profiles with the same chip and model are ever offered – a Max profile never lands on in-ears. Your EQs from before this version move to the earbuds they were made with.</li>
-<li><b>First launch waits for your earbuds:</b> the app opens once earbuds are added. Earbuds FlyEQ cannot control yet get the report on that page. No EQ can be made or imported before the first earbuds, so nothing you never heard plays on them.</li>
-<li><b>Find My Sound:</b> a blind final check of the found sound against the factory tuning; the result says whether it held up.</li>
-<li><b>Mac:</b> RACE over classic Bluetooth (RFCOMM) when the earbuds have no GATT service, and the read-only Huilian and HR checks from the unknown-earbuds report.</li>
-<li><b>Preset Gallery:</b> community presets only, each tile names the earbuds it was made on.</li>
-<li><b>Safety:</b> the classic Bluetooth channel is checked against the earbuds' service record before anything is sent; your own device name is hidden in the diagnostics report and log; a late answer to an NVKEY read can no longer be taken for the next one.</li>
-</ul>
-<p>Credits: Huilian and HR decoding, the RFCOMM channel check, log masking and the late-answer fix were learned from <a href="https://github.com/airpodsreplicas/airreps-studio">AirReps Studio</a>.</p>
+<h3>FlyEQ 0.9.17</h3>
+<p><b>BES2600 earbuds: read test (experimental)</b></p>
+<p>Some AirPods-style clones use a Bestechnic BES2600 chip (for example the "Pro 3 V6 TB" line with the HBluetooth app) instead of an Airoha chip. FlyEQ can't control them yet, but it now recognises them and offers a read-only test in the unknown-earbuds report, on iPhone and Mac. The test asks the earbuds for battery, noise mode and EQ over Bluetooth and shows the raw answers; it writes nothing and changes nothing. If you have such earbuds, running it and sending the report helps work out whether they can be supported.</p>
+<p>Nothing changes for Airoha earbuds.</p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.16/FlyEQ-0.9.16.dmg" length="10068480" type="application/x-apple-diskimage" sparkle:edSignature="Wbw0TYKKf24Hy+MQPBRjoajoDExh+G+agrd1ZNQjG6vAdgzrzZ6xRlK/2LYarNB0nVr+c3gw9xFHjQ2bmFrrCw=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.17/FlyEQ-0.9.17.dmg" length="10154496" type="application/x-apple-diskimage" sparkle:edSignature="EtISz05GALi22yH3p8fQeu6OlZRdXuQGa67J1TUJ38J4W5hGVsh7gcACMkxYJtWE5e58Zt+Ff1hK0STghtN0Bg=="/>
     </item>
   </channel>
 </rss>

@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.17",
+          "buildVersion": "48",
+          "date": "2026-12-20",
+          "localizedDescription": "## FlyEQ 0.9.17\n\n**BES2600 earbuds: read test (experimental)**\n\nSome AirPods-style clones use a Bestechnic BES2600 chip (for example the \"Pro 3 V6 TB\" line with the HBluetooth app) instead of an Airoha chip. FlyEQ can't control them yet, but it now recognises them and offers a read-only test in the unknown-earbuds report, on iPhone and Mac. The test asks the earbuds for battery, noise mode and EQ over Bluetooth and shows the raw answers; it writes nothing and changes nothing. If you have such earbuds, running it and sending the report helps work out whether they can be supported.\n\nNothing changes for Airoha earbuds.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.17/FlyEQ-0.9.17.ipa",
+          "size": 7816996,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.16",
           "buildVersion": "47",
           "date": "2026-12-19",
