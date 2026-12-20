@@ -404,8 +404,15 @@ class AppModel(private val app: Application) {
             "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, FlyEQ ${BuildConfig.VERSION_NAME}"
         val entries = unknownDeviceEntries()
         val report = io.github.janhurn9400.flyeq.race.UnknownDevicesReport(
-            methods = if (entries.any { probeResults.containsKey(it.first) }) listOf("bonded", "huilian-read") else listOf("bonded"),
-            devices = entries.map { (address, d) -> probeResults[address]?.let { d.copy(probe = it) } ?: d },
+            methods = buildList {
+                add("bonded")
+                if (entries.any { probeResults.containsKey(it.first) && it.first !in besProbed }) add("huilian-read")
+                if (entries.any { it.first in besProbed }) add("bes-read")
+            },
+            devices = entries.map { (address, d) ->
+                val withProbe = probeResults[address]?.let { d.copy(probe = it) } ?: d
+                if (address in besProbed && withProbe.probe != null) withProbe.copy(guess = "bes") else withProbe
+            },
             earbuds = earbuds.trim().ifEmpty { null },
             clone = clone,
         )
@@ -422,8 +429,11 @@ class AppModel(private val app: Application) {
         (if (DemoMode.huilian) listOf(DemoHuilian.ADDRESS to DemoHuilian.device) else emptyList()) +
             link?.unknownDeviceEntries().orEmpty()
 
-    /** Results of the Huilian read test by device address; memory only, merged into the report as `probe`. */
+    /** Results of a read test (Huilian or BES) by device address; memory only, merged into the report as `probe`. */
     private val probeResults = mutableMapOf<String, Map<String, String>>()
+
+    /** Addresses that were probed over BLE GATT as BES (issue #13), so the report records `bes-read`, not `huilian-read`. */
+    private val besProbed = mutableSetOf<String>()
 
     /**
      * Runs the harmless Huilian read test on one connected device (user's tap, see [SppLink.probeHuilian]) and keeps
@@ -441,6 +451,27 @@ class AppModel(private val app: Application) {
             "C0 %02X %s".format(a.cmd, a.label) to (a.raw?.joinToString(" ") { "%02X".format(it) } ?: "no answer")
         }
         return answers
+    }
+
+    /**
+     * Best-effort BES2600 read test (issue #13) over BLE GATT on one connected device (user's tap, see [SppLink.probeBes])
+     * and keeps the answers for the report. Returns the result for the dialog, or throws with the reason.
+     */
+    suspend fun probeBes(address: String): io.github.janhurn9400.flyeq.bt.BesGatt.Result {
+        val link = link ?: throw java.io.IOException("Bluetooth not available")
+        val result = try {
+            link.probeBes(address)
+        } catch (e: Exception) {
+            probeResults[address] = mapOf("GATT" to "could not connect: ${e.message ?: e.javaClass.simpleName}")
+            besProbed.add(address)
+            throw e
+        }
+        probeResults[address] = result.answers.associate { a ->
+            val frameHex = a.read.frame.joinToString(" ") { "%02X".format(it) }
+            "${a.read.label} [$frameHex]" to (a.raw?.joinToString(" ") { "%02X".format(it) } ?: "no answer")
+        }
+        besProbed.add(address)
+        return result
     }
 
     /** Still no RACE buds some seconds after the search began: the UI offers the report for unknown earbuds. */

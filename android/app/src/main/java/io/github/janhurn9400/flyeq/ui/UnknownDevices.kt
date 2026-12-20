@@ -42,6 +42,7 @@ import io.github.janhurn9400.flyeq.race.HR
 import androidx.compose.foundation.layout.Box
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.race.CloneModel
+import io.github.janhurn9400.flyeq.race.Bes
 import io.github.janhurn9400.flyeq.race.Huilian
 import io.github.janhurn9400.flyeq.race.UnknownDevicesReport
 import io.github.janhurn9400.flyeq.race.UnknownDevicesReport.CloneAnswer
@@ -72,6 +73,9 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
     var probeAsk by remember { mutableStateOf<String?>(null) }
     var probeRunning by remember { mutableStateOf<String?>(null) }
     var probeLines by remember { mutableStateOf(mapOf<String, List<String>>()) }
+    // BES read test (BLE GATT): which device is asked about / running.
+    var besAsk by remember { mutableStateOf<String?>(null) }
+    var besRunning by remember { mutableStateOf<String?>(null) }
     val noAnswer = stringResource(R.string.unknown_probe_no_answer)
     var issue by remember { mutableStateOf<io.github.janhurn9400.flyeq.race.IssueLink?>(null) }
     // "Are these AirPods-style earbuds?": FlyEQ is made for clones; brand headphones open no issue.
@@ -137,6 +141,20 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
                                 } else {
                                     OutlinedButton(enabled = probeRunning == null, onClick = { probeAsk = address }) {
                                         Text(stringResource(R.string.unknown_probe))
+                                    }
+                                }
+                                probeLines[address]?.forEach { line ->
+                                    Text(line, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            } else if (d.connected == true && !d.race) {
+                                // Best-effort BES2600 read test over BLE GATT (issue #13), for a connected non-Airoha device.
+                                if (besRunning == address) {
+                                    Text(stringResource(R.string.unknown_probe_running), style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                } else {
+                                    OutlinedButton(enabled = besRunning == null && probeRunning == null, onClick = { besAsk = address }) {
+                                        Text(stringResource(R.string.unknown_bes_probe))
                                     }
                                 }
                                 probeLines[address]?.forEach { line ->
@@ -226,6 +244,37 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
                 }) { Text(stringResource(R.string.unknown_probe_start)) }
             },
             dismissButton = { TextButton(onClick = { probeAsk = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    besAsk?.let { address ->
+        // Explicit consent: a best-effort BES read test over BLE GATT (five reads, no writes), unconfirmed on BES buds.
+        AlertDialog(
+            onDismissRequest = { besAsk = null },
+            title = { Text(stringResource(R.string.unknown_bes_probe_title)) },
+            text = { Text(stringResource(R.string.unknown_bes_probe_hint)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    besAsk = null
+                    besRunning = address
+                    scope.launch {
+                        val lines = try {
+                            model.probeBes(address).answers.map { a ->
+                                val text = a.raw?.let { raw ->
+                                    if (a.read == Bes.Read.Battery) Bes.parseBattery(raw)?.describe()
+                                        ?: raw.joinToString(" ") { "%02X".format(it) }
+                                    else raw.joinToString(" ") { "%02X".format(it) }
+                                } ?: noAnswer
+                                "${a.read.label}: $text"
+                            }
+                        } catch (e: Exception) {
+                            listOf(context.getString(R.string.unknown_probe_failed, e.message ?: e.javaClass.simpleName))
+                        }
+                        probeLines = probeLines + (address to lines)
+                        besRunning = null
+                    }
+                }) { Text(stringResource(R.string.unknown_probe_start)) }
+            },
+            dismissButton = { TextButton(onClick = { besAsk = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     issue?.let { link ->

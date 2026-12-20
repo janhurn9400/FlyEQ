@@ -345,6 +345,20 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     data class ProbeAnswer(val cmd: Int, val label: String, val raw: ByteArray?, val payload: ByteArray?)
 
     /**
+     * Best-effort BES2600 read test over BLE GATT (issue #13), delegating to [BesGatt]. Only on the user's tap and only
+     * for a device connected for audio right now (connecting to another would page it). Nothing is written.
+     */
+    suspend fun probeBes(address: String): BesGatt.Result {
+        val adapter = adapter ?: throw IOException("Bluetooth not available")
+        if (!hasPermission() || !adapter.isEnabled) throw IOException("Bluetooth off or no permission")
+        val connected = buildSet {
+            a2dp?.connectedDevices?.forEach { add(it.address) }
+            headset?.connectedDevices?.forEach { add(it.address) }
+        }
+        return BesGatt(context, adapter).probe(address, connected)
+    }
+
+    /**
      * Harmless read test for Huilian earbuds (docs/protocol.md → "Huilian earbuds"), only on the user's tap and only
      * for a device connected for audio right now (opening a socket to another one would page it). Opens SPP (0x1101),
      * sends exactly the four reads of [Huilian.probeReads], each through [Huilian.Guard], waits up to
