@@ -555,6 +555,44 @@ appended AES/XOR payload, length in the last 4 bytes). Flycc's `classes.dex` is 
 at run time. Only a run-time dump (e.g. frida-dexdump on a rooted device or emulator) would show the code; not worth
 it for these screens, since the SDK already shows the commands.
 
+#### Runtime dump of a "FlyCC 2.0.29" APK (2026-12-20; recovered package `com.airoha.twshelper`)
+
+A runtime DEX dump of a file the user downloaded as `FlyCC_v2.0.29.apk` (SHA-256 `29d220a9…1de092`), in an isolated,
+offline Android 15 emulator, recovered the parts the 2026-12-08 review could not. **No earbuds were connected and no
+RACE command was sent**; the emulator passed only the privacy consent dialog (Bluetooth/Wi-Fi off). Everything below
+is recovered Java/SDK code, not observed traffic, and is **not confirmed on AB1571**.
+
+**Caveat on which app this is.** The recovered manifest package is `com.airoha.twshelper` with launcher classes under
+`com.airoha.utapp.sdk`, 107 layouts and a full engineer MMI — that looks like **Airoha's SDK helper/test app**, not
+the slim consumer Flycc. The user believes they downloaded the normal Flycc, so this is likely a mislabeled download
+(or the Android build ships on that package; unconfirmed). Consequence: the **password mode and ear-detection
+sensitivity** were found in the `com.airoha.yfy.*` namespace, which looks like the consumer app and probably applies
+to real Flycc; the **broad engineer menu** (BLE select, Restore NVR, Custom Command, FOTA, antenna, ANC dump) lives in
+`com.airoha.utapp.sdk` and is the helper app's — do not assume a normal user's Flycc exposes it.
+
+- **The password mode is not what we hoped.** `com.airoha.yfy.SettingFragment`: tap the batch-number label **five
+  times within one second while no device is connected**, then enter password **`789456`** (stores
+  `flyccengineermode=1`). Its one concrete effect is a hidden **in-ear-detection sensitivity** card under "Automatic
+  Ear Detection": left/right sliders 0–100 %, Reset → 40 %, the right row hidden for one model. It shows only once a
+  config response is ≥ 39 bytes with byte 38 ≠ `0xFF`; the displayed values are read from response **bytes 37 and 38**.
+  This is **not** an ANC gain/balance control. We have only this display decode, **not** the read or the set command,
+  so it is a lead for a future capture, nothing to build yet.
+- **Separate unguarded "EngineerMode" (danger).** `MainActivity.setClickListenerOnActionBar()` has a three-taps-in-
+  three-seconds path (`changePrivilege(EngineerMode)`) that would expose **BLE radio selection, Restore NVR and Custom
+  Command**. Not password gated; its listener call site was not recovered, so whether it is reachable in the shipped
+  app is unconfirmed. **Never implemented in FlyEQ**: Custom Command (arbitrary hex), Restore NVR (NVRAM/flash) and
+  FOTA are off limits by hard rules 1–2. Recorded so we recognise this path, not to use it.
+- **Custom Command default `05 5A 03 00 D6 0C 01`** is only the page's prefilled text, not a capture. It matches the
+  SDK `TWS_GET_BATTERY` (`0x0CD6`); FlyEQ's buds don't use `0x0CD6`, so the verified `0x2100` battery path stays.
+- **`0x0E03` PEQ structure confirms ours.** SDK `PeqStageRealTimeUpdate` builds a `0x5A`/`0x0E03` request with payload
+  `00 | rate_count u16 LE | 00 00 | rate records`, each record `sampleRateId u16 LE | paramCount u16 LE | raw
+  coefficient bytes` (response `0x5B`, status 0 = ok). `AirohaEQPayload` band types: high-pass 0, low-pass 1,
+  band-pass 2, low-shelf 3, high-shelf 4. This matches FlyEQ's live-EQ framing; the dB/Hz/Q → coefficient maths sits
+  in the stripped `libnative-peq.so`, which we already have our own verified port of. No new packet.
+- The MMI device-info screen lists ANC/passthrough mode and **gain fields**, but the runtime dump did not recover the
+  actual RACE requests for them. ANC balance therefore stays where it was: only the generic SDK IDs `0x1203`/`0x1205`
+  (see "Read-only SDK commands …" / ANC gain), no read-back, no capture.
+
 ### Ear tip fit test `0x0E13`: wrong payload on 2026-12-08, answers with `0B 01` (2026-12-16, see Approved write commands)
 
 - **Source:** Airoha SDK in AirReps156X 1.5.0, `MmiStageLeakageDetecttion` (`RaceId.DSP_REALTIME_ANC_ADAPTIVE_CHECK`
