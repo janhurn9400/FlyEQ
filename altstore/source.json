@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.18",
+          "buildVersion": "49",
+          "date": "2026-12-20",
+          "localizedDescription": "# FlyEQ 0.9.18\n\nNew read-only test paths for more earbuds that aren't Airoha, so owners can send a diagnostics report that helps add support later. Nothing is ever written to the earbuds — every command passes an allowlist.\n\n- **Pro 3 SE / XiaoBai (Bluetrum chip):** a read test over the serial port on Mac and Android (EQ, noise control, dynamic range, call mic). The iPhone can't reach these earbuds over Bluetooth, so there it's detection and reporting only — the in-app notice now explains why.\n- **Huilian earbuds on iPhone:** a best-effort read test over Bluetooth LE, matching the one already on Mac and Android.\n- **BES2600 earbuds on Android:** the read test that was already on iPhone and Mac.\n\nThese test paths are not yet verified on the respective hardware; they exist to collect the first real responses.\n\nCredits: Pro 3 SE (Bluetrum) support ported from AirReps Studio (https://github.com/airpodsreplicas/airreps-studio).",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.18/FlyEQ-0.9.18.ipa",
+          "size": 7849666,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.17",
           "buildVersion": "48",
           "date": "2026-12-20",
