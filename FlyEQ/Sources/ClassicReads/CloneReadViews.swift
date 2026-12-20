@@ -80,6 +80,9 @@ struct ClassicReadSection: View {
                             LabeledContent(row.0, value: row.1).font(.app(.footnote))
                         }
                     }
+                    if results[device.id]?.chip == "xiaobai" {
+                        BluetrumAncTest(device: device, probe: probe)
+                    }
                 }
                 .padding(12)
                 .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
@@ -237,6 +240,77 @@ struct HRCheckRow: View {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+}
+
+/// Mac only: the approved Bluetrum noise-control write test, shown once the read identified a Bluetrum chip. Each
+/// button sends one approved ANC frame (off / ANC / transparency) after a confirmation, shows the `Y` ACK and records
+/// the result in the report. Bluetrum has no mode read-back, so the tester confirms the change by ear and leaves the
+/// earbuds on their preferred mode at the end. Ported from AirReps Studio, first on-hardware test of a Bluetrum write.
+private struct BluetrumAncTest: View {
+    let device: ClassicSPP.Device
+    let probe: UnknownDevicesProbe
+    @State private var running: Bluetrum.AncMode?
+    @State private var asking: Bluetrum.AncMode?
+    @State private var results: [Bluetrum.AncMode: String] = [:]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Divider().padding(.vertical, 2)
+            Text("Noise control test (this writes to the earbuds)")
+                .font(.app(.caption, weight: .demiBold))
+                .foregroundStyle(.orange)
+            Text("Sends the approved noise-control command and changes the live mode (RAM only, no reboot). Listen after each — does the mode switch? There is no way to read the mode back, so set it to your preferred mode at the end.")
+                .font(.app(.caption))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                ForEach(Bluetrum.AncMode.allCases, id: \.self) { mode in
+                    Button {
+                        asking = mode
+                    } label: {
+                        if running == mode {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Text(mode.label).font(.app(.caption))
+                        }
+                    }
+                    .glassButton()
+                    .disabled(running != nil)
+                }
+            }
+            ForEach(Bluetrum.AncMode.allCases, id: \.self) { mode in
+                if let value = results[mode] {
+                    LabeledContent(mode.label, value: value).font(.app(.caption))
+                }
+            }
+        }
+        .alert("Change the noise mode?",
+               isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+               presenting: asking) { mode in
+            Button("Set \(mode.label)") { Task { await run(mode) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { mode in
+            Text("FlyEQ sends the approved ANC write for \(mode.label). It changes the live noise mode on the earbuds; nothing is stored permanently.")
+        }
+    }
+
+    private func run(_ mode: Bluetrum.AncMode) async {
+        running = mode
+        defer { running = nil }
+        let label: String
+        do {
+            let ack = try await ClassicSPP.bluetrumSetAnc(device, mode)
+            if let err = ack {
+                label = err == 0 ? String(localized: "sent · ACK OK") : String(localized: "sent · ACK error \(err)")
+            } else {
+                label = String(localized: "sent · no ACK")
+            }
+        } catch {
+            label = error.localizedDescription
+        }
+        results[mode] = label
+        probe.mergeClassicProbe(name: device.name, ["ANC-write \(mode.rawValue)": label])
     }
 }
 #endif

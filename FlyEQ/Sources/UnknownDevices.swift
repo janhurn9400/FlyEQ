@@ -89,6 +89,12 @@ final class UnknownDevicesProbe {
         classic.append(device)
     }
 
+    /// Merges extra probe entries (e.g. the Bluetrum ANC write-test results) into the matching serial-port device.
+    func mergeClassicProbe(name: String, _ extra: [String: String]) {
+        guard let i = classic.firstIndex(where: { $0.name == name }) else { return }
+        classic[i].probe = (classic[i].probe ?? [:]).merging(extra) { _, new in new }
+    }
+
     /// Attaches a read-test result (BES or Huilian over GATT) to the matching device in place, or keeps it as its own
     /// entry if it isn't listed yet.
     func attachProbe(name: String?, guess: String?, probe map: [String: String]) {
@@ -117,6 +123,7 @@ final class UnknownDevicesProbe {
         let huilianBLE = devices.contains { $0.guess == "huilian" && $0.probe != nil } // iPhone over BLE GATT
         if sentHuilianClassic || huilianBLE { methods.append("huilian-read") }
         if sentBluetrum { methods.append("bluetrum-read") }
+        if classicProbes.contains(where: { $0.keys.contains { $0.hasPrefix("ANC-write") } }) { methods.append("bluetrum-anc-test") }
         if devices.contains(where: { $0.guess == "bes" && $0.probe != nil }) { methods.append("bes-read") }
         let note = earbuds.trimmingCharacters(in: .whitespacesAndNewlines)
         let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note,

@@ -109,6 +109,30 @@ enum ClassicSPP {
         }
     }
 
+    /// Approved noise-control write (off / ANC / transparency, both channels). Runs the four read queries first, as
+    /// Studio's client does (handshake), then sends the one 16-byte ANC frame and reads the `Y` ACK. Returns the ACK
+    /// error code (0 = OK), or nil if no valid ACK arrived in time. Nothing is persisted (RAM/live); there is no
+    /// mode read-back, so the caller confirms the change by ear.
+    static func bluetrumSetAnc(_ device: Device, _ mode: Bluetrum.AncMode) async throws -> Int? {
+        let link = try await Link.open(device)
+        defer { link.close() }
+        for read in Bluetrum.Read.allCases {
+            var buffer: [UInt8] = []
+            try? await link.exchange(read.frame, guard: Bluetrum.Guard.check, timeout: Bluetrum.timeout) { bytes in
+                buffer += bytes
+                return Self.bluetrumComplete(read, buffer)
+            }
+        }
+        var ackBuffer: [UInt8] = []
+        var ack: Int?
+        try await link.exchange(Bluetrum.ancFrame(mode), guard: Bluetrum.Guard.check, timeout: Bluetrum.timeout) { bytes in
+            ackBuffer += bytes
+            if let err = Bluetrum.parseAncAck(ackBuffer) { ack = err; return true }
+            return false
+        }
+        return ack
+    }
+
     /// HR check: exactly `AT+CB`, then the answer lines for up to 3 s. Serial numbers are dropped by the parser.
     static func hrStatus(_ device: Device) async throws -> HRBuild.Status {
         let link = try await Link.open(device)

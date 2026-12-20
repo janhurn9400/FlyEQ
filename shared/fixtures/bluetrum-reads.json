@@ -17,6 +17,12 @@
       "45513f",
       "0000"
     ],
+    "allowedWrites": {
+      "_comment": "The three approved ANC write frames (2026-12-21): off/anc/transparency, both channels (3), no FF/FB gain trim, trailing CRC-16/CCITT-FALSE. Guard allows exactly these; any other ANC frame (different mode, channel, trim or the 4-byte prefix above) stays blocked.",
+      "off": "414e43000b0300000000000000004a29",
+      "anc": "414e43000b030100000000000000996e",
+      "transparency": "414e43000b032100000000000000f115"
+    },
     "eq": {
       "stream": "4551312a06000c04050127db",
       "maxBands": 12,

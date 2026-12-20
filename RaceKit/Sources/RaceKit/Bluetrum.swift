@@ -44,9 +44,58 @@ public enum Bluetrum {
         }
     }
 
-    /// Read-only allowlist: exactly the four ASCII query frames, nothing else.
+    /// Noise-control modes we can set. Approved write (2026-12-21); see docs/protocol.md → Approved write commands.
+    /// Bluetrum exposes no mode read-back opcode, so the effect is confirmed by ear, not by reading it back.
+    public enum AncMode: String, CaseIterable, Sendable {
+        case off, anc, transparency
+
+        /// The `bit_ctl` byte (byte 6) of the ANC frame. Bit 1 (save) stays 0, so the write is RAM/live only.
+        var ctl: UInt8 {
+            switch self {
+            case .off: 0x00
+            case .anc: 0x01
+            case .transparency: 0x21
+            }
+        }
+
+        public var label: String {
+            switch self {
+            case .off: "Off"
+            case .anc: "Noise Cancellation"
+            case .transparency: "Transparency"
+            }
+        }
+    }
+
+    /// Build the 16-byte `ANC` write frame: both channels (3), no FF/FB gain trim (0), trailing CRC-16 LE.
+    /// Only these three frames are ever built, and `Guard` allows only these three (plus the four reads).
+    public static func ancFrame(_ mode: AncMode) -> [UInt8] {
+        var f: [UInt8] = [0x41, 0x4E, 0x43, 0x00, 0x0B, 0x03, mode.ctl, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+        let crc = crc16(f[0..<f.count])
+        f.append(UInt8(crc & 0xFF))
+        f.append(UInt8(crc >> 8))
+        return f
+    }
+
+    /// The three approved ANC frames, for the allowlist.
+    static let approvedAncFrames: [[UInt8]] = AncMode.allCases.map(ancFrame)
+
+    /// ACK to an ANC write: 4 bytes `59 00 <err> <chk>` ('Y'), `chk = -(0x59 + err) & 0xFF`. Returns the error
+    /// code (0 = OK, 1 = CRC, 2 = bad channel), or nil if the bytes are not a valid ANC ACK.
+    public static func parseAncAck(_ f: [UInt8]) -> Int? {
+        guard f.count >= 4, f[0] == 0x59, f[1] == 0x00 else { return nil }
+        let err = Int(f[2])
+        let chk = UInt8(truncatingIfNeeded: -(0x59 + err))
+        guard f[3] == chk else { return nil }
+        return err
+    }
+
+    /// Allowlist: the four ASCII read queries and the three approved ANC write frames, nothing else. The FOT/OTA
+    /// magic, the EQ/aec writes and any other ANC frame (different mode, channel or gain trim) are rejected.
     public enum Guard {
-        public static func check(_ frame: [UInt8]) -> Bool { Read.allCases.contains { $0.frame == frame } }
+        public static func check(_ frame: [UInt8]) -> Bool {
+            Read.allCases.contains { $0.frame == frame } || approvedAncFrames.contains(frame)
+        }
     }
 
     /// CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, non-reflected), serialised little-endian on the wire.
