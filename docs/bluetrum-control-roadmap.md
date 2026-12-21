@@ -1,14 +1,18 @@
 # Bluetrum (Pro 3 SE / XiaoBai) — verification & control roadmap
 
 Status: the four **reads** (`EQ?#`, `ANC?`, `DR?#`, `aec?`) are implemented and shipped in
-0.9.19 (one auto-identifying serial-port test on macOS), but **not yet verified on real
-hardware**. The **ANC write** (2a) is now approved (2026-12-21) and built as a guided macOS
-test (`BluetrumAncTest` in `ClassicReadSection`, `Bluetrum.ancFrame`, `ClassicSPP.bluetrumSetAnc`,
-allowlisted in `Bluetrum.Guard`) — but **not yet run on real hardware**; the guided test *is*
-the on-hardware test (no Bluetrum buds here), the same way the Max V3 TB function test was.
-The **EQ** and **aec** writes below are still *reference only*, ported from AirReps Studio
-(`src/lib/bluetrum.ts`, MIT), **not implemented and not in the allowlist**; each still needs
-approval before it goes anywhere near `Bluetrum.Guard` (CLAUDE.md hard rules 3/6/7).
+0.9.19 (one auto-identifying serial-port test on macOS) and are now **verified on real
+hardware** (2026-12-21, issue #13 capture: a Bluetrum pair that showed up as "AirPods Pro"
+alongside the BES2600 returned CRC-valid `EQ1*` / `ANC*` / `DR0*` / `aec` frames, buried in a
+debug-log flood — the parsers now scan past it). The **ANC write** (2a) is approved (2026-12-21)
+and built as a guided macOS test (`BluetrumAncTest` in `ClassicReadSection`, `Bluetrum.ancFrame`,
+`ClassicSPP.bluetrumSetAnc`, allowlisted in `Bluetrum.Guard`) — but **not yet run on real
+hardware**; the guided test *is* the on-hardware test (no Bluetrum buds here), the same way the
+Max V3 TB function test was. The **EQ** math (2b) is now **ported and tested but un-armed**
+(`tools/bluetrum_peq.py`, RaceKit `Bluetrum.buildEQFrame`, android `BluetrumPeq`; byte-for-byte
+vs Studio in `shared/fixtures/bluetrum-eq-vectors.json`) — it builds the frame only, is **not in
+the allowlist** and is **never sent**. The **aec** write stays reference only. Each write still
+needs approval before it goes anywhere near `Bluetrum.Guard` (CLAUDE.md hard rules 3/6/7).
 
 Transport: classic SPP (`0x1101`, RFCOMM), 256-byte MTU chunks with ~25 ms gaps. Mac + Android
 only — the iPhone cannot reach these (no SPP, no GATT control channel).
@@ -70,10 +74,14 @@ This is the easiest first write to CLI-test (off / ANC / transparency), no coeff
 - CRC-16/CCITT-FALSE, little-endian; sent in 256-byte chunks
 - ACK `41 <band_num> <err> <chk>` ('A'), `chk = (-(0x41+band_num+err)) & 0xFF`; err 0 = OK (1 = CRC)
 - RAM-only (resets on reboot; TWS-synced on EQ1*). No flash/persist opcode in Studio.
-- **Blocker:** the biquad coefficients come from Studio's `./peq` `designBiquad()` (filter type,
-  frequency, Q, gain → b0,b1,b2,a1,a2). That module was not fetched yet. It is standard RBJ
-  "Audio EQ Cookbook" math — fetch `src/lib/peq.ts` (or port the cookbook) when building 2b.
-  Our Airoha PEQ port (`tools/airoha_peq.py`) does **not** apply (different chip/format).
+- **Math ported (2026-12-21), reference/un-armed:** the biquad is Studio's `peq.ts` `designBiquad()`
+  (RBJ "Audio EQ Cookbook"), the frame is `bluetrum.ts` `buildBluetrumEqFrame`. Ported to
+  `tools/bluetrum_peq.py`, RaceKit `Bluetrum.buildEQFrame` and android `BluetrumPeq`, each checked
+  **byte-for-byte** against `shared/fixtures/bluetrum-eq-vectors.json` (generated from Studio's own
+  code via Node; `Math.round` = `floor(x+0.5)`, replicated in all three ports). The real `EQ1*`
+  (Q27, 12 bands) caps came from the #13 hardware read. **Still not sent and not in `Bluetrum.Guard`**
+  — arming needs user approval + a CLI/guided hardware test first. Our Airoha PEQ port
+  (`tools/airoha_peq.py`) does **not** apply (different chip/format).
 
 ### 2c. AEC / call mic — 10 bytes, no CRC (low priority)
 

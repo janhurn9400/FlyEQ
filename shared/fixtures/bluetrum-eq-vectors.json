@@ -1,0 +1,608 @@
+{
+  "_comment": "Golden Bluetrum EQ vectors generated verbatim from AirReps Studio (MIT, src/lib/peq.ts designBiquad + src/lib/bluetrum.ts encodeBluetrumBiquad/buildBluetrumEqFrame) via tools-side Node. RBJ biquad, scale 2^27 (EQ1*/pv1) or 2^23 (EQ0*/pv0), words [+b0,+b2,-a1,+b1,-a2] int32 LE, Math.round = floor(x+0.5). Frame: 'EQ0#' + u16LE size(14+N*20) + bandNum + N + 6 reserved + u32LE totalGain(Q23) + N*5 int32LE + CRC-16/CCITT-FALSE LE. REFERENCE/UN-ARMED: never sent, never in any Guard allowlist. RaceKit, android/race and tools/bluetrum_peq.py must reproduce these byte-for-byte.",
+  "sampleRate": 44100,
+  "biquads": [
+    {
+      "freq": 1000,
+      "gain": 6,
+      "q": 1.41,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 1,
+      "words": [
+        138815608,
+        120380315,
+        256569613,
+        -256569613,
+        -124978195
+      ]
+    },
+    {
+      "freq": 100,
+      "gain": -6,
+      "q": 1,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 1,
+      "words": [
+        133550774,
+        132210516,
+        265734317,
+        -265734317,
+        -131543562
+      ]
+    },
+    {
+      "freq": 8000,
+      "gain": 3,
+      "q": 2,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 1,
+      "words": [
+        143101770,
+        82263464,
+        94150832,
+        -94150832,
+        -91147506
+      ]
+    },
+    {
+      "freq": 200,
+      "gain": 4,
+      "q": 0.71,
+      "type": "lowshelf",
+      "enabled": true,
+      "protocolVersion": 1,
+      "words": [
+        134840724,
+        128903489,
+        263634298,
+        -263609428,
+        -129501614
+      ]
+    },
+    {
+      "freq": 6000,
+      "gain": -5,
+      "q": 0.71,
+      "type": "highshelf",
+      "enabled": true,
+      "protocolVersion": 1,
+      "words": [
+        88990524,
+        23634165,
+        132463884,
+        -63807222,
+        -47063623
+      ]
+    },
+    {
+      "freq": 1000,
+      "gain": 0.005,
+      "q": 1.41,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 1,
+      "words": [
+        134217728,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "freq": 1000,
+      "gain": 6,
+      "q": 1.41,
+      "type": "peaking",
+      "enabled": false,
+      "protocolVersion": 1,
+      "words": [
+        134217728,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "freq": 5,
+      "gain": 6,
+      "q": 1,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 1,
+      "words": [
+        134285063,
+        134015083,
+        268299873,
+        -268299873,
+        -134082417
+      ]
+    },
+    {
+      "freq": 1000,
+      "gain": 6,
+      "q": 50,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 1,
+      "words": [
+        134552592,
+        133209948,
+        265049429,
+        -265049429,
+        -133544812
+      ]
+    },
+    {
+      "freq": 25000,
+      "gain": 6,
+      "q": 1,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 1,
+      "words": [
+        147388707,
+        94579397,
+        -230125342,
+        230125342,
+        -107750376
+      ]
+    },
+    {
+      "freq": 1000,
+      "gain": 6,
+      "q": 1.41,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 0,
+      "words": [
+        8675975,
+        7523770,
+        16035601,
+        -16035601,
+        -7811137
+      ]
+    },
+    {
+      "freq": 100,
+      "gain": -6,
+      "q": 1,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 0,
+      "words": [
+        8346923,
+        8263157,
+        16608395,
+        -16608395,
+        -8221473
+      ]
+    },
+    {
+      "freq": 8000,
+      "gain": 3,
+      "q": 2,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 0,
+      "words": [
+        8943861,
+        5141467,
+        5884427,
+        -5884427,
+        -5696719
+      ]
+    },
+    {
+      "freq": 200,
+      "gain": 4,
+      "q": 0.71,
+      "type": "lowshelf",
+      "enabled": true,
+      "protocolVersion": 0,
+      "words": [
+        8427545,
+        8056468,
+        16477144,
+        -16475589,
+        -8093851
+      ]
+    },
+    {
+      "freq": 6000,
+      "gain": -5,
+      "q": 0.71,
+      "type": "highshelf",
+      "enabled": true,
+      "protocolVersion": 0,
+      "words": [
+        5561908,
+        1477135,
+        8278993,
+        -3987951,
+        -2941476
+      ]
+    },
+    {
+      "freq": 1000,
+      "gain": 0.005,
+      "q": 1.41,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 0,
+      "words": [
+        8388608,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "freq": 1000,
+      "gain": 6,
+      "q": 1.41,
+      "type": "peaking",
+      "enabled": false,
+      "protocolVersion": 0,
+      "words": [
+        8388608,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "freq": 5,
+      "gain": 6,
+      "q": 1,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 0,
+      "words": [
+        8392816,
+        8375943,
+        16768742,
+        -16768742,
+        -8380151
+      ]
+    },
+    {
+      "freq": 1000,
+      "gain": 6,
+      "q": 50,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 0,
+      "words": [
+        8409537,
+        8325622,
+        16565589,
+        -16565589,
+        -8346551
+      ]
+    },
+    {
+      "freq": 25000,
+      "gain": 6,
+      "q": 1,
+      "type": "peaking",
+      "enabled": true,
+      "protocolVersion": 0,
+      "words": [
+        9211794,
+        5911212,
+        -14382834,
+        14382834,
+        -6734399
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "name": "ten-band default pregain pv1",
+      "bands": [
+        {
+          "freq": 32,
+          "gain": 3,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 64,
+          "gain": -2,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 125,
+          "gain": 4,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 250,
+          "gain": 0,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 500,
+          "gain": 5,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 1000,
+          "gain": -3,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 2000,
+          "gain": 2,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 4000,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 8000,
+          "gain": -1,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 16000,
+          "gain": 0,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        }
+      ],
+      "opts": {
+        "protocolVersion": 1
+      },
+      "frame": "45513023d600000a000000000000e7264000d2250108b849f907a864fa0f589b05f0769005f8347afe0753b7f2071806f10fe8f90ef079ce0ef891fa0508c493e507e0e8ea0f201715f0ab7114f80000000800000000000000000000000000000000c99b1d08e64d960789b7a90f774856f051164cf80a3ade070c7e3a074a8ff10eb6700ef1ea47e7f8a2442b08e18486060d181a0ef3e7e5f17c364ef98927f308c6382405d43ddd0b2cc222f4b29fe8f9ef54c7072c7c260404cbfb04fc3404fbe52e12fc0000000800000000000000000000000000000000ac63"
+    },
+    {
+      "name": "three-band mixed explicit pregain pv1",
+      "bands": [
+        {
+          "freq": 120,
+          "gain": 5,
+          "q": 0.71,
+          "type": "lowshelf",
+          "enabled": true
+        },
+        {
+          "freq": 1000,
+          "gain": -4,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 9000,
+          "gain": 3,
+          "q": 0.71,
+          "type": "highshelf",
+          "enabled": true
+        }
+      ],
+      "opts": {
+        "protocolVersion": 1,
+        "preGainDb": -3
+      },
+      "frame": "455130234a000003000000000000f89d5a007022070819c6ce07894ad50fbae12af0ba432af81df2d207d2e2380790cde40e70321bf1122bf4f8eb70ca093db607021611ed01ef27b9fbd39f87fe4da9"
+    },
+    {
+      "name": "single peaking pv0 Q23",
+      "bands": [
+        {
+          "freq": 1000,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        }
+      ],
+      "opts": {
+        "protocolVersion": 0
+      },
+      "frame": "4551302322000001000000000000e726400087628400bacd720011aff400ef500bffbfcf88ffb8ef"
+    },
+    {
+      "name": "twelve-band all +6 max clamp pv1",
+      "bands": [
+        {
+          "freq": 32,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 65,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 127,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 253,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 504,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 1005,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 2006,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 4007,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 8008,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 16009,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 42,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 75,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        }
+      ],
+      "opts": {
+        "protocolVersion": 1
+      },
+      "frame": "45513023fe00000c000000000000e72640008e540208a7fcf8075346fb0fadb904f0cbae04f851ba040889c5f107fd52f60f03ad09f0278009f8743709082d43e407c1cfec0f3f3013f05f8512f896461208b3ffc8073da3d80fc35c27f0b7b924f82e102408927793074d29ad0fb3d652f0417848f8927e460879d82b071fdf490fe120b6f0f5a88df8c0ba860862876a06c715560e39eaa9f1debd0ef9cf7cf3082138230550bcda0bb04325f40f4be9f9b2b97a09dd378c03edc86d05133792fa700ef9fa35f84509e9fc2a04c0ce3cf74031c308e20a8ffab30e030874ccf60768c8f90f983706f0d92406f803740508ac96ef07fbcef40f05310bf051f50af864bc"
+    },
+    {
+      "name": "bandNum echo + maxBands cap",
+      "bands": [
+        {
+          "freq": 32,
+          "gain": 3,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 64,
+          "gain": -2,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 125,
+          "gain": 4,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 250,
+          "gain": 0,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 500,
+          "gain": 5,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 1000,
+          "gain": -3,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 2000,
+          "gain": 2,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 4000,
+          "gain": 6,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 8000,
+          "gain": -1,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        },
+        {
+          "freq": 16000,
+          "gain": 0,
+          "q": 1.41,
+          "type": "peaking",
+          "enabled": true
+        }
+      ],
+      "opts": {
+        "protocolVersion": 1,
+        "bandNum": 5,
+        "maxBands": 6
+      },
+      "frame": "4551302386000506000000000000cdfa4700d2250108b849f907a864fa0f589b05f0769005f8347afe0753b7f2071806f10fe8f90ef079ce0ef891fa0508c493e507e0e8ea0f201715f0ab7114f80000000800000000000000000000000000000000c99b1d08e64d960789b7a90f774856f051164cf80a3ade070c7e3a074a8ff10eb6700ef1ea47e7f8c04f"
+    }
+  ]
+}
