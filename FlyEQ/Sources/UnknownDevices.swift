@@ -327,6 +327,7 @@ struct UnknownDevicesView: View {
                     #else
                     HuilianBLEReadSection(probe: probe)
                     #endif
+                    summarySection
                     saveSection
                 }
                 .padding(20)
@@ -528,6 +529,47 @@ struct UnknownDevicesView: View {
 
     private func gateNote(_ text: LocalizedStringKey) -> some View {
         Text(text).font(.app(.footnote)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Per-device identification, so a read answer stays tied to the earbuds it came from — and a warning when more
+    /// than one pair is connected (issue #13: a co-connected pair answered while the target did not). Mirrors the
+    /// "Devices read" block in the GitHub issue body (`UnknownDevicesReport.deviceSummaryMarkdown`).
+    @ViewBuilder private var summarySection: some View {
+        let report = UnknownDevicesReport(methods: [], devices: probe.devices)
+        let summaries = report.focusSummaries()
+        if summaries.contains(where: { $0.answered || $0.chip != nil }) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("What answered").font(.app(.headline, weight: .demiBold))
+                ForEach(Array(summaries.enumerated()), id: \.offset) { _, s in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: s.confirmedByRead ? "checkmark.circle.fill"
+                              : (s.chip != nil ? "questionmark.circle" : "minus.circle"))
+                            .foregroundStyle(s.confirmedByRead ? AppColor.good : .secondary)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(s.name).font(.app(.callout, weight: .medium))
+                            summaryDetail(s).font(.app(.caption)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+                if report.focusSpansMultipleDevices {
+                    Label("More than one pair is connected. Each result belongs to the earbuds named above it — not necessarily the pair you mean to report.", systemImage: "exclamationmark.triangle")
+                        .font(.app(.footnote)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func summaryDetail(_ s: UnknownDevicesReport.FocusSummary) -> some View {
+        let chip = UnknownDevicesReport.chipLabel(s.chip)
+        switch (s.answered, chip) {
+        case (true, .some(let c)): Text("\(c), confirmed by read")
+        case (true, nil): Text("Answered a read (chip not identified)")
+        case (false, .some(let c)): Text("\(c) — guessed from the Bluetooth fingerprint, no read answer")
+        case (false, nil): Text("No read answer")
+        }
     }
 
     private func save() {
