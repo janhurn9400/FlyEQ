@@ -31,6 +31,8 @@ struct FunctionTestView: View {
     @State private var exporting = false
     @State private var saving = false
     @State private var restoring = false
+    /// A swipe (iPhone) or the window's close button (Mac) asked to close mid-test; ask before restoring and leaving.
+    @State private var confirmCancel = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -45,7 +47,14 @@ struct FunctionTestView: View {
             .scrollBounceBehavior(.basedOnSize)
             if started, !test.isFinished { footer }
         }
-        .interactiveDismissDisabled()
+        // Swipe to close (iPhone) / close the window (Mac): at the intro nothing was sent and on the summary the test
+        // is done, so it closes and restores at once; mid-test it asks first, like the hearing test and Find My Sound.
+        .sheetDismissal(allowed: !started || test.isFinished) {
+            confirmCancel = true
+        } onDismiss: {
+            // Closed by a swipe: put the earbuds back (a no-op when nothing was written).
+            Task { await test.restore() }
+        }
         // The setup forces dark text on its aura; the sheet gets a background that matches whatever scheme it inherits.
         .presentationBackground { SheetPageBackground() }
         .animation(.smooth, value: test.index)
@@ -61,19 +70,35 @@ struct FunctionTestView: View {
         HStack {
             Text("Function test").font(.app(.headline, weight: .bold))
             Spacer()
-            Button(test.isFinished ? String(localized: "Done") : String(localized: "Cancel")) {
-                Task {
-                    restoring = true
-                    await test.restore()
-                    dismiss()
-                }
-            }
+            Button(test.isFinished ? String(localized: "Done") : String(localized: "Cancel")) { closeTapped() }
             .glassButton()
             .disabled(test.isRunning || restoring)
+            // A swipe asks here too, so the question grows out of the button that does the same.
+            .confirmationDialog("Cancel the function test?", isPresented: $confirmCancel, titleVisibility: .visible) {
+                Button("Cancel Test", role: .destructive) { finishAndClose() }
+                Button("Continue Test", role: .cancel) {}
+            } message: {
+                Text(test.writes
+                     ? String(localized: "Your answers so far are lost. FlyEQ sets the earbuds back as they were.")
+                     : String(localized: "Your answers so far are lost."))
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
         .padding(.bottom, 8)
+    }
+
+    /// The header button and a swipe share this: mid-test it asks, at the intro or on the summary it just leaves.
+    private func closeTapped() {
+        if started, !test.isFinished { confirmCancel = true } else { finishAndClose() }
+    }
+
+    private func finishAndClose() {
+        Task {
+            restoring = true
+            await test.restore()
+            dismiss()
+        }
     }
 
     // MARK: Intro
