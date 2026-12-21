@@ -90,9 +90,10 @@ struct BluetrumTests {
         #expect(a.micPostGain == aec["micPostGain"] as? Int)
     }
 
-    /// Issue #13 (2026-12-21): a "BES2600"-labelled Bluetrum clone floods the SPP debug endpoint with CSV telemetry,
-    /// so each reply frame arrives at a non-zero offset. The parsers must scan past the noise and still decode it,
-    /// and reject a buffer that is noise only.
+    /// 2026-12-21: a real Bluetrum pair (it surfaced in the #13 report under the generic classic name "AirPods Pro",
+    /// most likely the Pro 3 SE; the BES2600 "CsPro2" in that report answered nothing) floods the SPP debug endpoint
+    /// with CSV telemetry, so each reply frame arrives at a non-zero offset. The parsers must scan past the noise and
+    /// still decode it, and reject a buffer that is noise only.
     @Test func parsesFramesBuriedInDebugFlood() throws {
         let n = try #require(Self.fixture()["hardwareNoisy"] as? [String: Any])
 

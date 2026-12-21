@@ -4,7 +4,8 @@ package io.github.janhurn9400.flyeq.race
  * Bluetrum earbuds (BT892x/BT893x), e.g. the "Pro 3 SE" / XiaoBai (issue #11): read-only support over classic SPP.
  * Mirror of RaceKit's `Bluetrum`. Ported from **AirReps Studio** (MIT, `src/lib/bluetrum.ts`,
  * `docs/bluetrum-pro3-se.md`, hardware-verified there on a real Pro 3 SE). The four reads are now also confirmed on
- * our side (issue #13, 2026-12-21: a "BES2600"-labelled clone that is Bluetrum inside answered with CRC-valid frames).
+ * our side (2026-12-21) against a real Bluetrum pair that surfaced in the issue #13 report under the generic classic
+ * name "AirPods Pro" (most likely the Pro 3 SE of #14/#11); the BES2600 ("CsPro2") in that report answered nothing.
  * Transport: classic SPP/RFCOMM channel 1 (`0x1101`). Only the four ASCII read queries are ever sent; the writes
  * and the FOT/OTA auth magic are deliberately absent (CLAUDE.md hard rules).
  */
@@ -58,9 +59,9 @@ object Bluetrum {
     private fun ByteArray.u(i: Int) = this[i].toInt() and 0xFF
 
     /**
-     * Scan the reply for the first `len`-byte window that `parse` accepts. Some Bluetrum clones flood the SPP debug
-     * endpoint with CSV log telemetry (issue #13), so the real frame can sit at an arbitrary offset, not at the start.
-     * CRC/signature checks inside `parse` reject the surrounding noise; Studio's RX matcher only looks at offset 0.
+     * Scan the reply for the first `len`-byte window that `parse` accepts. Some Bluetrum units flood the SPP debug
+     * endpoint with CSV log telemetry (seen in the #13 report), so the real frame can sit at an arbitrary offset, not
+     * at the start. CRC/signature checks inside `parse` reject the noise; Studio's RX matcher only looks at offset 0.
      */
     private fun <T> scanFrame(f: ByteArray, len: Int, parse: (ByteArray) -> T?): T? {
         if (f.size < len) return null

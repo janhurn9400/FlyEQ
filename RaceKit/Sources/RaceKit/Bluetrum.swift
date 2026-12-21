@@ -3,9 +3,10 @@ import Foundation
 /// Bluetrum earbuds (BT892x/BT893x), e.g. the "Pro 3 SE" / XiaoBai (issue #11): read-only support over classic SPP.
 /// Not Airoha, Huilian or Jieli, and no companion app — the control channel is the Bluetrum debug/OTA SPP endpoint.
 /// Everything here is ported from **AirReps Studio** (MIT, `src/lib/bluetrum.ts`, `docs/bluetrum-pro3-se.md`,
-/// hardware-verified there on a real Pro 3 SE). The four **reads** are now also confirmed on our side against real
-/// hardware (issue #13, 2026-12-21: a "BES2600"-labelled clone that is Bluetrum inside answered `EQ?#`/`ANC?`/`DR?#`/
-/// `aec?` with CRC-valid frames). The **writes** are still unverified on hardware. Only facts taken over.
+/// hardware-verified there on a real Pro 3 SE). The four **reads** are now also confirmed on our side (2026-12-21)
+/// against a real Bluetrum pair: it surfaced in the issue #13 report under the generic classic name "AirPods Pro"
+/// (most likely the Pro 3 SE of #14/#11) and answered `EQ?#`/`ANC?`/`DR?#`/`aec?` with CRC-valid frames; the BES2600
+/// ("CsPro2") in that same report answered nothing and is a different chip. The **writes** are still unverified.
 ///
 /// Transport: classic Bluetooth, **SPP/RFCOMM channel 1** (`0x1101`, MTU 256). iOS cannot do SPP and these buds expose
 /// no GATT control service, so the read test runs on **Mac and Android only** (like Huilian/HR), never iPhone.
@@ -128,10 +129,10 @@ public enum Bluetrum {
     }
 
     /// Scan the reply for the first `len`-byte window the `parse` closure accepts. The Bluetrum SPP debug endpoint on
-    /// some clones streams a continuous log flood (issue #13: a "BES2600"-labelled unit that is Bluetrum inside, with
-    /// its real `EQ1*` frame at offset 102 behind CSV telemetry), so the reply can sit at an arbitrary offset, not at
-    /// the buffer start. CRC/signature checks inside `parse` reject the surrounding noise. Studio's own RX matcher
-    /// only looks at offset 0, so scanning here is strictly more tolerant than the reference.
+    /// some units streams a continuous log flood (seen in the issue #13 report, where the real `EQ1*` frame sat at
+    /// offset 102 behind CSV telemetry), so the reply can sit at an arbitrary offset, not at the buffer start.
+    /// CRC/signature checks inside `parse` reject the surrounding noise. Studio's own RX matcher only looks at offset
+    /// 0, so scanning here is strictly more tolerant than the reference.
     static func scanFrame<T>(_ f: [UInt8], len: Int, _ parse: ([UInt8]) -> T?) -> T? {
         guard f.count >= len else { return nil }
         for i in 0...(f.count - len) {
@@ -141,7 +142,7 @@ public enum Bluetrum {
     }
 
     /// Parse a 12-byte `EQ?#` reply `['E','Q','0'|'1','*', sizeLo, sizeHi, maxBands, _, _, flags, crcLo, crcHi]`.
-    /// Hardware-confirmed 2026-12-21 (issue #13): `45 51 31 2A 06 00 0C 04 05 01 27 DB` → EQ1*, 12 bands, ANC EQ.
+    /// Hardware-confirmed 2026-12-21 (Bluetrum "AirPods Pro" pair in the #13 report): `45 51 31 2A 06 00 0C 04 05 01 27 DB` → EQ1*, 12 bands, ANC EQ.
     public static func parseEqCaps(_ f: [UInt8]) -> EqCaps? {
         scanFrame(f, len: 12) { frame in
             guard frame[0] == 0x45, frame[1] == 0x51, frame[2] == 0x30 || frame[2] == 0x31, frame[3] == 0x2A,
@@ -153,7 +154,7 @@ public enum Bluetrum {
     }
 
     /// Parse a 12-byte `DR?#` reply `['D','R', ver, '*', sizeLo, sizeHi, bands, _, _, flags, crcLo, crcHi]`.
-    /// Hardware-confirmed 2026-12-21 (issue #13): `44 52 30 2A 06 00 04 00 00 01 03 78` → DR0*, 4 bands.
+    /// Hardware-confirmed 2026-12-21 (same capture): `44 52 30 2A 06 00 04 00 00 01 03 78` → DR0*, 4 bands.
     public static func parseDrcCaps(_ f: [UInt8]) -> DrcCaps? {
         scanFrame(f, len: 12) { frame in
             guard frame[0] == 0x44, frame[1] == 0x52, frame[3] == 0x2A, verifyCrc16(frame) else { return nil }
