@@ -1,4 +1,5 @@
-import { RACE_SERVICE, RaceTransport } from './ble';
+import { RACE_SERVICE, RaceTransport, TransportEvents } from './ble';
+import { SerialTransport } from './serial';
 import { BudLevel, describe, hex, id16, requestInfo, requestSettings, typeName } from './race';
 
 type Dir = 'TX' | 'RX' | 'INFO' | 'ERR';
@@ -12,10 +13,19 @@ interface LogEntry {
   hex?: string;
 }
 
+// Both transports expose the same surface; the UI drives whichever is active.
+interface Link {
+  readonly connected: boolean;
+  readonly deviceName: string;
+  disconnect(): Promise<void>;
+  send(frame: Uint8Array): Promise<void>;
+}
+
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const logBody = $('log');
 const statusPill = $('status');
 const btn = {
+  connectSerial: $<HTMLButtonElement>('connectSerial'),
   connect: $<HTMLButtonElement>('connect'),
   connectAll: $<HTMLButtonElement>('connectAll'),
   readStatus: $<HTMLButtonElement>('readStatus'),
@@ -27,7 +37,7 @@ const btn = {
 const entries: LogEntry[] = [];
 
 function clock(d: Date): string {
-  return d.toLocaleTimeString('de-DE', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+  return d.toLocaleTimeString('en-GB', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0');
 }
 
 function addLog(e: Omit<LogEntry, 'time'>): void {
@@ -38,7 +48,7 @@ function addLog(e: Omit<LogEntry, 'time'>): void {
   tr.className = e.dir;
   const cells: [string, string][] = [
     ['time', clock(now)],
-    ['dir', e.dir === 'INFO' ? '' : e.dir === 'ERR' ? 'Fehler' : e.dir],
+    ['dir', e.dir === 'INFO' ? '' : e.dir === 'ERR' ? 'Error' : e.dir],
     ['', e.type ?? ''],
     ['', e.id ?? ''],
     ['', e.summary],
@@ -61,16 +71,7 @@ function fmtLevel(l: BudLevel): string {
   return `${l.percent} %${l.charging ? ' ⚡' : ''}`;
 }
 
-function setConnected(on: boolean): void {
-  statusPill.textContent = on ? `Verbunden: ${transport.deviceName}` : 'Nicht verbunden';
-  statusPill.classList.toggle('on', on);
-  btn.connect.disabled = on;
-  btn.connectAll.disabled = on;
-  btn.disconnect.disabled = !on;
-  btn.readStatus.disabled = !on;
-}
-
-const transport = new RaceTransport({
+const events: TransportEvents = {
   info,
   tx(frame) {
     const d = describe({ type: frame[1], id: frame[4] | (frame[5] << 8), payload: frame.slice(6), raw: frame });
@@ -78,7 +79,7 @@ const transport = new RaceTransport({
   },
   rx(item) {
     if (item.kind !== 'race') {
-      addLog({ dir: 'RX', summary: item.kind === 'junk' ? 'Kein RACE-Frame' : 'Unvollständiger Frame', hex: hex(item.bytes) });
+      addLog({ dir: 'RX', summary: item.kind === 'junk' ? 'Not a RACE frame' : 'Incomplete frame', hex: hex(item.bytes) });
       return;
     }
     const p = item.packet;
@@ -87,37 +88,72 @@ const transport = new RaceTransport({
     if (d.battery) {
       $('batL').textContent = fmtLevel(d.battery.left);
       $('batR').textContent = fmtLevel(d.battery.right);
-      $('batC').textContent = `${fmtLevel(d.battery.case)} · ${d.battery.lidOpen ? 'offen' : 'zu'}`;
-      $('batTime').textContent = `Zuletzt aktualisiert: ${clock(new Date())}.`;
+      $('batC').textContent = `${fmtLevel(d.battery.case)} · ${d.battery.lidOpen ? 'open' : 'closed'}`;
+      $('batTime').textContent = `Last updated: ${clock(new Date())}.`;
     }
   },
   disconnected() {
-    info('Verbindung getrennt.');
+    info('Disconnected.');
     setConnected(false);
   },
-});
+};
 
-async function connect(showAll: boolean): Promise<void> {
+const bleLink = new RaceTransport(events);
+const serialLink = new SerialTransport(events);
+let active: Link | null = null;
+
+function setConnected(on: boolean): void {
+  statusPill.textContent = on && active ? `Connected: ${active.deviceName}` : 'Not connected';
+  statusPill.classList.toggle('on', on);
+  btn.connectSerial.disabled = on || !SerialTransport.supported();
+  btn.connect.disabled = on || !RaceTransport.supported();
+  btn.connectAll.disabled = on || !RaceTransport.supported();
+  btn.disconnect.disabled = !on;
+  btn.readStatus.disabled = !on;
+  if (!on) active = null;
+}
+
+async function connectSerial(): Promise<void> {
   try {
-    await transport.connect(showAll);
+    await serialLink.connect();
+    active = serialLink;
     setConnected(true);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (e instanceof DOMException && e.name === 'NotFoundError') info('Keine Auswahl getroffen.');
-    else error(`Verbinden fehlgeschlagen: ${msg}`);
-    if (/unsupported device/i.test(msg)) {
-      info('Chrome hat das Gerät als klassisches Bluetooth (Audio) gewählt, nicht als BLE. In der Liste den BLE-Eintrag wählen: meist „AirohaBLE“ oder ein Eintrag ohne bzw. mit anderem Namen, nicht der Kopfhörer-Name.');
-    }
-    setConnected(false);
+    handleConnectError(e);
   }
 }
 
-async function readStatus(): Promise<void> {
-  // Same read sequence as Flycc: device info, then settings (starts status push).
+async function connectBle(showAll: boolean): Promise<void> {
   try {
-    await transport.send(requestInfo());
+    await bleLink.connect(showAll);
+    active = bleLink;
+    setConnected(true);
+  } catch (e) {
+    handleConnectError(e);
+    if (e instanceof Error && /unsupported device/i.test(e.message)) {
+      info(
+        'Chrome picked the device as Classic Bluetooth (audio), not BLE. In the list pick the BLE entry — usually "AirohaBLE" or an entry without the headphone name.',
+      );
+    }
+  }
+}
+
+function handleConnectError(e: unknown): void {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (e instanceof DOMException && e.name === 'NotFoundError') info('No device selected.');
+  else error(`Connect failed: ${msg}`);
+  setConnected(false);
+}
+
+async function readStatus(): Promise<void> {
+  // Read-only: the same sequence Flycc sends on connect — device info, then
+  // settings (which starts the 0D status push with battery and noise control).
+  // Neither changes any setting on the earbuds.
+  if (!active) return;
+  try {
+    await active.send(requestInfo());
     await new Promise((r) => setTimeout(r, 150));
-    await transport.send(requestSettings());
+    await active.send(requestSettings());
   } catch (e) {
     error(e instanceof Error ? e.message : String(e));
   }
@@ -133,9 +169,10 @@ function exportLog(): void {
   URL.revokeObjectURL(a.href);
 }
 
-btn.connect.onclick = () => connect(false);
-btn.connectAll.onclick = () => connect(true);
-btn.disconnect.onclick = () => transport.disconnect();
+btn.connectSerial.onclick = () => connectSerial();
+btn.connect.onclick = () => connectBle(false);
+btn.connectAll.onclick = () => connectBle(true);
+btn.disconnect.onclick = () => active?.disconnect();
 btn.readStatus.onclick = () => readStatus();
 btn.export.onclick = exportLog;
 btn.clear.onclick = () => {
@@ -143,10 +180,17 @@ btn.clear.onclick = () => {
   logBody.replaceChildren();
 };
 
-if (!RaceTransport.supported()) {
+// Browser gating. Web Serial (RFCOMM) is the primary path and the only one that
+// needs no workaround on macOS; Web Bluetooth (BLE) is a fallback.
+const hasSerial = SerialTransport.supported();
+const hasBle = RaceTransport.supported();
+btn.connectSerial.disabled = !hasSerial;
+btn.connect.disabled = !hasBle;
+btn.connectAll.disabled = !hasBle;
+if (!hasSerial && !hasBle) {
   $('unsupported').hidden = false;
-  btn.connect.disabled = true;
-  btn.connectAll.disabled = true;
 } else {
-  info(`Bereit. RACE-Service: ${RACE_SERVICE}`);
+  if (hasSerial) info('Ready. Web Serial (RFCOMM) available.');
+  else info('Web Serial not available in this browser — only Web Bluetooth (BLE) fallback.');
+  if (hasBle) info(`Web Bluetooth (BLE) available. RACE service: ${RACE_SERVICE}`);
 }

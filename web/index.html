@@ -1,56 +1,59 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FlyEQ – Debug</title>
+    <title>FlyEQ – Web control (Milestone 0)</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
     <header>
       <div>
         <h1>FlyEQ</h1>
-        <p class="sub">Controller für Airoha-Earbuds (AB157x) · Debug-Ansicht</p>
+        <p class="sub">Controller for Airoha earbuds (AB157x) · web connect proof</p>
       </div>
-      <span id="status" class="pill">Nicht verbunden</span>
+      <span id="status" class="pill">Not connected</span>
     </header>
 
     <main>
       <section id="unsupported" class="card warn" hidden>
-        Dieser Browser unterstützt kein Web Bluetooth. Bitte Chrome, Edge oder Brave am Desktop oder unter Android verwenden.
+        This browser supports neither Web Serial nor Web Bluetooth. Use Chrome, Edge or Brave on desktop (or Chrome/Edge on Android).
       </section>
 
       <section class="card hint">
-        <strong>Vor dem Verbinden:</strong> Flycc auf dem iPhone komplett beenden. Die Buds erlauben nur eine Steuer-Verbindung gleichzeitig.
-        Am Mac braucht Chrome die Bluetooth-Berechtigung (Systemeinstellungen → Datenschutz &amp; Sicherheit → Bluetooth).
+        <strong>Before connecting:</strong> fully quit Flycc on the iPhone — the earbuds allow only one control connection at a time.
+        On macOS, Chrome needs the Bluetooth permission (System Settings → Privacy &amp; Security → Bluetooth).
+        <br />
+        <strong>Serial (RFCOMM)</strong> is the primary path (Chrome/Edge/Brave 117+). <strong>Bluetooth (BLE)</strong> is a fallback and may stall on macOS for some units.
       </section>
 
       <section class="actions">
-        <button id="connect" class="primary">Verbinden</button>
-        <button id="connectAll">Verbinden (alle Geräte zeigen)</button>
-        <button id="readStatus" disabled title="Sendet nur Lese-Befehle: Geräteinfo + Einstellungen (wie Flycc beim Start)">Status abfragen (nur lesen)</button>
-        <button id="disconnect" disabled>Trennen</button>
+        <button id="connectSerial" class="primary">Connect (Serial · RFCOMM)</button>
+        <button id="connect">Connect (Bluetooth · BLE)</button>
+        <button id="connectAll">BLE: show all devices</button>
+        <button id="readStatus" disabled title="Sends read-only commands only: device info + settings (as Flycc does on start)">Read status (read-only)</button>
+        <button id="disconnect" disabled>Disconnect</button>
       </section>
 
       <section class="battery">
-        <div class="tile"><span class="label">Links</span><span id="batL" class="value">–</span></div>
-        <div class="tile"><span class="label">Rechts</span><span id="batR" class="value">–</span></div>
+        <div class="tile"><span class="label">Left</span><span id="batL" class="value">–</span></div>
+        <div class="tile"><span class="label">Right</span><span id="batR" class="value">–</span></div>
         <div class="tile"><span class="label">Case</span><span id="batC" class="value">–</span></div>
-        <p id="batTime" class="muted">Akkuwerte kommen als Status-Meldung der Buds (etwa 1× pro Minute, nach „Status abfragen“).</p>
+        <p id="batTime" class="muted">Battery levels arrive as the earbuds' status push (about once a minute, or after "Read status").</p>
       </section>
 
       <section class="card log">
         <div class="log-head">
-          <h2>Pakete</h2>
+          <h2>Packets</h2>
           <div>
-            <button id="export">Log exportieren</button>
-            <button id="clear">Leeren</button>
+            <button id="export">Export log</button>
+            <button id="clear">Clear</button>
           </div>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Zeit</th><th>Richtung</th><th>Typ</th><th>ID</th><th>Bedeutung</th><th>Hex</th></tr>
+              <tr><th>Time</th><th>Dir</th><th>Type</th><th>ID</th><th>Meaning</th><th>Hex</th></tr>
             </thead>
             <tbody id="log"></tbody>
           </table>

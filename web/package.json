@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/w3c-web-serial": "^1.0.9",
     "@types/web-bluetooth": "^0.0.22",
     "typescript": "^7.0.2",
     "vite": "^7.3.8",

@@ -1,5 +1,6 @@
 import { describe as suite, expect, it } from 'vitest';
 import fixture from '../../../shared/fixtures/flycc-ios-2026-12-03.json';
+import statusPushes from '../../../shared/fixtures/status-pushes.json';
 import {
   RaceStream,
   RaceType,
@@ -83,7 +84,7 @@ suite('flycc vendor channel', () => {
 
   it('shows the EQ preset from settings index 10 (0x50 + preset)', () => {
     const live = '055b290000210a0100000201020201025400010101010164642001000100000000ffffff01ffff0100ffff00ff';
-    expect(describe(decode(fromHex(live))).summary).toContain('EQ-Preset = Ultra Bass');
+    expect(describe(decode(fromHex(live))).summary).toContain('EQ Preset = Ultra Bass');
   });
 
   it('reads the firmware version string from NVKEY 0xFC06', () => {
@@ -110,5 +111,25 @@ suite('outgoing guard', () => {
   it('blocks every other write', () => {
     expect(checkOutgoing(encode(RaceType.CMD, 0x0a01, [0x03, 0xf2, 0x41])).ok).toBe(false); // NVKEY write
     expect(checkOutgoing(fromHex('01 02 03')).ok).toBe(false);
+  });
+});
+
+// Milestone 0 relies on decoding the earbuds' status push over whatever transport
+// delivers it (Web Serial RFCOMM or Web Bluetooth). These are the AB1571AM pushes
+// from the shared fixture; the AB1562E event-0x01 noise-in-status variant is not
+// decoded yet (follow-up, see docs/web-control-scope.md).
+suite('status pushes (shared fixture)', () => {
+  const dec = (h: string) => describe(decode(fromHex(h)));
+
+  it('decodes the AB1571AM noise-off and the battery push', () => {
+    expect(dec('055b050000210d0801').setting).toEqual({ id: 0x09, value: 1 });
+    const battery = dec('055b080000210d004f5e0000').battery;
+    expect(battery?.left.percent).toBe(94);
+    expect(battery?.right.percent).toBe(79);
+    expect(battery?.lidOpen).toBe(false);
+  });
+
+  it('never throws on any captured status push', () => {
+    for (const p of statusPushes.pushes) expect(dec(p.hex).summary.length).toBeGreaterThan(0);
   });
 });

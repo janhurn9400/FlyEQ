@@ -52,7 +52,7 @@ export class RaceTransport {
       : { filters: [{ services: [RACE_SERVICE] }, { namePrefix: 'Airoha' }], optionalServices: [RACE_SERVICE] };
     this.device = await navigator.bluetooth.requestDevice(options);
     this.device.addEventListener('gattserverdisconnected', this.onDisconnected);
-    this.ev.info(`Gerät gewählt: ${this.device.name ?? '(ohne Namen)'} (id ${this.device.id}, Modus: ${showAll ? 'alle Geräte' : 'Filter'}). Verbinde GATT …`);
+    this.ev.info(`Device selected: ${this.device.name ?? '(no name)'} (id ${this.device.id}, mode: ${showAll ? 'all devices' : 'filter'}). Connecting GATT …`);
 
     const server = await this.device.gatt!.connect();
     const service = await server.getPrimaryService(RACE_SERVICE);
@@ -61,20 +61,20 @@ export class RaceTransport {
 
     this.rxChar = chars.find((c) => c.properties.notify || c.properties.indicate);
     this.txChar = chars.find((c) => c.properties.writeWithoutResponse || c.properties.write);
-    if (!this.rxChar) throw new Error('Keine Notify-Characteristic im RACE-Service gefunden');
-    this.ev.info(`RX = ${this.rxChar.uuid}, TX = ${this.txChar?.uuid ?? 'keine'}`);
+    if (!this.rxChar) throw new Error('No notify characteristic found in the RACE service');
+    this.ev.info(`RX = ${this.rxChar.uuid}, TX = ${this.txChar?.uuid ?? 'none'}`);
 
     this.stream.reset();
     this.rxChar.addEventListener('characteristicvaluechanged', this.onValue);
     await this.rxChar.startNotifications();
-    this.ev.info('Notifications aktiv. Höre zu …');
+    this.ev.info('Notifications active. Listening …');
   }
 
   /** Sends one frame. Only frames the guard allows ever leave the app. */
   async send(frame: Uint8Array): Promise<void> {
     const g = checkOutgoing(frame);
-    if (!g.ok) throw new Error(`Blockiert: ${g.reason}`);
-    if (!this.txChar) throw new Error('Keine TX-Characteristic');
+    if (!g.ok) throw new Error(`Blocked: ${g.reason}`);
+    if (!this.txChar) throw new Error('No TX characteristic');
     const buf = frame.slice().buffer as ArrayBuffer;
     if (this.txChar.properties.writeWithoutResponse) await this.txChar.writeValueWithoutResponse(buf);
     else await this.txChar.writeValueWithResponse(buf);
