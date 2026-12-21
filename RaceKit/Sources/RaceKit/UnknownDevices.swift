@@ -55,6 +55,80 @@ public struct UnknownDevicesReport: Codable, Sendable, Equatable {
         return seen
     }
 
+    /// One focus device condensed for a human reader: its name, the chip (if any) and whether a serial read actually
+    /// answered on *this* device. Keeps a co-connected pair's answer tied to the pair it came from.
+    public struct FocusSummary: Equatable, Sendable {
+        public let name: String
+        public let chip: String?
+        /// A real protocol reply (hex) came back from this device's read.
+        public let answered: Bool
+        /// Identified by an actual read, not just a Bluetooth fingerprint — the strong signal.
+        public var confirmedByRead: Bool { answered }
+        /// A chip was guessed from GATT/advertised UUIDs but no read answered — the weak signal.
+        public var guessedFromScanOnly: Bool { !answered && chip != nil }
+    }
+
+    /// A probe value that is an actual reply: a non-empty hex string. Excludes "no answer", "could not connect: …"
+    /// and human-readable labels, so a device only counts as having answered when real bytes came back.
+    public static func isHexReply(_ value: String) -> Bool {
+        let t = value.trimmingCharacters(in: .whitespaces)
+        return !t.isEmpty && t.allSatisfy { $0.isHexDigit || $0 == " " }
+    }
+
+    /// Per-device identification for the focus devices, so a report reader never has to guess which earbuds a read
+    /// answer belongs to (issue #13: a co-connected "AirPods Pro" pair answered while the target BES2600 did not).
+    public func focusSummaries() -> [FocusSummary] {
+        Self.focus(devices).map { d in
+            let answered = d.probe?.values.contains(where: Self.isHexReply) ?? false
+            let name = (d.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return FocusSummary(name: name.isEmpty ? "(unnamed)" : name, chip: d.guess, answered: answered)
+        }
+    }
+
+    /// True when the focus spans more than one physically distinct pair (by name). Then a read answer must be matched
+    /// to its device by name, not assumed to belong to the earbuds the report is about.
+    public var focusSpansMultipleDevices: Bool {
+        let names = Set(Self.focus(devices)
+            .map { ($0.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty })
+        return names.count > 1
+    }
+
+    /// Human-friendly chip name for a `guess` value, or nil.
+    public static func chipLabel(_ chip: String?) -> String? {
+        switch chip {
+        case "xiaobai": return "Bluetrum (XiaoBai)"
+        case "huilian": return "Huilian"
+        case "bes": return "Bestechnic (BES)"
+        case "qualcomm": return "Qualcomm"
+        case .some(let other): return other
+        case .none: return nil
+        }
+    }
+
+    /// A short markdown block for the GitHub issue body: one line per focus device with how it was identified, plus a
+    /// warning when several pairs were connected at once. Empty when there are no focus devices.
+    public func deviceSummaryMarkdown() -> String {
+        let summaries = focusSummaries()
+        guard !summaries.isEmpty else { return "" }
+        var lines = ["**Devices read:**"]
+        for s in summaries {
+            let chip = Self.chipLabel(s.chip)
+            let desc: String
+            if s.answered, let chip { desc = "\(chip), confirmed by read" }
+            else if s.answered { desc = "answered a read (chip not identified)" }
+            else if let chip { desc = "\(chip) — guessed from the Bluetooth fingerprint, no read answer" }
+            else { desc = "no read answer" }
+            lines.append("- \(s.name) — \(desc)")
+        }
+        if focusSpansMultipleDevices {
+            lines.append("")
+            lines.append("> [!IMPORTANT]")
+            lines.append("> More than one pair of earbuds was connected. Match each result to its earbuds by name: a read answer belongs to the device listed beside it, not necessarily to the earbuds this report is about.")
+        }
+        return lines.joined(separator: "\n") + "\n\n"
+    }
+
     /// `clone` nil = not answered yet; the issue button stays disabled until then, but the gate is still `open`.
     public static func gate(devices: [UnknownDevice], clone: CloneAnswer?, reported: Set<String>) -> Gate {
         let focus = focus(devices)

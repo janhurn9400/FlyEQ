@@ -134,4 +134,63 @@ extension JSONDecoder {
         away.connected = false
         #expect(R.reportKeys([away]) == ["tracer xtremebeat lite"])
     }
+
+    /// The issue #13 shape: two pairs connected to one Mac. "AirPods Pro" answered the Bluetrum reads, the target
+    /// "CsPro2 Hybird" (BES2600) answered nothing. The summary must keep each answer tied to its own device.
+    static func multiDeviceReport() -> UnknownDevicesReport {
+        var answered = UnknownDevice(name: "AirPods Pro", source: "classic", connected: true)
+        answered.guess = "xiaobai"
+        answered.probe = ["EQ?# EQ": "45 51 31 2A 06 00 0C", "ANC? Noise control": "41 4E 43 2A",
+                          "C0 03 Model": "no answer"]
+        var silent = UnknownDevice(name: "CsPro2 Hybird", source: "classic", connected: true)
+        silent.probe = ["EQ?# EQ": "no answer", "C0 59 ANC mode": "no answer"]
+        return UnknownDevicesReport(methods: ["connected", "classic"], devices: [answered, silent])
+    }
+
+    @Test func focusSummaryTiesAnswerToTheRightDevice() {
+        let r = Self.multiDeviceReport()
+        let s = r.focusSummaries()
+        #expect(s.count == 2)
+        let airpods = s.first { $0.name == "AirPods Pro" }
+        let cspro2 = s.first { $0.name == "CsPro2 Hybird" }
+        #expect(airpods?.answered == true)
+        #expect(airpods?.confirmedByRead == true)
+        #expect(airpods?.chip == "xiaobai")
+        #expect(cspro2?.answered == false)
+        #expect(cspro2?.confirmedByRead == false)
+        #expect(r.focusSpansMultipleDevices)
+    }
+
+    @Test func singleDeviceDoesNotWarn() {
+        var one = UnknownDevice(name: "CsPro2 Hyb", source: "classic", connected: true)
+        one.guess = "bes"
+        let r = UnknownDevicesReport(methods: ["connected"], devices: [one])
+        #expect(!r.focusSpansMultipleDevices)
+        let s = r.focusSummaries().first
+        #expect(s?.guessedFromScanOnly == true)  // BLE fingerprint only, no read answered
+        #expect(s?.confirmedByRead == false)
+    }
+
+    @Test func isHexReplyDistinguishesAnswers() {
+        #expect(UnknownDevicesReport.isHexReply("45 51 31 2A"))
+        #expect(!UnknownDevicesReport.isHexReply("no answer"))
+        #expect(!UnknownDevicesReport.isHexReply("could not connect: timeout"))
+        #expect(!UnknownDevicesReport.isHexReply(""))
+    }
+
+    @Test func deviceSummaryMarkdownWarnsOnMultiplePairs() {
+        let md = Self.multiDeviceReport().deviceSummaryMarkdown()
+        #expect(md.contains("**Devices read:**"))
+        #expect(md.contains("- AirPods Pro — Bluetrum (XiaoBai), confirmed by read"))
+        #expect(md.contains("- CsPro2 Hybird — no read answer"))
+        #expect(md.contains("[!IMPORTANT]"))
+        #expect(md.contains("Match each result to its earbuds by name"))
+        // A single pair gets the list but no warning.
+        var one = UnknownDevice(name: "Pro 3 SE", source: "classic", connected: true)
+        one.guess = "xiaobai"
+        one.probe = ["EQ?# EQ": "45 51 31 2A 06 00 0C"]
+        let single = UnknownDevicesReport(methods: ["connected"], devices: [one]).deviceSummaryMarkdown()
+        #expect(single.contains("- Pro 3 SE — Bluetrum (XiaoBai), confirmed by read"))
+        #expect(!single.contains("[!IMPORTANT]"))
+    }
 }

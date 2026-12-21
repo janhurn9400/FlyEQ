@@ -28,6 +28,9 @@ data class IssueLink(val url: String, val title: String, val body: String, val s
             val intro = "**Earbuds:** ${unknown?.earbuds ?: "–"}\n**Platform:** ${report.platform ?: "–"}\n\n" +
                 "Report from FlyEQ (\"Unknown earbuds: create report\"), collected read only.\n"
             val note = "> [!NOTE]\n> The report was shortened to fit into the link. Please attach the saved file `${report.fileName}`.\n"
+            // A per-device summary so the reader never has to guess which earbuds a read answer belongs to, and a
+            // warning when several pairs were connected at once (issue #13).
+            val summary = unknown?.deviceSummaryMarkdown() ?: ""
 
             val candidates = mutableListOf(json(report, true) to false, json(report, false) to false)
             val reducedDevices = unknown?.devices.orEmpty().map { d ->
@@ -40,7 +43,7 @@ data class IssueLink(val url: String, val title: String, val body: String, val s
 
             var last: IssueLink? = null
             for ((json, shortened) in candidates) {
-                val body = (if (shortened) intro + note else intro) + "\n```json\n" + json + "\n```\n"
+                val body = (if (shortened) intro + note else intro) + summary + "\n```json\n" + json + "\n```\n"
                 val link = IssueLink(makeUrl(title, body), title, body, shortened)
                 if (link.url.length <= maxLength) return link
                 last = link

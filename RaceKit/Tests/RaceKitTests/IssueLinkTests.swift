@@ -50,4 +50,17 @@ import Testing
     @Test func encodesLikeAndroid() {
         #expect(IssueLink.encode("a b&c/ä?#=\n`") == "a%20b%26c%2F%C3%A4%3F%23%3D%0A%60")
     }
+
+    /// The issue body carries the per-device summary and, with two pairs connected, the match-by-name warning (#13).
+    @Test func bodyCarriesTheMultiDeviceSummary() {
+        let report = Diagnostics(unknownDevices: ReportGateTests.multiDeviceReport(),
+                                 created: Date(timeIntervalSince1970: 0), platform: "Test")
+        let link = IssueLink.unknownEarbuds(report)
+        #expect(link.body.contains("**Devices read:**"))
+        #expect(link.body.contains("- AirPods Pro — Bluetrum (XiaoBai), confirmed by read"))
+        #expect(link.body.contains("- CsPro2 Hybird — no read answer"))
+        #expect(link.body.contains("[!IMPORTANT]"))
+        #expect(link.url.absoluteString.count <= IssueLink.maxLength)
+        #expect(Self.query(link)["body"] == link.body)
+    }
 }

@@ -94,4 +94,56 @@ class UnknownDevicesTest {
         val unnamed = UnknownDevice(name = null, source = "connected", connected = true)
         assertEquals(UnknownDevicesReport.Gate.Open, r.gate(listOf(unnamed), UnknownDevicesReport.CloneAnswer.YES, emptySet()))
     }
+
+    /** Issue #13 shape: two pairs connected, only "AirPods Pro" answered the Bluetrum reads. */
+    private fun multiDeviceReport(): UnknownDevicesReport {
+        val answered = UnknownDevice(name = "AirPods Pro", source = "classic", connected = true, guess = "xiaobai",
+            probe = mapOf("EQ?# EQ" to "45 51 31 2A 06 00 0C", "ANC? Noise control" to "41 4E 43 2A",
+                "C0 03 Model" to "no answer"))
+        val silent = UnknownDevice(name = "CsPro2 Hybird", source = "classic", connected = true,
+            probe = mapOf("EQ?# EQ" to "no answer", "C0 59 ANC mode" to "no answer"))
+        return UnknownDevicesReport(listOf("connected", "classic"), listOf(answered, silent))
+    }
+
+    @Test
+    fun focusSummaryTiesAnswerToTheRightDevice() {
+        val s = multiDeviceReport().focusSummaries()
+        val airpods = s.first { it.name == "AirPods Pro" }
+        val cspro2 = s.first { it.name == "CsPro2 Hybird" }
+        assertTrue(airpods.confirmedByRead)
+        assertEquals("xiaobai", airpods.chip)
+        assertFalse(cspro2.answered)
+        assertFalse(cspro2.confirmedByRead)
+        assertTrue(multiDeviceReport().focusSpansMultipleDevices)
+    }
+
+    @Test
+    fun singleDeviceDoesNotWarn() {
+        val one = UnknownDevice(name = "CsPro2 Hyb", source = "classic", connected = true, guess = "bes")
+        val report = UnknownDevicesReport(listOf("connected"), listOf(one))
+        assertFalse(report.focusSpansMultipleDevices)
+        assertTrue(report.focusSummaries().first().guessedFromScanOnly)
+    }
+
+    @Test
+    fun isHexReplyDistinguishesAnswers() {
+        assertTrue(UnknownDevicesReport.isHexReply("45 51 31 2A"))
+        assertFalse(UnknownDevicesReport.isHexReply("no answer"))
+        assertFalse(UnknownDevicesReport.isHexReply("could not connect: timeout"))
+        assertFalse(UnknownDevicesReport.isHexReply(""))
+    }
+
+    @Test
+    fun deviceSummaryMarkdownWarnsOnMultiplePairs() {
+        val md = multiDeviceReport().deviceSummaryMarkdown()
+        assertTrue(md.contains("**Devices read:**"))
+        assertTrue(md.contains("- AirPods Pro — Bluetrum (XiaoBai), confirmed by read"))
+        assertTrue(md.contains("- CsPro2 Hybird — no read answer"))
+        assertTrue(md.contains("[!IMPORTANT]"))
+        val one = UnknownDevice(name = "Pro 3 SE", source = "classic", connected = true, guess = "xiaobai",
+            probe = mapOf("EQ?# EQ" to "45 51 31 2A 06 00 0C"))
+        val single = UnknownDevicesReport(listOf("connected"), listOf(one)).deviceSummaryMarkdown()
+        assertTrue(single.contains("- Pro 3 SE — Bluetrum (XiaoBai), confirmed by read"))
+        assertFalse(single.contains("[!IMPORTANT]"))
+    }
 }

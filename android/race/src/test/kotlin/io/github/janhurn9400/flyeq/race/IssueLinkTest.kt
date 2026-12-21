@@ -57,4 +57,19 @@ class IssueLinkTest {
     fun encodesLikeRaceKit() {
         assertEquals("a%20b%26c%2F%C3%A4%3F%23%3D%0A%60", IssueLink.encode("a b&c/ä?#=\n`"))
     }
+
+    /** The issue body carries the per-device summary and, with two pairs connected, the match-by-name warning (#13). */
+    @Test
+    fun bodyCarriesTheMultiDeviceSummary() {
+        val answered = UnknownDevice(name = "AirPods Pro", source = "classic", connected = true, guess = "xiaobai",
+            probe = mapOf("EQ?# EQ" to "45 51 31 2A 06 00 0C"))
+        val silent = UnknownDevice(name = "CsPro2 Hybird", source = "classic", connected = true,
+            probe = mapOf("EQ?# EQ" to "no answer"))
+        val link = IssueLink.unknownEarbuds(report(listOf(answered, silent)))
+        assertTrue(link.body.contains("**Devices read:**"))
+        assertTrue(link.body.contains("- AirPods Pro — Bluetrum (XiaoBai), confirmed by read"))
+        assertTrue(link.body.contains("- CsPro2 Hybird — no read answer"))
+        assertTrue(link.body.contains("[!IMPORTANT]"))
+        assertTrue(link.url.length <= IssueLink.MAX_LENGTH)
+    }
 }

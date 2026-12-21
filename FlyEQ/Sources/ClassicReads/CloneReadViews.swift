@@ -45,6 +45,12 @@ struct ClassicReadSection: View {
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
             }
+            if devices.count > 1 {
+                Label("More than one pair is connected. Each is read on its own — match a result to the earbuds by the name above it, not to whichever pair you meant to test.", systemImage: "exclamationmark.triangle")
+                    .font(.app(.footnote))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(devices) { device in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {

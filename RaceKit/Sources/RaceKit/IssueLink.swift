@@ -33,6 +33,9 @@ public struct IssueLink: Sendable {
             > The report was shortened to fit into the link. Please attach the saved file `\(report.fileName)`.
 
             """
+        // A per-device summary so the reader never has to guess which earbuds a read answer belongs to, and a warning
+        // when several pairs were connected at once (issue #13).
+        let summary = unknown?.deviceSummaryMarkdown() ?? ""
 
         var candidates: [(json: String, shortened: Bool)] = [(json(report, pretty: true), false), (json(report, pretty: false), false)]
         var reduced = report
@@ -50,7 +53,7 @@ public struct IssueLink: Sendable {
 
         var last: IssueLink?
         for c in candidates {
-            let body = (c.shortened ? intro + note : intro) + "\n```json\n" + c.json + "\n```\n"
+            let body = (c.shortened ? intro + note : intro) + summary + "\n```json\n" + c.json + "\n```\n"
             let link = IssueLink(url: makeURL(title: title, body: body), title: title, body: body, shortened: c.shortened)
             if link.url.absoluteString.count <= maxLength { return link }
             last = link

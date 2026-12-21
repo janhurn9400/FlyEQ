@@ -28,6 +28,53 @@ data class UnknownDevicesReport(
         putJsonArray("methods") { methods.forEach { add(JsonPrimitive(it)) } }
     }
 
+    /**
+     * One focus device condensed for a human reader: its name, the chip (if any) and whether a serial read actually
+     * answered on *this* device. Keeps a co-connected pair's answer tied to the pair it came from.
+     */
+    data class FocusSummary(val name: String, val chip: String?, val answered: Boolean) {
+        /** Identified by an actual read, not just a Bluetooth fingerprint — the strong signal. */
+        val confirmedByRead: Boolean get() = answered
+        /** A chip was guessed from GATT/advertised UUIDs but no read answered — the weak signal. */
+        val guessedFromScanOnly: Boolean get() = !answered && chip != null
+    }
+
+    /** Per-device identification for the focus devices, so a report reader never has to guess which earbuds a read
+     * answer belongs to (issue #13: a co-connected "AirPods Pro" pair answered while the target BES2600 did not). */
+    fun focusSummaries(): List<FocusSummary> = focus(devices).map { d ->
+        val answered = d.probe?.values?.any { isHexReply(it) } == true
+        val name = d.name?.trim().orEmpty()
+        FocusSummary(name.ifEmpty { "(unnamed)" }, d.guess, answered)
+    }
+
+    /** True when the focus spans more than one physically distinct pair (by name). */
+    val focusSpansMultipleDevices: Boolean
+        get() = focus(devices).mapNotNull { it.name?.trim()?.lowercase()?.takeIf(String::isNotEmpty) }.distinct().size > 1
+
+    /** A short markdown block for the GitHub issue body: one line per focus device with how it was identified, plus a
+     * warning when several pairs were connected at once. Empty when there are no focus devices. */
+    fun deviceSummaryMarkdown(): String {
+        val summaries = focusSummaries()
+        if (summaries.isEmpty()) return ""
+        val lines = mutableListOf("**Devices read:**")
+        for (s in summaries) {
+            val chip = chipLabel(s.chip)
+            val desc = when {
+                s.answered && chip != null -> "$chip, confirmed by read"
+                s.answered -> "answered a read (chip not identified)"
+                chip != null -> "$chip — guessed from the Bluetooth fingerprint, no read answer"
+                else -> "no read answer"
+            }
+            lines.add("- ${s.name} — $desc")
+        }
+        if (focusSpansMultipleDevices) {
+            lines.add("")
+            lines.add("> [!IMPORTANT]")
+            lines.add("> More than one pair of earbuds was connected. Match each result to its earbuds by name: a read answer belongs to the device listed beside it, not necessarily to the earbuds this report is about.")
+        }
+        return lines.joinToString("\n") + "\n\n"
+    }
+
     /** The user's answer to "Are these AirPods-style earbuds?" before a report can become an issue. */
     enum class CloneAnswer(val key: String) { YES("yes"), NO("no"), UNSURE("unsure") }
 
@@ -57,6 +104,25 @@ data class UnknownDevicesReport(
         /** Keys that mark the focus devices as reported: their names, trimmed and lowercased. */
         fun reportKeys(devices: List<UnknownDevice>): List<String> =
             focus(devices).mapNotNull { it.name?.trim()?.lowercase()?.takeIf(String::isNotEmpty) }.distinct()
+
+        /**
+         * A probe value that is an actual reply: a non-empty hex string. Excludes "no answer", "could not connect: …"
+         * and human-readable labels, so a device only counts as having answered when real bytes came back.
+         */
+        fun isHexReply(value: String): Boolean {
+            val t = value.trim()
+            return t.isNotEmpty() && t.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' || it == ' ' }
+        }
+
+        /** Human-friendly chip name for a `guess` value, or null. */
+        fun chipLabel(chip: String?): String? = when (chip) {
+            "xiaobai" -> "Bluetrum (XiaoBai)"
+            "huilian" -> "Huilian"
+            "bes" -> "Bestechnic (BES)"
+            "qualcomm" -> "Qualcomm"
+            null -> null
+            else -> chip
+        }
 
         /** [clone] null = not answered yet; the issue button stays disabled until then, but the gate is still open. */
         fun gate(devices: List<UnknownDevice>, clone: CloneAnswer?, reported: Set<String>): Gate {
