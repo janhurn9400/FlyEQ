@@ -23,14 +23,12 @@
       <section class="card hint">
         <strong>Before connecting:</strong> fully quit Flycc on the iPhone — the earbuds allow only one control connection at a time.
         On macOS, Chrome needs the Bluetooth permission (System Settings → Privacy &amp; Security → Bluetooth).
-        <br />
-        <strong>Serial (RFCOMM)</strong> is the primary path (Chrome/Edge/Brave 117+). <strong>Bluetooth (BLE)</strong> is a fallback and may stall on macOS for some units.
+        Connect uses Web Serial (RFCOMM, Chrome/Edge/Brave 117+); Bluetooth (BLE) is a fallback where Serial is unavailable.
       </section>
 
       <section class="actions">
-        <button id="connectSerial" class="primary">Connect (Serial · RFCOMM)</button>
-        <button id="connect">Connect (Bluetooth · BLE)</button>
-        <button id="connectAll">BLE: show all devices</button>
+        <button id="connect" class="primary">Connect</button>
+        <button id="tryBle" hidden>Try Bluetooth instead</button>
         <button id="readStatus" disabled title="Sends read-only commands only: device info + settings (as Flycc does on start)">Read status (read-only)</button>
         <button id="disconnect" disabled>Disconnect</button>
       </section>

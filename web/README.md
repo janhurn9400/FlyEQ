@@ -9,7 +9,9 @@ It shares the protocol core (`src/race/`: framing, decode, allowlist) with RaceK
 > requests Flycc itself sends on connect (device info + settings); every outgoing frame
 > still passes the allowlist in `src/race/guard.ts`. No setting is changed, no write command.
 
-## Two transports
+## One Connect button, two transports behind it
+
+There is a single **Connect** button (like AirReps Studio's auto-connect). Behind it:
 
 - **Serial (RFCOMM)** — the primary path. Web Serial opens the Airoha RACE SPP service class
   `00000000-0000-0000-0099-aabbccddeeff` (the same UUID FlyEQ uses on Android). Needs
@@ -17,7 +19,9 @@ It shares the protocol core (`src/race/`: framing, decode, allowlist) with RaceK
 - **Bluetooth (BLE)** — a fallback. Web Bluetooth GATT to the RACE service
   `5052494d-2dab-0341-6972-6f6861424c45`. Can stall on macOS for some units.
 
-Safari and Firefox support neither; the relevant buttons stay disabled there.
+Connect uses Serial where the browser has it, and Bluetooth only where it does not. If a Serial
+attempt fails (the macOS case), a small **Try Bluetooth instead** button appears. Safari and
+Firefox support neither, so Connect is disabled there.
 
 ## Run it
 
@@ -33,12 +37,12 @@ Bluetooth need a secure context — `localhost` counts, a `file://` path does no
 Before connecting, **fully quit Flycc** (the buds allow only one control connection). On macOS,
 grant Chrome the Bluetooth permission (System Settings → Privacy & Security → Bluetooth).
 
-1. Click **Connect (Serial · RFCOMM)** and pick the earbuds in the browser picker.
+1. Click **Connect** and pick the earbuds in the browser picker (Serial first).
 2. Click **Read status (read-only)** — battery (L/R/case) and noise control should appear, and
    the raw + decoded frames show in the packet log.
 3. **Export log** saves the session as `.jsonl` for sharing a result.
 
-If Serial fails to find the buds, try **Connect (Bluetooth · BLE)** (or "show all devices").
+If Serial fails to find the buds, a **Try Bluetooth instead** button appears — use that.
 
 ## What a successful proof looks like
 

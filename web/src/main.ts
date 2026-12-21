@@ -25,9 +25,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const logBody = $('log');
 const statusPill = $('status');
 const btn = {
-  connectSerial: $<HTMLButtonElement>('connectSerial'),
   connect: $<HTMLButtonElement>('connect'),
-  connectAll: $<HTMLButtonElement>('connectAll'),
+  tryBle: $<HTMLButtonElement>('tryBle'),
   readStatus: $<HTMLButtonElement>('readStatus'),
   disconnect: $<HTMLButtonElement>('disconnect'),
   export: $<HTMLButtonElement>('export'),
@@ -35,6 +34,8 @@ const btn = {
 };
 
 const entries: LogEntry[] = [];
+const hasSerial = SerialTransport.supported();
+const hasBle = RaceTransport.supported();
 
 function clock(d: Date): string {
   return d.toLocaleTimeString('en-GB', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0');
@@ -105,35 +106,46 @@ let active: Link | null = null;
 function setConnected(on: boolean): void {
   statusPill.textContent = on && active ? `Connected: ${active.deviceName}` : 'Not connected';
   statusPill.classList.toggle('on', on);
-  btn.connectSerial.disabled = on || !SerialTransport.supported();
-  btn.connect.disabled = on || !RaceTransport.supported();
-  btn.connectAll.disabled = on || !RaceTransport.supported();
+  btn.connect.disabled = on || (!hasSerial && !hasBle);
   btn.disconnect.disabled = !on;
   btn.readStatus.disabled = !on;
+  // The Bluetooth fallback is only ever offered after a Serial attempt failed.
+  if (on) btn.tryBle.hidden = true;
   if (!on) active = null;
 }
 
-async function connectSerial(): Promise<void> {
-  try {
-    await serialLink.connect();
-    active = serialLink;
-    setConnected(true);
-  } catch (e) {
-    handleConnectError(e);
+// One Connect button: Web Serial (RFCOMM) is the primary path. Web Bluetooth is a
+// fallback — used automatically only where Serial is unavailable, and otherwise
+// offered as a small secondary action if a Serial attempt fails (the macOS case).
+async function connect(): Promise<void> {
+  if (hasSerial) {
+    try {
+      await serialLink.connect();
+      active = serialLink;
+      setConnected(true);
+    } catch (e) {
+      handleConnectError(e);
+      if (hasBle) {
+        info('No luck over Serial? Bluetooth (BLE) is available as a fallback.');
+        btn.tryBle.hidden = false;
+      }
+    }
+    return;
   }
+  // No Web Serial in this browser — go straight to the Bluetooth fallback.
+  if (hasBle) await connectBle();
 }
 
-async function connectBle(showAll: boolean): Promise<void> {
+async function connectBle(): Promise<void> {
   try {
-    await bleLink.connect(showAll);
+    // Show all devices: Chrome sometimes lists these buds under a different name.
+    await bleLink.connect(true);
     active = bleLink;
     setConnected(true);
   } catch (e) {
     handleConnectError(e);
     if (e instanceof Error && /unsupported device/i.test(e.message)) {
-      info(
-        'Chrome picked the device as Classic Bluetooth (audio), not BLE. In the list pick the BLE entry — usually "AirohaBLE" or an entry without the headphone name.',
-      );
+      info('Chrome picked the device as Classic Bluetooth (audio), not BLE. In the list pick the BLE entry.');
     }
   }
 }
@@ -169,9 +181,8 @@ function exportLog(): void {
   URL.revokeObjectURL(a.href);
 }
 
-btn.connectSerial.onclick = () => connectSerial();
-btn.connect.onclick = () => connectBle(false);
-btn.connectAll.onclick = () => connectBle(true);
+btn.connect.onclick = () => connect();
+btn.tryBle.onclick = () => connectBle();
 btn.disconnect.onclick = () => active?.disconnect();
 btn.readStatus.onclick = () => readStatus();
 btn.export.onclick = exportLog;
@@ -180,17 +191,14 @@ btn.clear.onclick = () => {
   logBody.replaceChildren();
 };
 
-// Browser gating. Web Serial (RFCOMM) is the primary path and the only one that
-// needs no workaround on macOS; Web Bluetooth (BLE) is a fallback.
-const hasSerial = SerialTransport.supported();
-const hasBle = RaceTransport.supported();
-btn.connectSerial.disabled = !hasSerial;
-btn.connect.disabled = !hasBle;
-btn.connectAll.disabled = !hasBle;
+// Browser gating. One button covers every browser: Serial where available (the
+// good path), Bluetooth only where Serial is not.
 if (!hasSerial && !hasBle) {
   $('unsupported').hidden = false;
+  btn.connect.disabled = true;
+} else if (hasSerial) {
+  info('Ready. Connect uses Web Serial (RFCOMM).');
+  if (hasBle) info(`Bluetooth (BLE) available as fallback. RACE service: ${RACE_SERVICE}`);
 } else {
-  if (hasSerial) info('Ready. Web Serial (RFCOMM) available.');
-  else info('Web Serial not available in this browser — only Web Bluetooth (BLE) fallback.');
-  if (hasBle) info(`Web Bluetooth (BLE) available. RACE service: ${RACE_SERVICE}`);
+  info(`Ready. Web Serial not available — Connect uses Web Bluetooth (BLE). RACE service: ${RACE_SERVICE}`);
 }
