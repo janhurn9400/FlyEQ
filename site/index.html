@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlyEQ — a real EQ for Airoha earbuds</title>
+    <meta
+      name="description"
+      content="FlyEQ is a free, open-source controller for Airoha earbuds (AB157x): a real adjustable equalizer, battery, noise control, a hearing test and shareable presets — on iPhone, Mac and Android."
+    />
+    <link rel="icon" href="./assets/img/icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Aura: the app's moving pink→lavender→blue mesh, drawn as drifting blobs. -->
+    <div class="aura" aria-hidden="true">
+      <span class="aura-blob a1"></span>
+      <span class="aura-blob a2"></span>
+      <span class="aura-blob a3"></span>
+      <span class="aura-blob a4"></span>
+    </div>
+
+    <header class="nav" id="nav">
+      <a class="brand" href="#top" aria-label="FlyEQ home">
+        <img src="./assets/img/icon.png" alt="" class="brand-mark" />
+        <span>FlyEQ</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/janhurn9400/FlyEQ" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/janhurn9400/FlyEQ/releases/latest" rel="noopener">Download</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- HERO -->
+      <section class="hero">
+        <div class="hero-copy reveal">
+          <p class="eyebrow">Open source · GPL-3.0</p>
+          <h1>A real EQ,<br />tuned to your ears.</h1>
+          <p class="lede">
+            FlyEQ is a free controller for Airoha earbuds (AB157x) — a fully adjustable equalizer, battery,
+            noise control, a hearing test and shareable presets. The things the stock app leaves out.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/janhurn9400/FlyEQ/releases/latest" rel="noopener">
+              Download
+            </a>
+            <a class="btn btn-ghost" href="#features">See what it does</a>
+          </div>
+          <div class="pills" aria-label="Available on">
+            <span class="pill">iPhone</span>
+            <span class="pill">Mac</span>
+            <span class="pill">Android</span>
+          </div>
+        </div>
+
+        <div class="hero-art reveal" aria-hidden="true">
+          <div class="blob-wrap" id="blob">
+            <!-- The glass 3-axis "blob": the app's mascot. -->
+            <svg viewBox="0 0 420 420" class="blob-svg" role="img" aria-label="FlyEQ glass equalizer blob">
+              <defs>
+                <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ffffff" stop-opacity="0.75" />
+                  <stop offset="0.5" stop-color="#e9d7ff" stop-opacity="0.45" />
+                  <stop offset="1" stop-color="#cfe4ff" stop-opacity="0.55" />
+                </linearGradient>
+                <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="6" />
+                </filter>
+              </defs>
+              <!-- glass body: a soft rounded triangle -->
+              <path
+                class="blob-body"
+                d="M210 36
+                   C300 36 360 96 384 196
+                   C398 254 372 320 300 356
+                   C262 375 158 375 120 356
+                   C48 320 22 254 36 196
+                   C60 96 120 36 210 36 Z"
+                fill="url(#glass)"
+                stroke="rgba(255,255,255,0.7)"
+                stroke-width="1.5"
+              />
+              <!-- three slider arms at 120° -->
+              <g class="arms" transform="translate(210 210)">
+                <g class="arm">
+                  <rect x="-7" y="-168" width="14" height="150" rx="7" class="track" />
+                  <circle cx="0" cy="-150" r="5" class="dot" />
+                  <circle cx="0" cy="-120" r="5" class="dot" />
+                  <circle cx="0" cy="-90" r="5" class="dot" />
+                  <circle cx="0" cy="-138" r="11" class="knob" />
+                </g>
+                <g class="arm" transform="rotate(120)">
+                  <rect x="-7" y="-168" width="14" height="150" rx="7" class="track" />
+                  <circle cx="0" cy="-150" r="5" class="dot" />
+                  <circle cx="0" cy="-120" r="5" class="dot" />
+                  <circle cx="0" cy="-90" r="5" class="dot" />
+                  <circle cx="0" cy="-96" r="11" class="knob" />
+                </g>
+                <g class="arm" transform="rotate(240)">
+                  <rect x="-7" y="-168" width="14" height="150" rx="7" class="track" />
+                  <circle cx="0" cy="-150" r="5" class="dot" />
+                  <circle cx="0" cy="-120" r="5" class="dot" />
+                  <circle cx="0" cy="-90" r="5" class="dot" />
+                  <circle cx="0" cy="-114" r="11" class="knob" />
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEATURES -->
+      <section class="section" id="features">
+        <header class="section-head reveal">
+          <h2>Everything the stock app doesn't give you</h2>
+          <p>Built from scratch over CoreBluetooth — no bridge, no firmware changes.</p>
+        </header>
+
+        <article class="feature reveal">
+          <div class="feature-text">
+            <h3>A custom equalizer that's actually custom</h3>
+            <p>
+              Ten fixed bands for a quick shape, or a fully parametric curve — drag the points, set frequency,
+              gain and Q. Save your own presets and write them straight to the earbuds' own slots.
+            </p>
+          </div>
+          <figure class="feature-shot phone">
+            <img src="./assets/img/ios-editor-parametric.png" alt="FlyEQ parametric equalizer with a draggable curve" loading="lazy" />
+          </figure>
+        </article>
+
+        <article class="feature reverse reveal">
+          <div class="feature-text">
+            <h3>Find your sound, by ear</h3>
+            <p>
+              A short A/B listening test with your own music narrows in on the bass, vocals and treble you
+              actually prefer — then confirms the result blind against the factory tuning.
+            </p>
+          </div>
+          <figure class="feature-shot phone">
+            <img src="./assets/img/ios-find-my-sound.png" alt="FlyEQ Find My Sound A/B comparison" loading="lazy" />
+          </figure>
+        </article>
+
+        <article class="feature reveal">
+          <div class="feature-text">
+            <h3>Personal tuning for your hearing</h3>
+            <p>
+              A quick hearing test builds one gentle compensation layer that sits on top of every EQ, with a
+              strength slider — so everything you listen to is tuned to your ears, not just one preset.
+            </p>
+          </div>
+          <figure class="feature-shot phone">
+            <img src="./assets/img/ios-personal-tuning.png" alt="FlyEQ Personal Tuning screen" loading="lazy" />
+          </figure>
+        </article>
+
+        <article class="feature reverse reveal">
+          <div class="feature-text">
+            <h3>Share presets anywhere</h3>
+            <p>
+              Export any EQ as a QR code, a link or a <code>.flyeq</code> file, and import other people's with a
+              preview before anything is applied. A built-in gallery collects community tunings.
+            </p>
+          </div>
+          <figure class="feature-shot phone">
+            <img src="./assets/img/ios-share.png" alt="FlyEQ share sheet with a QR code" loading="lazy" />
+          </figure>
+        </article>
+
+        <article class="feature cross reveal">
+          <div class="feature-text">
+            <h3>iPhone, Mac and Android — same app, same EQ</h3>
+            <p>
+              Battery (left, right, case), noise control, EQ and your presets everywhere. On the Mac it lives in
+              the menu bar; device profiles keep each pair of earbuds separate.
+            </p>
+          </div>
+          <div class="cross-shots">
+            <figure class="feature-shot phone small"><img src="./assets/img/ios-overview.png" alt="FlyEQ on iPhone" loading="lazy" /></figure>
+            <figure class="feature-shot mac"><img src="./assets/img/mac-desktop.png" alt="FlyEQ in the Mac menu bar" loading="lazy" /></figure>
+            <figure class="feature-shot phone small"><img src="./assets/img/android-overview.png" alt="FlyEQ on Android" loading="lazy" /></figure>
+          </div>
+        </article>
+      </section>
+
+      <!-- INSTALL -->
+      <section class="section" id="install">
+        <header class="section-head reveal">
+          <h2>Get FlyEQ</h2>
+          <p>No App Store (GPL) — sideload it. It's free and the source is on GitHub.</p>
+        </header>
+
+        <div class="cards">
+          <article class="card reveal">
+            <h3>iPhone</h3>
+            <p>Install the IPA with a sideloader like AltStore or SideStore. A free Apple ID re-signs it every 7 days.</p>
+            <a class="btn btn-primary btn-block" href="https://github.com/janhurn9400/FlyEQ/releases/latest" rel="noopener">Latest release</a>
+          </article>
+
+          <article class="card reveal">
+            <h3>Mac</h3>
+            <p>Download the app, then open it via System Settings → Privacy &amp; Security → “Open Anyway” the first time (it's not notarized yet).</p>
+            <a class="btn btn-primary btn-block" href="https://github.com/janhurn9400/FlyEQ/releases/latest" rel="noopener">Latest release</a>
+          </article>
+
+          <article class="card reveal">
+            <h3>Android</h3>
+            <p>Download the APK and allow installing from your browser. Same features as iOS and Mac.</p>
+            <a class="btn btn-primary btn-block" href="https://github.com/janhurn9400/FlyEQ/releases/latest" rel="noopener">Latest release</a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div>
+          <a class="brand" href="#top">
+            <img src="./assets/img/icon.png" alt="" class="brand-mark" />
+            <span>FlyEQ</span>
+          </a>
+          <p class="muted">A controller for Airoha earbuds (AB157x). Not affiliated with any earbud or phone maker.</p>
+        </div>
+        <nav class="footer-links">
+          <a href="https://github.com/janhurn9400/FlyEQ" rel="noopener">Source code</a>
+          <a href="https://github.com/janhurn9400/FlyEQ/releases/latest" rel="noopener">Releases</a>
+          <a href="https://github.com/janhurn9400/FlyEQ/blob/main/LICENSE" rel="noopener">GPL-3.0</a>
+        </nav>
+      </div>
+      <p class="credits muted">
+        Open source under GPL-3.0. Thanks to the PairFree, sonabud and AirReps communities for protocol work.
+      </p>
+    </footer>
+
+    <script src="./main.js" defer></script>
+  </body>
+</html>
