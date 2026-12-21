@@ -124,6 +124,7 @@ final class UnknownDevicesProbe {
         if sentHuilianClassic || huilianBLE { methods.append("huilian-read") }
         if sentBluetrum { methods.append("bluetrum-read") }
         if classicProbes.contains(where: { $0.keys.contains { $0.hasPrefix("ANC-write") } }) { methods.append("bluetrum-anc-test") }
+        if classicProbes.contains(where: { $0.keys.contains { $0.hasPrefix("noise-write") } }) { methods.append("huilian-noise-test") }
         if devices.contains(where: { $0.guess == "bes" && $0.probe != nil }) { methods.append("bes-read") }
         let note = earbuds.trimmingCharacters(in: .whitespacesAndNewlines)
         let report = UnknownDevicesReport(methods: methods, devices: devices, earbuds: note.isEmpty ? nil : note,

@@ -82,6 +82,8 @@ struct ClassicReadSection: View {
                     }
                     if results[device.id]?.chip == "xiaobai" {
                         BluetrumAncTest(device: device, probe: probe)
+                    } else if results[device.id]?.chip == "huilian" {
+                        HuilianNoiseTest(device: device, probe: probe)
                     }
                 }
                 .padding(12)
@@ -183,6 +185,11 @@ struct HRCheckRow: View {
     @State private var running = false
     @State private var asking = false
     @State private var error: String?
+    /// The classic device found by the HR check, reused for the noise-control write test.
+    @State private var hrDevice: ClassicSPP.Device?
+    @State private var noiseRunning: HRBuild.NoiseSet?
+    @State private var noiseAsking: HRBuild.NoiseSet?
+    @State private var noiseResults: [HRBuild.NoiseSet: String] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -200,12 +207,15 @@ struct HRCheckRow: View {
             }
             if let status = model.hrStatus {
                 if status.isHR {
-                    Label("HR build detected (BullSuper app). FlyEQ can only show its status for now.",
+                    Label("HR build detected (BullSuper app). FlyEQ shows its status and can set the noise mode (experimental).",
                           systemImage: "info.circle")
                         .font(.app(.footnote))
                         .foregroundStyle(.orange)
                     ForEach(CloneStatusText.rows(status), id: \.0) { row in
                         LabeledContent(row.0, value: row.1).font(.app(.footnote))
+                    }
+                    if hrDevice != nil, status.hasNoiseSelection != false {
+                        hrNoiseTest
                     }
                 } else {
                     Text("No HR answer: these are probably not an HR build.")
@@ -219,6 +229,45 @@ struct HRCheckRow: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("FlyEQ opens the serial port of the earbuds briefly and sends one read command (AT+CB). Nothing is changed on the earbuds. The answer goes into the diagnostics report, without serial numbers.")
+        }
+        .alert("Change the noise mode?",
+               isPresented: Binding(get: { noiseAsking != nil }, set: { if !$0 { noiseAsking = nil } }),
+               presenting: noiseAsking) { mode in
+            Button("Set \(mode.label)") { Task { await runNoise(mode) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { mode in
+            Text("FlyEQ sends the approved HR noise write (AT+CE=\(mode.rawValue), \(mode.label)). It changes the live noise mode on the earbuds; nothing is stored permanently.")
+        }
+    }
+
+    @ViewBuilder private var hrNoiseTest: some View {
+        Divider().padding(.vertical, 2)
+        Text("Noise control test (this writes to the earbuds)")
+            .font(.app(.caption, weight: .demiBold))
+            .foregroundStyle(.orange)
+        Text("Sends AT+CE and changes the live noise mode, then reads it back. Listen after each — does it switch?")
+            .font(.app(.caption))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 8) {
+            ForEach(HRBuild.NoiseSet.allCases, id: \.self) { mode in
+                Button {
+                    noiseAsking = mode
+                } label: {
+                    if noiseRunning == mode {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text(mode.label).font(.app(.caption))
+                    }
+                }
+                .glassButton()
+                .disabled(noiseRunning != nil)
+            }
+        }
+        ForEach(HRBuild.NoiseSet.allCases, id: \.self) { mode in
+            if let value = noiseResults[mode] {
+                LabeledContent(mode.label, value: value).font(.app(.caption))
+            }
         }
     }
 
@@ -237,9 +286,30 @@ struct HRCheckRow: View {
         }
         do {
             model.hrStatus = try await ClassicSPP.hrStatus(device)
+            hrDevice = device
         } catch {
             self.error = error.localizedDescription
         }
+    }
+
+    private func runNoise(_ mode: HRBuild.NoiseSet) async {
+        guard let device = hrDevice else { return }
+        noiseRunning = mode
+        defer { noiseRunning = nil }
+        let label: String
+        do {
+            let readBack = try await ClassicSPP.hrSetNoise(device, mode)
+            if let code = readBack, let m = HRBuild.noiseMode(code) {
+                label = String(localized: "sent · read-back: \(CloneStatusText.noise(m))")
+                if var s = model.hrStatus { s.keys["CE"] = "\(code)"; model.hrStatus = s }
+            } else {
+                label = String(localized: "sent · no read-back")
+            }
+        } catch {
+            label = error.localizedDescription
+        }
+        noiseResults[mode] = label
+        if var s = model.hrStatus { s.keys["CE-write \(mode.rawValue)"] = label; model.hrStatus = s }
     }
 }
 
@@ -311,6 +381,77 @@ private struct BluetrumAncTest: View {
         }
         results[mode] = label
         probe.mergeClassicProbe(name: device.name, ["ANC-write \(mode.rawValue)": label])
+    }
+}
+
+/// Mac only: the approved Huilian noise-control write test, shown once the read identified a Huilian chip. Each button
+/// sends the anti-clone handshake frame (blind) and one approved `C0 69 01 <code>` frame after a confirmation, reads
+/// back `C0 59` and records the result. Set codes differ from the read mapping, so the read-back is the confirmation.
+/// Ported from AirReps Studio / StarFun; first on-hardware test of a Huilian write.
+private struct HuilianNoiseTest: View {
+    let device: ClassicSPP.Device
+    let probe: UnknownDevicesProbe
+    @State private var running: Huilian.NoiseSet?
+    @State private var asking: Huilian.NoiseSet?
+    @State private var results: [Huilian.NoiseSet: String] = [:]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Divider().padding(.vertical, 2)
+            Text("Noise control test (this writes to the earbuds)")
+                .font(.app(.caption, weight: .demiBold))
+                .foregroundStyle(.orange)
+            Text("Sends the approved noise-control command and changes the live mode. The app verifies the buds with an anti-clone handshake; FlyEQ sends that frame blind (no decoding). Listen after each — does it switch? The read-back shows what the buds report.")
+                .font(.app(.caption))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                ForEach(Huilian.NoiseSet.allCases, id: \.self) { mode in
+                    Button {
+                        asking = mode
+                    } label: {
+                        if running == mode {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Text(mode.label).font(.app(.caption))
+                        }
+                    }
+                    .glassButton()
+                    .disabled(running != nil)
+                }
+            }
+            ForEach(Huilian.NoiseSet.allCases, id: \.self) { mode in
+                if let value = results[mode] {
+                    LabeledContent(mode.label, value: value).font(.app(.caption))
+                }
+            }
+        }
+        .alert("Change the noise mode?",
+               isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+               presenting: asking) { mode in
+            Button("Set \(mode.label)") { Task { await run(mode) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { mode in
+            Text("FlyEQ sends the approved noise write for \(mode.label). It changes the live noise mode on the earbuds; nothing is stored permanently.")
+        }
+    }
+
+    private func run(_ mode: Huilian.NoiseSet) async {
+        running = mode
+        defer { running = nil }
+        let label: String
+        do {
+            let readBack = try await ClassicSPP.huilianSetNoise(device, mode)
+            if let m = readBack {
+                label = String(localized: "sent · read-back: \(CloneStatusText.noise(m))")
+            } else {
+                label = String(localized: "sent · no read-back")
+            }
+        } catch {
+            label = error.localizedDescription
+        }
+        results[mode] = label
+        probe.mergeClassicProbe(name: device.name, ["noise-write \(mode.rawValue)": label])
     }
 }
 #endif

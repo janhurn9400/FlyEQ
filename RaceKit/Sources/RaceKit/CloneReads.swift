@@ -1,7 +1,8 @@
 // Read-only support for two clone families without Flycc's RACE settings channel: Huilian (StarFun app, `C0`
 // frames) and HR builds (BullSuper app, AT text). Both talk over classic SPP (0x1101), which apps can only open on
-// the Mac and on Android; on iOS there is no SPP without MFi. Only the reads the maintainer approved are ever built
-// (docs/protocol.md → "Huilian earbuds", "HR builds"); each has its own guard, like `OutgoingGuard` for RACE.
+// the Mac and on Android; on iOS there is no SPP without MFi. Only the reads and the approved noise-control writes
+// the maintainer signed off (2026-12-21: Huilian `C0 69 01`, HR `AT+CE=`) are ever built — EQ writes are not —
+// (docs/protocol.md → "Huilian earbuds", "HR builds"); each family has its own guard, like `OutgoingGuard` for RACE.
 //
 // Battery and HR decoding follow AirReps Studio (MIT, src/lib/huilian.ts and hr.ts), which cites the vendor apps:
 // Huilian battery is [right, left, case] with bit 7 = charging, HR `CE` 0 = ANC, 1 = off. Never checked by us on
@@ -53,6 +54,31 @@ public enum Huilian {
         public var frame: [UInt8] { [0xC0, rawValue] }
     }
 
+    /// Approved noise-control write (2026-12-21): `C0 69 01 <code>` (StarFun `HomeActivity` set). The set codes differ
+    /// from the `C0 59` read mapping: here `00` is wind-noise reduction, not off. Read-back is `C0 59`.
+    public enum NoiseSet: UInt8, CaseIterable, Sendable {
+        case windNoise = 0x00, anc = 0x01, transparency = 0x02, adaptive = 0x03
+
+        public var label: String {
+            switch self {
+            case .windNoise: "Wind Noise Reduction"
+            case .anc: "Noise Cancellation"
+            case .transparency: "Transparency"
+            case .adaptive: "Adaptive"
+            }
+        }
+
+        public var frame: [UInt8] { [0xC0, 0x69, 0x01, rawValue] }
+    }
+
+    /// StarFun's handshake frame: `C0 01 3D` + 61 random bytes. It is an anti-clone challenge (the app verifies the
+    /// device; the native `encryptData` cipher is the app's side, not ours), so FlyEQ sends it blind before a write to
+    /// mirror StarFun, with no crypto and no need to check the reply. Fresh random bytes each call.
+    public static let handshakePrefix: [UInt8] = [0xC0, 0x01, 0x3D]
+    public static func handshakeFrame() -> [UInt8] {
+        handshakePrefix + (0 ..< 61).map { _ in UInt8.random(in: 0 ... 255) }
+    }
+
     /// SPP but no Airoha channel among the device's SDP services: the read test may be offered.
     public static func canProbe(uuids: [String]) -> Bool {
         let set = Set(uuids.map(UnknownDevice.normalizedUUID))
@@ -64,10 +90,13 @@ public enum Huilian {
         canProbe(uuids: uuids) && uuids.map(UnknownDevice.normalizedUUID).contains(UnknownDevice.normalizedUUID(aapUUID))
     }
 
-    /// Read-only allowlist for the Huilian channel: exactly `C0 <one of Read>`, no payload.
+    /// Allowlist for the Huilian channel: the `C0 <Read>` queries, the three… four approved `C0 69 01 <code>` noise
+    /// writes, and the `C0 01 3D` + 61-byte handshake frame. Nothing else — no EQ writes, no other `C0 69` payload.
     public enum Guard {
         public static func check(_ frame: [UInt8]) -> Bool {
-            frame.count == 2 && frame[0] == 0xC0 && Read(rawValue: frame[1]) != nil
+            (frame.count == 2 && frame[0] == 0xC0 && Read(rawValue: frame[1]) != nil)
+                || NoiseSet.allCases.contains { $0.frame == frame }
+                || (frame.count == 64 && Array(frame[0 ..< 3]) == handshakePrefix)
         }
     }
 
@@ -131,9 +160,28 @@ public enum Huilian {
 
 public enum HRBuild {
     public static let sppUUID = Huilian.sppUUID
-    /// The only command ever sent: the status read BullSuper sends on every connect.
+    /// The status read BullSuper sends on every connect.
     public static let readStatus: [UInt8] = Array("AT+CB\r\n".utf8)
+    /// Read-back of the current noise mode: `AT+CE` → `CE=<code>` (parsed by `parse`/`Status.noiseMode`).
+    public static let readNoise: [UInt8] = Array("AT+CE\r\n".utf8)
     public static let timeout: Duration = .seconds(3)
+
+    /// Approved noise-control write (2026-12-21): `AT+CE=<code>` + CRLF (BullSuper `DevFragment`). Codes match the
+    /// `CE=` read mapping: 0 ANC, 1 off, 2 transparency, 3 adaptive. Read-back with `readNoise`.
+    public enum NoiseSet: Int, CaseIterable, Sendable {
+        case anc = 0, off = 1, transparency = 2, adaptive = 3
+
+        public var label: String {
+            switch self {
+            case .anc: "Noise Cancellation"
+            case .off: "Off"
+            case .transparency: "Transparency"
+            case .adaptive: "Adaptive"
+            }
+        }
+
+        public var frame: [UInt8] { Array("AT+CE=\(rawValue)\r\n".utf8) }
+    }
     /// Chip families HR builds run on (AirReps community table: Airoha 1562AE/E, a few 1563).
     public static let chipFamilies = ["AB1562", "AB1563"]
 
@@ -144,9 +192,12 @@ public enum HRBuild {
         return chipFamilies.contains { chip.hasPrefix($0) }
     }
 
-    /// Read-only allowlist for the AT channel: exactly `AT+CB\r\n`.
+    /// Allowlist for the AT channel: the two reads (`AT+CB`, `AT+CE`) and the four approved `AT+CE=<code>` noise
+    /// writes. Nothing else — no sound-preset (`AT+CH`) or EQ writes.
     public enum Guard {
-        public static func check(_ frame: [UInt8]) -> Bool { frame == readStatus }
+        public static func check(_ frame: [UInt8]) -> Bool {
+            frame == readStatus || frame == readNoise || NoiseSet.allCases.contains { $0.frame == frame }
+        }
     }
 
     /// `KEY=value` pairs from the answer. Serial numbers (`SN…`) are dropped: they never go into a report.

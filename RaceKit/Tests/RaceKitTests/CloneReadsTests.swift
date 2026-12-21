@@ -25,6 +25,24 @@ struct CloneReadsTests {
         #expect(Huilian.Read.allCases.map(\.frame).allSatisfy(Huilian.Guard.check))
     }
 
+    @Test func huilianAllowsApprovedNoiseWrites() throws {
+        let h = try #require(Self.fixture()["huilian"] as? [String: Any])
+        let w = try #require(h["allowedWrites"] as? [String: Any])
+        for (name, mode): (String, Huilian.NoiseSet) in
+            [("windNoise", .windNoise), ("anc", .anc), ("transparency", .transparency), ("adaptive", .adaptive)] {
+            let expected = Self.bytes(w[name] as! String)
+            #expect(mode.frame == expected, "\(name)")
+            #expect(Huilian.Guard.check(expected), "\(name)")
+        }
+        // Handshake frame: C0 01 3D + 61 random bytes = 64 bytes; the guard allows it by structure.
+        let hs = Huilian.handshakeFrame()
+        #expect(hs.count == 64 && Array(hs[0 ..< 3]) == Self.bytes(w["handshakePrefix"] as! String))
+        #expect(Huilian.Guard.check(hs))
+        // A wrong noise code, or the handshake prefix alone, stays blocked.
+        #expect(!Huilian.Guard.check(Self.bytes("C0690104")))
+        #expect(!Huilian.Guard.check(Self.bytes("C0013D")))
+    }
+
     @Test func huilianReplies() throws {
         let h = try #require(Self.fixture()["huilian"] as? [String: Any])
         for r in h["replies"] as! [[String: Any]] {
@@ -74,6 +92,21 @@ struct CloneReadsTests {
             #expect(s.noiseMode?.rawValue == a["anc"] as? String)
             #expect(s.eqPreset == a["eqPreset"] as? Int)
         }
+    }
+
+    @Test func hrAllowsApprovedNoiseWrites() throws {
+        let hr = try #require(Self.fixture()["hr"] as? [String: Any])
+        #expect(HRBuild.readNoise == Self.bytes(hr["readNoise"] as! String))
+        #expect(HRBuild.Guard.check(HRBuild.readNoise))
+        let w = try #require(hr["allowedWrites"] as? [String: Any])
+        for (name, mode): (String, HRBuild.NoiseSet) in
+            [("anc", .anc), ("off", .off), ("transparency", .transparency), ("adaptive", .adaptive)] {
+            let expected = Self.bytes(w[name] as! String)
+            #expect(mode.frame == expected, "\(name)")
+            #expect(HRBuild.Guard.check(expected), "\(name)")
+        }
+        // A sound-preset write (AT+CH=0) is not on the allowlist.
+        #expect(!HRBuild.Guard.check(Self.bytes("41542B43483D300D0A")))
     }
 
     @Test func hrBatteryNoiseEq() throws {

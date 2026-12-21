@@ -7,6 +7,14 @@
       "C009",
       "C059"
     ],
+    "allowedWrites": {
+      "_comment": "Approved 2026-12-21: C0 69 01 <code> noise writes (set codes 00 wind, 01 ANC, 02 transparency, 03 adaptive) and the C0 01 3D + 61-byte handshake frame (prefix only; the tail is random). The guard allows exactly these; a 2-byte C0 69 or any other C0 69 payload stays blocked.",
+      "windNoise": "C0690100",
+      "anc": "C0690101",
+      "transparency": "C0690102",
+      "adaptive": "C0690103",
+      "handshakePrefix": "C0013D"
+    },
     "blockedFrames": [
       "C001",
       "C002",
@@ -128,9 +136,16 @@
   },
   "hr": {
     "readStatus": "41542B43420D0A",
+    "readNoise": "41542B43450D0A",
+    "allowedWrites": {
+      "_comment": "Approved 2026-12-21: AT+CE=<code> noise writes (0 ANC, 1 off, 2 transparency, 3 adaptive) plus the AT+CE read-back. The guard allows exactly these; AT+CH/EQ and serial-number writes stay blocked.",
+      "anc": "41542B43453D300D0A",
+      "off": "41542B43453D310D0A",
+      "transparency": "41542B43453D320D0A",
+      "adaptive": "41542B43453D330D0A"
+    },
     "blockedFrames": [
       "41542B43420A",
-      "41542B43453D310D0A",
       "41542B534E0D0A",
       "41542B43410D0A",
       "41542B43430D0A",

@@ -133,6 +133,42 @@ enum ClassicSPP {
         return ack
     }
 
+    /// Approved Huilian noise-control write (wind / ANC / transparency / adaptive). Sends the anti-clone handshake
+    /// frame first (blind, no crypto on our side), then `C0 69 01 <code>`, then reads back `C0 59`. Returns the
+    /// read-back mode, or nil if no `C0 59` reply came. RAM/live; set codes differ from the read mapping.
+    static func huilianSetNoise(_ device: Device, _ mode: Huilian.NoiseSet) async throws -> CloneNoiseMode? {
+        let link = try await Link.open(device)
+        defer { link.close() }
+        try? await link.exchange(Huilian.handshakeFrame(), guard: Huilian.Guard.check,
+                                 timeout: .milliseconds(600)) { _ in false }
+        try await link.exchange(mode.frame, guard: Huilian.Guard.check, timeout: .milliseconds(600)) { _ in false }
+        var reader = Huilian.ReplyReader()
+        var payload: [UInt8]?
+        try? await link.exchange(Huilian.Read.noiseMode.frame, guard: Huilian.Guard.check,
+                                 timeout: Huilian.timeout) { bytes in
+            if let p = reader.feed(bytes, cmd: Huilian.Read.noiseMode.rawValue) { payload = p; return true }
+            return false
+        }
+        return payload.flatMap(Huilian.noiseMode)
+    }
+
+    /// Approved HR noise-control write (`AT+CE=<code>`). Sends the set, then reads back `AT+CE` → `CE=<code>`.
+    /// Returns the read-back code (0 ANC, 1 off, 2 transparency, 3 adaptive), or nil if no CE answer came.
+    static func hrSetNoise(_ device: Device, _ mode: HRBuild.NoiseSet) async throws -> Int? {
+        let link = try await Link.open(device)
+        defer { link.close() }
+        try await link.exchange(mode.frame, guard: HRBuild.Guard.check, timeout: HRBuild.timeout) { bytes in
+            let t = String(decoding: bytes, as: UTF8.self)
+            return t.contains("CE=") || t.contains("OK")
+        }
+        var text = ""
+        try? await link.exchange(HRBuild.readNoise, guard: HRBuild.Guard.check, timeout: HRBuild.timeout) { bytes in
+            text += String(decoding: bytes, as: UTF8.self)
+            return text.contains("CE=")
+        }
+        return HRBuild.parse(text)["CE"].flatMap { Int($0) }
+    }
+
     /// HR check: exactly `AT+CB`, then the answer lines for up to 3 s. Serial numbers are dropped by the parser.
     static func hrStatus(_ device: Device) async throws -> HRBuild.Status {
         let link = try await Link.open(device)
