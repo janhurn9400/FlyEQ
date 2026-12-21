@@ -89,4 +89,38 @@ struct BluetrumTests {
         #expect(a.micDigitalGain == aec["micDigitalGain"] as? Int)
         #expect(a.micPostGain == aec["micPostGain"] as? Int)
     }
+
+    /// Issue #13 (2026-12-21): a "BES2600"-labelled Bluetrum clone floods the SPP debug endpoint with CSV telemetry,
+    /// so each reply frame arrives at a non-zero offset. The parsers must scan past the noise and still decode it,
+    /// and reject a buffer that is noise only.
+    @Test func parsesFramesBuriedInDebugFlood() throws {
+        let n = try #require(Self.fixture()["hardwareNoisy"] as? [String: Any])
+
+        let eq = try #require(n["eq"] as? [String: Any])
+        let eqCaps = try #require(Bluetrum.parseEqCaps(Self.bytes(eq["stream"] as! String)), "EQ1* buried at offset 102")
+        #expect(eqCaps.maxBands == eq["maxBands"] as? Int)
+        #expect(eqCaps.ancEqSupported == eq["ancEqSupported"] as? Bool)
+        #expect(eqCaps.protocolVersion == eq["protocolVersion"] as? Int)
+
+        let drc = try #require(n["drc"] as? [String: Any])
+        let drcCaps = try #require(Bluetrum.parseDrcCaps(Self.bytes(drc["stream"] as! String)), "DR0* buried at offset 170")
+        #expect(drcCaps.bands == drc["bands"] as? Int)
+        #expect(drcCaps.protocolVersion == drc["protocolVersion"] as? Int)
+
+        let anc = try #require(n["anc"] as? [String: Any])
+        #expect(Bluetrum.ancPresent(Self.bytes(anc["stream"] as! String)), "ANC* buried at offset 102")
+
+        let aec = try #require(n["aec"] as? [String: Any])
+        let a = try #require(Bluetrum.parseAec(Self.bytes(aec["stream"] as! String)), "aec buried at offset 170")
+        #expect(a.micAnalogGain == aec["micAnalogGain"] as? Int)
+        #expect(a.micDigitalGain == aec["micDigitalGain"] as? Int)
+        #expect(a.micPostGain == aec["micPostGain"] as? Int)
+
+        // One pure telemetry line, no frame: every parser must reject it.
+        let noise = Self.bytes(n["noiseOnly"] as! String)
+        #expect(Bluetrum.parseEqCaps(noise) == nil)
+        #expect(Bluetrum.parseDrcCaps(noise) == nil)
+        #expect(!Bluetrum.ancPresent(noise))
+        #expect(Bluetrum.parseAec(noise) == nil)
+    }
 }

@@ -3,7 +3,9 @@ import Foundation
 /// Bluetrum earbuds (BT892x/BT893x), e.g. the "Pro 3 SE" / XiaoBai (issue #11): read-only support over classic SPP.
 /// Not Airoha, Huilian or Jieli, and no companion app — the control channel is the Bluetrum debug/OTA SPP endpoint.
 /// Everything here is ported from **AirReps Studio** (MIT, `src/lib/bluetrum.ts`, `docs/bluetrum-pro3-se.md`,
-/// hardware-verified there on a real Pro 3 SE), **never tested by us on real hardware**. Only facts taken over.
+/// hardware-verified there on a real Pro 3 SE). The four **reads** are now also confirmed on our side against real
+/// hardware (issue #13, 2026-12-21: a "BES2600"-labelled clone that is Bluetrum inside answered `EQ?#`/`ANC?`/`DR?#`/
+/// `aec?` with CRC-valid frames). The **writes** are still unverified on hardware. Only facts taken over.
 ///
 /// Transport: classic Bluetooth, **SPP/RFCOMM channel 1** (`0x1101`, MTU 256). iOS cannot do SPP and these buds expose
 /// no GATT control service, so the read test runs on **Mac and Android only** (like Huilian/HR), never iPhone.
@@ -125,34 +127,56 @@ public enum Bluetrum {
         public let noiseThreshold: Int, echoLevel: Int, farOffset: Int
     }
 
+    /// Scan the reply for the first `len`-byte window the `parse` closure accepts. The Bluetrum SPP debug endpoint on
+    /// some clones streams a continuous log flood (issue #13: a "BES2600"-labelled unit that is Bluetrum inside, with
+    /// its real `EQ1*` frame at offset 102 behind CSV telemetry), so the reply can sit at an arbitrary offset, not at
+    /// the buffer start. CRC/signature checks inside `parse` reject the surrounding noise. Studio's own RX matcher
+    /// only looks at offset 0, so scanning here is strictly more tolerant than the reference.
+    static func scanFrame<T>(_ f: [UInt8], len: Int, _ parse: ([UInt8]) -> T?) -> T? {
+        guard f.count >= len else { return nil }
+        for i in 0...(f.count - len) {
+            if let v = parse(Array(f[i..<(i + len)])) { return v }
+        }
+        return nil
+    }
+
     /// Parse a 12-byte `EQ?#` reply `['E','Q','0'|'1','*', sizeLo, sizeHi, maxBands, _, _, flags, crcLo, crcHi]`.
+    /// Hardware-confirmed 2026-12-21 (issue #13): `45 51 31 2A 06 00 0C 04 05 01 27 DB` → EQ1*, 12 bands, ANC EQ.
     public static func parseEqCaps(_ f: [UInt8]) -> EqCaps? {
-        guard f.count >= 12, f[0] == 0x45, f[1] == 0x51, f[2] == 0x30 || f[2] == 0x31, f[3] == 0x2A else { return nil }
-        let frame = Array(f.prefix(12))
-        guard verifyCrc16(frame), (Int(frame[4]) | (Int(frame[5]) << 8)) == 6 else { return nil }
-        return EqCaps(protocolVersion: frame[2] == 0x31 ? 1 : 0,
-                      maxBands: frame[6] == 0 ? 10 : Int(frame[6]),
-                      ancEqSupported: frame[9] & 0x01 != 0)
+        scanFrame(f, len: 12) { frame in
+            guard frame[0] == 0x45, frame[1] == 0x51, frame[2] == 0x30 || frame[2] == 0x31, frame[3] == 0x2A,
+                  verifyCrc16(frame), (Int(frame[4]) | (Int(frame[5]) << 8)) == 6 else { return nil }
+            return EqCaps(protocolVersion: frame[2] == 0x31 ? 1 : 0,
+                          maxBands: frame[6] == 0 ? 10 : Int(frame[6]),
+                          ancEqSupported: frame[9] & 0x01 != 0)
+        }
     }
 
     /// Parse a 12-byte `DR?#` reply `['D','R', ver, '*', sizeLo, sizeHi, bands, _, _, flags, crcLo, crcHi]`.
+    /// Hardware-confirmed 2026-12-21 (issue #13): `44 52 30 2A 06 00 04 00 00 01 03 78` → DR0*, 4 bands.
     public static func parseDrcCaps(_ f: [UInt8]) -> DrcCaps? {
-        guard f.count >= 12, f[0] == 0x44, f[1] == 0x52, f[3] == 0x2A else { return nil }
-        let frame = Array(f.prefix(12))
-        guard verifyCrc16(frame) else { return nil }
-        return DrcCaps(protocolVersion: max(0, Int(frame[2]) - 0x30), bands: Int(frame[6]))
+        scanFrame(f, len: 12) { frame in
+            guard frame[0] == 0x44, frame[1] == 0x52, frame[3] == 0x2A, verifyCrc16(frame) else { return nil }
+            return DrcCaps(protocolVersion: max(0, Int(frame[2]) - 0x30), bands: Int(frame[6]))
+        }
     }
 
     /// `ANC?` answers `"ANC*"` (`41 4E 43 2A`) when the noise-control subsystem is present (no mode read-back opcode).
     public static func ancPresent(_ f: [UInt8]) -> Bool {
-        f.count >= 4 && f[0] == 0x41 && f[1] == 0x4E && f[2] == 0x43 && f[3] == 0x2A
+        scanFrame(f, len: 4) { w -> Bool? in
+            (w[0] == 0x41 && w[1] == 0x4E && w[2] == 0x43 && w[3] == 0x2A) ? true : nil
+        } ?? false
     }
 
     /// Parse an 11-byte `aec?` reply `['a','e','c', anlGain, digGain, postGain, noiseLo, noiseHi, echo, far, 0]`.
+    /// No CRC in this frame, so reject a window whose 4th byte is `'?'` — that is our own `aec?` query echoed back,
+    /// never a real reply (hardware shows a gain byte there, e.g. `08`).
     public static func parseAec(_ f: [UInt8]) -> Aec? {
-        guard f.count >= 11, f[0] == 0x61, f[1] == 0x65, f[2] == 0x63 else { return nil }
-        return Aec(micAnalogGain: Int(f[3]), micDigitalGain: Int(f[4]), micPostGain: Int(f[5]) & 0x0F,
-                   noiseThreshold: Int(f[6]) | (Int(f[7]) << 8), echoLevel: Int(f[8]), farOffset: Int(f[9]))
+        scanFrame(f, len: 11) { w in
+            guard w[0] == 0x61, w[1] == 0x65, w[2] == 0x63, w[3] != 0x3F else { return nil }
+            return Aec(micAnalogGain: Int(w[3]), micDigitalGain: Int(w[4]), micPostGain: Int(w[5]) & 0x0F,
+                       noiseThreshold: Int(w[6]) | (Int(w[7]) << 8), echoLevel: Int(w[8]), farOffset: Int(w[9]))
+        }
     }
 
     /// A readable one-line summary of a reply, or nil to fall back to the raw hex.

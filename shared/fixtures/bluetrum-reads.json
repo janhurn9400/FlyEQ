@@ -1,5 +1,5 @@
 {
-  "_comment": "Read-only Bluetrum vectors (Pro 3 SE / XiaoBai, BT892x/893x, issue #11). Ported from AirReps Studio (MIT, src/lib/bluetrum.ts, docs/bluetrum-pro3-se.md), hardware-verified there on a real Pro 3 SE, NOT tested by us. Transport: classic SPP (RFCOMM ch 1). allowedFrames are the four ASCII read queries. blockedFrames include the FOT/OTA auth magic (must never be sent), the writes, and malformed input. The replies are the documented hardware answers; CRC-16/CCITT-FALSE is verified for EQ and DRC. RaceKit (Bluetrum.swift) and android/race (Bluetrum.kt) test against this file.",
+  "_comment": "Read-only Bluetrum vectors (Pro 3 SE / XiaoBai, BT892x/893x, issue #11). Ported from AirReps Studio (MIT, src/lib/bluetrum.ts, docs/bluetrum-pro3-se.md), hardware-verified there on a real Pro 3 SE. The four reads are now also confirmed on our side: issue #13 (2026-12-21) returned CRC-valid EQ1*/ANC*/DR0*/aec frames from a 'BES2600'-labelled clone that is Bluetrum inside. Transport: classic SPP (RFCOMM ch 1). allowedFrames are the four ASCII read queries. blockedFrames include the FOT/OTA auth magic (must never be sent), the writes, and malformed input. The replies are the documented hardware answers; CRC-16/CCITT-FALSE is verified for EQ and DRC. hardwareNoisy holds real raw buffers where the frame is buried in a debug-log flood, so the parsers must scan past the noise. RaceKit (Bluetrum.swift) and android/race (Bluetrum.kt) test against this file.",
   "bluetrum": {
     "allowedFrames": [
       "45513f23",
@@ -50,6 +50,38 @@
       "echoLevel": 0,
       "farOffset": 0,
       "_note": "aec reply: analog=8, digital=0x14=20, post=8, noise/echo/offset=0."
+    },
+    "hardwareNoisy": {
+      "_comment": "Real raw SPP buffers from issue #13 (2026-12-21, a 'BES2600IHC'-labelled clone that is Bluetrum inside, captured on macOS, FlyEQ 0.9.19). This unit floods the debug SPP endpoint with CSV telemetry ('4942955,4945253,500000,270000,0,0\\n' lines), so each reply frame sits at a non-zero offset. Trimmed to the real leading noise + the frame + one trailing noise line; 'offset' is where the frame starts. The parsers must scan past the noise and return the same values as the clean vectors above. noiseOnly is one pure telemetry line with no frame: every parser must reject it (CRC guards EQ/DRC; ANC/aec by signature).",
+      "eq": {
+        "stream": "343934323935352c343934353235332c3530303030302c3237303030302c302c300a343934373435312c343934353235332c3530303030302c3237303030302c302c300a343934383337392c343934353235332c3530303030302c3237303030302c302c300a4551312a06000c04050127db343934373032332c343934353235332c3530303030302c3237303030302c302c300a",
+        "offset": 102,
+        "maxBands": 12,
+        "ancEqSupported": true,
+        "protocolVersion": 1
+      },
+      "drc": {
+        "stream": "343934383133392c343934353931312c3530303030302c3237303030302c302c300a343934313039302c343934353931312c3530303030302c3237303030302c302c300a343934323937392c343934353931312c3530303030302c3237303030302c302c300a343934353432352c343934353931312c3530303030302c3237303030302c302c300a343934343430302c343934353931312c3530303030302c3237303030302c302c300a4452302a0600040000010378343934353233362c343934353931312c3530303030302c3237303030302c302c300a",
+        "offset": 170,
+        "bands": 4,
+        "protocolVersion": 0
+      },
+      "anc": {
+        "stream": "343934363534302c343934363339392c3530303030302c3237303030302c302c300a343934323739382c343934363339392c3530303030302c3237303030302c302c300a343934373038342c343934363339392c3530303030302c3237303030302c302c300a414e432a343934343933372c343934363339392c3530303030302c3237303030302c302c300a",
+        "offset": 102,
+        "present": true
+      },
+      "aec": {
+        "stream": "343934353637322c343934353731312c3530303030302c3237303030302c302c300a343934333334332c343934353731312c3530303030302c3237303030302c302c300a343934363134322c343934353731312c3530303030302c3237303030302c302c300a343934333431372c343934353731312c3530303030302c3237303030302c302c300a343934333534322c343934353731312c3530303030302c3237303030302c302c300a6165630814080000000000343934333534322c343934353731312c3530303030302c3237303030302c302c300a",
+        "offset": 170,
+        "micAnalogGain": 8,
+        "micDigitalGain": 20,
+        "micPostGain": 8,
+        "noiseThreshold": 0,
+        "echoLevel": 0,
+        "farOffset": 0
+      },
+      "noiseOnly": "343934323935352c343934353235332c3530303030302c3237303030302c302c300a"
     }
   }
 }

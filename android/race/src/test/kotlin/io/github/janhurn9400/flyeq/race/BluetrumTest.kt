@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -67,6 +68,40 @@ class BluetrumTest {
         assertNotNull(a)
         assertEquals(aec["micAnalogGain"]!!.jsonPrimitive.int, a!!.micAnalogGain)
         assertEquals(aec["micDigitalGain"]!!.jsonPrimitive.int, a.micDigitalGain)
+    }
+
+    /**
+     * Issue #13 (2026-12-21): a "BES2600"-labelled Bluetrum clone floods the SPP debug endpoint with CSV telemetry,
+     * so each reply frame arrives at a non-zero offset. The parsers must scan past the noise and still decode it,
+     * and reject a buffer that is noise only.
+     */
+    @Test fun parsesFramesBuriedInDebugFlood() {
+        val noisy = bt["hardwareNoisy"]!!.jsonObject
+        fun nObj(key: String) = noisy[key]!!.jsonObject
+        fun nStream(key: String) = bytes(nObj(key)["stream"]!!.jsonPrimitive.content)
+
+        val eq = Bluetrum.parseEqCaps(nStream("eq"))
+        assertNotNull(eq)
+        assertEquals(nObj("eq")["maxBands"]!!.jsonPrimitive.int, eq!!.maxBands)
+        assertEquals(nObj("eq")["ancEqSupported"]!!.jsonPrimitive.booleanOrNull, eq.ancEqSupported)
+        assertEquals(nObj("eq")["protocolVersion"]!!.jsonPrimitive.int, eq.protocolVersion)
+
+        val drc = Bluetrum.parseDrcCaps(nStream("drc"))
+        assertNotNull(drc)
+        assertEquals(nObj("drc")["bands"]!!.jsonPrimitive.int, drc!!.bands)
+
+        assertTrue(Bluetrum.ancPresent(nStream("anc")))
+
+        val aec = Bluetrum.parseAec(nStream("aec"))
+        assertNotNull(aec)
+        assertEquals(nObj("aec")["micAnalogGain"]!!.jsonPrimitive.int, aec!!.micAnalogGain)
+
+        // One pure telemetry line, no frame: every parser must reject it.
+        val noise = bytes(noisy["noiseOnly"]!!.jsonPrimitive.content)
+        assertNull(Bluetrum.parseEqCaps(noise))
+        assertNull(Bluetrum.parseDrcCaps(noise))
+        assertFalse(Bluetrum.ancPresent(noise))
+        assertNull(Bluetrum.parseAec(noise))
     }
 }
 
