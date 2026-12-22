@@ -278,7 +278,6 @@ struct BudsSettingsView: View {
             Section("App") {
                 page("Appearance", symbol: "paintpalette.fill") { AppearanceSection() }
                 page("Transfer to Another Device", symbol: "arrow.left.arrow.right") { TransferSection() }
-                page("Live Activity", symbol: "platter.filled.top.iphone") { LiveActivitySection() }
                 LanguagePicker()
             }
             .auraRows()
@@ -461,36 +460,6 @@ struct SettingsIconLabel: View {
                 .foregroundStyle(.tint)
                 .frame(width: 28)
         }
-    }
-}
-#endif
-
-#if os(iOS)
-/// Dynamic Island: the active EQ, and buttons to switch between the user's own EQs.
-private struct LiveActivitySection: View {
-    @Environment(AppModel.self) private var model
-    @AppStorage(LiveEQController.enabledKey) private var enabled = false
-
-    var body: some View {
-        Section {
-            Toggle("In the Dynamic Island", isOn: $enabled)
-                .onChange(of: enabled) { _, on in LiveEQController.shared.setEnabled(on) }
-                .disabled(!LiveEQController.shared.available)
-        } header: {
-            Text("Live Activity")
-        } footer: {
-            if !LiveEQController.shared.available {
-                Text("Live Activities are turned off for FlyEQ (Settings › FlyEQ).")
-            } else if model.customEQs.isEmpty {
-                Text("Shows your EQ in the Dynamic Island and on the Lock Screen. Create a custom EQ first to switch there.")
-            } else {
-                Text("Shows your EQ in the Dynamic Island and on the Lock Screen. Tap to switch between your custom EQs. iOS ends it after 8 hours; it starts again the next time you open FlyEQ.")
-            }
-            if LiveEQStore.group == nil {
-                Label("Widgets need an App Group, which this signature does not include, so they only show “Open FlyEQ”. The Dynamic Island still works.", systemImage: "exclamationmark.triangle")
-            }
-        }
-        .font(.app(.body))
     }
 }
 #endif
