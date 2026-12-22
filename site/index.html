@@ -183,6 +183,14 @@
       .band p { margin: 20px auto 0; max-width: 46ch; color: var(--muted); font-size: 1.1rem; text-wrap: pretty; }
       .band .hero-actions { margin-top: 32px; }
 
+      /* Contribute invitation */
+      .join { margin-block: clamp(16px, 4vw, 40px); }
+      .join-inner { background: var(--surface); border-radius: var(--radius); padding: clamp(40px, 6.5vw, 88px) clamp(24px, 5vw, 56px); text-align: center; }
+      .join .eyebrow { display: inline-block; margin-bottom: 18px; }
+      .join h2 { font-size: clamp(1.7rem, 3.6vw, 2.7rem); line-height: 1.08; letter-spacing: -0.03em; font-weight: 700; max-width: 20ch; margin-inline: auto; text-wrap: balance; }
+      .join p { margin: 18px auto 0; max-width: 50ch; color: var(--muted); font-size: clamp(1rem, 1.2vw, 1.12rem); line-height: 1.55; text-wrap: pretty; }
+      .join .hero-actions { margin-top: 30px; }
+
       /* ---- Footer ---- */
       .footer { border-top: 1px solid var(--line); padding-block: clamp(46px, 7vw, 74px); }
       .footer-top { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; }
@@ -461,6 +469,19 @@
           <div class="paddles">
             <button class="paddle" id="gPrev" aria-label="Previous feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
             <button class="paddle" id="gNext" aria-label="Next feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contribute invitation -->
+      <section class="join wrap reveal">
+        <div class="join-inner">
+          <span class="eyebrow">Open source · community-built</span>
+          <h2>Don't see your earbuds fully supported?</h2>
+          <p>FlyEQ grows with the people who use it. Run the guided function test, share a read-only diagnostics report, or submit an EQ preset — and help bring your model fully on board.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="./contribute.html">Contribute</a>
+            <a class="btn btn-ghost" href="https://github.com/janhurn9400/FlyEQ/issues">Open an issue <span class="arrow">&rsaquo;</span></a>
           </div>
         </div>
       </section>
