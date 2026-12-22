@@ -153,6 +153,25 @@ a { color: inherit; text-decoration: none; }
 }
 .scope-axis span { opacity: 0; animation: fade-in 0.6s var(--ease) 1.9s forwards; }
 
+/* a live pulse ring on the active EQ point */
+.scope-pulse { transform-box: fill-box; transform-origin: center; opacity: 0; animation: pulse 2.8s var(--ease) 2.4s infinite; }
+@keyframes pulse { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(3.4); opacity: 0; } }
+
+/* headline builds word by word */
+.hero h1 .w { display: inline-block; }
+.hero h1 .mut { color: var(--muted); }
+@keyframes word-rise { from { opacity: 0; transform: translateY(0.45em); } to { opacity: 1; transform: none; } }
+.js .hero h1.rise .w { opacity: 0; animation: word-rise 0.7s var(--ease) forwards; animation-delay: calc(var(--i) * 0.06s + 0.1s); }
+
+/* feature rows slide in from their own side as they enter */
+.js .feature.reveal { opacity: 1; transform: none; transition: none; }
+.js .feature .feature-text, .js .feature .feature-media { opacity: 0; transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
+.js .feature .feature-text { transform: translateX(-26px); }
+.js .feature .feature-media { transform: translateX(26px); }
+.js .feature:nth-child(even) .feature-text { transform: translateX(26px); }
+.js .feature:nth-child(even) .feature-media { transform: translateX(-26px); }
+.js .feature.is-visible .feature-text, .js .feature.is-visible .feature-media { opacity: 1; transform: none; }
+
 /* ---- Spec sheet --------------------------------------------------------- */
 .specs {
   display: grid; grid-template-columns: repeat(4, 1fr);
@@ -222,8 +241,11 @@ a { color: inherit; text-decoration: none; }
 .install .row {
   display: grid; grid-template-columns: 180px 1fr auto;
   gap: 24px; align-items: center;
-  padding: 30px 0; border-top: 1px solid var(--line);
+  padding: 30px 16px; margin-inline: -16px;
+  border-top: 1px solid var(--line); border-radius: 12px;
+  transition: background 0.25s var(--ease);
 }
+.install .row:hover { background: rgba(255, 255, 255, 0.025); }
 .install .row:last-of-type { border-bottom: 1px solid var(--line); }
 .install .row .plat { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .install .row h3 { font-size: 1.2rem; letter-spacing: -0.02em; font-weight: 600; }
@@ -263,16 +285,16 @@ a { color: inherit; text-decoration: none; }
 .nav-cta:hover::after, .get:hover::after { transform: translateX(3px); }
 .btn-primary svg { transition: transform 0.2s var(--ease); }
 .btn-primary:hover svg { transform: translateY(2px); }
-.feature-media img { transition: transform 0.5s var(--ease); }
-.feature-media:hover img { transform: translateY(-6px); }
 
 @media (prefers-reduced-motion: reduce) {
   .js .reveal { opacity: 1; transform: none; transition: none; }
   .scope-head .live::before,
-  .scope-grid, .scope-base, .scope-curve, .scope-node, .scope-axis span { animation: none; }
-  .scope-grid, .scope-base, .scope-node, .scope-axis span { opacity: 1; }
+  .scope-grid, .scope-base, .scope-curve, .scope-node, .scope-pulse, .scope-axis span,
+  .js .hero h1.rise .w { animation: none; }
+  .scope-grid, .scope-base, .scope-node, .scope-axis span, .js .hero h1.rise .w { opacity: 1; }
   .scope-curve { stroke-dashoffset: 0; }
-  .scope-node { transform: none; }
-  .sweep { display: none; }
-  .feature-media:hover img, .btn-primary:hover svg, .nav-cta:hover::after, .get:hover::after { transform: none; }
+  .scope-node, .js .hero h1.rise .w { transform: none; }
+  .scope-pulse, .sweep { display: none; }
+  .js .feature .feature-text, .js .feature .feature-media { opacity: 1; transform: none; transition: none; }
+  .btn-primary:hover svg, .nav-cta:hover::after, .get:hover::after { transform: none; }
 }
