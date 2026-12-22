@@ -1,35 +1,11 @@
-// FlyEQ landing — small, dependency-free motion. Progressive enhancement only:
-// the page is fully usable with JS off, and honours prefers-reduced-motion.
+// FlyEQ landing — optional motion enhancements only (hero parallax + magnetic
+// buttons). The essential reveal + nav logic lives in an inline script in the
+// <head>, so the page works even where this external file can't load. Guarded
+// by prefers-reduced-motion and pointer: fine.
 (() => {
   'use strict';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = window.matchMedia('(pointer: fine)').matches;
-
-  // Nav gains a glass background once scrolled.
-  const nav = document.getElementById('nav');
-  const onScroll = () => nav && nav.classList.toggle('scrolled', window.scrollY > 8);
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
-
-  // Reveal on scroll.
-  const revealers = document.querySelectorAll('.reveal');
-  if (reduce || !('IntersectionObserver' in window)) {
-    revealers.forEach((el) => el.classList.add('is-visible'));
-  } else {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add('is-visible');
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { threshold: 0.14, rootMargin: '0px 0px -8% 0px' },
-    );
-    revealers.forEach((el) => io.observe(el));
-  }
-
   if (reduce || !fine) return;
 
   // Hero parallax: the EQ panel, status chip and blob drift at different depths.
@@ -44,9 +20,7 @@
       raf = 0;
       cx += (tx - cx) * 0.08;
       cy += (ty - cy) * 0.08;
-      for (const l of layers) {
-        l.el.style.translate = `${cx * l.depth}px ${cy * l.depth}px`;
-      }
+      for (const l of layers) l.el.style.translate = `${cx * l.depth}px ${cy * l.depth}px`;
       if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) raf = requestAnimationFrame(tick);
     };
     window.addEventListener(
@@ -64,10 +38,8 @@
   document.querySelectorAll('.btn').forEach((btn) => {
     btn.addEventListener('pointermove', (e) => {
       const r = btn.getBoundingClientRect();
-      const mx = e.clientX - r.left - r.width / 2;
-      const my = e.clientY - r.top - r.height / 2;
-      btn.style.setProperty('--tx', `${mx * 0.18}px`);
-      btn.style.setProperty('--ty', `${my * 0.28}px`);
+      btn.style.setProperty('--tx', `${(e.clientX - r.left - r.width / 2) * 0.18}px`);
+      btn.style.setProperty('--ty', `${(e.clientY - r.top - r.height / 2) * 0.28}px`);
     });
     btn.addEventListener('pointerleave', () => {
       btn.style.setProperty('--tx', '0px');

@@ -9,13 +9,36 @@
       content="FlyEQ is a free, open-source controller for Airoha earbuds (AB157x): a real adjustable equalizer, battery, noise control, a hearing test and shareable presets — on iPhone, Mac and Android."
     />
     <link rel="icon" href="./assets/img/icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="./fonts.css" />
     <link rel="stylesheet" href="./styles.css" />
+    <!-- Essential, self-contained: reveal-on-scroll + nav state. Inline so it
+         runs even where external local scripts are blocked (e.g. file://).
+         Content stays visible if this never runs. -->
+    <script>
+      (function () {
+        document.documentElement.classList.add('js');
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function run() {
+          var nav = document.getElementById('nav');
+          function s() { if (nav) nav.classList.toggle('scrolled', window.scrollY > 8); }
+          s();
+          window.addEventListener('scroll', s, { passive: true });
+          var els = document.querySelectorAll('.reveal');
+          if (reduce || !('IntersectionObserver' in window)) {
+            els.forEach(function (e) { e.classList.add('is-visible'); });
+            return;
+          }
+          var io = new IntersectionObserver(function (ents) {
+            ents.forEach(function (x) {
+              if (x.isIntersecting) { x.target.classList.add('is-visible'); io.unobserve(x.target); }
+            });
+          }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' });
+          els.forEach(function (e) { io.observe(e); });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+        else run();
+      })();
+    </script>
   </head>
   <body>
     <div class="bg" aria-hidden="true"></div>
@@ -149,38 +172,40 @@
 
           <div class="bento">
             <article class="tile t-eq reveal">
-              <span class="num">01 · Equalizer</span>
-              <h3>A custom EQ that's actually custom</h3>
-              <p>Ten fixed bands for a quick shape, or a fully parametric curve — drag the points, set frequency, gain and Q. Save your own presets and write them to the earbuds' own slots.</p>
-              <div class="peek"><img src="./assets/img/ios-editor-parametric.png" alt="FlyEQ parametric equalizer" loading="lazy" /></div>
+              <div class="tile-text">
+                <span class="num">01 · Equalizer</span>
+                <h3>A custom EQ that's actually custom</h3>
+                <p>Ten fixed bands for a quick shape, or a fully parametric curve — drag the points, set frequency, gain and Q. Save your own presets and write them to the earbuds' own slots.</p>
+              </div>
+              <div class="shot"><img src="./assets/img/ios-editor-parametric.png" alt="FlyEQ parametric equalizer" loading="lazy" /></div>
             </article>
 
             <article class="tile t-find reveal d1">
               <span class="num">02 · Find My Sound</span>
               <h3>Find your sound by ear</h3>
               <p>A short A/B test with your own music, confirmed blind against the factory tuning.</p>
-              <div class="peek"><img src="./assets/img/ios-find-my-sound.png" alt="FlyEQ Find My Sound" loading="lazy" /></div>
+              <div class="shot"><img src="./assets/img/ios-find-my-sound.png" alt="FlyEQ Find My Sound" loading="lazy" /></div>
             </article>
 
             <article class="tile t-tune reveal d2">
               <span class="num">03 · Personal Tuning</span>
               <h3>Tuned to your hearing</h3>
               <p>A quick hearing test adds one gentle layer on top of every EQ, with a strength slider.</p>
-              <div class="peek"><img src="./assets/img/ios-personal-tuning.png" alt="FlyEQ Personal Tuning" loading="lazy" /></div>
+              <div class="shot"><img src="./assets/img/ios-personal-tuning.png" alt="FlyEQ Personal Tuning" loading="lazy" /></div>
             </article>
 
             <article class="tile t-share reveal">
               <span class="num">04 · Sharing</span>
               <h3>Share presets anywhere</h3>
               <p>Export any EQ as a QR code, a link or a <code>.flyeq</code> file — with a preview before import.</p>
-              <div class="peek"><img src="./assets/img/ios-share.png" alt="FlyEQ share sheet with QR code" loading="lazy" /></div>
+              <div class="shot"><img src="./assets/img/ios-share.png" alt="FlyEQ share sheet with QR code" loading="lazy" /></div>
             </article>
 
             <article class="tile t-cross reveal d1">
               <span class="num">05 · Everywhere</span>
               <h3>iPhone, Mac and Android</h3>
               <p>Battery, noise control, EQ and your presets on every device. On the Mac it lives in the menu bar.</p>
-              <div class="cross-row">
+              <div class="shot">
                 <figure class="ph"><img src="./assets/img/ios-overview.png" alt="FlyEQ on iPhone" loading="lazy" /></figure>
                 <figure class="mac"><img src="./assets/img/mac-desktop.png" alt="FlyEQ in the Mac menu bar" loading="lazy" /></figure>
                 <figure class="ph"><img src="./assets/img/android-overview.png" alt="FlyEQ on Android" loading="lazy" /></figure>
