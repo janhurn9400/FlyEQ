@@ -38,6 +38,15 @@
       },
       "versions": [
         {
+          "version": "0.9.20",
+          "buildVersion": "51",
+          "date": "2026-12-22",
+          "localizedDescription": "## FlyEQ 0.9.20\n\n- **BES2600 earbuds (HBluetooth clones):** the read test now actively finds and\n  connects to the earbuds instead of only checking ones already connected over\n  BLE, so it can reach buds that are connected as audio. Read-only as always;\n  still unverified on real BES hardware.\n- **Pro 3 SE (Bluetrum):** reads are now confirmed on real hardware, and there's\n  a guided noise-control (ANC) test on macOS. The reader scans past the buds'\n  debug-log chatter.\n- **Huilian & HR clones:** added guided noise-control tests on macOS.\n- **Unknown-earbuds report:** with several earbuds connected at once, each one's\n  read results are now shown separately.\n- **Function test:** asks before a swipe closes it mid-test, like the hearing test.\n\nCredits: Bluetrum, Huilian and HR support is ported from and inspired by\n[AirReps Studio](https://github.com/airpodsreplicas/airreps-studio) (MIT).",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.20/FlyEQ-0.9.20.ipa",
+          "size": 7885930,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.19",
           "buildVersion": "50",
           "date": "2026-12-21",

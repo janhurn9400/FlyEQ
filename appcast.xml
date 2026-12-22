@@ -4,20 +4,36 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.19</title>
-      <sparkle:version>50</sparkle:version>
-      <sparkle:shortVersionString>0.9.19</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.20</title>
+      <sparkle:version>51</sparkle:version>
+      <sparkle:shortVersionString>0.9.20</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.19</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.20</link>
       <description><![CDATA[
-<h2>FlyEQ 0.9.19</h2>
-<p>A fix to the read-only test for earbuds that aren't Airoha. Nothing is ever written to the earbuds — every command passes an allowlist.</p>
+<h3>FlyEQ 0.9.20</h3>
 <ul>
-<li><b>macOS:</b> the serial-port read test for unsupported earbuds now identifies the chip itself. A Huilian chip and a Bluetrum one (Pro 3 SE / XiaoBai) can't be told apart from the serial port alone, so FlyEQ used to show two separate tests — and running the wrong one just returned "no answer". There is now a single test that probes both and reports the chip from whichever answers. Still read-only.</li>
+<li><b>BES2600 earbuds (HBluetooth clones):</b> the read test now actively finds and</li>
 </ul>
-<p>Credits: Bluetrum (Pro 3 SE / XiaoBai) read commands ported from AirReps Studio (https://github.com/airpodsreplicas/airreps-studio).</p>
+<p>connects to the earbuds instead of only checking ones already connected over</p>
+<p>BLE, so it can reach buds that are connected as audio. Read-only as always;</p>
+<p>still unverified on real BES hardware.</p>
+<ul>
+<li><b>Pro 3 SE (Bluetrum):</b> reads are now confirmed on real hardware, and there's</li>
+</ul>
+<p>a guided noise-control (ANC) test on macOS. The reader scans past the buds'</p>
+<p>debug-log chatter.</p>
+<ul>
+<li><b>Huilian &amp; HR clones:</b> added guided noise-control tests on macOS.</li>
+<li><b>Unknown-earbuds report:</b> with several earbuds connected at once, each one's</li>
+</ul>
+<p>read results are now shown separately.</p>
+<ul>
+<li><b>Function test:</b> asks before a swipe closes it mid-test, like the hearing test.</li>
+</ul>
+<p>Credits: Bluetrum, Huilian and HR support is ported from and inspired by</p>
+<p><a href="https://github.com/airpodsreplicas/airreps-studio">AirReps Studio</a> (MIT).</p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.19/FlyEQ-0.9.19.dmg" length="10207232" type="application/x-apple-diskimage" sparkle:edSignature="HwumT/vSyDRsudUnrW0XzZeiq9D5pXEQT2ex63gZWnG4ipb+AX1lTUMIWH2+BYtSUZajAklkZMaUoeb9jgrNAA=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.20/FlyEQ-0.9.20.dmg" length="10377216" type="application/x-apple-diskimage" sparkle:edSignature="G16PalEhq15+FT+oq6VvgP3RjC0ZQwqbWo/Din7QRSf1naMANe1Vg7qsk39BBzQR8EkDc2RrzwtldQsCBCUDCQ=="/>
     </item>
   </channel>
 </rss>
