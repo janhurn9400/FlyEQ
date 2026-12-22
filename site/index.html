@@ -4,299 +4,476 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <title>FlyEQ — a real EQ for Airoha earbuds</title>
-    <meta
-      name="description"
-      content="FlyEQ is a free, open-source controller for Airoha earbuds (AB157x): a real adjustable equalizer, battery, noise control, a hearing test and shareable presets — on iPhone, Mac and Android."
-    />
+    <title>FlyEQ — a free equalizer for Airoha & Flycc earbuds</title>
     <link rel="icon" href="./assets/img/icon.png" />
     <link rel="stylesheet" href="./fonts.css" />
-    <link rel="stylesheet" href="./styles.css" />
-    <!-- Essential, self-contained: reveal-on-scroll + nav state. Inline so it
-         runs even where external local scripts are blocked (e.g. file://).
-         Content stays visible if this never runs. -->
+    <style>
+      /* =====================================================================
+         FlyEQ — PROTOTYPE v2: genuine Apple-grade craft, FlyEQ's own identity.
+         Apple's web language: sans everywhere (no monospace), sentence case
+         (no letter-spaced caps), colored eyebrow labels, big tight headlines,
+         soft lifted surfaces, generous air, imagery-forward, no technical
+         "instrument" chrome. Own type (Inter), own accent (red, not Apple blue),
+         no Apple branding. Behaviour borrowed: native scroll-snap gallery with
+         peek + paddles + dots, smooth scroll reveals.
+         ===================================================================== */
+      *, *::before, *::after { box-sizing: border-box; }
+      * { margin: 0; }
+      :root {
+        --bg: #000000;
+        --surface: #16161a;
+        --surface-hi: #1e1e23;
+        --text: #f5f5f7;
+        --muted: #a1a1a6;      /* Apple's exact secondary gray */
+        --faint: #6e6e73;
+        --line: rgba(255, 255, 255, 0.09);
+        --accent: #9a7bff;         /* FlyEQ brand violet (from the app icon) */
+        --accent-rgb: 154, 123, 255;
+        --accent-hi: #b6a0ff;
+        --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --maxw: 1080px;
+        --pad: clamp(22px, 5vw, 52px);
+        --ease: cubic-bezier(0.25, 1, 0.3, 1);
+        --radius: clamp(22px, 2.6vw, 34px);
+      }
+      html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+      body {
+        font-family: var(--font); background: var(--bg); color: var(--text);
+        line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+        overflow-x: hidden; letter-spacing: -0.011em;
+      }
+      img { max-width: 100%; display: block; }
+      a { color: inherit; text-decoration: none; }
+      ::selection { background: rgba(var(--accent-rgb),0.30); color: #fff; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+      :focus:not(:focus-visible) { outline: none; }
+      .wrap { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--pad); }
+
+      /* Apple-style colored eyebrow — sentence/Title case, sans, NO caps/tracking/mono */
+      .eyebrow { font-size: clamp(.95rem, 1.3vw, 1.15rem); font-weight: 600; letter-spacing: -0.01em; color: var(--accent); }
+      .eyebrow.muted { color: var(--muted); }
+
+      /* ---- Nav ---- */
+      .nav { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
+        padding: 15px var(--pad); transition: background .4s var(--ease), border-color .4s var(--ease);
+        border-bottom: 1px solid transparent; }
+      .nav.scrolled { background: rgba(0,0,0,0.6); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border-bottom-color: var(--line); }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.05rem; letter-spacing: -0.02em; }
+      .brand img { width: 25px; height: 25px; border-radius: 8px; }
+      .nav-links { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 32px); }
+      .nav-links a { font-size: .95rem; color: var(--muted); transition: color .2s var(--ease); }
+      .nav-links a:hover { color: var(--text); }
+      .nav .cta { padding: 8px 17px; background: var(--text); color: #000; border-radius: 999px; font-size: .92rem; font-weight: 500; transition: transform .2s var(--ease), background .2s var(--ease); }
+      .nav .cta:hover { background: #fff; transform: translateY(-1px); }
+      .nav .cta:active { transform: scale(.97); }
+      @media (max-width: 600px) { .nav-links .hide-sm { display: none; } }
+
+      /* ---- Hero ---- */
+      .hero { text-align: center; padding-top: clamp(64px, 11vw, 132px); padding-bottom: clamp(30px, 5vw, 56px); }
+      .hero .eyebrow { display: inline-block; margin-bottom: 20px; }
+      .hero h1 { font-size: clamp(2.7rem, 7.6vw, 5.6rem); line-height: 1.03; letter-spacing: -0.042em; font-weight: 700; max-width: 16ch; margin-inline: auto; }
+      .hero h1 .mut { color: var(--muted); }
+      .hero .lede { margin: 26px auto 0; max-width: 56ch; font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+      .hero-actions { margin-top: 36px; display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
+      .btn { display: inline-flex; align-items: center; gap: 9px; font-size: 1rem; font-weight: 500; padding: 14px 26px; border-radius: 999px; border: 1px solid transparent; transition: transform .2s var(--ease), background .2s var(--ease), border-color .2s var(--ease); }
+      .btn:active { transform: scale(.98); }
+      .btn-primary { background: var(--text); color: #000; }
+      .btn-primary:hover { background: #fff; transform: translateY(-2px); }
+      .btn-ghost { color: var(--accent); }
+      .btn-ghost:hover { color: var(--accent-hi); }
+      .btn-ghost .arrow { transition: transform .2s var(--ease); }
+      .btn-ghost:hover .arrow { transform: translateX(3px); }
+      .btn svg { width: 17px; height: 17px; }
+
+      /* hero product object: the EQ curve, softly glowing */
+      .scope { position: relative; margin: clamp(48px, 8vw, 104px) auto 0; max-width: var(--maxw); }
+      .scope::before { content: ""; position: absolute; inset: -14% -6% -2%; z-index: -1;
+        background: radial-gradient(58% 70% at 50% 42%, rgba(var(--accent-rgb),0.14), transparent 72%); filter: blur(16px); }
+      .scope-svg { width: 100%; height: auto; display: block; }
+      .scope-cap { margin-top: 20px; display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: .98rem; }
+      .scope-cap::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: blink 2.6s var(--ease) infinite; }
+      @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+      .scope-curve { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.9s var(--ease) .35s forwards; }
+      @keyframes draw { to { stroke-dashoffset: 0; } }
+      .scope-node { fill: var(--accent); opacity: 0; transform: scale(0); transform-origin: center; transform-box: fill-box; animation: pop .55s var(--ease) 2s forwards; }
+      .scope-node.n2 { fill: var(--text); animation-delay: 2.15s; }
+      @keyframes pop { to { opacity: 1; transform: scale(1); } }
+      .scope-pulse { stroke: var(--accent); transform-box: fill-box; transform-origin: center; opacity: 0; animation: pulse 3s var(--ease) 2.5s infinite; }
+      @keyframes pulse { 0%{transform:scale(1);opacity:.5;} 70%,100%{transform:scale(3.6);opacity:0;} }
+
+      /* stat row (sans, no mono) */
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(20px, 3vw, 44px); margin-top: clamp(56px, 8vw, 104px); text-align: center; }
+      .stat .v { font-size: clamp(1.1rem, 1.5vw, 1.35rem); font-weight: 600; letter-spacing: -0.02em; }
+      .stat .k { margin-top: 6px; color: var(--muted); font-size: .92rem; }
+      @media (max-width: 640px) { .stats { grid-template-columns: repeat(2,1fr); row-gap: 30px; } }
+
+      /* ---- Pinned scroll story (Apple-style scroll-driven scene) ---- */
+      .story { position: relative; padding-block: clamp(80px, 11vw, 150px); }
+      .story-inner { display: grid; grid-template-columns: 1fr; gap: 44px; align-items: center; }
+      .story-text .eyebrow { display: block; margin-bottom: 18px; }
+      .cap-stack { display: flex; flex-direction: column; gap: 30px; }
+      .story-cap { display: flex; flex-direction: column; }
+      .story-cap h3 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); line-height: 1.08; letter-spacing: -0.03em; font-weight: 700; text-wrap: balance; }
+      .story-cap p { margin-top: 12px; color: var(--muted); font-size: clamp(1rem, 1.2vw, 1.15rem); max-width: 34ch; text-wrap: pretty; }
+      .story-device { justify-self: center; position: relative; }
+      .story-device::before { content: ""; position: absolute; inset: -12% -8%; z-index: -1; background: radial-gradient(55% 60% at 50% 45%, rgba(var(--accent-rgb),0.16), transparent 72%); filter: blur(22px); }
+      .story-device img, .story-video { max-height: 520px; width: auto; border-radius: 32px; box-shadow: 0 60px 100px -50px rgba(0,0,0,0.95); }
+      .story-video { display: block; background: #0b0b0d; }
+      @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+        .story { height: 340vh; padding-block: 0; }
+        .story-pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: center; overflow: hidden; }
+        .story-inner { grid-template-columns: 1fr 1fr; gap: clamp(48px, 6vw, 104px); width: 100%; }
+        .cap-stack { position: relative; min-height: 320px; }
+        .story-cap { position: absolute; inset: 0; justify-content: center; opacity: 0; will-change: opacity, transform; }
+        .story-device { will-change: transform; }
+      }
+
+      /* ---- Features: native scroll-snap gallery ---- */
+      .feat { padding-top: clamp(96px, 13vw, 168px); padding-bottom: clamp(64px, 9vw, 120px); }
+      .feat-head { margin-bottom: clamp(36px, 5vw, 60px); }
+      .feat-head .eyebrow { display: block; margin-bottom: 16px; }
+      .feat-head h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.05; letter-spacing: -0.032em; font-weight: 700; max-width: 18ch; text-wrap: balance; }
+
+      .gallery { display: flex; gap: clamp(18px, 2vw, 28px); overflow-x: auto; scroll-snap-type: x mandatory;
+        padding-inline: var(--pad); scroll-padding-inline: var(--pad);
+        scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-x: contain; }
+      .gallery::-webkit-scrollbar { display: none; }
+      .card { flex: 0 0 min(1000px, 85vw); scroll-snap-align: center;
+        background: var(--surface);
+        border-radius: 28px; padding: clamp(28px, 3.6vw, 58px); overflow: hidden; }
+      .card-inner { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(26px, 4vw, 64px); align-items: center; }
+      .card .eyebrow { display: block; margin-bottom: 14px; }
+      .card h3 { font-size: clamp(1.6rem, 2.9vw, 2.35rem); letter-spacing: -0.028em; line-height: 1.1; font-weight: 700; text-wrap: balance; }
+      .card p { margin-top: 15px; color: var(--muted); font-size: clamp(1rem, 1.2vw, 1.12rem); line-height: 1.5; max-width: 40ch; text-wrap: pretty; }
+      .card .meta { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 9px; }
+      .card .meta span { font-size: .88rem; color: var(--text); background: rgba(255,255,255,0.06); border-radius: 999px; padding: 6px 13px; }
+      .card-media { display: flex; justify-content: center; }
+      .card-media.phone img { width: auto; max-height: min(480px, 54vh); border-radius: 30px; box-shadow: 0 50px 80px -48px rgba(0,0,0,0.95); }
+
+      /* feature 5 device cluster with depth */
+      .cluster { position: relative; width: 100%; height: clamp(300px, 34vh, 430px); }
+      .cluster figure { position: absolute; }
+      .cluster img { width: 100%; box-shadow: 0 46px 80px -46px rgba(0,0,0,0.95); }
+      .cl-mac { top: 0; left: 50%; transform: translateX(-50%); width: 88%; z-index: 1; }
+      .cl-mac img { border-radius: 11px; }
+      .cl-ph { z-index: 2; width: 27%; }
+      .cl-ph img { border-radius: 20px; }
+      .cl-ph-l { bottom: 0; left: 0; }
+      .cl-ph-r { bottom: 0; right: 0; }
+
+      .gallery-foot { margin-top: clamp(26px, 3.4vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+      .dots { display: flex; align-items: center; gap: 9px; }
+      .dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: rgba(255,255,255,0.26); cursor: pointer; transition: width .35s var(--ease), background .35s var(--ease); }
+      .dots button.on { width: 24px; background: var(--accent); }
+      .paddles { display: flex; gap: 10px; }
+      .paddle { width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-hi); color: var(--text);
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: border-color .2s var(--ease), background .2s var(--ease), transform .2s var(--ease), opacity .2s var(--ease); }
+      .paddle:hover { border-color: rgba(255,255,255,0.4); background: #26262c; }
+      .paddle:active { transform: scale(.93); }
+      .paddle:disabled { opacity: .3; cursor: default; }
+      .paddle svg { width: 17px; height: 17px; }
+      @media (max-width: 720px) {
+        .card-inner { grid-template-columns: 1fr; gap: 28px; }
+        .card-media.phone img { max-height: 370px; }
+      }
+
+      /* ---- CTA band ---- */
+      .band { text-align: center; padding-block: clamp(80px, 11vw, 140px); }
+      .band h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.05; letter-spacing: -0.032em; font-weight: 700; max-width: 18ch; margin-inline: auto; }
+      .band p { margin: 20px auto 0; max-width: 46ch; color: var(--muted); font-size: 1.1rem; text-wrap: pretty; }
+      .band .hero-actions { margin-top: 32px; }
+
+      /* ---- Footer ---- */
+      .footer { border-top: 1px solid var(--line); padding-block: clamp(46px, 7vw, 74px); }
+      .footer-top { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; }
+      .footer p { color: var(--muted); max-width: 40ch; font-size: .95rem; margin-top: 12px; text-wrap: pretty; }
+      .footer-links { display: flex; gap: 28px; flex-wrap: wrap; }
+      .footer-links a { color: var(--muted); font-size: .95rem; }
+      .footer-links a:hover { color: var(--text); }
+      .fineprint { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--faint); }
+
+      /* ---- Reveal ---- */
+      .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+      .js .reveal.is-visible { opacity: 1; transform: none; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .js .reveal { opacity: 1; transform: none; transition: none; }
+        .scope-curve { stroke-dashoffset: 0; animation: none; }
+        .scope-node { opacity: 1; transform: none; animation: none; }
+        .scope-pulse, .scope-cap::before { animation: none; }
+        .dots button { transition: none; }
+      }
+    </style>
     <script>
       (function () {
         document.documentElement.classList.add("js");
-        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
         function run() {
+          function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
           var nav = document.getElementById("nav");
-          function s() { if (nav) nav.classList.toggle("scrolled", window.scrollY > 8); }
-          s();
-          window.addEventListener("scroll", s, { passive: true });
+          function s() { if (nav) nav.classList.toggle("scrolled", scrollY > 8); }
+          s(); addEventListener("scroll", s, { passive: true });
+
           var els = document.querySelectorAll(".reveal");
           if (reduce || !("IntersectionObserver" in window)) {
             els.forEach(function (e) { e.classList.add("is-visible"); });
-            return;
+          } else {
+            var io = new IntersectionObserver(function (ents) {
+              ents.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add("is-visible"); io.unobserve(x.target); } });
+            }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+            els.forEach(function (e) { io.observe(e); });
           }
-          var io = new IntersectionObserver(function (ents) {
-            ents.forEach(function (x) {
-              if (x.isIntersecting) { x.target.classList.add("is-visible"); io.unobserve(x.target); }
-            });
-          }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
-          els.forEach(function (e) { io.observe(e); });
 
-          // Horizontal feature scrub: vertical scroll translates the track
-          // sideways. Only on wide pointer screens with motion allowed; the
-          // CSS keeps a stacked column everywhere else, so this is inert there.
-          var wideMQ = window.matchMedia("(min-width: 821px)");
-          var scroll = document.getElementById("featScroll");
-          var track = document.getElementById("featTrack");
-          var pin = scroll && scroll.querySelector(".feat-pin");
-          if (!reduce && scroll && track && pin) {
-            var countEl = document.getElementById("featCount");
-            var labelEl = document.getElementById("featLabel");
-            var barEl = document.getElementById("featBar");
-            var panels = track.children, n = panels.length, labels = [];
-            for (var i = 0; i < n; i++) {
-              var lx = panels[i].querySelector(".idx");
-              labels.push(lx ? lx.textContent : "");
-            }
-            var ticking = false, lastIdx = -1;
-            function frame() {
-              ticking = false;
-              if (!wideMQ.matches) { track.style.transform = ""; if (barEl) barEl.style.transform = ""; return; }
-              var dist = scroll.offsetHeight - window.innerHeight;
-              if (dist <= 0) return;
-              var p = (0 - scroll.getBoundingClientRect().top) / dist;
-              p = p < 0 ? 0 : p > 1 ? 1 : p;
-              var maxX = track.scrollWidth - pin.clientWidth;
-              track.style.transform = "translate3d(" + (-p * maxX).toFixed(2) + "px,0,0)";
-              if (barEl) barEl.style.transform = "scaleX(" + p.toFixed(4) + ")";
-              var idx = Math.round(p * (n - 1));
-              if (idx !== lastIdx) {
-                lastIdx = idx;
-                if (countEl) countEl.textContent = ("0" + (idx + 1)).slice(-2);
-                if (labelEl) labelEl.textContent = labels[idx] || "";
+          // Gallery: native scroll-snap does the magnetic snapping. We drive
+          // the paddles and the dot indicator only.
+          var g = document.getElementById("gallery");
+          if (g) {
+            var cards = [].slice.call(g.children);
+            var n = cards.length;
+            var dotsWrap = document.getElementById("gDots");
+            var prev = document.getElementById("gPrev"), next = document.getElementById("gNext");
+            var dots = [];
+            if (dotsWrap) {
+              for (var i = 0; i < n; i++) {
+                var d = document.createElement("button");
+                d.setAttribute("aria-label", "Go to feature " + (i + 1));
+                (function (idx) { d.addEventListener("click", function () { g.scrollTo({ left: idx * step(), behavior: "smooth" }); }); })(i);
+                dotsWrap.appendChild(d); dots.push(d);
               }
             }
-            function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
-            window.addEventListener("scroll", onScroll, { passive: true });
-            window.addEventListener("resize", onScroll, { passive: true });
-            frame();
+            function step() { return cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : g.clientWidth; }
+            var ticking = false;
+            function upd() {
+              ticking = false;
+              var max = g.scrollWidth - g.clientWidth;
+              var i = Math.min(n - 1, Math.max(0, Math.round(g.scrollLeft / step())));
+              dots.forEach(function (d, k) { d.classList.toggle("on", k === i); });
+              if (prev) prev.disabled = g.scrollLeft <= 2;
+              if (next) next.disabled = g.scrollLeft >= max - 2;
+            }
+            function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }
+            g.addEventListener("scroll", onScroll, { passive: true });
+            addEventListener("resize", onScroll, { passive: true });
+            if (prev) prev.addEventListener("click", function () { g.scrollBy({ left: -step(), behavior: "smooth" }); });
+            if (next) next.addEventListener("click", function () { g.scrollBy({ left: step(), behavior: "smooth" }); });
+            upd();
+          }
+
+          // Pinned scroll storytelling (Apple's signature) — desktop + motion only.
+          var story = document.getElementById("story");
+          if (story) {
+            var dev = story.querySelector(".story-device");
+            var caps = [].slice.call(story.querySelectorAll(".story-cap"));
+            var vid = story.querySelector(".story-video");
+            var vdur = 0, vready = false;
+            if (vid) {
+              vid.muted = true;
+              var tryReady = function () {
+                if (!vready && vid.seekable && vid.seekable.length && vid.seekable.end(vid.seekable.length - 1) > 0.1) {
+                  vdur = vid.duration || vdur; vready = true; storyUpd();
+                }
+              };
+              vid.addEventListener("loadedmetadata", function () { vdur = vid.duration || 0; });
+              vid.addEventListener("canplay", tryReady);
+              vid.addEventListener("canplaythrough", tryReady);
+              vid.addEventListener("seeked", tryReady);
+              // Load the clip as an in-memory blob so it is fully seekable even if
+              // the server does not support HTTP range requests (needed for scrubbing).
+              var srcUrl = vid.getAttribute("data-src");
+              if (window.fetch && srcUrl) {
+                fetch(srcUrl).then(function (r) { return r.blob(); }).then(function (b) {
+                  vid.src = URL.createObjectURL(b); vid.load();
+                }).catch(function () { vid.src = srcUrl; vid.load(); });
+              } else if (srcUrl) { vid.src = srcUrl; vid.load(); }
+            }
+            var wmMotion = matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)");
+            var seg = [[0.0, 0.28], [0.26, 0.74], [0.72, 1.0]];
+            var sTick = false;
+            function storyUpd() {
+              sTick = false;
+              if (!wmMotion.matches) {
+                if (dev) dev.style.transform = "";
+                caps.forEach(function (c) { c.style.opacity = ""; c.style.transform = ""; });
+                if (vid && vready && vid.currentTime > 0.05) { try { vid.currentTime = 0; } catch (e) {} }
+                return;
+              }
+              var dist = story.offsetHeight - window.innerHeight;
+              if (dist <= 0) return;
+              var p = clamp01((0 - story.getBoundingClientRect().top) / dist);
+              var rev = clamp01(p / 0.2);
+              if (dev) dev.style.transform = "translateY(" + ((1 - rev) * 46).toFixed(1) + "px) scale(" + (0.86 + rev * 0.14).toFixed(3) + ")";
+              if (vid && vready && vdur) { var vt = clamp01(p) * (vdur - 0.05); if (Math.abs(vid.currentTime - vt) > 0.016) { try { vid.currentTime = vt; } catch (e) {} } }
+              for (var i = 0; i < caps.length; i++) {
+                var a = seg[i][0], b = seg[i][1], o = 0;
+                if (p >= a && p <= b) { var t = (p - a) / (b - a); o = t < 0.25 ? t / 0.25 : (t > 0.8 ? (1 - t) / 0.2 : 1); o = clamp01(o); }
+                caps[i].style.opacity = o.toFixed(3);
+                caps[i].style.transform = "translateY(" + ((1 - o) * 16).toFixed(1) + "px)";
+              }
+            }
+            function onStory() { if (!sTick) { sTick = true; requestAnimationFrame(storyUpd); } }
+            addEventListener("scroll", onStory, { passive: true });
+            addEventListener("resize", onStory, { passive: true });
+            storyUpd();
           }
         }
-        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
-        else run();
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
       })();
     </script>
   </head>
   <body id="top">
     <header class="nav" id="nav">
-      <a class="brand" href="#top">
-        <img src="./assets/img/icon.png" alt="" />
-        FlyEQ
-      </a>
+      <a class="brand" href="#top"><img src="./assets/img/icon.png" alt="" /> FlyEQ</a>
       <nav class="nav-links">
         <a class="hide-sm" href="#features">Features</a>
-        <a class="hide-sm" href="#install">Install</a>
         <a href="https://github.com/janhurn9400/FlyEQ">GitHub</a>
-        <a class="nav-cta" href="https://github.com/janhurn9400/FlyEQ/releases/latest">Download</a>
+        <a class="cta" href="./get.html">Get FlyEQ</a>
       </nav>
     </header>
 
     <main>
       <!-- Hero -->
       <section class="hero wrap">
-        <span class="kicker reveal">Controller for Airoha earbuds <span class="dot">·</span> AB157x</span>
-        <h1 class="rise">
-          <span class="w" style="--i: 0">The</span>
-          <span class="w" style="--i: 1">equalizer</span>
-          <span class="w" style="--i: 2">your</span>
-          <span class="w" style="--i: 3">earbuds</span>
-          <span class="w mut" style="--i: 4">never</span>
-          <span class="w mut" style="--i: 5">came</span>
-          <span class="w mut" style="--i: 6">with.</span>
-        </h1>
-        <p class="lede reveal d2">
-          FlyEQ is a free, open-source app for Airoha / Flycc earbuds — a fully adjustable
-          equalizer, battery, noise control, a hearing test and shareable presets. iPhone, Mac
-          and Android.
-        </p>
-        <div class="hero-actions reveal d2">
-          <a class="btn btn-primary" href="https://github.com/janhurn9400/FlyEQ/releases/latest">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
-            </svg>
-            Download
+        <span class="eyebrow">A controller for Airoha earbuds</span>
+        <h1>The equalizer your earbuds <span class="mut">never came with.</span></h1>
+        <p class="lede">A free, open-source app for Airoha and Flycc earbuds — a fully adjustable equalizer, battery, noise control, a hearing test and shareable presets. On iPhone, Mac and Android.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./get.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+            Get FlyEQ
           </a>
-          <a class="btn btn-ghost" href="https://github.com/janhurn9400/FlyEQ">View source</a>
+          <a class="btn btn-ghost" href="https://github.com/janhurn9400/FlyEQ">View on GitHub <span class="arrow">&rsaquo;</span></a>
         </div>
 
-        <!-- the single hero object: an EQ response curve -->
         <figure class="scope">
-          <figcaption class="scope-head">
-            <span class="kicker">Response · parametric</span>
-            <span class="kicker live">Live over 0x0E03</span>
-          </figcaption>
-          <div class="scope-frame">
-            <svg class="scope-svg" viewBox="0 0 1120 300" preserveAspectRatio="none" role="img" aria-label="Example EQ response curve">
-              <g class="scope-grid" stroke="rgba(255,255,255,0.06)" stroke-width="1">
-                <line x1="140" y1="0" x2="140" y2="300" />
-                <line x1="340" y1="0" x2="340" y2="300" />
-                <line x1="560" y1="0" x2="560" y2="300" />
-                <line x1="780" y1="0" x2="780" y2="300" />
-                <line x1="980" y1="0" x2="980" y2="300" />
-              </g>
-              <line class="scope-base" x1="0" y1="150" x2="1120" y2="150" stroke="rgba(255,255,255,0.10)" stroke-width="1" stroke-dasharray="3 6" />
-              <path
-                class="scope-curve" pathLength="1"
-                d="M0,185 C70,120 120,92 185,98 C265,105 305,185 375,190 C455,195 485,152 545,150 C645,147 665,108 735,110 C825,112 845,178 895,180 C965,183 1005,118 1065,120 C1092,121 1110,142 1120,150"
-                fill="none" stroke="#f3f3f2" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"
-              />
-              <circle class="scope-pulse" cx="735" cy="110" r="5.5" fill="none" stroke="#ff3b33" stroke-width="1.5" />
-              <circle class="scope-node" cx="735" cy="110" r="5.5" fill="#ff3b33" />
-              <circle class="scope-node n2" cx="185" cy="98" r="3.5" fill="#f3f3f2" />
-            </svg>
-            <div class="sweep" aria-hidden="true"></div>
-          </div>
-          <div class="scope-axis">
-            <span>20 Hz</span><span>100</span><span>1k</span><span>10k</span><span>20 kHz</span>
-          </div>
+          <svg class="scope-svg" viewBox="0 0 1080 300" preserveAspectRatio="none" role="img" aria-label="Example EQ response curve">
+            <line x1="0" y1="150" x2="1080" y2="150" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="2 8"/>
+            <path class="scope-curve" pathLength="1" d="M0,188 C70,120 118,90 180,96 C258,104 298,186 362,191 C440,196 470,150 528,148 C624,145 644,106 710,108 C796,110 816,178 864,180 C932,183 970,116 1030,118 C1058,119 1074,142 1080,150" fill="none" stroke="#f5f5f7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle class="scope-pulse" cx="710" cy="108" r="6" fill="none" stroke="#ff453a" stroke-width="1.5"/>
+            <circle class="scope-node" cx="710" cy="108" r="6" fill="#ff453a"/>
+            <circle class="scope-node n2" cx="180" cy="96" r="4" fill="#f5f5f7"/>
+          </svg>
+          <figcaption class="scope-cap">A live, fully parametric response — shape every band by ear.</figcaption>
         </figure>
 
-        <!-- Spec sheet -->
-        <div class="specs">
-          <div class="spec reveal"><div class="k">Platforms</div><div class="v">iOS · macOS · Android</div></div>
-          <div class="spec reveal d1"><div class="k">Transport</div><div class="v">CoreBluetooth · RFCOMM</div></div>
-          <div class="spec reveal d2"><div class="k">Equalizer</div><div class="v">10-band parametric</div></div>
-          <div class="spec reveal d3"><div class="k">License</div><div class="v">Free · GPL-3.0</div></div>
+        <div class="stats">
+          <div class="stat reveal"><div class="v">iPhone · Mac · Android</div><div class="k">One app, everywhere</div></div>
+          <div class="stat reveal"><div class="v">10-band parametric</div><div class="k">Freely adjustable EQ</div></div>
+          <div class="stat reveal"><div class="v">Open source</div><div class="k">Free under GPL-3.0</div></div>
+          <div class="stat reveal"><div class="v">No account</div><div class="k">Nothing leaves the device</div></div>
         </div>
       </section>
 
-      <!-- Features — section heading, then a horizontal scrub -->
-      <section class="section wrap features-head" id="features">
-        <div class="section-head reveal">
-          <span class="kicker">01 <span class="dot">/</span> What it does</span>
+      <!-- Pinned scroll story: deep-dive the equalizer -->
+      <section class="story" id="story">
+        <div class="story-pin">
+          <div class="story-inner wrap">
+            <div class="story-text">
+              <span class="eyebrow">The equalizer</span>
+              <div class="cap-stack">
+                <div class="story-cap"><h3>Start simple.</h3><p>Bass, mids and treble on one glass control — a good sound in a single touch.</p></div>
+                <div class="story-cap"><h3>Step up to ten bands.</h3><p>A full graphic EQ from 32 Hz to 16 kHz when you want to dial it in.</p></div>
+                <div class="story-cap"><h3>Go fully parametric.</h3><p>Free bands — drag the points and set frequency, gain and Q by hand.</p></div>
+              </div>
+            </div>
+            <div class="story-device"><video class="story-video" data-src="./assets/img/eq-stages.mp4" poster="./assets/img/eq-stages-poster.jpg" muted playsinline preload="auto" aria-label="FlyEQ equalizer: Simple, ten-band and parametric modes"></video></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features gallery -->
+      <section class="feat" id="features">
+        <div class="wrap feat-head reveal">
+          <span class="eyebrow">What it does</span>
           <h2>Everything the stock app leaves out.</h2>
         </div>
-      </section>
 
-      <!-- Vertical scroll drives the features sideways; falls back to a
-           stacked column on touch / small screens / reduced motion. -->
-      <div class="feat-scroll" id="featScroll" style="--panels: 5">
-        <div class="feat-pin">
-          <div class="feat-track" id="featTrack">
-
-            <article class="feat-panel">
-              <div class="feat-inner wrap feature">
-                <div class="feature-text">
-                  <span class="num">01</span>
-                  <span class="idx">Equalizer</span>
-                  <h3>A custom EQ that is actually custom</h3>
-                  <p>Ten quick bands, or a fully parametric curve — drag the points, set frequency, gain and Q. Save presets and write them to the earbuds' own slots.</p>
-                  <div class="meta"><span>Simple + parametric</span><span>±12 dB</span><span>On-device slots</span></div>
-                </div>
-                <div class="feature-media phone">
-                  <img src="./assets/img/ios-editor-parametric.png" alt="FlyEQ parametric equalizer" loading="lazy" />
-                </div>
+        <div class="gallery" id="gallery">
+          <article class="card">
+            <div class="card-inner">
+              <div>
+                <span class="eyebrow">Equalizer</span>
+                <h3>A custom EQ that is actually custom</h3>
+                <p>Ten quick bands, or a fully parametric curve — drag the points, set frequency, gain and Q. Save your presets and write them to the earbuds' own slots.</p>
+                <div class="meta"><span>Simple + parametric</span><span>±12 dB</span><span>On-device slots</span></div>
               </div>
-            </article>
+              <div class="card-media phone"><img src="./assets/img/ios-editor-parametric.png" alt="FlyEQ parametric equalizer" loading="lazy" /></div>
+            </div>
+          </article>
 
-            <article class="feat-panel">
-              <div class="feat-inner wrap feature">
-                <div class="feature-text">
-                  <span class="num">02</span>
-                  <span class="idx">Find My Sound</span>
-                  <h3>Find your sound by ear</h3>
-                  <p>A short A/B test with your own music narrows in on what you like, then confirms it blind against the factory tuning.</p>
-                  <div class="meta"><span>Level-matched</span><span>Blind check</span></div>
-                </div>
-                <div class="feature-media phone">
-                  <img src="./assets/img/ios-find-my-sound.png" alt="FlyEQ Find My Sound" loading="lazy" />
-                </div>
+          <article class="card">
+            <div class="card-inner">
+              <div>
+                <span class="eyebrow">Find My Sound</span>
+                <h3>Find your sound by ear</h3>
+                <p>A short A/B test with your own music narrows in on what you like, then confirms it blind against the factory tuning.</p>
+                <div class="meta"><span>Level-matched</span><span>Blind check</span></div>
               </div>
-            </article>
+              <div class="card-media phone"><img src="./assets/img/ios-find-my-sound.png" alt="FlyEQ Find My Sound" loading="lazy" /></div>
+            </div>
+          </article>
 
-            <article class="feat-panel">
-              <div class="feat-inner wrap feature">
-                <div class="feature-text">
-                  <span class="num">03</span>
-                  <span class="idx">Personal Tuning</span>
-                  <h3>Tuned to your hearing</h3>
-                  <p>A quick hearing test adds one gentle layer on top of every EQ, with a strength slider. It travels with your presets between your own devices.</p>
-                  <div class="meta"><span>Both ears</span><span>Strength slider</span></div>
-                </div>
-                <div class="feature-media phone">
-                  <img src="./assets/img/ios-personal-tuning.png" alt="FlyEQ Personal Tuning" loading="lazy" />
-                </div>
+          <article class="card">
+            <div class="card-inner">
+              <div>
+                <span class="eyebrow">Personal Tuning</span>
+                <h3>Tuned to your hearing</h3>
+                <p>A quick hearing test adds one gentle layer on top of every EQ, with a strength slider. It travels with your presets between your own devices.</p>
+                <div class="meta"><span>Both ears</span><span>Strength slider</span></div>
               </div>
-            </article>
+              <div class="card-media phone"><img src="./assets/img/ios-personal-tuning.png" alt="FlyEQ Personal Tuning" loading="lazy" /></div>
+            </div>
+          </article>
 
-            <article class="feat-panel">
-              <div class="feat-inner wrap feature">
-                <div class="feature-text">
-                  <span class="num">04</span>
-                  <span class="idx">Sharing</span>
-                  <h3>Share presets anywhere</h3>
-                  <p>Export any EQ as a QR code, a link or a .flyeq file. Import shows a preview of the curve before anything is applied.</p>
-                  <div class="meta"><span>QR · link · file</span><span>Preview first</span></div>
-                </div>
-                <div class="feature-media phone">
-                  <img src="./assets/img/ios-share.png" alt="FlyEQ share sheet with QR code" loading="lazy" />
-                </div>
+          <article class="card">
+            <div class="card-inner">
+              <div>
+                <span class="eyebrow">Sharing</span>
+                <h3>Share presets anywhere</h3>
+                <p>Export any EQ as a QR code, a link or a file. Import shows a preview of the curve before anything is applied to your earbuds.</p>
+                <div class="meta"><span>QR · link · file</span><span>Preview first</span></div>
               </div>
-            </article>
+              <div class="card-media phone"><img src="./assets/img/ios-share.png" alt="FlyEQ share sheet with QR code" loading="lazy" /></div>
+            </div>
+          </article>
 
-            <article class="feat-panel">
-              <div class="feat-inner wrap feature">
-                <div class="feature-text">
-                  <span class="num">05</span>
-                  <span class="idx">Everywhere</span>
-                  <h3>iPhone, Mac and Android</h3>
-                  <p>Battery, noise control, EQ and your presets on every device. On the Mac it lives in the menu bar — the same app, the same curve.</p>
-                  <div class="meta"><span>Menu bar on Mac</span><span>Same codebase</span></div>
-                </div>
-                <div class="feature-media cluster">
+          <article class="card">
+            <div class="card-inner">
+              <div>
+                <span class="eyebrow">Everywhere</span>
+                <h3>iPhone, Mac and Android</h3>
+                <p>Battery, noise control, the EQ and your presets on every device. On the Mac it lives in the menu bar — the same app, the same curve.</p>
+                <div class="meta"><span>Menu bar on Mac</span><span>Same codebase</span></div>
+              </div>
+              <div class="card-media">
+                <div class="cluster">
                   <figure class="cl-mac"><img src="./assets/img/mac-desktop.png" alt="FlyEQ in the Mac menu bar" loading="lazy" /></figure>
                   <figure class="cl-ph cl-ph-l"><img src="./assets/img/ios-overview.png" alt="FlyEQ on iPhone" loading="lazy" /></figure>
                   <figure class="cl-ph cl-ph-r"><img src="./assets/img/android-overview.png" alt="FlyEQ on Android" loading="lazy" /></figure>
                 </div>
               </div>
-            </article>
-
-          </div>
-
-          <div class="feat-progress" aria-hidden="true">
-            <span class="feat-readout"><b id="featCount">01</b> / 05</span>
-            <span class="feat-label" id="featLabel">Equalizer</span>
-            <span class="feat-bar"><i id="featBar"></i></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Install -->
-      <section class="section wrap install" id="install">
-        <div class="section-head reveal">
-          <span class="kicker">02 <span class="dot">/</span> Get it</span>
-          <h2>Sideload it. It's free.</h2>
+            </div>
+          </article>
         </div>
 
-        <div class="reveal">
-          <div class="row">
-            <div class="plat">iPhone</div>
-            <div>
-              <h3>AltStore / SideStore</h3>
-              <p>Install the IPA with a sideloader. A free Apple ID re-signs it every 7 days.</p>
-            </div>
-            <a class="get" href="https://github.com/janhurn9400/FlyEQ/releases/latest">Latest release</a>
+        <div class="wrap gallery-foot">
+          <div class="dots" id="gDots" aria-label="Feature navigation"></div>
+          <div class="paddles">
+            <button class="paddle" id="gPrev" aria-label="Previous feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <button class="paddle" id="gNext" aria-label="Next feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
           </div>
-          <div class="row">
-            <div class="plat">Mac</div>
-            <div>
-              <h3>Open Anyway</h3>
-              <p>Download the app, then allow it once in System Settings → Privacy &amp; Security.</p>
-            </div>
-            <a class="get" href="https://github.com/janhurn9400/FlyEQ/releases/latest">Latest release</a>
-          </div>
-          <div class="row">
-            <div class="plat">Android</div>
-            <div>
-              <h3>Install the APK</h3>
-              <p>Download the APK and allow installing from your browser. Same features as iOS and Mac.</p>
-            </div>
-            <a class="get" href="https://github.com/janhurn9400/FlyEQ/releases/latest">Latest release</a>
-          </div>
+        </div>
+      </section>
+
+      <!-- CTA band -->
+      <section class="band wrap reveal">
+        <h2>Your earbuds, finally yours.</h2>
+        <p>Free and open source. Install it on your iPhone, Mac or Android and start tuning in minutes.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./get.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+            Get FlyEQ
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/janhurn9400/FlyEQ">View on GitHub <span class="arrow">&rsaquo;</span></a>
         </div>
       </section>
     </main>
@@ -309,14 +486,13 @@
             <p>A controller for Airoha earbuds (AB157x). Not affiliated with any earbud or phone maker.</p>
           </div>
           <nav class="footer-links">
+            <a href="./get.html">Get FlyEQ</a>
+            <a href="./contribute.html">Contribute</a>
             <a href="https://github.com/janhurn9400/FlyEQ">Source code</a>
-            <a href="https://github.com/janhurn9400/FlyEQ/releases">Releases</a>
             <a href="https://github.com/janhurn9400/FlyEQ/blob/main/LICENSE">GPL-3.0</a>
           </nav>
         </div>
-        <div class="fineprint">
-          Open source under GPL-3.0. Thanks to the PairFree, sonabud and AirReps communities for protocol work.
-        </div>
+        <div class="fineprint">Prototype · Apple-grade craft, FlyEQ's own identity. Open source under GPL-3.0.</div>
       </div>
     </footer>
   </body>

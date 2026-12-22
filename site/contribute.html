@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Contribute to FlyEQ — help add earbuds, share presets, translate</title>
+    <link rel="icon" href="./assets/img/icon.png" />
+    <link rel="stylesheet" href="./fonts.css" />
+    <style>
+      /* =====================================================================
+         FlyEQ — "Contribute" subpage. Built to the site guideline:
+         Apple-grade containers (28px radius, no borders, no heavy shadow,
+         separation via a subtly lighter surface, no boxes-in-boxes), hairline
+         lists for specs/flows, sentence case, one brand accent (violet).
+         ===================================================================== */
+      *, *::before, *::after { box-sizing: border-box; }
+      * { margin: 0; }
+      :root {
+        --bg: #000000;
+        --surface: #16161a;
+        --surface-hi: #1e1e23;
+        --text: #f5f5f7;
+        --muted: #a1a1a6;
+        --faint: #6e6e73;
+        --line: rgba(255, 255, 255, 0.09);
+        --accent: #9a7bff;         /* FlyEQ brand violet (from the app icon) */
+        --accent-rgb: 154, 123, 255;
+        --accent-hi: #b6a0ff;
+        --green: #30d158;
+        --amber: #ffd60a;
+        --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --maxw: 1080px;
+        --pad: clamp(22px, 5vw, 52px);
+        --ease: cubic-bezier(0.25, 1, 0.3, 1);
+      }
+      html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+      body { font-family: var(--font); background: var(--bg); color: var(--text);
+        line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+        overflow-x: hidden; letter-spacing: -0.011em; }
+      img { max-width: 100%; display: block; }
+      a { color: inherit; text-decoration: none; }
+      ::selection { background: rgba(var(--accent-rgb),0.30); color: #fff; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+      :focus:not(:focus-visible) { outline: none; }
+      .wrap { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--pad); }
+      .eyebrow { font-size: clamp(.95rem, 1.3vw, 1.15rem); font-weight: 600; letter-spacing: -0.01em; color: var(--accent); }
+      .eyebrow.muted { color: var(--muted); }
+
+      /* ---- Nav ---- */
+      .nav { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
+        padding: 15px var(--pad); transition: background .4s var(--ease), border-color .4s var(--ease); border-bottom: 1px solid transparent; }
+      .nav.scrolled { background: rgba(0,0,0,0.6); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border-bottom-color: var(--line); }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.05rem; letter-spacing: -0.02em; }
+      .brand img { width: 25px; height: 25px; border-radius: 8px; }
+      .nav-links { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 32px); }
+      .nav-links a { font-size: .95rem; color: var(--muted); transition: color .2s var(--ease); }
+      .nav-links a:hover, .nav-links a.active { color: var(--text); }
+      .nav .cta { padding: 8px 17px; background: var(--text); color: #000; border-radius: 999px; font-size: .92rem; font-weight: 500; transition: transform .2s var(--ease), background .2s var(--ease); }
+      .nav .cta:hover { background: #fff; transform: translateY(-1px); }
+      .nav .cta:active { transform: scale(.97); }
+      @media (max-width: 600px) { .nav-links .hide-sm { display: none; } }
+
+      /* ---- Hero ---- */
+      .hero { text-align: center; padding-top: clamp(56px, 10vw, 118px); padding-bottom: clamp(16px, 3vw, 32px); }
+      .hero .eyebrow { display: inline-block; margin-bottom: 20px; }
+      .hero h1 { font-size: clamp(2.5rem, 7vw, 5.2rem); line-height: 1.04; letter-spacing: -0.042em; font-weight: 700; max-width: 16ch; margin-inline: auto; }
+      .hero h1 .mut { color: var(--muted); }
+      .hero .lede { margin: 24px auto 0; max-width: 56ch; font-size: clamp(1.1rem, 1.5vw, 1.3rem); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+
+      .btn { display: inline-flex; align-items: center; gap: 9px; font-size: 1rem; font-weight: 500; padding: 14px 26px; border-radius: 999px; border: 1px solid transparent; transition: transform .2s var(--ease), background .2s var(--ease), color .2s var(--ease); cursor: pointer; }
+      .btn:active { transform: scale(.98); }
+      .btn-primary { background: var(--text); color: #000; }
+      .btn-primary:hover { background: #fff; transform: translateY(-2px); }
+      .btn-ghost { color: var(--accent); background: transparent; }
+      .btn-ghost:hover { color: var(--accent-hi); }
+      .btn-ghost .arrow { transition: transform .2s var(--ease); }
+      .btn-ghost:hover .arrow { transform: translateX(3px); }
+      .btn svg { width: 17px; height: 17px; }
+
+      /* ---- Section scaffold ---- */
+      .sec { padding-block: clamp(60px, 9vw, 120px); }
+      .sec-head { margin-bottom: clamp(30px, 4.4vw, 52px); }
+      .sec-head .eyebrow { display: block; margin-bottom: 15px; }
+      .sec-head h2 { font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.06; letter-spacing: -0.032em; font-weight: 700; max-width: 20ch; text-wrap: balance; }
+      .sec-head p { margin-top: 16px; color: var(--muted); font-size: clamp(1.02rem, 1.2vw, 1.18rem); max-width: 56ch; text-wrap: pretty; }
+
+      /* ---- Interactive earbud picker ---- */
+      .picker { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      @media (min-width: 760px) { .picker { grid-template-columns: repeat(4, 1fr); } }
+      .opt { text-align: left; background: var(--surface); border-radius: 20px; padding: 18px 19px; cursor: pointer;
+        display: flex; flex-direction: column; gap: 5px; transition: background .2s var(--ease), transform .2s var(--ease), box-shadow .2s var(--ease); }
+      .opt:hover { background: var(--surface-hi); }
+      .opt:active { transform: scale(.985); }
+      .opt .ol { font-weight: 600; font-size: 1rem; letter-spacing: -0.015em; }
+      .opt .os { font-size: .85rem; color: var(--muted); }
+      .opt[aria-pressed="true"] { background: rgba(var(--accent-rgb),0.14); box-shadow: inset 0 0 0 1.5px var(--accent); }
+      .opt[aria-pressed="true"] .ol { color: var(--accent-hi); }
+
+      .result { margin-top: 18px; background: var(--surface); border-radius: 28px; padding: clamp(28px, 3.2vw, 46px);
+        transition: opacity .35s var(--ease), transform .35s var(--ease); }
+      .result.swap { opacity: 0; transform: translateY(10px); }
+      .result .badge { display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; font-weight: 600; padding: 7px 13px; border-radius: 999px; white-space: nowrap; }
+      .badge.ok { color: var(--green); background: rgba(48,209,88,0.12); }
+      .badge.test { color: var(--amber); background: rgba(255,214,10,0.12); }
+      .badge.read { color: var(--accent-hi); background: rgba(var(--accent-rgb),0.14); }
+      .result h3 { margin-top: 18px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.1; letter-spacing: -0.024em; font-weight: 700; text-wrap: balance; }
+      .result > p { margin-top: 13px; color: var(--muted); font-size: clamp(1.02rem, 1.2vw, 1.14rem); max-width: 60ch; text-wrap: pretty; }
+      .rsteps { margin-top: 24px; display: flex; flex-direction: column; gap: 15px; counter-reset: rstep; }
+      .rstep { display: flex; gap: 14px; align-items: flex-start; color: var(--muted); font-size: 1rem; line-height: 1.5; }
+      .rstep::before { counter-increment: rstep; content: counter(rstep); flex: none; display: grid; place-items: center; width: 27px; height: 27px;
+        border-radius: 999px; background: rgba(var(--accent-rgb),0.16); color: var(--accent); font-weight: 700; font-size: .88rem; }
+      .rstep b { color: var(--text); font-weight: 600; }
+      .result .actions { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+      /* ---- Guided walkthrough (in-page, model-specific) ---- */
+      .fade { transition: opacity .3s var(--ease), transform .3s var(--ease); }
+      .fade.swap { opacity: 0; transform: translateY(10px); }
+      .walk-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: clamp(20px, 2.6vw, 28px); }
+      .walk-back { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .92rem; cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; }
+      .walk-back:hover { color: var(--text); }
+      .walk-dots { display: flex; gap: 7px; }
+      .walk-dots i { width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.22); transition: width .35s var(--ease), background .35s var(--ease); }
+      .walk-dots i.on { width: 22px; background: var(--accent); }
+      .walk-body { display: grid; grid-template-columns: 240px 1fr; gap: clamp(26px, 4vw, 52px); align-items: center; }
+      @media (max-width: 680px) { .walk-body { grid-template-columns: 1fr; gap: 26px; } }
+      .walk-body.solo { grid-template-columns: 1fr; max-width: 620px; }
+      .shot { position: relative; justify-self: center; width: 100%; max-width: 232px; aspect-ratio: 23 / 50; border-radius: 30px; overflow: hidden; background: #0b0b0d; }
+      .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .shot-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 22px; text-align: center;
+        background: linear-gradient(180deg, var(--surface-hi), #0e0e11); }
+      .shot-ph svg { width: 26px; height: 26px; color: var(--accent-hi); opacity: .8; }
+      .shot-ph .l1 { font-size: .9rem; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
+      .shot-ph .l2 { font-size: .78rem; color: var(--faint); }
+      .walk-step .wprog { font-size: .85rem; color: var(--accent-hi); font-weight: 600; margin-bottom: 10px; }
+      .walk-step h3 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1.12; letter-spacing: -0.022em; font-weight: 700; text-wrap: balance; }
+      .walk-step p { margin-top: 12px; color: var(--muted); font-size: 1.04rem; line-height: 1.55; text-wrap: pretty; }
+      .walk-nav { margin-top: 28px; display: flex; gap: 12px; align-items: center; }
+      .btn.btn-soft { background: rgba(255,255,255,0.08); color: var(--text); }
+      .btn.btn-soft:hover { background: rgba(255,255,255,0.14); }
+      .btn.btn-soft:disabled { opacity: .35; cursor: default; }
+
+      /* ---- Ways to help (flat cards) ---- */
+      .ways { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(14px, 1.6vw, 20px); }
+      @media (max-width: 720px) { .ways { grid-template-columns: 1fr; } }
+      .way { background: var(--surface); border-radius: 28px; padding: clamp(26px, 3vw, 40px); display: flex; flex-direction: column; }
+      .way .ic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: rgba(var(--accent-rgb),0.14); margin-bottom: 20px; }
+      .way .ic svg { width: 23px; height: 23px; color: var(--accent-hi); }
+      .way h3 { font-size: 1.35rem; letter-spacing: -0.02em; font-weight: 650; }
+      .way p { margin-top: 11px; color: var(--muted); font-size: 1rem; line-height: 1.5; flex: 1; text-wrap: pretty; }
+      .way .lnk { margin-top: 20px; display: inline-flex; align-items: center; gap: 7px; color: var(--accent); font-weight: 500; font-size: .98rem; }
+      .way .lnk .arrow { transition: transform .2s var(--ease); }
+      .way:hover .lnk .arrow { transform: translateX(3px); }
+
+      /* ---- Flow: how a model gets added (hairline list) ---- */
+      .flow { border-top: 1px solid var(--line); counter-reset: fstep; }
+      .frow { display: flex; align-items: flex-start; gap: clamp(18px, 3vw, 40px); padding: clamp(24px, 3vw, 34px) 2px; border-bottom: 1px solid var(--line); }
+      .frow::before { counter-increment: fstep; content: counter(fstep); flex: none; display: grid; place-items: center; width: 40px; height: 40px;
+        border-radius: 999px; background: rgba(var(--accent-rgb),0.14); color: var(--accent-hi); font-weight: 700; font-size: 1.05rem; }
+      .frow .ctx h3 { font-size: 1.18rem; font-weight: 650; letter-spacing: -0.015em; }
+      .frow .ctx p { margin-top: 6px; color: var(--muted); font-size: .98rem; line-height: 1.5; text-wrap: pretty; }
+      .frow .ctx p b { color: var(--text); font-weight: 600; }
+
+      .safenote { margin-top: clamp(30px, 4vw, 48px); display: flex; gap: 13px; align-items: flex-start; color: var(--muted); font-size: .98rem; line-height: 1.55; max-width: 72ch; }
+      .safenote svg { width: 20px; height: 20px; flex: none; color: var(--green); margin-top: 2px; }
+      .safenote b { color: var(--text); font-weight: 600; }
+
+      /* ---- CTA band ---- */
+      .band { text-align: center; padding-block: clamp(70px, 10vw, 128px); }
+      .band h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.05; letter-spacing: -0.032em; font-weight: 700; max-width: 18ch; margin-inline: auto; }
+      .band p { margin: 18px auto 0; max-width: 46ch; color: var(--muted); font-size: 1.1rem; text-wrap: pretty; }
+      .band .actions { margin-top: 30px; display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
+
+      /* ---- Footer ---- */
+      .footer { border-top: 1px solid var(--line); padding-block: clamp(46px, 7vw, 74px); }
+      .footer-top { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; }
+      .footer p { color: var(--muted); max-width: 40ch; font-size: .95rem; margin-top: 12px; text-wrap: pretty; }
+      .footer-links { display: flex; gap: 28px; flex-wrap: wrap; }
+      .footer-links a { color: var(--muted); font-size: .95rem; }
+      .footer-links a:hover { color: var(--text); }
+      .fineprint { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--faint); }
+
+      /* ---- Reveal ---- */
+      .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+      .js .reveal.is-visible { opacity: 1; transform: none; }
+      .js .stagger > * { opacity: 0; transform: translateY(18px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+      .js .stagger.is-visible > * { opacity: 1; transform: none; }
+      .js .stagger.is-visible > *:nth-child(2) { transition-delay: .08s; }
+      .js .stagger.is-visible > *:nth-child(3) { transition-delay: .16s; }
+      .js .stagger.is-visible > *:nth-child(4) { transition-delay: .24s; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .js .reveal, .js .stagger > * { opacity: 1; transform: none; transition: none; }
+        .result { transition: none; }
+      }
+    </style>
+    <script>
+      (function () {
+        document.documentElement.classList.add("js");
+        var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        var REPO = "https://github.com/janhurn9400/FlyEQ";
+        var CONTRIB = REPO + "/blob/main/CONTRIBUTING.md";
+        var NEWISSUE = REPO + "/issues/new";
+        var ISSUE_BODY =
+          "**Model** (name on the box or listing): \n" +
+          "**Chip** (if FlyEQ showed one): \n" +
+          "**App the maker recommends**: \n\n" +
+          "I've attached the FlyEQ report file below.\n";
+        function issue(title) { return NEWISSUE + "?labels=earbuds&title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(ISSUE_BODY); }
+
+        var DATA = {
+          supported: {
+            badgeClass: "ok", badge: "Fully supported",
+            title: "You're all set — now pass it on.",
+            text: "Your earbuds already have every feature. The most useful thing you can do is share what you make and help the next person.",
+            steps: [
+              "<b>Share your best EQ</b> to the community gallery so others can try it.",
+              "<b>Translate</b> FlyEQ into your language — it's just a text file.",
+              "<b>Pick up a good first issue</b> if you'd like to write code."
+            ],
+            walkLabel: "Walk me through sharing",
+            issueTitle: "New preset for the gallery",
+            walk: [
+              { img: "share", cap: "Share panel of an EQ", title: "Open Share on your EQ", text: "On any custom EQ, tap Share. You get a card with the curve and a QR code." },
+              { img: "submit-gallery", cap: "Share \u203a Submit to Gallery", title: "Submit to Gallery", text: "Choose \u201cSubmit to Gallery\u201d, add a short description of the sound, and FlyEQ opens a prefilled issue." }
+            ],
+            ghost: { label: "Good first issues", href: REPO + "/contribute" }
+          },
+          experimental: {
+            badgeClass: "test", badge: "Experimental — help confirm it",
+            title: "Nearly there — a short test unlocks it.",
+            text: "FlyEQ can already talk to these, carefully. A guided function test confirms exactly what works and helps lock it in for everyone with the same pair.",
+            steps: [
+              "<b>Pick your model</b> in Settings so FlyEQ knows what to expect.",
+              "<b>Run the guided function test</b> — each step backs up, sets, reads back and restores.",
+              "<b>Export the report</b> and attach it to a GitHub issue."
+            ],
+            walkLabel: "Walk me through the test",
+            issueTitle: "Function test report: (your model)",
+            walk: [
+              { img: "model-picker", cap: "Settings \u2192 model picker", title: "Pick your model", text: "In Settings, choose your model from the list so FlyEQ knows which features to expect." },
+              { img: "functiontest-intro", cap: "Settings \u203a About \u2192 Function test", title: "Open the function test", text: "Settings \u203a About these earbuds \u203a Function test. You start every step yourself." },
+              { img: "functiontest-step", cap: "A function-test step", title: "Run each step", text: "FlyEQ backs up, sets, reads back and restores. Answer yes / no / don\u2019t know for what you heard." },
+              { img: "export", cap: "Diagnostics export / share sheet", title: "Export the report", text: "At the end, export the diagnostics report \u2014 a plain file you can read first." }
+            ],
+            ghost: { label: "Contributing guide", href: CONTRIB + "#-the-function-test" }
+          },
+          unknown: {
+            badgeClass: "read", badge: "Let's find out",
+            title: "FlyEQ reads your chip for you.",
+            text: "Not sure what's inside? Open FlyEQ — it reads the chip on first launch and shows what your earbuds support. If it looks promising, a one-click report helps add them.",
+            steps: [
+              "<b>Open FlyEQ</b> — it detects the chip automatically.",
+              "<b>Export the read-only diagnostics report</b> (nothing is sent on its own).",
+              "<b>Attach it to an issue</b> so it can be looked at."
+            ],
+            walkLabel: "Walk me through it",
+            issueTitle: "New earbuds: (chip / model)",
+            walk: [
+              { img: "setup", cap: "Setup \u2014 chip detected & supported features", title: "Open FlyEQ", text: "On first launch FlyEQ reads the chip, recognises your earbuds and shows what they support." },
+              { img: "export", cap: "Diagnostics export / share sheet", title: "Export the report", text: "Export the read-only diagnostics report. Nothing leaves your device on its own." }
+            ],
+            ghost: { label: "Contributing guide", href: CONTRIB + "#-export-a-diagnostics-report" }
+          },
+          other: {
+            badgeClass: "read", badge: "Read-only for now",
+            title: "Still worth a report.",
+            text: "Earbuds without an Airoha chip — Huilian or XiaoBai builds, say — are marked not supported. A read-only report still helps us understand them, and that's exactly how support begins.",
+            steps: [
+              "<b>Run the read-only test</b> in FlyEQ.",
+              "<b>Export the report.</b>",
+              "<b>Open an issue</b> with the report and your model name."
+            ],
+            walkLabel: "Walk me through it",
+            issueTitle: "Unsupported earbuds: (model)",
+            walk: [
+              { title: "Run the read test", text: "For non-Airoha earbuds FlyEQ offers a read-only test \u2014 it only reads, never writes. Run it and let it finish." },
+              { img: "export", cap: "Diagnostics export / share sheet", title: "Export the report", text: "Export the report file \u2014 a plain file you can open and read first." }
+            ],
+            ghost: { label: "How to help", href: CONTRIB + "#-help-add-your-earbuds" }
+          }
+        };
+
+        function run() {
+          var nav = document.getElementById("nav");
+          function s() { if (nav) nav.classList.toggle("scrolled", scrollY > 8); }
+          s(); addEventListener("scroll", s, { passive: true });
+
+          var els = document.querySelectorAll(".reveal, .stagger");
+          if (reduce || !("IntersectionObserver" in window)) {
+            els.forEach(function (e) { e.classList.add("is-visible"); });
+          } else {
+            var io = new IntersectionObserver(function (ents) {
+              ents.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add("is-visible"); io.unobserve(x.target); } });
+            }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+            els.forEach(function (e) { io.observe(e); });
+          }
+
+          // Interactive earbud picker + in-page, model-specific walkthrough.
+          var opts = [].slice.call(document.querySelectorAll(".opt"));
+          var result = document.getElementById("result");
+          var cur = null, idx = 0;
+
+          function overviewHTML(d) {
+            return '<div class="fade">' +
+              '<span class="badge ' + d.badgeClass + '">' + d.badge + '</span>' +
+              '<h3>' + d.title + '</h3>' +
+              '<p>' + d.text + '</p>' +
+              '<div class="rsteps">' + d.steps.map(function (st) { return '<div class="rstep"><span>' + st + '</span></div>'; }).join("") + '</div>' +
+              '<div class="actions">' +
+                '<button class="btn btn-primary" type="button" data-action="walk">' + d.walkLabel + ' <span class="arrow">&rsaquo;</span></button>' +
+                '<a class="btn btn-ghost" href="' + d.ghost.href + '">' + d.ghost.label + ' <span class="arrow">&rsaquo;</span></a>' +
+              '</div></div>';
+          }
+          function shotHTML(step) {
+            return '<figure class="shot">' +
+              '<img src="./assets/img/contrib-' + step.img + '.jpg" alt="" onload="var p=this.parentNode.querySelector(\'.shot-ph\');if(p)p.style.display=\'none\'" onerror="this.style.display=\'none\'">' +
+              '<figcaption class="shot-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="9.5" r="1.5"/></svg>' +
+                '<span class="l1">Screenshot</span><span class="l2">' + step.cap + '</span></figcaption>' +
+              '</figure>';
+          }
+          function walkHTML(d, i) {
+            var step = d.walk[i], n = d.walk.length, last = i === n - 1, dots = "";
+            for (var k = 0; k < n; k++) dots += '<i class="' + (k === i ? "on" : "") + '"></i>';
+            var next = last
+              ? '<a class="btn btn-primary" href="' + issue(d.issueTitle) + '">Open the prefilled issue <span class="arrow">&rsaquo;</span></a>'
+              : '<button class="btn btn-primary" type="button" data-action="next">Next <span class="arrow">&rsaquo;</span></button>';
+            var stepCol = '<div class="walk-step"><div class="wprog">Step ' + (i + 1) + ' of ' + n + '</div>' +
+              '<h3>' + step.title + '</h3><p>' + step.text + '</p>' +
+              '<div class="walk-nav">' +
+                '<button class="btn btn-soft" type="button" data-action="prev"' + (i === 0 ? " disabled" : "") + '>Back</button>' + next +
+              '</div></div>';
+            var body = step.img
+              ? '<div class="walk-body">' + shotHTML(step) + stepCol + '</div>'
+              : '<div class="walk-body solo">' + stepCol + '</div>';
+            return '<div class="fade">' +
+              '<div class="walk-top">' +
+                '<button class="walk-back" type="button" data-action="overview"><span class="arrow" style="display:inline-block;transform:rotate(180deg)">&rsaquo;</span> Overview</button>' +
+                '<div class="walk-dots">' + dots + '</div>' +
+              '</div>' + body +
+              '</div>';
+          }
+          function setView(html, animate) {
+            var old = result.firstElementChild;
+            if (animate && !reduce && old) {
+              old.classList.add("swap");
+              setTimeout(function () {
+                result.innerHTML = html;
+                var f = result.firstElementChild;
+                if (f) { f.classList.add("swap"); requestAnimationFrame(function () { requestAnimationFrame(function () { f.classList.remove("swap"); }); }); }
+              }, 180);
+            } else { result.innerHTML = html; }
+          }
+          function showOverview(id, animate) { cur = id; setView(overviewHTML(DATA[id]), animate); }
+          function showWalk(animate) { setView(walkHTML(DATA[cur], idx), animate); }
+          function select(id, animate) {
+            opts.forEach(function (o) { o.setAttribute("aria-pressed", o.dataset.id === id ? "true" : "false"); });
+            idx = 0; showOverview(id, animate);
+          }
+          if (result) {
+            result.addEventListener("click", function (e) {
+              var t = e.target.closest ? e.target.closest("[data-action]") : null;
+              if (!t) return;
+              var a = t.getAttribute("data-action");
+              if (a === "walk") { idx = 0; showWalk(true); }
+              else if (a === "overview") { showOverview(cur, true); }
+              else if (a === "next") { if (idx < DATA[cur].walk.length - 1) { idx++; showWalk(true); } }
+              else if (a === "prev") { if (idx > 0) { idx--; showWalk(true); } }
+            });
+          }
+          opts.forEach(function (o) { o.addEventListener("click", function () { select(o.dataset.id, true); }); });
+          if (opts.length) select(opts[0].dataset.id, false);
+        }
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
+      })();
+    </script>
+  </head>
+  <body id="top">
+    <header class="nav" id="nav">
+      <a class="brand" href="./index.html"><img src="./assets/img/icon.png" alt="" /> FlyEQ</a>
+      <nav class="nav-links">
+        <a class="hide-sm" href="./index.html#features">Features</a>
+        <a href="https://github.com/janhurn9400/FlyEQ">GitHub</a>
+        <a class="cta" href="./get.html">Get FlyEQ</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero wrap">
+        <span class="eyebrow">Contribute</span>
+        <h1>FlyEQ grows with the people who <span class="mut">use it.</span></h1>
+        <p class="lede">It's open source, and every new pair of earbuds gets supported because someone shared what theirs can do. Here's how to help — most of it takes a few minutes.</p>
+      </section>
+
+      <!-- Interactive picker -->
+      <section class="sec wrap" id="your-earbuds" style="padding-top: clamp(28px,4vw,52px)">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Your earbuds</span>
+          <h2>Find your earbuds, see how to help.</h2>
+          <p>Pick what's closest to yours. FlyEQ never sends anything on its own — you attach a plain file to an issue yourself.</p>
+        </div>
+
+        <div class="picker stagger" role="group" aria-label="Choose your earbuds">
+          <button class="opt" type="button" data-id="supported" aria-pressed="false">
+            <span class="ol">AB157x · Flycc</span>
+            <span class="os">e.g. Pro 3 V7 TB</span>
+          </button>
+          <button class="opt" type="button" data-id="experimental" aria-pressed="false">
+            <span class="ol">Max V3 TB / other Airoha</span>
+            <span class="os">AB1562E and similar</span>
+          </button>
+          <button class="opt" type="button" data-id="unknown" aria-pressed="false">
+            <span class="ol">Not sure which chip</span>
+            <span class="os">let FlyEQ check</span>
+          </button>
+          <button class="opt" type="button" data-id="other" aria-pressed="false">
+            <span class="ol">Non-Airoha</span>
+            <span class="os">Huilian, XiaoBai…</span>
+          </button>
+        </div>
+
+        <div class="result reveal" id="result" aria-live="polite"></div>
+      </section>
+
+      <!-- Ways to help -->
+      <section class="sec wrap" id="ways">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Ways to help</span>
+          <h2>More than code.</h2>
+        </div>
+        <div class="ways stagger">
+          <article class="way">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0V7a4 4 0 0 0-4-4z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+            <h3>Add your earbuds</h3>
+            <p>A one-click read-only report, or a short guided test, shows what your pair can do — and the next person with the same buds gets them supported.</p>
+            <a class="lnk" href="https://github.com/janhurn9400/FlyEQ/blob/main/CONTRIBUTING.md#-help-add-your-earbuds">How to help <span class="arrow">&rsaquo;</span></a>
+          </article>
+          <article class="way">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
+            <h3>Share a preset</h3>
+            <p>Made an EQ you love? Submit it to the community gallery so others can try it, with your name and the earbuds it was made on.</p>
+            <a class="lnk" href="https://github.com/janhurn9400/FlyEQ/blob/main/CONTRIBUTING.md">Submit a preset <span class="arrow">&rsaquo;</span></a>
+          </article>
+          <article class="way">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M9 3v2M7 8c1.5 4 4 6 7 7M11 8c-1 3-3 6-7 8M14 20l3-7 3 7M15.5 17h3"/></svg></span>
+            <h3>Translate</h3>
+            <p>FlyEQ is English first, with German already in. Add your language — the strings live in one file on each platform.</p>
+            <a class="lnk" href="https://github.com/janhurn9400/FlyEQ/blob/main/CONTRIBUTING.md#-contribute-code">Help translate <span class="arrow">&rsaquo;</span></a>
+          </article>
+          <article class="way">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l-6-6 6-6M15 6l6 6-6 6"/></svg></span>
+            <h3>Write code</h3>
+            <p>Two apps, one source of truth, tested against shared fixtures. Safety rules keep a wrong byte from ever reaching the earbuds.</p>
+            <a class="lnk" href="https://github.com/janhurn9400/FlyEQ/contribute">Good first issues <span class="arrow">&rsaquo;</span></a>
+          </article>
+        </div>
+      </section>
+
+      <!-- Flow -->
+      <section class="sec wrap" id="flow">
+        <div class="sec-head reveal">
+          <span class="eyebrow">How it works</span>
+          <h2>From your report to a supported model.</h2>
+          <p>Nothing happens behind your back. You decide what to send, and support grows one report at a time.</p>
+        </div>
+        <div class="flow stagger">
+          <div class="frow"><div class="ctx"><h3>You run a report or test</h3><p>In FlyEQ — read-only, or the guided function test that backs up and restores every step.</p></div></div>
+          <div class="frow"><div class="ctx"><h3>You attach it to an issue</h3><p>A plain file you can read first, on a <b>GitHub issue you open yourself</b>. Nothing is uploaded automatically.</p></div></div>
+          <div class="frow"><div class="ctx"><h3>A maintainer adds the model</h3><p>The report fills in the gaps in the protocol notes, and the model is unlocked — carefully, with every write read back.</p></div></div>
+          <div class="frow"><div class="ctx"><h3>The next person is supported</h3><p>Anyone with the same earbuds gets them working out of the box. One report helps a whole model.</p></div></div>
+        </div>
+
+        <p class="safenote reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg><span><b>Safe by design.</b> Reports and the function test only read, or use commands already on the allowlist — no firmware, flash or RAM writes. You attach the file yourself; FlyEQ sends nothing on its own.</span></p>
+      </section>
+
+      <!-- CTA band -->
+      <section class="band wrap reveal">
+        <h2>Ready to help?</h2>
+        <p>Open an issue, or read the guide first. Either way, thank you — FlyEQ is better for it.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/janhurn9400/FlyEQ/issues/new">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Open an issue
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/janhurn9400/FlyEQ/blob/main/CONTRIBUTING.md">Read the contributing guide <span class="arrow">&rsaquo;</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap">
+        <div class="footer-top">
+          <div>
+            <div class="brand"><img src="./assets/img/icon.png" alt="" /> FlyEQ</div>
+            <p>A controller for Airoha earbuds (AB157x). Not affiliated with any earbud or phone maker.</p>
+          </div>
+          <nav class="footer-links">
+            <a href="./index.html">Overview</a>
+            <a href="./get.html">Get FlyEQ</a>
+            <a href="https://github.com/janhurn9400/FlyEQ">Source code</a>
+            <a href="https://github.com/janhurn9400/FlyEQ/blob/main/LICENSE">GPL-3.0</a>
+          </nav>
+        </div>
+        <div class="fineprint">Prototype · Apple-grade craft, FlyEQ's own identity. Open source under GPL-3.0.</div>
+      </div>
+    </footer>
+  </body>
+</html>
