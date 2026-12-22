@@ -56,7 +56,7 @@ struct BESReadSection: View {
         rows = []
         defer { running = false }
         do {
-            let result = try await BESReadProbe().read()
+            let result = try await BESReadProbe().read(name: device.name)
             var map: [String: String] = [:]
             for answer in result.answers {
                 let frameHex = answer.read.frame.map { String(format: "%02X", $0) }.joined(separator: " ")

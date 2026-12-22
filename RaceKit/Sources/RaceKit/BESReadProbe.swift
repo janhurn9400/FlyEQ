@@ -4,16 +4,25 @@ import Foundation
 /// Read-only probe for BES2600 earbuds (HBluetooth, issue #13) over BLE GATT. Unlike Huilian/HR (classic SPP,
 /// Mac/Android only), these buds publish a BLE GATT service, so this runs on iPhone too.
 ///
-/// It uses its own central, connects to one peripheral that offers the BES service (the audio link stays as it is),
-/// discovers the service, subscribes to the RX notify characteristic, writes **only** the getter frames from
-/// `BES.Read` — each one checked against `BES.Guard` first — collects the raw reply, and disconnects. It never writes
-/// a setter and never sends anything the guard does not allow. Approved by the maintainer 2026-12-20 (docs/protocol.md
-/// → "BES2600 earbuds"). Not yet verified on real BES hardware.
+/// Finding the peripheral (issue #13 logs): the BES buds are connected to the system as a **classic audio** device,
+/// and their control GATT is only reachable over BLE. CoreBluetooth does not list a classic-audio device under
+/// `retrieveConnectedPeripherals(withServices:)` (that only returns peripherals already connected as BLE centrals),
+/// so the old lookup found nothing. The buds do show up to a BLE **scan** (that is how the unknown-devices survey
+/// discovered them and read the `01000100…` service), but the service UUID is not in their advertisement, so a
+/// service-filtered scan misses them. So this probe: (1) tries `retrieveConnectedPeripherals` as a fast path, then
+/// (2) scans broadly and picks the peripheral that either advertises the BES service or matches the expected name,
+/// then connects to it.
+///
+/// It uses its own central (the audio link stays as it is), discovers the service, subscribes to the RX notify
+/// characteristic, writes **only** the getter frames from `BES.Read` — each one checked against `BES.Guard` first —
+/// collects the raw reply, and disconnects. It never writes a setter and never sends anything the guard does not
+/// allow. Approved by the maintainer 2026-12-20 (docs/protocol.md → "BES2600 earbuds"). Not yet verified on real
+/// BES hardware.
 @MainActor
 public final class BESReadProbe: NSObject {
     public enum ProbeError: Error, Sendable, Equatable {
         case bluetoothOff, unauthorized, bluetoothUnavailable
-        case notFound        // no connected peripheral offers the BES service
+        case notFound        // no peripheral offering the BES service found (connected or by scan)
         case blocked         // a frame failed the guard (should never happen: only getters are sent)
     }
 
@@ -39,18 +48,64 @@ public final class BESReadProbe: NSObject {
     private var waiter: CheckedContinuation<Bool, Never>?
     private var waiterID = 0
 
+    // Scan fallback: find the advertising BLE peripheral when it is not an already-connected BLE central.
+    // The continuation returns only whether one was found; the peripheral itself (non-Sendable) is read from
+    // `discovered` on the main actor afterwards, never sent across the continuation boundary.
+    private var scanWaiter: CheckedContinuation<Bool, Never>?
+    private var scanID = 0
+    private var discovered: CBPeripheral?   // strong ref so the chosen peripheral is not released before `run`
+    private var wantName: String?           // expected device name, to pick the right one out of a broad scan
+    private var nameHit: CBPeripheral?      // a name match, used if nothing advertises the BES service in time
+
     override public init() { super.init() }
 
     private static let service = CBUUID(string: BES.serviceUUID)
     private static let txUUID = CBUUID(string: BES.txUUID)
     private static let rxUUID = CBUUID(string: BES.rxUUID)
 
-    /// Finds a connected peripheral that offers the BES service and runs the getter reads on it.
-    public func read(_ reads: [BES.Read] = BES.Read.allCases) async throws(ProbeError) -> Result {
+    /// Finds the BES peripheral and runs the getter reads on it. `name` is the expected device name (from the
+    /// unknown-earbuds report); it lets the scan fallback pick the right buds out of everything nearby.
+    public func read(name: String? = nil, _ reads: [BES.Read] = BES.Read.allCases) async throws(ProbeError) -> Result {
         let central = try await poweredCentral()
-        let peripherals = central.retrieveConnectedPeripherals(withServices: [Self.service])
-        guard let p = peripherals.first else { throw .notFound }
-        return try await run(p, reads: reads)
+        wantName = name
+        // 1) Fast path: a peripheral already connected as a BLE central that offers the BES service.
+        if let p = central.retrieveConnectedPeripherals(withServices: [Self.service]).first {
+            return try await run(p, reads: reads)
+        }
+        // 2) The buds are connected as classic audio, so they are not in (1). Scan for the advertiser and connect.
+        if let p = await scan(seconds: 12) {
+            return try await run(p, reads: reads)
+        }
+        throw .notFound
+    }
+
+    /// Scans broadly (the BES service UUID is not in the advertisement) and returns the peripheral that advertises
+    /// the BES service, or — failing that within the window — one whose name matches `wantName`. nil = none found.
+    private func scan(seconds: Double) async -> CBPeripheral? {
+        guard let central else { return nil }
+        nameHit = nil
+        discovered = nil
+        scanID += 1
+        let id = scanID
+        let found = await withCheckedContinuation { c in
+            scanWaiter = c
+            central.scanForPeripherals(withServices: nil,
+                                       options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                guard let self, self.scanID == id else { return }
+                self.finishScan(self.nameHit)   // window closed: fall back to a name match if we saw one
+            }
+        }
+        return found ? discovered : nil
+    }
+
+    private func finishScan(_ p: CBPeripheral?) {
+        central?.stopScan()
+        discovered = p
+        let w = scanWaiter
+        scanWaiter = nil
+        w?.resume(returning: p != nil)
     }
 
     // MARK: Steps
@@ -75,6 +130,7 @@ public final class BESReadProbe: NSObject {
         defer {
             if let rx { p.setNotifyValue(false, for: rx) }
             current = nil
+            discovered = nil
             central.cancelPeripheralConnection(p)
         }
 
@@ -135,6 +191,21 @@ extension BESReadProbe: @preconcurrency CBCentralManagerDelegate {
     public func centralManagerDidUpdateState(_ central: CBCentralManager) {
         guard current == nil else { return }
         if central.state != .unknown, central.state != .resetting { finish(central.state == .poweredOn) }
+    }
+
+    public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+                               advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        guard scanWaiter != nil else { return }
+        let advertised = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID]) ?? []
+        if advertised.contains(Self.service) {
+            finishScan(peripheral)   // best match: it advertises the BES service — take it and stop scanning
+            return
+        }
+        if let wantName,
+           let seen = peripheral.name ?? advertisementData[CBAdvertisementDataLocalNameKey] as? String,
+           seen == wantName {
+            nameHit = nameHit ?? peripheral   // remember, but keep scanning in case a service-advertiser shows up
+        }
     }
 
     public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
