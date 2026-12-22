@@ -35,6 +35,46 @@
             });
           }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
           els.forEach(function (e) { io.observe(e); });
+
+          // Horizontal feature scrub: vertical scroll translates the track
+          // sideways. Only on wide pointer screens with motion allowed; the
+          // CSS keeps a stacked column everywhere else, so this is inert there.
+          var wideMQ = window.matchMedia("(min-width: 821px)");
+          var scroll = document.getElementById("featScroll");
+          var track = document.getElementById("featTrack");
+          var pin = scroll && scroll.querySelector(".feat-pin");
+          if (!reduce && scroll && track && pin) {
+            var countEl = document.getElementById("featCount");
+            var labelEl = document.getElementById("featLabel");
+            var barEl = document.getElementById("featBar");
+            var panels = track.children, n = panels.length, labels = [];
+            for (var i = 0; i < n; i++) {
+              var lx = panels[i].querySelector(".idx");
+              labels.push(lx ? lx.textContent : "");
+            }
+            var ticking = false, lastIdx = -1;
+            function frame() {
+              ticking = false;
+              if (!wideMQ.matches) { track.style.transform = ""; if (barEl) barEl.style.transform = ""; return; }
+              var dist = scroll.offsetHeight - window.innerHeight;
+              if (dist <= 0) return;
+              var p = (0 - scroll.getBoundingClientRect().top) / dist;
+              p = p < 0 ? 0 : p > 1 ? 1 : p;
+              var maxX = track.scrollWidth - pin.clientWidth;
+              track.style.transform = "translate3d(" + (-p * maxX).toFixed(2) + "px,0,0)";
+              if (barEl) barEl.style.transform = "scaleX(" + p.toFixed(4) + ")";
+              var idx = Math.round(p * (n - 1));
+              if (idx !== lastIdx) {
+                lastIdx = idx;
+                if (countEl) countEl.textContent = ("0" + (idx + 1)).slice(-2);
+                if (labelEl) labelEl.textContent = labels[idx] || "";
+              }
+            }
+            function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
+            window.addEventListener("scroll", onScroll, { passive: true });
+            window.addEventListener("resize", onScroll, { passive: true });
+            frame();
+          }
         }
         if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
         else run();
@@ -124,82 +164,106 @@
         </div>
       </section>
 
-      <!-- Features -->
-      <section class="section wrap" id="features">
+      <!-- Features — section heading, then a horizontal scrub -->
+      <section class="section wrap features-head" id="features">
         <div class="section-head reveal">
           <span class="kicker">01 <span class="dot">/</span> What it does</span>
           <h2>Everything the stock app leaves out.</h2>
         </div>
-
-        <div class="feature reveal">
-          <div class="feature-text">
-            <span class="num">01</span>
-            <span class="idx">Equalizer</span>
-            <h3>A custom EQ that is actually custom</h3>
-            <p>Ten quick bands, or a fully parametric curve — drag the points, set frequency, gain and Q. Save presets and write them to the earbuds' own slots.</p>
-            <div class="meta"><span>Simple + parametric</span><span>±12 dB</span><span>On-device slots</span></div>
-          </div>
-          <div class="feature-media phone">
-            <img src="./assets/img/ios-editor-parametric.png" alt="FlyEQ parametric equalizer" loading="lazy" />
-          </div>
-        </div>
-
-        <div class="feature reveal">
-          <div class="feature-text">
-            <span class="num">02</span>
-            <span class="idx">Find My Sound</span>
-            <h3>Find your sound by ear</h3>
-            <p>A short A/B test with your own music narrows in on what you like, then confirms it blind against the factory tuning.</p>
-            <div class="meta"><span>Level-matched</span><span>Blind check</span></div>
-          </div>
-          <div class="feature-media phone">
-            <img src="./assets/img/ios-find-my-sound.png" alt="FlyEQ Find My Sound" loading="lazy" />
-          </div>
-        </div>
-
-        <div class="feature reveal">
-          <div class="feature-text">
-            <span class="num">03</span>
-            <span class="idx">Personal Tuning</span>
-            <h3>Tuned to your hearing</h3>
-            <p>A quick hearing test adds one gentle layer on top of every EQ, with a strength slider. It travels with your presets between your own devices.</p>
-            <div class="meta"><span>Both ears</span><span>Strength slider</span></div>
-          </div>
-          <div class="feature-media phone">
-            <img src="./assets/img/ios-personal-tuning.png" alt="FlyEQ Personal Tuning" loading="lazy" />
-          </div>
-        </div>
-
-        <div class="feature reveal">
-          <div class="feature-text">
-            <span class="num">04</span>
-            <span class="idx">Sharing</span>
-            <h3>Share presets anywhere</h3>
-            <p>Export any EQ as a QR code, a link or a .flyeq file. Import shows a preview of the curve before anything is applied.</p>
-            <div class="meta"><span>QR · link · file</span><span>Preview first</span></div>
-          </div>
-          <div class="feature-media phone">
-            <img src="./assets/img/ios-share.png" alt="FlyEQ share sheet with QR code" loading="lazy" />
-          </div>
-        </div>
-
-        <div class="feature reveal">
-          <div class="feature-text">
-            <span class="num">05</span>
-            <span class="idx">Everywhere</span>
-            <h3>iPhone, Mac and Android</h3>
-            <p>Battery, noise control, EQ and your presets on every device. On the Mac it lives in the menu bar — the same app, the same curve.</p>
-            <div class="meta"><span>Menu bar on Mac</span><span>Same codebase</span></div>
-          </div>
-          <div class="feature-media wide">
-            <div class="trio">
-              <figure class="ph"><img src="./assets/img/ios-overview.png" alt="FlyEQ on iPhone" loading="lazy" /></figure>
-              <figure class="mac"><img src="./assets/img/mac-desktop.png" alt="FlyEQ in the Mac menu bar" loading="lazy" /></figure>
-              <figure class="ph"><img src="./assets/img/android-overview.png" alt="FlyEQ on Android" loading="lazy" /></figure>
-            </div>
-          </div>
-        </div>
       </section>
+
+      <!-- Vertical scroll drives the features sideways; falls back to a
+           stacked column on touch / small screens / reduced motion. -->
+      <div class="feat-scroll" id="featScroll" style="--panels: 5">
+        <div class="feat-pin">
+          <div class="feat-track" id="featTrack">
+
+            <article class="feat-panel">
+              <div class="feat-inner wrap feature">
+                <div class="feature-text">
+                  <span class="num">01</span>
+                  <span class="idx">Equalizer</span>
+                  <h3>A custom EQ that is actually custom</h3>
+                  <p>Ten quick bands, or a fully parametric curve — drag the points, set frequency, gain and Q. Save presets and write them to the earbuds' own slots.</p>
+                  <div class="meta"><span>Simple + parametric</span><span>±12 dB</span><span>On-device slots</span></div>
+                </div>
+                <div class="feature-media phone">
+                  <img src="./assets/img/ios-editor-parametric.png" alt="FlyEQ parametric equalizer" loading="lazy" />
+                </div>
+              </div>
+            </article>
+
+            <article class="feat-panel">
+              <div class="feat-inner wrap feature">
+                <div class="feature-text">
+                  <span class="num">02</span>
+                  <span class="idx">Find My Sound</span>
+                  <h3>Find your sound by ear</h3>
+                  <p>A short A/B test with your own music narrows in on what you like, then confirms it blind against the factory tuning.</p>
+                  <div class="meta"><span>Level-matched</span><span>Blind check</span></div>
+                </div>
+                <div class="feature-media phone">
+                  <img src="./assets/img/ios-find-my-sound.png" alt="FlyEQ Find My Sound" loading="lazy" />
+                </div>
+              </div>
+            </article>
+
+            <article class="feat-panel">
+              <div class="feat-inner wrap feature">
+                <div class="feature-text">
+                  <span class="num">03</span>
+                  <span class="idx">Personal Tuning</span>
+                  <h3>Tuned to your hearing</h3>
+                  <p>A quick hearing test adds one gentle layer on top of every EQ, with a strength slider. It travels with your presets between your own devices.</p>
+                  <div class="meta"><span>Both ears</span><span>Strength slider</span></div>
+                </div>
+                <div class="feature-media phone">
+                  <img src="./assets/img/ios-personal-tuning.png" alt="FlyEQ Personal Tuning" loading="lazy" />
+                </div>
+              </div>
+            </article>
+
+            <article class="feat-panel">
+              <div class="feat-inner wrap feature">
+                <div class="feature-text">
+                  <span class="num">04</span>
+                  <span class="idx">Sharing</span>
+                  <h3>Share presets anywhere</h3>
+                  <p>Export any EQ as a QR code, a link or a .flyeq file. Import shows a preview of the curve before anything is applied.</p>
+                  <div class="meta"><span>QR · link · file</span><span>Preview first</span></div>
+                </div>
+                <div class="feature-media phone">
+                  <img src="./assets/img/ios-share.png" alt="FlyEQ share sheet with QR code" loading="lazy" />
+                </div>
+              </div>
+            </article>
+
+            <article class="feat-panel">
+              <div class="feat-inner wrap feature">
+                <div class="feature-text">
+                  <span class="num">05</span>
+                  <span class="idx">Everywhere</span>
+                  <h3>iPhone, Mac and Android</h3>
+                  <p>Battery, noise control, EQ and your presets on every device. On the Mac it lives in the menu bar — the same app, the same curve.</p>
+                  <div class="meta"><span>Menu bar on Mac</span><span>Same codebase</span></div>
+                </div>
+                <div class="feature-media cluster">
+                  <figure class="cl-mac"><img src="./assets/img/mac-desktop.png" alt="FlyEQ in the Mac menu bar" loading="lazy" /></figure>
+                  <figure class="cl-ph cl-ph-l"><img src="./assets/img/ios-overview.png" alt="FlyEQ on iPhone" loading="lazy" /></figure>
+                  <figure class="cl-ph cl-ph-r"><img src="./assets/img/android-overview.png" alt="FlyEQ on Android" loading="lazy" /></figure>
+                </div>
+              </div>
+            </article>
+
+          </div>
+
+          <div class="feat-progress" aria-hidden="true">
+            <span class="feat-readout"><b id="featCount">01</b> / 05</span>
+            <span class="feat-label" id="featLabel">Equalizer</span>
+            <span class="feat-bar"><i id="featBar"></i></span>
+          </div>
+        </div>
+      </div>
 
       <!-- Install -->
       <section class="section wrap install" id="install">
