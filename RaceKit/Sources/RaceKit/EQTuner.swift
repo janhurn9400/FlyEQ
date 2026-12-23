@@ -1,0 +1,310 @@
+import Foundation
+
+/// Natural-language "EQ Tuner": turns a plain-language wish ("die Vocals sind mir zu schrill, vor allem das S",
+/// "too much bass", "Electric Sound als Basis, aber Vocals klarer ohne zu übertreiben") into a structured intent
+/// that the app can preview and confirm. This is the deterministic **lexicon** layer: German + English synonyms,
+/// a direction/intensity parser, and the matched word **spans** so the UI can highlight the words in context.
+///
+/// It only recognises; it never changes a curve and never writes to the buds. On devices with an on-device model
+/// (Apple Foundation Models / Gemini Nano) that model is meant to produce the same `Intent` for phrasings this
+/// lexicon misses; both go through the same preview/confirm path. Nothing here is a cloud call.
+///
+/// Design notes:
+/// - **Quality words** ("schrill", "dumpf", "dünn", "dröhnt", "klarer") carry their own target and direction and
+///   always fire. **Subject nouns** ("Vocals", "Bass", "Höhen") only fire when a direction cue ("mehr", "zu viel",
+///   …) sits near them — otherwise they are just the thing being talked about, not an instruction.
+/// - Scope of v1: synonyms + substring matching. Typo/fuzzy tolerance and the on-device model are later layers.
+public enum EQTuner {
+    public enum Mode: String, Codable, Sendable { case build, edit }
+    public enum Direction: String, Codable, Sendable { case reduce, boost }
+    public enum Intensity: String, Codable, Sendable { case subtle, moderate, strong }
+
+    /// A perceptual target. Each maps to a frequency region the apply step uses; the UI shows a friendly label.
+    public enum Target: String, Codable, CaseIterable, Sendable {
+        case sibilance, presence, nasal, boxy, mud, boom, bass, air, warmth
+
+        public var centerHz: Double {
+            switch self {
+            case .sibilance: 7000; case .presence: 3000; case .nasal: 1000; case .boxy: 450
+            case .mud: 250; case .boom: 90; case .bass: 60; case .air: 11000; case .warmth: 220
+            }
+        }
+        public var q: Double {
+            switch self {
+            case .sibilance: 2.2; case .presence: 1.1; case .nasal: 1.6; case .boxy: 1.4
+            case .mud: 1.2; case .boom: 1.4; case .bass: 0.8; case .air: 0.7; case .warmth: 0.9
+            }
+        }
+        /// Short English label (UI localises). Plain, non-technical.
+        public var label: String {
+            switch self {
+            case .sibilance: "sibilance"; case .presence: "vocals / presence"; case .nasal: "nasal"
+            case .boxy: "boxy"; case .mud: "muddiness"; case .boom: "boom"; case .bass: "bass"
+            case .air: "air / highs"; case .warmth: "warmth"
+            }
+        }
+        /// Qualities you can only ever have "too much" of — the complaint is always "turn it down".
+        var fixedReduce: Bool {
+            switch self { case .sibilance, .nasal, .boxy, .mud, .boom: true; default: false }
+        }
+        var defaultDirection: Direction {
+            switch self { case .air, .warmth: .boost; default: .reduce }
+        }
+    }
+
+    public struct Span: Equatable, Codable, Sendable {
+        public var start: Int   // character offset into the input
+        public var length: Int
+        public init(start: Int, length: Int) { self.start = start; self.length = length }
+    }
+
+    public struct Edit: Equatable, Codable, Sendable {
+        public var target: Target
+        public var direction: Direction
+        public var intensity: Intensity
+        /// "ohne zu übertreiben" / "sanft" / "not too much": gentler move, broader Q.
+        public var gentle: Bool
+        /// Where in the input the triggering phrase sits, for in-context highlighting.
+        public var span: Span?
+        public init(target: Target, direction: Direction, intensity: Intensity, gentle: Bool, span: Span? = nil) {
+            self.target = target; self.direction = direction; self.intensity = intensity
+            self.gentle = gentle; self.span = span
+        }
+    }
+
+    public struct Intent: Equatable, Codable, Sendable {
+        public var mode: Mode
+        /// Named base preset for `build` mode, best-effort, original case (e.g. "Electric Sound").
+        public var base: String?
+        public var edits: [Edit]
+        /// No edit recognised — the UI should ask a clarifying question instead of guessing.
+        public var lowConfidence: Bool
+        public init(mode: Mode, base: String?, edits: [Edit], lowConfidence: Bool) {
+            self.mode = mode; self.base = base; self.edits = edits; self.lowConfidence = lowConfidence
+        }
+    }
+
+    // MARK: - Lexicon
+
+    /// A trigger: any of `phrases` maps to `target`. `forced` pins the direction when the word itself implies it.
+    /// `requiresCue` marks a subject noun that only becomes an instruction when a direction cue is near it.
+    private struct Trigger {
+        let phrases: [String]; let target: Target; let forced: Direction?
+        let requiresCue: Bool; let wordBoundary: Bool
+        init(_ phrases: [String], _ target: Target, _ forced: Direction? = nil,
+             requiresCue: Bool = false, wordBoundary: Bool = false) {
+            self.phrases = phrases; self.target = target; self.forced = forced
+            self.requiresCue = requiresCue; self.wordBoundary = wordBoundary
+        }
+    }
+
+    /// Quality words first (always fire), subject nouns last (need a cue). First accepted edit per target wins.
+    private static let triggers: [Trigger] = [
+        .init(["zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess"], .sibilance, .reduce),
+        // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
+        .init(["das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", "s laut"],
+              .sibilance, .reduce, wordBoundary: true),
+        .init(["schrill", "harsch", "aggressiv", "aufdringlich", "zu present", "zu präsent", "blechern",
+               "tinny", "harsh", "piekt", "sticht", "stechen", "stechend", "spitz", "scheppern", "blechdose",
+               "piercing", "zu scharf", "nach vorne", "too forward", "zu forward", "shouty", "shout",
+               "zu hart", "ohren weh", "tut weh", "tun weh", "hurt my ears", "glasig"], .presence, .reduce),
+        // "recessed"/"distant" vocals/mids = pull them up; "bring forward" without a cue stays low-conf, not guessed.
+        .init(["klarer", "clearer", "präsenter", "crisper", "crisp", "deutlicher", "cut through", "durchsetzen",
+               "durchkommen", "buried", "vergraben", "recessed", "zurückgenommen", "distant"], .presence, .boost),
+        .init(["nasal", "näsel", "quäk", "quak", "honky", "honkig", "durch die nase"], .nasal, .reduce),
+        .init(["topfig", "topf", "boxy", "kastig", "wie im karton", "karton", "schachtel", "hohl", "hollow"],
+              .boxy, .reduce),
+        .init(["mulmig", "matschig", "matsch", "muddy", "mumpf", "verwaschen", "tubby", "schwammig"], .mud, .reduce),
+        .init(["dröhn", "wummer", "boomy", "boom", "brumm", "flabby", "zu viel bauch", "wabbelig"], .boom, .reduce),
+        .init(["dünn", "zu dünn", "kraftlos"], .bass, .boost),
+        .init(["thin"], .bass, .boost, wordBoundary: true),   // not "think", "within", "thing"
+        .init(["basslastig", "bassig", "bassy"], .bass, .reduce),
+        .init(["dumpf", "muffled", "stumpf", "verhangen", "dull", "muffig", "belegt", "veiled",
+               "verschleiert", "too dark", "zu dunkel"], .air, .boost),
+        .init(["matt"], .air, .boost, wordBoundary: true),    // not "matter", "flatter"
+        .init(["brighter", "heller", "mehr glanz", "mehr luft"], .air, .boost),
+        .init(["grell", "zu hell", "höhenlastig", "höhenbetont", "zu höhig", "harsh highs", "spitze höhen"],
+              .air, .reduce),
+        .init(["bright"], .air, .reduce, wordBoundary: true),
+        .init(["wärmer", "warmer", "wärme fehlt"], .warmth, .boost),
+        .init(["kalt", "zu digital", "klinisch", "clinical", "cold", "steril"], .warmth, .boost),
+        .init(["zu warm", "too warm"], .warmth, .reduce),
+        // subject nouns — need a nearby direction cue
+        .init(["vocal", "vocals", "stimme", "stimmen", "gesang", "voices", "präsenz", "presence"],
+              .presence, nil, requiresCue: true),
+        .init(["bass", "bäss", "tiefbass", "low end", "low-end", "sub-bass", "subbass", "untenrum", "unten rum",
+               "tiefen", "fundament", "wumms"], .bass, nil, requiresCue: true),
+        .init(["höhen", "treble", "brillanz", "luftig", "luft", " air", "glanz", "obenrum"], .air, nil, requiresCue: true),
+        .init(["wärme", "warmth", "warm", "körper"], .warmth, nil, requiresCue: true),
+    ]
+
+    private static let boostCues = ["mehr", "lauter", "stärker", "kräftiger", "zu wenig", "fehlt", "fehlen",
+                                    "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheben",
+                                    "rauf", "schwach", "leise", "weak", "not enough", "nicht genug", "lacks"]
+    private static let reduceCues = ["zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
+                                     "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
+                                     "remove", "calm", "weg", "absenken", "zu stark", "overpowering",
+                                     "übermächtig", "too strong"]
+    private static let strongCues = ["viel zu", "extrem", "richtig ", "total ", "voll ", "übelst", "way too", "very",
+                                     "really", "massiv", "deutlich zu"]
+    private static let subtleCues = ["ein bisschen", "bisschen", "etwas", "leicht", "bissl", "ein wenig", "a little",
+                                     "slightly", "a bit", "a touch", "minimal", "einen tick", "ne spur", "eine spur"]
+    private static let gentleCues = ["ohne zu übertreiben", "ohne sie zu übertreiben", "nicht übertreiben",
+                                     "nicht übertrieben", "sanft", "dezent", "nicht nervig", "nicht zu viel",
+                                     "natürlich", "subtle", "not too much", "keep it natural", "gentle", "behutsam"]
+    private static let baseCues = [" als basis", "als grundlage", "grundlage", "-preset", " preset", "preset ",
+                                   "based on ", "start with ", "ausgehend von ", "starte mit ", "nimm den ", "nimm "]
+
+    /// How close (characters) a direction cue must be to a subject noun to count as its instruction.
+    private static let cueWindow = 20
+
+    // MARK: - Parse
+
+    public static func parse(_ input: String) -> Intent {
+        let chars = Array(input)
+        var scan = Array(input.lowercased())
+        let spansReliable = scan.count == chars.count
+        if !spansReliable { scan = Array(String(chars).lowercased()) }
+        let lower = String(scan)
+
+        var mode: Mode = .edit
+        var base: String?
+
+        if let (cue, r) = firstMatch(of: baseCues, in: lower) {
+            mode = .build
+            let cueStart = lower.distance(from: lower.startIndex, to: r.lowerBound)
+            let cueEnd = lower.distance(from: lower.startIndex, to: r.upperBound)
+            if cue.contains("preset") || cue.contains("grundlage") || cue.hasPrefix(" als") {
+                let left = boundaryBefore(cueStart, in: scan)
+                base = trimmedName(String(chars[left..<cueStart]))
+                blank(&scan, left, cueEnd)
+            } else {
+                let right = boundaryAfter(cueEnd, in: scan)
+                base = trimmedName(String(chars[cueEnd..<right]))
+                blank(&scan, cueStart, right)
+            }
+        }
+        let editText = String(scan)
+
+        let boostPos = positions(of: boostCues, in: editText)
+        let reducePos = positions(of: reduceCues, in: editText)
+        let commas = scan.indices.filter { scan[$0] == "," }
+        let gentle = gentleCues.contains { editText.contains($0) }
+        let intensity: Intensity = strongCues.contains(where: { editText.contains($0) }) ? .strong
+            : (subtleCues.contains(where: { editText.contains($0) }) ? .subtle : .moderate)
+
+        var byTarget: [Target: Edit] = [:]
+        var order: [Target] = []
+        for trig in triggers {
+            guard byTarget[trig.target] == nil else { continue }
+            for phrase in trig.phrases {
+                guard let at = index(of: phrase, in: editText, boundary: trig.wordBoundary) else { continue }
+                let dir: Direction
+                if let f = trig.forced {
+                    dir = f
+                } else if trig.target.fixedReduce {
+                    dir = .reduce
+                } else {
+                    let near = nearestDirection(at: at, boost: boostPos, reduce: reducePos,
+                                                window: cueWindow, commas: commas)
+                    if trig.requiresCue, near == nil { continue }   // subject noun with no instruction → ignore
+                    dir = near ?? trig.target.defaultDirection
+                }
+                let eff: Intensity = gentle ? .subtle : intensity
+                let span = spansReliable ? Span(start: at, length: phrase.count) : nil
+                byTarget[trig.target] = Edit(target: trig.target, direction: dir, intensity: eff, gentle: gentle, span: span)
+                order.append(trig.target)
+                break
+            }
+        }
+
+        let edits = order.compactMap { byTarget[$0] }.sorted { ($0.span?.start ?? .max) < ($1.span?.start ?? .max) }
+        return Intent(mode: mode, base: base, edits: Array(edits.prefix(4)), lowConfidence: edits.isEmpty)
+    }
+
+    // MARK: - Helpers
+
+    private static func firstIndex(of phrase: String, in text: String) -> Int? {
+        guard let r = text.range(of: phrase) else { return nil }
+        return text.distance(from: text.startIndex, to: r.lowerBound)
+    }
+
+    /// Like `firstIndex`, but when `boundary` is set the match must be followed by a non-letter (or the end),
+    /// so a bare "s" reference matches "das S" but not "the Sound".
+    private static func index(of phrase: String, in text: String, boundary: Bool) -> Int? {
+        if !boundary { return firstIndex(of: phrase, in: text) }
+        var from = text.startIndex
+        while let r = text.range(of: phrase, range: from..<text.endIndex) {
+            if r.upperBound == text.endIndex || !text[r.upperBound].isLetter {
+                return text.distance(from: text.startIndex, to: r.lowerBound)
+            }
+            from = text.index(after: r.lowerBound)
+        }
+        return nil
+    }
+
+    private static func firstMatch(of needles: [String], in text: String) -> (String, Range<String.Index>)? {
+        var best: (String, Range<String.Index>)?
+        for n in needles {
+            if let r = text.range(of: n), best == nil || r.lowerBound < best!.1.lowerBound { best = (n, r) }
+        }
+        return best
+    }
+
+    private static func positions(of needles: [String], in text: String) -> [Int] {
+        var out: [Int] = []
+        for n in needles {
+            var from = text.startIndex
+            while let r = text.range(of: n, range: from..<text.endIndex) {
+                out.append(text.distance(from: text.startIndex, to: r.lowerBound))
+                from = r.upperBound
+            }
+        }
+        return out
+    }
+
+    /// Nearest cue to `at` within `window` and in the same clause (no comma between them); nil if none qualifies.
+    /// Clause scoping stops "zu viel Bass, zu wenig Höhen" from pulling the bass edit toward the höhen cue.
+    private static func nearestDirection(at: Int, boost: [Int], reduce: [Int], window: Int, commas: [Int]) -> Direction? {
+        func sameClause(_ p: Int) -> Bool { !commas.contains { $0 > Swift.min(p, at) && $0 < Swift.max(p, at) } }
+        let b = boost.filter(sameClause).map { abs($0 - at) }.min()
+        let r = reduce.filter(sameClause).map { abs($0 - at) }.min()
+        let bb = (b != nil && b! <= window) ? b : nil
+        let rr = (r != nil && r! <= window) ? r : nil
+        switch (bb, rr) {
+        case let (.some(x), .some(y)): return x <= y ? .boost : .reduce
+        case (.some, nil): return .boost
+        case (nil, .some): return .reduce
+        default: return nil
+        }
+    }
+
+    private static func blank(_ s: inout [Character], _ from: Int, _ to: Int) {
+        for i in max(0, from)..<min(s.count, to) { s[i] = " " }
+    }
+
+    private static func boundaryBefore(_ i: Int, in s: [Character]) -> Int {
+        var j = i
+        while j > 0, s[j - 1] != "," { j -= 1 }
+        return j
+    }
+    private static func boundaryAfter(_ i: Int, in s: [Character]) -> Int {
+        let text = String(s[min(i, s.count)...])
+        var end = s.count
+        for stop in [",", " aber ", " und ", " dann ", " mit "] {
+            if let r = text.range(of: stop) {
+                end = min(end, i + text.distance(from: text.startIndex, to: r.lowerBound))
+            }
+        }
+        return end
+    }
+
+    private static func trimmedName(_ s: String) -> String? {
+        var t = s.trimmingCharacters(in: CharacterSet(charactersIn: " \t,.-"))
+        for lead in ["nimm den ", "nimm ", "den ", "das ", "der "] where t.lowercased().hasPrefix(lead) {
+            t = String(t.dropFirst(lead.count))
+        }
+        t = t.trimmingCharacters(in: CharacterSet(charactersIn: " \t,.-"))
+        return t.isEmpty ? nil : t
+    }
+}
