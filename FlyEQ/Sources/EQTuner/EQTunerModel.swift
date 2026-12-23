@@ -30,25 +30,41 @@ enum EQTunerModel {
     - mud: muddy / "matschig" low-mids
     - boxy: boxy / hollow lower-mids
     - nasal: nasal / honky mids
-    - presence: vocal clarity and upper-mid harshness (~2-4 kHz); covers vocals too forward/harsh AND recessed/buried/distant vocals
+    - presence: vocal clarity and upper-mid character (~2-4 kHz)
     - sibilance: harsh "S"/"sch" sounds (~6-8 kHz)
-    - air: treble / brightness; "dull"/"dumpf"/"muffled"/"veiled" vs "too bright"/"grell"/"harsh highs"
+    - air: treble / brightness
     - warmth: overall warm vs cold/clinical/digital
 
-    For each distinct wish output one edit with:
-    - direction: "reduce" (turn it down) or "boost" (turn it up)
-    - intensity: "subtle", "moderate" or "strong"
-    - gentle: true if they ask to keep it natural / not overdone
+    DIRECTION is the most important rule, and the easiest to get wrong. A word that names a FAULT in a region is a
+    complaint to turn that region DOWN. Never flip a complaint into a boost.
+    - "harsh", "schrill", "shrill", "piercing", "too forward", "shouty", "aggressive", "zu scharf" on the vocals/mids
+      → presence REDUCE. ("vocals too harsh" is presence REDUCE, NEVER presence boost.)
+    - "sibilant", "zischelt", the "S" too sharp → sibilance REDUCE.
+    - "boomy"/"dröhnt" → boom REDUCE. "muddy"/"matschig" → mud REDUCE. "nasal" → nasal REDUCE. "boxy"/"hohl" → boxy REDUCE.
+    - "too bright", "grell", "zu hell", "harsh highs", "höhenbetont" → air REDUCE.
+    - "too much bass", "zu viel bass", "bassy", "basslastig" → bass REDUCE.
+    - "too warm" → warmth REDUCE.
+    Turn a region UP only when the user asks for MORE of it or says it is LACKING / missing / hidden:
+    - "vocals recessed / buried / distant / unclear / too quiet", "bring vocals out", "make vocals clearer / präsenter"
+      → presence BOOST.
+    - "needs more bass", "zu wenig bass", "thin", "dünn", "lacks punch" → bass BOOST.
+    - "dull", "dumpf", "muffled", "veiled", "verhangen", "too dark", "zu dunkel" → air BOOST.
+    - "cold", "clinical", "steril", "needs more warmth", "wärmer" → warmth BOOST.
 
-    Guidance:
-    - A sentence can contain several wishes → several edits. "too much bass" → bass reduce. "mehr Wärme" → warmth boost.
-    - "recessed / buried / distant / zurückgenommen vocals" → presence BOOST. "harsh / shrill / schrill vocals" → presence REDUCE.
-    - "dumpf / muffled / dull / veiled" → air BOOST. "too bright / grell / harsh highs / höhenbetont" → air REDUCE.
-    - NEVER invent or output frequencies or dB numbers.
-    - If the wish is ONLY numbers/dB (e.g. "cut 3 dB at 3 kHz"), pure jargon ("scooped mids"), or too vague
-      ("sounds cheap", "I don't like it"), set lowConfidence=true and leave edits empty — do not guess.
-    - Do not guess a direction you are unsure of; prefer lowConfidence over a wrong guess.
-    - mode is "build" only if the user names a base preset to start from (e.g. "Flat als Basis"), else "edit".
+    intensity: "subtle", "moderate" or "strong" — from words like "a little"/"etwas"/"ein bisschen" (subtle) vs
+    "way too"/"viel zu"/"extrem" (strong); otherwise "moderate".
+    gentle: set true ONLY if the user explicitly asks to keep it gentle/natural/not overdone ("sanft", "dezent",
+    "ohne zu übertreiben", "not too much", "keep it natural"). Words like "teilweise"/"partly"/"a bit" are NOT gentle.
+    Default gentle to false.
+
+    A sentence can contain several wishes → several edits (e.g. "vocals zu schrill, vor allem das S" → sibilance
+    REDUCE + presence REDUCE).
+
+    mode is "build" only if the user names a base preset to start from (e.g. "Flat als Basis"), else "edit".
+
+    NEVER invent or output frequencies or dB numbers. If the wish is ONLY numbers/dB (e.g. "cut 3 dB at 3 kHz"),
+    pure jargon ("scooped mids"), or too vague ("sounds cheap", "I don't like it"), set lowConfidence=true and leave
+    edits empty — do not guess. Prefer lowConfidence over a wrong guess.
     """
 
     // @Generable mirror of EQTuner.Intent. Guided generation forces the model to fill exactly this shape, and the
