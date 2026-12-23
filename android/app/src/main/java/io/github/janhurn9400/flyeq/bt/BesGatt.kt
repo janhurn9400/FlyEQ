@@ -32,7 +32,7 @@ import java.util.UUID
 @SuppressLint("MissingPermission", "DEPRECATION")
 class BesGatt(private val context: Context, private val adapter: BluetoothAdapter) {
 
-    data class Answer(val read: Bes.Read, val raw: ByteArray?)
+    data class Answer(val read: Bes.Read, val raw: ByteArray?, val crcOk: Boolean?)
     data class Result(val deviceName: String?, val answers: List<Answer>)
 
     private val service = UUID.fromString(Bes.SERVICE_UUID)
@@ -96,7 +96,7 @@ class BesGatt(private val context: Context, private val adapter: BluetoothAdapte
                 withTimeoutOrNull(Bes.TIMEOUT_MS) { reply?.await() }
                 val raw = buffer.toByteArray().takeIf { it.isNotEmpty() }
                 if (BuildConfig.DEBUG) Log.d(TAG, "bes ← ${raw?.hex() ?: "–"}")
-                answers.add(Answer(read, raw))
+                answers.add(Answer(read, raw, raw?.let { Bes.replyCrcValid(it) }))
             }
             Result(deviceName = device.name, answers = answers)
         } finally {
@@ -124,8 +124,9 @@ class BesGatt(private val context: Context, private val adapter: BluetoothAdapte
         override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
             if (characteristic.uuid != rxUuid) return
             characteristic.value?.let { buffer.addAll(it.toList()) }
-            // Finish once one full A5-framed reply has arrived (frame length = 2 + length byte at offset 2).
-            if (buffer.size >= 3 && buffer[0] == 0xA5.toByte() && buffer.size >= 2 + (buffer[2].toInt() and 0xFF)) {
+            // Finish once one full A5-framed reply has arrived, including the trailing CRC byte
+            // (total = A5 00 len = 3 + body + 1 CRC = 3 + length byte at offset 2).
+            if (buffer.size >= 3 && buffer[0] == 0xA5.toByte() && buffer.size >= 3 + (buffer[2].toInt() and 0xFF)) {
                 reply?.completeIfPending(Unit)
             }
         }

@@ -67,8 +67,9 @@ struct BESReadSection: View {
                     continue
                 }
                 let hex = bytes.map { String(format: "%02X", $0) }.joined(separator: " ")
-                map[key] = hex
-                rows.append((answer.read.label, Self.describe(answer.read, bytes) ?? hex))
+                let crcNote = answer.crcOK.map { $0 ? " (CRC ✓)" : " (CRC ✗)" } ?? ""
+                map[key] = hex + crcNote
+                rows.append((answer.read.label, (Self.describe(answer.read, bytes) ?? hex) + crcNote))
             }
             // An answer at all is the strongest hint these really are BES buds that speak this protocol.
             probe.attachProbe(name: result.deviceName ?? device.name, guess: "bes", probe: map)

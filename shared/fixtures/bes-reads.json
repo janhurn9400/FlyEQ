@@ -1,34 +1,46 @@
 {
-  "_comment": "Read-only BES2600 vectors (HBluetooth app, issue #13). Built from static findings in the decrypted HBluetooth binary (bes-lab/bes-findings.md). NOT verified on real BES buds, and no real response frame has been captured: the battery example below is SYNTHETIC, only to check the offset/mask logic. Frame: A5 00 <len> <body>, len = body+1; body = cmdID (u16 LE) + subcmd + params. allowedFrames are the five getters; blockedFrames include the noise setter (a write) and malformed input. RaceKit (CloneReads.swift) tests against this file; android/race would mirror it once BES goes there.",
+  "_comment": "Read-only BES2600 vectors (HBluetooth app, issue #13). Built from static analysis of the decrypted HBluetooth binary (bes-lab/bes-findings.md). Every command the app sends goes through assemblyData: = A5 00 <len> <body> + one CRC byte, where CRC = CRC-8/MAXIM (Dallas/Maxim 1-Wire, reflected poly, step 0x8C, init 0) over the whole A5 frame. allowedFrames are the five getters WITH that CRC (what BES.Read.frame now produces); blockedFrames include the noise setter (a write), no-CRC frames, wrong-CRC frames and malformed input. The first battery vector is REAL (issue #13, CRC-verified: last byte E7 = CRC of the rest); the others are synthetic, only to check the offset/mask logic. RaceKit (CloneReads.swift) and android/race (Bes.kt) both test against this file.",
   "bes": {
     "allowedFrames": [
-      "A500060501010000",
-      "A500060F01270000",
-      "A500064101090000",
-      "A500063101140000",
-      "A500063201100000"
+      "A50006050101000028",
+      "A500060F01270000D0",
+      "A500064101090000FB",
+      "A500063101140000CC",
+      "A5000632011000001C"
     ],
     "blockedFrames": [
       "A50007120139000100",
       "A50007120139000101",
       "A50007120139000102",
+      "A500060501010000",
+      "A500060F01270000",
+      "A500064101090000",
+      "A500063101140000",
+      "A500063201100000",
+      "A500060F01270000FF",
       "A500060F0127",
       "A500060F012700",
-      "A500060F01270000FF",
       "0F01270000",
       "A500",
       "A50006",
       "",
       "55AA",
-      "A600060F01270000"
+      "A600060F01270000D0"
     ],
     "battery": [
+      {
+        "stream": "A500092101000003646464E7",
+        "left": 100,
+        "right": 100,
+        "case": 100,
+        "_note": "REAL reply (issue #13, BES2600IHC, 2026-12-22). Bytes 8/9/10 = 64 64 64 = 100/100/100. Last byte E7 = CRC-8/MAXIM of the first 11 bytes."
+      },
       {
         "stream": "A500080F01270000DFD064",
         "left": 95,
         "right": 80,
         "case": 100,
-        "_note": "SYNTHETIC. Bytes 8/9/10 = 0xDF,0xD0,0x64; the 0x80 bit on L and R is masked off (95, 80), case 100. No real BES reply has been captured."
+        "_note": "SYNTHETIC. Bytes 8/9/10 = 0xDF,0xD0,0x64; the 0x80 bit on L and R is masked off (95, 80), case 100."
       }
     ],
     "batteryUnknownCase": {

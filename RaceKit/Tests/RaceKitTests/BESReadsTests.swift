@@ -24,8 +24,18 @@ struct BESReadsTests {
     @Test func getterFramesMatchTheDocumentedBytes() throws {
         let allowed = Set((try Self.fixture()["allowedFrames"] as! [String]).map(Self.bytes))
         #expect(Set(BES.Read.allCases.map(\.frame)) == allowed)
-        // Spot-check one by hand: battery query A5 00 06 0F 01 27 00 00.
-        #expect(BES.Read.battery.frame == [0xA5, 0x00, 0x06, 0x0F, 0x01, 0x27, 0x00, 0x00])
+        // Spot-check one by hand: battery query A5 00 06 0F 01 27 00 00 + CRC-8/MAXIM D0.
+        #expect(BES.Read.battery.frame == [0xA5, 0x00, 0x06, 0x0F, 0x01, 0x27, 0x00, 0x00, 0xD0])
+    }
+
+    @Test func crc8MaximMatchesTheRealReply() {
+        // Linde's real BES2600IHC battery reply (issue #13): last byte E7 is the CRC of the rest.
+        let reply: [UInt8] = [0xA5, 0x00, 0x09, 0x21, 0x01, 0x00, 0x00, 0x03, 0x64, 0x64, 0x64, 0xE7]
+        #expect(BES.crc8Maxim(Array(reply.dropLast())) == 0xE7)
+        #expect(BES.replyCRCValid(reply))
+        #expect(!BES.replyCRCValid(Array(reply.dropLast()) + [0x00]))   // wrong CRC
+        // Every request the probe sends carries a valid CRC too.
+        #expect(BES.Read.allCases.allSatisfy { BES.replyCRCValid($0.frame) })
     }
 
     @Test func framingLengthIsBodyPlusOne() {

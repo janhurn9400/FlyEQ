@@ -476,7 +476,8 @@ class AppModel(private val app: Application) {
         }
         probeResults[address] = result.answers.associate { a ->
             val frameHex = a.read.frame.joinToString(" ") { "%02X".format(it) }
-            "${a.read.label} [$frameHex]" to (a.raw?.joinToString(" ") { "%02X".format(it) } ?: "no answer")
+            val crcNote = a.crcOk?.let { if (it) " (CRC ✓)" else " (CRC ✗)" } ?: ""
+            "${a.read.label} [$frameHex]" to ((a.raw?.joinToString(" ") { "%02X".format(it) } ?: "no answer") + crcNote)
         }
         besProbed.add(address)
         return result

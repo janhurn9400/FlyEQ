@@ -31,8 +31,17 @@ class BesTest {
         val allowed = bes["allowedFrames"]!!.jsonArray.map { it.jsonPrimitive.content.uppercase() }.toSet()
         val built = Bes.Read.entries.map { it.frame.joinToString("") { b -> "%02X".format(b) } }.toSet()
         assertEquals(allowed, built)
-        // Spot-check one by hand: battery query A5 00 06 0F 01 27 00 00.
-        assertTrue(Bes.Read.Battery.frame.contentEquals(bytes("A500060F01270000")))
+        // Spot-check one by hand: battery query A5 00 06 0F 01 27 00 00 + CRC-8/MAXIM D0.
+        assertTrue(Bes.Read.Battery.frame.contentEquals(bytes("A500060F01270000D0")))
+    }
+
+    @Test fun crc8MaximMatchesTheRealReply() {
+        // Linde's real BES2600IHC battery reply (issue #13): last byte E7 is the CRC of the rest.
+        val reply = bytes("A500092101000003646464E7")
+        assertEquals(0xE7, Bes.crc8Maxim(reply.copyOf(reply.size - 1)))
+        assertTrue(Bes.replyCrcValid(reply))
+        assertFalse(Bes.replyCrcValid(reply.copyOf(reply.size - 1) + byteArrayOf(0x00)))
+        assertTrue(Bes.Read.entries.all { Bes.replyCrcValid(it.frame) })
     }
 
     @Test fun framingLengthIsBodyPlusOne() {

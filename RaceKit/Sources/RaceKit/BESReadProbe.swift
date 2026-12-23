@@ -30,6 +30,8 @@ public final class BESReadProbe: NSObject {
     public struct Answer: Sendable {
         public let read: BES.Read
         public let bytes: [UInt8]?
+        /// Whether the reply's trailing CRC-8/MAXIM checks out (nil = no answer).
+        public let crcOK: Bool?
     }
 
     /// What the probe read, for the report and the UI.
@@ -159,7 +161,8 @@ public final class BESReadProbe: NSObject {
             guard BES.Guard.check(frame) else { throw .blocked }
             replyBuffer = []
             _ = await wait(seconds: 3) { p.writeValue(Data(frame), for: tx, type: writeType) }
-            answers.append(Answer(read: read, bytes: replyBuffer.isEmpty ? nil : replyBuffer))
+            let reply = replyBuffer.isEmpty ? nil : replyBuffer
+            answers.append(Answer(read: read, bytes: reply, crcOK: reply.map(BES.replyCRCValid)))
         }
         return Result(deviceName: p.name, answers: answers)
     }
@@ -250,8 +253,9 @@ extension BESReadProbe: @preconcurrency CBPeripheralDelegate {
         guard peripheral === current, characteristic.uuid == Self.rxUUID,
               let value = characteristic.value, error == nil else { return }
         replyBuffer.append(contentsOf: value)
-        // Finish as soon as one full A5-framed reply has arrived (frame length = 2 + length byte at offset 2).
-        if replyBuffer.count >= 3, replyBuffer[0] == 0xA5, replyBuffer.count >= 2 + Int(replyBuffer[2]) {
+        // Finish as soon as one full A5-framed reply has arrived, including the trailing CRC byte
+        // (total = A5 00 len = 3 + body + 1 CRC = 3 + length byte at offset 2).
+        if replyBuffer.count >= 3, replyBuffer[0] == 0xA5, replyBuffer.count >= 3 + Int(replyBuffer[2]) {
             finish(true)
         }
     }

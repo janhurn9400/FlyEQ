@@ -313,19 +313,45 @@ public enum BES {
             }
         }
 
-        public var frame: [UInt8] { BES.query(id.cmd, id.sub) }
+        public var frame: [UInt8] { BES.command(id.cmd, id.sub) }
     }
 
-    /// Wrap a command body in the `A5 00 <len>` envelope.
+    /// Wrap a command body in the `A5 00 <len>` envelope (no CRC). Mirrors the app's `getResultData:`.
     public static func frame(body: [UInt8]) -> [UInt8] {
         precondition(!body.isEmpty, "empty body")
         precondition(body.count + 1 <= 0xFF, "body too long for a one-byte length field")
         return prefix + [UInt8(body.count + 1)] + body
     }
 
-    /// A getter: command ID (u16 LE) + subcommand + `00 00` (no parameters).
+    /// A getter: command ID (u16 LE) + subcommand + `00 00` (no parameters), framed and CRC-stamped.
     static func query(_ cmd: UInt16, _ sub: UInt8) -> [UInt8] {
         frame(body: [UInt8(cmd & 0xFF), UInt8(cmd >> 8), sub, 0x00, 0x00])
+    }
+
+    /// The exact bytes the app puts on the wire: `getResultData:` frame + one CRC byte (`assemblyData:`).
+    /// Mirrors HBluetooth: every command goes through `assemblyData:`, which appends `crc8_maxin…` over the
+    /// whole `A5…` frame. See bes-findings.md / docs/protocol.md.
+    static func command(_ cmd: UInt16, _ sub: UInt8) -> [UInt8] {
+        let f = query(cmd, sub)
+        return f + [crc8Maxim(f)]
+    }
+
+    /// CRC-8/MAXIM (Dallas/Maxim 1-Wire; reflected, right-shift step `0x8C`, init 0). The app's `crc8_maxin…`.
+    /// Confirmed on a real BES2600IHC reply (issue #13): the battery answer's last byte equals this CRC.
+    public static func crc8Maxim(_ data: ArraySlice<UInt8>) -> UInt8 {
+        var crc: UInt8 = 0
+        for b in data {
+            crc ^= b
+            for _ in 0..<8 { crc = (crc & 1) != 0 ? (crc >> 1) ^ 0x8C : (crc >> 1) }
+        }
+        return crc
+    }
+    public static func crc8Maxim(_ data: [UInt8]) -> UInt8 { crc8Maxim(data[...]) }
+
+    /// A reply is valid when its last byte is the CRC-8/MAXIM of everything before it.
+    public static func replyCRCValid(_ reply: [UInt8]) -> Bool {
+        guard reply.count >= 2 else { return false }
+        return reply.last == crc8Maxim(reply.dropLast())
     }
 
     /// Read-only allowlist: exactly the five getter frames, nothing else.
@@ -335,7 +361,8 @@ public enum BES {
 
     /// Mirror of HBluetooth's `getDeviceElectricityModelWithData:`: offsets 8/9/10, each masked with `0x7f` =
     /// left/right/case. The top bit's meaning is unknown (likely charging), so charging is reported false for now.
-    /// UNVERIFIED against a real frame; kept identical to the app parser so a captured reply can confirm it.
+    /// Confirmed on a real BES2600IHC reply (issue #13): `A5 00 09 21 01 00 00 03 64 64 64 E7` → 100/100/100,
+    /// and the trailing `E7` is the frame's CRC-8/MAXIM.
     public static func parseBattery(_ data: [UInt8]) -> CloneBattery? {
         guard data.count >= 11 else { return nil }
         func level(_ i: Int) -> CloneBatteryLevel {
