@@ -46,6 +46,16 @@ struct HearingSettingsSection: View {
             Button { SoundFinder.open(model, from: "sound.settings") } label: { row("Find My Sound …", "music.note.list") }
                 .disabled(!model.canUseHearing)
                 .zoomSource("sound.settings")
+            #if os(iOS)
+            // "Describe your sound" belongs with Sound, not the app's own settings: it tunes the EQ from a wish.
+            NavigationLink {
+                Form { DescribeTunerSection() }
+                    .formStyle(.grouped)
+                    .auraPage()
+                    .navigationTitle("Describe Your Sound")
+                    .navigationBarTitleDisplayMode(.inline)
+            } label: { row("Describe Your Sound …", "wand.and.stars") }
+            #endif
         } header: {
             Text("Sound")
         } footer: {

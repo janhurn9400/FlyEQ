@@ -277,7 +277,6 @@ struct BudsSettingsView: View {
             }
             Section("App") {
                 page("Appearance", symbol: "paintpalette.fill") { AppearanceSection() }
-                page("Describe Your Sound", symbol: "wand.and.stars") { DescribeTunerSection() }
                 page("Transfer to Another Device", symbol: "arrow.left.arrow.right") { TransferSection() }
                 LanguagePicker()
             }
@@ -293,6 +292,7 @@ struct BudsSettingsView: View {
             #else
             if pane == nil || pane == .sound {
                 HearingSettingsSection()
+                DescribeTunerSection()
             }
             if pane == nil || pane == .earbuds, model.viewsOtherThanConnected {
                 Section { OtherProfileNote() }
@@ -305,7 +305,6 @@ struct BudsSettingsView: View {
             }
             if pane == nil || pane == .app {
                 AppearanceSection()
-                DescribeTunerSection()
                 TransferSection()
                 Section("General") {
                     LanguagePicker()
