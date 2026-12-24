@@ -132,7 +132,10 @@ object EQTuner {
             "no sub-bass", "kein tiefgang", "no punch", "kein punch", "kein druck", "mehr druck",
             "zu wenig druck", "mehr schub"), Target.BASS, Direction.BOOST),
         Trigger(listOf("basslastig", "bassig", "bassy", "bass-heavy", "bass heavy", "bassbetont", "bassbetonung",
-            "dominanter bass", "bass dominiert", "zu viel tiefton"), Target.BASS, Direction.REDUCE),
+            "dominanter bass", "bass dominiert", "zu viel tiefton",
+            // "too boosted"/"over-boosted" = EXCESS, not a request to boost — must beat the "boost" cue below.
+            "too boosted", "over-boosted", "overboosted", "overly boosted", "zu stark geboostet",
+            "zu sehr geboostet"), Target.BASS, Direction.REDUCE),
         Trigger(listOf("dumpf", "muffled", "muted", "stumpf", "verhangen", "dull", "muffig", "belegt", "veiled",
             "verschleiert", "too dark", "zu dunkel"), Target.AIR, Direction.BOOST),
         Trigger(listOf("matt"), Target.AIR, Direction.BOOST, wordBoundary = true),    // not "matter", "flatter"

@@ -1083,6 +1083,38 @@
           "target": "mud"
         }
       ]
+    },
+    {
+      "text": "the bass is over-boosted",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "way too boosted and muddy",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass",
+          "intensity": "strong"
+        },
+        {
+          "direction": "reduce",
+          "target": "mud"
+        }
+      ]
+    },
+    {
+      "text": "der Bass ist zu stark geboostet",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
     }
   ]
 }
