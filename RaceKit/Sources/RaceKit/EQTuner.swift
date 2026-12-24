@@ -129,7 +129,9 @@ public enum EQTuner {
 
     /// Quality words first (always fire), subject nouns last (need a cue). First accepted edit per target wins.
     private static let triggers: [Trigger] = [
-        .init(["zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess"], .sibilance, .reduce),
+        .init(["zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess",
+               // guitar/cymbal "fizz" is high and narrow — the sibilance notch tames it
+               "fizzy", "fizz", "fizzelt", "fizzelig"], .sibilance, .reduce),
         // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
         .init(["das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", "s laut"],
               .sibilance, .reduce, wordBoundary: true),
@@ -137,7 +139,10 @@ public enum EQTuner {
         // Harsh "edge": a narrow notch around 3.6 kHz tames the bite without gutting the vocal presence (1–3 kHz).
         .init(["schrill", "harsch", "aggressiv", "aufdringlich", "harsh", "piekt", "sticht", "stechen", "stechend",
                "spitz", "scheppern", "piercing", "zu scharf", "zu hart", "ohren weh", "tut weh", "tun weh",
-               "hurt my ears", "glasig"], .harsh, .reduce),
+               "hurt my ears", "glasig",
+               // "scratchy/rasping/screechy" edge — same bite, instrument-centric words
+               "kratzig", "scratchy", "raspel", "raspelig", "sägend", "kreischt", "kreischen", "screechy"],
+              .harsh, .reduce),
         // "too much presence / too forward" is the whole presence region, not just the edge → broad presence cut.
         .init(["zu present", "zu präsent", "nach vorne", "too forward", "zu forward", "shouty", "shout"],
               .presence, .reduce),
@@ -166,7 +171,9 @@ public enum EQTuner {
                "mehr trennung", "bessere trennung"],
               .mud, .reduce),
         .init(["dröhn", "wummer", "boomy", "boom", "brumm", "flabby", "zu viel bauch", "wabbelig",
-               "aufgebläh", "aufgeblasen", "bloated"], .boom, .reduce),
+               "aufgebläh", "aufgeblasen", "bloated",
+               // low-end "rumble/rumbling/pounding" — the loose boom region, not the deep bass
+               "rumpel", "rumble", "rumbly", "grollt", "grollen", "polter", "poltert"], .boom, .reduce),
         .init(["dünn", "zu dünn", "kraftlos"], .bass, .boost),
         .init(["thin"], .bass, .boost, wordBoundary: true),   // not "think", "within", "thing"
         // A plain lack of low end → boost. "no"/"ohne"/"kaum" aren't boost cues, so these need to be spelled out.
@@ -197,8 +204,14 @@ public enum EQTuner {
                "mitten", "mids", "mitteltöne", "mittelton"],
               .presence, nil, requiresCue: true),
         .init(["bass", "bäss", "tiefbass", "low end", "low-end", "sub-bass", "subbass", "untenrum", "unten rum",
-               "tiefen", "fundament", "wumms", "punch", "schlagkraft"], .bass, nil, requiresCue: true),
-        .init(["höhen", "treble", "brillanz", "luftig", "luft", " air", "glanz", "obenrum"], .air, nil, requiresCue: true),
+               "tiefen", "fundament", "wumms", "punch", "schlagkraft",
+               // kick / bass drum live in the same low region
+               "kick", "kickdrum", "kick drum", "bassdrum", "bass drum"], .bass, nil, requiresCue: true),
+        .init(["höhen", "treble", "brillanz", "luftig", "luft", " air", "glanz", "obenrum",
+               // "shimmer / sparkle / sheen" = the airy top octave
+               "shimmer", "schimmer", "sparkle", "glitzer", "sheen"], .air, nil, requiresCue: true),
+        // Cymbals / hi-hats sit up in the sibilance region: "the cymbals are too loud" → tame the top sizzle.
+        .init(["becken", "cymbal", "hi-hat", "hihat", "hi hat", "zischlaut"], .sibilance, nil, requiresCue: true),
         .init(["wärme", "warmth", "warm", "körper", "body", "fülle", "fuelle", "fullness", "substanz"],
               .warmth, nil, requiresCue: true),
     ]

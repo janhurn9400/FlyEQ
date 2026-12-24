@@ -1366,6 +1366,105 @@
           "target": "presence"
         }
       ]
+    },
+    {
+      "text": "zu viel fizz auf den gitarren",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "sibilance"
+        }
+      ]
+    },
+    {
+      "text": "the guitars sound fizzy",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "sibilance"
+        }
+      ]
+    },
+    {
+      "text": "weniger becken bitte",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "sibilance"
+        }
+      ]
+    },
+    {
+      "text": "mach die hi-hats leiser",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "sibilance"
+        }
+      ]
+    },
+    {
+      "text": "der bass rumpelt",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "boom"
+        }
+      ]
+    },
+    {
+      "text": "there is too much rumble",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "boom"
+        }
+      ]
+    },
+    {
+      "text": "zu viel kick",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "mehr kick",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "es klingt kratzig in den höhen",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "mehr schimmer in den höhen",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ]
+    },
+    {
+      "text": "the highs are too screechy",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
     }
   ]
 }

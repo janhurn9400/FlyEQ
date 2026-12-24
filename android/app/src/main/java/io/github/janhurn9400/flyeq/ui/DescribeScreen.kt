@@ -36,8 +36,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.DragHandle
@@ -50,6 +52,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -119,6 +122,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
     var wishDE by remember { mutableStateOf(false) }
     var showIntro by remember { mutableStateOf(false) }
     var previewing by remember { mutableStateOf(false) }   // suggested curve playing live on the buds (RAM)
+    var strength by remember { mutableStateOf(1.0) }       // 1.0 = suggestion as-is; lower gentler, higher stronger
 
     val aura = remember { Animatable(1f) }
     val sweep = remember { Animatable(0f) }
@@ -148,7 +152,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
         haptic(HapticFeedbackConstants.CONFIRM)
         scope.launch {
             running = true
-            intent = null; resultShown = false; sweep.snapTo(0f)
+            intent = null; resultShown = false; sweep.snapTo(0f); strength = 1.0
             interpreted = input
             wishDE = isGermanWish(input)
             launch { aura.animateTo(1.8f, tween(500)) }
@@ -171,11 +175,16 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
         }
     }
 
+    // The suggested bands scaled by the strength dial (only the suggestion is scaled, never the existing curve).
+    fun scaledAdd(): List<io.github.janhurn9400.flyeq.race.PEQBand>? {
+        val raw = intent?.suggestedBands() ?: return null
+        if (raw.isEmpty()) return null
+        return raw.map { it.copy(gain = (it.gain * strength).coerceIn(-12.0, 12.0)) }
+    }
     // The suggested curve, without storing it — for the live preview and the apply step.
     fun previewEq(): CustomEQ? {
         val current = eq ?: return null
-        val add = intent?.suggestedBands() ?: return null
-        if (add.isEmpty()) return null
+        val add = scaledAdd() ?: return null
         val bands = if (startedFlat) add else current.bands + add
         return current.copy(bands = bands, mode = EQMode.PARAMETRIC)
     }
@@ -187,6 +196,11 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
         if (previewing) stopPreview()
         else previewEq()?.let { model.previewTunerLive(it); previewing = true }   // approved 0x0E03 live path
     }
+    // Dials the whole suggestion gentler (× 0.8) or stronger (× 1.25); re-sends the live preview if one is running.
+    fun nudge(factor: Double) {
+        strength = (strength * factor).coerceIn(0.4, 1.7)
+        if (previewing) previewEq()?.let { model.previewTunerLive(it) }
+    }
 
     // Leaving without applying puts the previous sound back.
     val previewingNow = rememberUpdatedState(previewing)
@@ -197,6 +211,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
 
     fun startOver() {
         stopPreview()   // editing the wish: drop the old suggestion's preview
+        strength = 1.0
         scope.launch {
             intent = null; resultShown = false; sweep.snapTo(0f); aura.animateTo(1f, tween(400))
         }
@@ -204,8 +219,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
 
     fun apply() {
         val current = eq ?: return
-        val add = intent?.suggestedBands() ?: return
-        if (add.isEmpty()) return
+        val add = scaledAdd() ?: return   // honours the strength dial
         val bands = if (startedFlat) add else current.bands + add
         model.endPreview(); previewing = false   // the preview curve is what we're committing; updateCustom owns the send
         haptic(HapticFeedbackConstants.CONFIRM)
@@ -254,7 +268,8 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
                         if (showingResult && intent != null) {
                             ResultCard(interpreted, intent!!, wishDE, sweep.value, resultShown,
                                 startedFlat = startedFlat, onEdit = { startOver() }, onApply = { apply() },
-                                previewing = previewing, canPreview = AppModel.canWrite(buds), onPreview = { togglePreview() })
+                                previewing = previewing, canPreview = AppModel.canWrite(buds), onPreview = { togglePreview() },
+                                strength = strength, onNudge = { nudge(it) })
                         } else {
                             ComposeArea(text, { text = it }, running, startedFlat, intent, wishDE, onRun = { run() })
                         }
@@ -388,6 +403,7 @@ private fun ResultCard(
     interpreted: String, intent: EQTuner.Intent, wishDE: Boolean, sweep: Float, resultShown: Boolean,
     startedFlat: Boolean, onEdit: () -> Unit, onApply: () -> Unit,
     previewing: Boolean = false, canPreview: Boolean = false, onPreview: () -> Unit = {},
+    strength: Double = 1.0, onNudge: (Double) -> Unit = {},
 ) {
     // `surface` is transparent in the Aura look, so stand the glass card on the opaque page colour instead.
     val glass = LocalPageColor.current.let { if (it == Color.Unspecified) MaterialTheme.colorScheme.surfaceContainerHigh else it }
@@ -401,6 +417,21 @@ private fun ResultCard(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 intent.edits.forEachIndexed { i, edit -> EditRow(edit, wishDE, i, resultShown) }
                 intent.holds.forEachIndexed { i, hold -> HoldRow(hold, wishDE, intent.edits.size + i, resultShown) }
+            }
+            // Iteratively dial the whole suggestion gentler or stronger, instead of re-describing from scratch.
+            if (intent.suggestedBands().isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (wishDE) "Stärke" else "Strength",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconButton(onClick = { onNudge(0.8) }, enabled = strength > 0.41) {
+                        Icon(Icons.Rounded.Remove, null)
+                    }
+                    Text("${(strength * 100).roundToInt()} %",
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    IconButton(onClick = { onNudge(1.25) }, enabled = strength < 1.69) {
+                        Icon(Icons.Rounded.Add, null)
+                    }
+                }
             }
             // Hear it on the buds before committing: toggles the suggested curve against the current sound (RAM only).
             if (canPreview) {

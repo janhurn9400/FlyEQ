@@ -40,6 +40,8 @@ struct DescribeEQView: View {
     @State private var applied = 0
     /// Playing the suggested curve live on the buds (RAM) so the user can hear it before committing.
     @State private var previewing = false
+    /// Iterative strength dial on the result: 1.0 = the suggestion as-is, lower = gentler, higher = stronger.
+    @State private var strength: Double = 1
     /// The result explanations follow the language of the wish, not the app locale: a German wish is explained in German.
     @State private var wishDE = false
     /// First run of the feature shows a short, lyric-style introduction before the composer.
@@ -378,6 +380,21 @@ struct DescribeEQView: View {
                              : "Interpreted by on-device AI — please check it matches.", systemImage: "sparkles")
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
+            // Iteratively dial the whole suggestion gentler or stronger, instead of re-describing from scratch.
+            if !r.intent.suggestedBands.isEmpty {
+                HStack(spacing: 14) {
+                    Text(wishDE ? "Stärke" : "Strength").font(.app(.subheadline)).foregroundStyle(.secondary)
+                    Button { nudge(r, 0.8) } label: { Image(systemName: "minus.circle.fill").font(.title3) }
+                        .buttonStyle(.plain).disabled(strength <= 0.41)
+                    Text("\(Int((strength * 100).rounded())) %")
+                        .font(.app(.subheadline, weight: .demiBold)).monospacedDigit().frame(minWidth: 48)
+                    Button { nudge(r, 1.25) } label: { Image(systemName: "plus.circle.fill").font(.title3) }
+                        .buttonStyle(.plain).disabled(strength >= 1.69)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Color.accentColor)
+                .animation(.smooth, value: strength)
+            }
             // Hear it on the buds before committing: toggles the suggested curve against the current sound (RAM only).
             if model.canWrite, previewEQ(r) != nil {
                 Button { togglePreview(r) } label: {
@@ -402,15 +419,30 @@ struct DescribeEQView: View {
         }
     }
 
+    /// The suggested bands scaled by the strength dial (only the suggestion is scaled, never the existing curve), each
+    /// clamped to the chip's gain range.
+    private func scaledBands(_ r: TunerResult) -> [PEQBand] {
+        let add = r.intent.suggestedBands.map { b in
+            PEQBand(frequency: b.frequency, gain: min(12, max(-12, b.gain * strength)), q: b.q)
+        }
+        return startedFlat ? add : (eq?.bands ?? []) + add
+    }
+
     /// The curve the suggestion would produce, without storing it — for the live preview and the apply step.
     private func previewEQ(_ r: TunerResult) -> CustomEQ? {
         guard var current = eq else { return nil }
-        let bands = candidateBands(r)
-        guard !bands.isEmpty else { return nil }
+        let bands = scaledBands(r)
+        guard !bands.isEmpty, !r.intent.suggestedBands.isEmpty else { return nil }
         current.bands = bands
         current.base = base
         current.mode = .parametric
         return current
+    }
+
+    /// Dials the whole suggestion gentler (× 0.8) or stronger (× 1.25); re-sends the live preview if one is running.
+    private func nudge(_ r: TunerResult, _ factor: Double) {
+        strength = min(1.7, max(0.4, strength * factor))
+        if previewing, let p = previewEQ(r) { model.previewTunerLive(p) }
     }
 
     private func togglePreview(_ r: TunerResult) {
@@ -551,6 +583,7 @@ struct DescribeEQView: View {
         result = nil
         resultShown = false
         sweep = 0
+        strength = 1                    // a fresh interpretation starts at the suggested strength
         interpreted = input
         wishDE = isGermanWish(input)   // explain in the language they typed
         withAnimation(.easeOut(duration: 0.5)) { auraPulse = 1.8 }   // the aura blooms
@@ -588,6 +621,7 @@ struct DescribeEQView: View {
 
     private func startOver() {
         stopPreview()   // editing the wish: drop the old suggestion's preview
+        strength = 1
         withAnimation(.smooth) {
             result = nil
             resultShown = false
@@ -597,16 +631,9 @@ struct DescribeEQView: View {
         focused = true
     }
 
-    /// The user bands the suggestion produces: replaces a flat curve, adds to an existing one.
-    private func candidateBands(_ r: TunerResult) -> [PEQBand] {
-        let add = r.intent.suggestedBands
-        if startedFlat { return add }
-        return (eq?.bands ?? []) + add
-    }
-
     private func apply(_ r: TunerResult) {
         guard var current = eq else { return }
-        let bands = candidateBands(r)
+        let bands = scaledBands(r)   // honours the strength dial
         guard !bands.isEmpty else { return }
         current.bands = bands
         current.base = base

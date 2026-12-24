@@ -13,15 +13,15 @@ mixing cheat-sheets; they are starting points, not laws — the chip and the ear
 
 | Target | Region | Fault words (→ reduce) | Lacking words (→ boost) |
 |---|---|---|---|
-| `bass` | ~60 Hz, sub/low | bassy, basslastig, "too much bass", **bass-heavy, bassbetont, dominanter Bass** | thin, dünn, kraftlos, "needs more bass", "zu wenig bass", **no bass, kein Bass, no/lacks punch, mehr Druck, underwhelming bass** |
-| `boom` | ~90 Hz | boomy, dröhnt, wummert, brummt, flabby, **aufgebläht, bloated** | — (you rarely ask for *more* boom) |
+| `bass` | ~60 Hz, sub/low | bassy, basslastig, "too much bass", **bass-heavy, bassbetont, dominanter Bass** | thin, dünn, kraftlos, "needs more bass", "zu wenig bass", **no bass, kein Bass, no/lacks punch, mehr Druck, underwhelming bass** · subject nouns: **kick, kickdrum, bass drum** |
+| `boom` | ~90 Hz | boomy, dröhnt, wummert, brummt, flabby, **aufgebläht, bloated, rumpelt, rumble, grollt, poltert** | — (you rarely ask for *more* boom) |
 | `mud` | ~250 Hz low-mids | muddy, matschig, mulmig, verwaschen, **verschmiert, congested, nicht getrennt, zu wenig räumlich, überlagern sich, zusammengematscht, verschwimmt, keine/mehr Trennung** | — |
 | `boxy` | ~450 Hz | boxy, topfig, hohl, "wie im Karton" | — |
 | `nasal` | ~1 kHz | nasal, honky, quäkig, "durch die Nase" | — |
 | `presence` | ~3 kHz upper-mid | "too forward", shouty, "zu präsent", "nach vorne" | recessed, buried, distant, unclear, "zu leise", klarer, **detaillierter / mehr Details** |
-| `harsh` | ~3.6 kHz (narrow, Q 2) | schrill, harsch, aggressiv, spitz, sticht, piekt, "zu scharf", "zu hart", "ohren weh", glasig | — |
-| `sibilance` | ~7 kHz | zischelt, sibilant, "das S zu scharf", de-ess | — |
-| `air` | ~11 kHz+ | grell, "zu hell", höhenlastig, "harsh highs" | dull, dumpf, muffled, **muted**, veiled, verhangen, "too dark" |
+| `harsh` | ~3.6 kHz (narrow, Q 2) | schrill, harsch, aggressiv, spitz, sticht, piekt, "zu scharf", "zu hart", "ohren weh", glasig, **kratzig, scratchy, raspelig, sägend, kreischt, screechy** | — |
+| `sibilance` | ~7 kHz | zischelt, sibilant, "das S zu scharf", de-ess, **fizzy, fizz** · subject nouns: Becken, cymbals, hi-hats | — |
+| `air` | ~11 kHz+ | grell, "zu hell", höhenlastig, "harsh highs" | dull, dumpf, muffled, **muted**, veiled, verhangen, "too dark" · subject nouns: **shimmer, schimmer, sparkle, glitzer, sheen** |
 | `warmth` | ~220 Hz | "too warm", **overly warm** | cold, clinical, steril, "needs more warmth", wärmer, **body, more body, fuller, fullness, voller, mehr fülle, substanz** |
 
 **Direction is the easy thing to get wrong.** A word that names a *fault* in a region is a request to turn that

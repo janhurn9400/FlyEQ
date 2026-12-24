@@ -93,7 +93,9 @@ object EQTuner {
 
     /** Quality words first (always fire), subject nouns last (need a cue). First accepted edit per target wins. */
     private val triggers: List<Trigger> = listOf(
-        Trigger(listOf("zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess"), Target.SIBILANCE, Direction.REDUCE),
+        Trigger(listOf("zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess",
+            // guitar/cymbal "fizz" is high and narrow — the sibilance notch tames it
+            "fizzy", "fizz", "fizzelt", "fizzelig"), Target.SIBILANCE, Direction.REDUCE),
         // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
         Trigger(listOf("das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", "s laut"),
             Target.SIBILANCE, Direction.REDUCE, wordBoundary = true),
@@ -101,7 +103,10 @@ object EQTuner {
         // Harsh "edge": a narrow notch around 3.6 kHz tames the bite without gutting the vocal presence (1–3 kHz).
         Trigger(listOf("schrill", "harsch", "aggressiv", "aufdringlich", "harsh", "piekt", "sticht", "stechen", "stechend",
             "spitz", "scheppern", "piercing", "zu scharf", "zu hart", "ohren weh", "tut weh", "tun weh",
-            "hurt my ears", "glasig"), Target.HARSH, Direction.REDUCE),
+            "hurt my ears", "glasig",
+            // "scratchy/rasping/screechy" edge — same bite, instrument-centric words
+            "kratzig", "scratchy", "raspel", "raspelig", "sägend", "kreischt", "kreischen", "screechy"),
+            Target.HARSH, Direction.REDUCE),
         // "too much presence / too forward" is the whole presence region, not just the edge → broad presence cut.
         Trigger(listOf("zu present", "zu präsent", "nach vorne", "too forward", "zu forward", "shouty", "shout"),
             Target.PRESENCE, Direction.REDUCE),
@@ -128,7 +133,9 @@ object EQTuner {
             "mehr trennung", "bessere trennung"),
             Target.MUD, Direction.REDUCE),
         Trigger(listOf("dröhn", "wummer", "boomy", "boom", "brumm", "flabby", "zu viel bauch", "wabbelig",
-            "aufgebläh", "aufgeblasen", "bloated"), Target.BOOM, Direction.REDUCE),
+            "aufgebläh", "aufgeblasen", "bloated",
+            // low-end "rumble/rumbling/pounding" — the loose boom region, not the deep bass
+            "rumpel", "rumble", "rumbly", "grollt", "grollen", "polter", "poltert"), Target.BOOM, Direction.REDUCE),
         Trigger(listOf("dünn", "zu dünn", "kraftlos"), Target.BASS, Direction.BOOST),
         Trigger(listOf("thin"), Target.BASS, Direction.BOOST, wordBoundary = true),   // not "think", "within", "thing"
         // A plain lack of low end → boost. "no"/"ohne"/"kaum" aren't boost cues, so these need to be spelled out.
@@ -159,8 +166,14 @@ object EQTuner {
             "mitten", "mids", "mitteltöne", "mittelton"),
             Target.PRESENCE, null, requiresCue = true),
         Trigger(listOf("bass", "bäss", "tiefbass", "low end", "low-end", "sub-bass", "subbass", "untenrum", "unten rum",
-            "tiefen", "fundament", "wumms", "punch", "schlagkraft"), Target.BASS, null, requiresCue = true),
-        Trigger(listOf("höhen", "treble", "brillanz", "luftig", "luft", " air", "glanz", "obenrum"), Target.AIR, null, requiresCue = true),
+            "tiefen", "fundament", "wumms", "punch", "schlagkraft",
+            // kick / bass drum live in the same low region
+            "kick", "kickdrum", "kick drum", "bassdrum", "bass drum"), Target.BASS, null, requiresCue = true),
+        Trigger(listOf("höhen", "treble", "brillanz", "luftig", "luft", " air", "glanz", "obenrum",
+            // "shimmer / sparkle / sheen" = the airy top octave
+            "shimmer", "schimmer", "sparkle", "glitzer", "sheen"), Target.AIR, null, requiresCue = true),
+        // Cymbals / hi-hats sit up in the sibilance region: "the cymbals are too loud" → tame the top sizzle.
+        Trigger(listOf("becken", "cymbal", "hi-hat", "hihat", "hi hat", "zischlaut"), Target.SIBILANCE, null, requiresCue = true),
         Trigger(listOf("wärme", "warmth", "warm", "körper", "body", "fülle", "fuelle", "fullness", "substanz"),
             Target.WARMTH, null, requiresCue = true),
     )
