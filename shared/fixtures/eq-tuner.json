@@ -1115,6 +1115,28 @@
           "target": "bass"
         }
       ]
+    },
+    {
+      "text": "the midrange is recessed due to excess bass",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "presence"
+        },
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "excessive treble",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "air"
+        }
+      ]
     }
   ]
 }

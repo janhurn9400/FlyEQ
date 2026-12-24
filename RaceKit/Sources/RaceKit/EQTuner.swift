@@ -207,7 +207,7 @@ public enum EQTuner {
     private static let reduceCues = ["zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
                                      "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
                                      "remove", "calm", "weg", "absenken", "zu stark", "overpowering",
-                                     "übermächtig", "too strong"]
+                                     "übermächtig", "too strong", "excess", "übermäßig"]
     private static let strongCues = ["viel zu", "extrem", "richtig ", "total ", "voll ", "übelst", "way too", "very",
                                      "really", "massiv", "deutlich zu"]
     private static let subtleCues = ["ein bisschen", "bisschen", "etwas", "leicht", "bissl", "ein wenig", "a little",

@@ -167,7 +167,7 @@ object EQTuner {
     private val reduceCues = listOf("zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
         "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
         "remove", "calm", "weg", "absenken", "zu stark", "overpowering",
-        "übermächtig", "too strong")
+        "übermächtig", "too strong", "excess", "übermäßig")
     private val strongCues = listOf("viel zu", "extrem", "richtig ", "total ", "voll ", "übelst", "way too", "very",
         "really", "massiv", "deutlich zu")
     private val subtleCues = listOf("ein bisschen", "bisschen", "etwas", "leicht", "bissl", "ein wenig", "a little",
