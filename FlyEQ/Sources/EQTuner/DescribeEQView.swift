@@ -40,6 +40,13 @@ struct DescribeEQView: View {
     @State private var applied = 0
     /// The result explanations follow the language of the wish, not the app locale: a German wish is explained in German.
     @State private var wishDE = false
+    /// First run of the feature shows a short, lyric-style introduction before the composer.
+    @State private var showIntro = false
+    /// 0 → 1 reading sweep for the intro headline (same `KaraokeReveal` as the result).
+    @State private var introSweep: Double = 0
+    /// Flips true to cascade the intro's value lines + button in (staggered `LyricLine`).
+    @State private var introShown = false
+    private static let introSeenKey = "describe.introSeen.v1"
     @FocusState private var focused: Bool
 
     private var eq: CustomEQ? { model.customEQ(id) }
@@ -99,6 +106,37 @@ struct DescribeEQView: View {
     private var examples: [String] { startedFlat ? buildExamples : editExamples }
 
     var body: some View {
+        Group {
+            if showIntro { introView } else { mainStack }
+        }
+        #if os(iOS)
+        .presentationBackground { auraBackground }
+        .presentationDragIndicator(.visible)
+        #endif
+        .animation(.smooth(duration: 0.45), value: showingResult)
+        .animation(.smooth, value: running)
+        .animation(.smooth(duration: 0.6), value: showIntro)
+        .sensoryFeedback(.impact(weight: .medium), trigger: tappedCreate)
+        .sensoryFeedback(.success, trigger: applied)
+        #if os(macOS)
+        .frame(width: 520, height: 660)
+        #endif
+        .background { auraBackground }
+        .onAppear {
+            if let eq {
+                startedFlat = eq.bands.allSatisfy { $0.gain == 0 }
+                base = eq.base
+            }
+            if UserDefaults.standard.bool(forKey: Self.introSeenKey) {
+                focused = true
+            } else {
+                showIntro = true
+                runIntro()
+            }
+        }
+    }
+
+    private var mainStack: some View {
         VStack(spacing: 0) {
             header
             GeometryReader { geo in
@@ -116,23 +154,104 @@ struct DescribeEQView: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
         }
-        #if os(iOS)
-        .presentationBackground { auraBackground }
-        .presentationDragIndicator(.visible)
-        #endif
-        .animation(.smooth(duration: 0.45), value: showingResult)
-        .animation(.smooth, value: running)
-        .sensoryFeedback(.impact(weight: .medium), trigger: tappedCreate)
-        .sensoryFeedback(.success, trigger: applied)
-        #if os(macOS)
-        .frame(width: 520, height: 660)
-        #endif
-        .background { auraBackground }
-        .onAppear {
-            if let eq {
-                startedFlat = eq.bands.allSatisfy { $0.gain == 0 }
-                base = eq.base
+    }
+
+    // MARK: First-run introduction (lyric-style, shown once)
+
+    /// A short, high-quality welcome the first time the feature is opened: the aura blooms in, the headline reads in
+    /// like Apple Music lyrics, and the value lines cascade. Reusable pieces: `auraBackground`, `KaraokeReveal`, `LyricLine`.
+    private var introView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Spacer()
+                Button("Done") { close() }.glassButton()
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+
+            Spacer(minLength: 0)
+
+            VStack(alignment: .leading, spacing: 22) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 40, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .symbolEffect(.pulse, isActive: !reduceMotion)
+                    .modifier(LyricLine(shown: introShown, index: 0, reduce: reduceMotion))
+
+                Text(startedFlat ? "Describe your sound." : "Describe a change.")
+                    .font(.app(.largeTitle, weight: .bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textRenderer(KaraokeReveal(progress: reduceMotion ? 1 : introSweep))
+
+                VStack(alignment: .leading, spacing: 16) {
+                    introBullet("text.bubble", "Say it in your own words — no sliders, no numbers.", 1)
+                    introBullet("waveform", "FlyEQ turns it into a precise EQ, live on your earbuds.", 2)
+                    introBullet("globe", "English or German — however it comes to mind.", 3)
+                }
+            }
+            .padding(.horizontal, 28)
+
+            Spacer(minLength: 0)
+
+            Button { beginFromIntro() } label: {
+                Label(startedFlat ? "Describe your sound" : "Describe a change", systemImage: "arrow.forward")
+                    .font(.app(.title3, weight: .demiBold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+            .prominentButton()
+            .controlSize(.large)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 24)
+            .modifier(LyricLine(shown: introShown, index: 4, reduce: reduceMotion))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private func introBullet(_ symbol: String, _ copy: LocalizedStringKey, _ index: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 28, alignment: .center)
+            Text(copy)
+                .font(.app(.title3))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(LyricLine(shown: introShown, index: index, reduce: reduceMotion))
+    }
+
+    /// Aura blooms in from nothing, then the headline reads in and the lines cascade (fade only under Reduce Motion).
+    private func runIntro() {
+        introSweep = 0
+        introShown = false
+        auraPulse = 0
+        withAnimation(.easeOut(duration: 1.4)) { auraPulse = 1.25 }
+        if reduceMotion {
+            introSweep = 1
+            introShown = true
+            return
+        }
+        withAnimation(.easeInOut(duration: 1.6)) { introSweep = 1 }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.75))
+            withAnimation { introShown = true }
+        }
+    }
+
+    private func beginFromIntro() {
+        UserDefaults.standard.set(true, forKey: Self.introSeenKey)
+        tappedCreate += 1
+        withAnimation(.smooth(duration: 0.6)) {
+            showIntro = false
+            auraPulse = 1
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.35))
             focused = true
         }
     }
