@@ -258,6 +258,11 @@ public enum EQTuner {
     private static let substitutionCues = ["statt ", "anstelle von", "anstelle", "instead of", "rather than", "in place of"]
     /// Ends a substitution's scope: after it comes the preferred alternative, which must not be suppressed.
     private static let pivotCues = ["lieber", "sondern", "stattdessen", "give me", "gib mir", "ich will", "ich möchte", "möchte ich"]
+    /// Comparison — "X lauter als Y" / "X louder than Y": the noun right after the cue is the reference, not a
+    /// change request, so it is suppressed (otherwise "die Höhen lauter als die Mitten" also boosts the mids).
+    // Leading space is essential: "als "/"than " alone would match inside "vocals ", "signals ", etc. — a whole-word " als ".
+    private static let comparisonCues = [" als ", " than ", "verglichen mit", "compared to", "im vergleich zu", "gegenüber "]
+    private static let comparisonWindow = 22
 
     // MARK: - Parse
 
@@ -314,6 +319,7 @@ public enum EQTuner {
         // "statt X lieber Y": X (between the cue and the next pivot/comma) is ruled out; Y after the pivot is wanted.
         let substPos = positions(of: substitutionCues, in: editText)
         let pivotPos = positions(of: pivotCues, in: editText)
+        let comparisonPos = positions(of: comparisonCues, in: editText)
         func substScopeEnd(_ np: Int) -> Int {
             var end = np + negationWindow
             if let c = commas.filter({ $0 > np }).min() { end = Swift.min(end, c) }
@@ -323,6 +329,9 @@ public enum EQTuner {
         func isNegated(_ at: Int) -> Bool {
             if negationPos.contains(where: { np in
                 np < at && at - np <= negationWindow && !commas.contains { $0 > np && $0 < at }
+            }) { return true }
+            if comparisonPos.contains(where: { np in
+                np < at && at - np <= comparisonWindow && !commas.contains { $0 > np && $0 < at }
             }) { return true }
             return substPos.contains { np in np < at && at < substScopeEnd(np) }
         }

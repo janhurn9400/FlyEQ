@@ -215,6 +215,10 @@ object EQTuner {
     // alternative. Unlike "ohne", the wanted part follows in the same clause, so the scope ends at the pivot below.
     private val substitutionCues = listOf("statt ", "anstelle von", "anstelle", "instead of", "rather than", "in place of")
     private val pivotCues = listOf("lieber", "sondern", "stattdessen", "give me", "gib mir", "ich will", "ich möchte", "möchte ich")
+    // Comparison — "X lauter als Y": the noun right after the cue is the reference, not a change request, so suppress it.
+    // Leading space is essential: "als "/"than " alone would match inside "vocals ", "signals ", etc. — a whole-word " als ".
+    private val comparisonCues = listOf(" als ", " than ", "verglichen mit", "compared to", "im vergleich zu", "gegenüber ")
+    private const val COMPARISON_WINDOW = 22
 
     // MARK: - Parse
 
@@ -274,6 +278,7 @@ object EQTuner {
         // "statt X lieber Y": X (between the cue and the next pivot/comma) is ruled out; Y after the pivot is wanted.
         val substPos = positions(substitutionCues, editText)
         val pivotPos = positions(pivotCues, editText)
+        val comparisonPos = positions(comparisonCues, editText)
         fun substScopeEnd(np: Int): Int {
             var end = np + NEGATION_WINDOW
             commas.filter { it > np }.minOrNull()?.let { end = minOf(end, it) }
@@ -282,6 +287,7 @@ object EQTuner {
         }
         fun isNegated(at: Int): Boolean {
             if (negationPos.any { np -> np < at && at - np <= NEGATION_WINDOW && commas.none { it > np && it < at } }) return true
+            if (comparisonPos.any { np -> np < at && at - np <= COMPARISON_WINDOW && commas.none { it > np && it < at } }) return true
             return substPos.any { np -> np < at && at < substScopeEnd(np) }
         }
         val gentle = gentleCues.any { editText.contains(it) }

@@ -1276,6 +1276,51 @@
           "target": "presence"
         }
       ]
+    },
+    {
+      "text": "die höhen lauter als die mitten",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ]
+    },
+    {
+      "text": "more treble than the mids",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ]
+    },
+    {
+      "text": "mehr höhen als bass",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ]
+    },
+    {
+      "text": "mehr bass als jetzt",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "mehr bass als früher",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
     }
   ]
 }

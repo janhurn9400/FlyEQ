@@ -55,6 +55,9 @@ How the wish is *built* matters as much as the words. These rules apply to every
   **boost**: *"die Vocals sind nicht präsent genug"* → presence boost.
 - **"kein so X" / "nicht so viel X".** Specific magnitude phrases = reduce: *"kein so starker Bass"* → bass
   reduce. (Bare *"nicht so"* is deliberately **not** a cue — *"nicht so dünn"* means *more* bass, the opposite.)
+- **Comparison — "X lauter als Y" / "X louder than Y".** The noun right after *als/than* is the reference, not a
+  change request, so it is dropped: *"die Höhen lauter als die Mitten"* → air boost only (the mids are the yardstick).
+  Matched as a whole word (` als `) so it never fires inside *vocals*, *signals*, …
 - **"aber / und" without a comma** already scope correctly (*"mehr Bass aber weniger Höhen"*), as do coordinated
   nouns under one cue (*"mehr Bass und Wärme"*).
 
