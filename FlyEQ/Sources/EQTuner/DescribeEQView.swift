@@ -382,7 +382,7 @@ struct DescribeEQView: View {
                 .glassButton()
                 Button { apply(r) } label: {
                     Label(startedFlat ? (wishDE ? "EQ erstellen" : "Create this EQ")
-                                      : (wishDE ? "Änderung anwenden" : "Apply change"), systemImage: "checkmark").oneLine()
+                                      : (wishDE ? "Anwenden" : "Apply change"), systemImage: "checkmark").oneLine()
                 }
                 .prominentButton()
             }
