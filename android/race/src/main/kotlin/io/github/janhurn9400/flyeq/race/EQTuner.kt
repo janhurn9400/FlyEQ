@@ -151,7 +151,7 @@ object EQTuner {
         Trigger(listOf("kalt", "zu digital", "klinisch", "clinical", "cold", "steril"), Target.WARMTH, Direction.BOOST),
         Trigger(listOf("zu warm", "too warm", "overly warm", "zu warmer"), Target.WARMTH, Direction.REDUCE),
         // subject nouns — need a nearby direction cue
-        Trigger(listOf("vocal", "vocals", "stimme", "stimmen", "gesang", "voices", "präsenz", "presence",
+        Trigger(listOf("vocal", "vocals", "stimme", "stimmen", "gesang", "voices", "präsenz", "presence", "präsent", "present",
             "mitten", "mids", "mitteltöne", "mittelton"),
             Target.PRESENCE, null, requiresCue = true),
         Trigger(listOf("bass", "bäss", "tiefbass", "low end", "low-end", "sub-bass", "subbass", "untenrum", "unten rum",
@@ -163,11 +163,15 @@ object EQTuner {
 
     private val boostCues = listOf("mehr", "lauter", "stärker", "kräftiger", "zu wenig", "fehlt", "fehlen",
         "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheben",
-        "rauf", "schwach", "leise", "weak", "not enough", "nicht genug", "lacks", "underwhelming")
+        "rauf", "schwach", "zu leise", "too quiet", "weak", "not enough", "nicht genug", "lacks", "underwhelming")
+    // "leise" alone is NOT a boost cue: "leiser"/"quieter" means turn it DOWN. Only "zu leise" (above) means "too quiet".
     private val reduceCues = listOf("zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
         "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
         "remove", "calm", "weg", "absenken", "zu stark", "overpowering",
-        "übermächtig", "too strong", "excess", "übermäßig")
+        "übermächtig", "too strong", "excess", "übermäßig", "leiser", "quieter",
+        // "not so / no such much X" = turn it down. Bare "nicht so" is left out ("nicht so dünn" = MORE bass).
+        "kein so", "keine so", "keinen so", "nicht so viel", "nicht so stark",
+        "not so much", "not that much", "weniger stark")
     private val strongCues = listOf("viel zu", "extrem", "richtig ", "total ", "voll ", "übelst", "way too", "very",
         "really", "massiv", "deutlich zu")
     private val subtleCues = listOf("ein bisschen", "bisschen", "etwas", "leicht", "bissl", "ein wenig", "a little",
@@ -256,9 +260,15 @@ object EQTuner {
         }
         val editText = String(scan)
 
-        val boostPos = positions(boostCues, editText)
+        val boostPos = positions(boostCues, editText).toMutableList()
         val reducePos = positions(reduceCues, editText)
         val commas = scan.indices.filter { scan[it] == ',' }
+        // "nicht … genug" / "not … enough" (subject noun in between, e.g. "nicht präsent genug"): the "enough" word,
+        // when a lack-negation sits just before it in the same clause, is a boost cue of its own.
+        val enoughPos = positions(listOf("genug", "enough"), editText)
+        val lackNeg = positions(listOf("nicht", "not ", "kaum", "zu wenig", "wenig"), editText)
+        enoughPos.filter { ep -> lackNeg.any { np -> np < ep && ep - np <= 24 && commas.none { it > np && it < ep } } }
+            .forEach { boostPos.add(it) }
         // A quality word after an "ohne"/"without" in the same clause is explicitly ruled out, not requested.
         val negationPos = positions(negationCues, editText)
         // "statt X lieber Y": X (between the cue and the next pivot/comma) is ruled out; Y after the pivot is wanted.

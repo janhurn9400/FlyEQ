@@ -190,7 +190,7 @@ public enum EQTuner {
         .init(["kalt", "zu digital", "klinisch", "clinical", "cold", "steril"], .warmth, .boost),
         .init(["zu warm", "too warm", "overly warm", "zu warmer"], .warmth, .reduce),
         // subject nouns — need a nearby direction cue
-        .init(["vocal", "vocals", "stimme", "stimmen", "gesang", "voices", "präsenz", "presence",
+        .init(["vocal", "vocals", "stimme", "stimmen", "gesang", "voices", "präsenz", "presence", "präsent", "present",
                "mitten", "mids", "mitteltöne", "mittelton"],
               .presence, nil, requiresCue: true),
         .init(["bass", "bäss", "tiefbass", "low end", "low-end", "sub-bass", "subbass", "untenrum", "unten rum",
@@ -202,12 +202,17 @@ public enum EQTuner {
 
     private static let boostCues = ["mehr", "lauter", "stärker", "kräftiger", "zu wenig", "fehlt", "fehlen",
                                     "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheben",
-                                    "rauf", "schwach", "leise", "weak", "not enough", "nicht genug", "lacks",
-                                    "underwhelming"]
+                                    "rauf", "schwach", "zu leise", "too quiet", "weak", "not enough", "nicht genug",
+                                    "lacks", "underwhelming"]
+    // "leise" alone is NOT a boost cue: "leiser"/"quieter" means turn it DOWN. Only "zu leise" (above) means "too quiet".
     private static let reduceCues = ["zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
                                      "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
                                      "remove", "calm", "weg", "absenken", "zu stark", "overpowering",
-                                     "übermächtig", "too strong", "excess", "übermäßig"]
+                                     "übermächtig", "too strong", "excess", "übermäßig", "leiser", "quieter",
+                                     // "not so / no such much X" = turn it down. (Bare "nicht so" is left out: "nicht
+                                     // so dünn" = MORE bass, the opposite — so only these specific magnitude phrases.)
+                                     "kein so", "keine so", "keinen so", "nicht so viel", "nicht so stark",
+                                     "not so much", "not that much", "weniger stark"]
     private static let strongCues = ["viel zu", "extrem", "richtig ", "total ", "voll ", "übelst", "way too", "very",
                                      "really", "massiv", "deutlich zu"]
     private static let subtleCues = ["ein bisschen", "bisschen", "etwas", "leicht", "bissl", "ein wenig", "a little",
@@ -292,9 +297,18 @@ public enum EQTuner {
         }
         let editText = String(scan)
 
-        let boostPos = positions(of: boostCues, in: editText)
+        var boostPos = positions(of: boostCues, in: editText)
         let reducePos = positions(of: reduceCues, in: editText)
         let commas = scan.indices.filter { scan[$0] == "," }
+        // "nicht … genug" / "not … enough" (with the subject noun in between, e.g. "nicht präsent genug"): the
+        // "enough" word, when a lack-negation sits just before it in the same clause, is a boost cue of its own.
+        let enoughPos = positions(of: ["genug", "enough"], in: editText)
+        let lackNeg = positions(of: ["nicht", "not ", "kaum", "zu wenig", "wenig"], in: editText)
+        for ep in enoughPos where lackNeg.contains(where: { np in
+            np < ep && ep - np <= 24 && !commas.contains { $0 > np && $0 < ep }
+        }) {
+            boostPos.append(ep)
+        }
         // A quality word that sits after an "ohne"/"without" in the same clause is explicitly ruled out, not requested.
         let negationPos = positions(of: negationCues, in: editText)
         // "statt X lieber Y": X (between the cue and the next pivot/comma) is ruled out; Y after the pivot is wanted.

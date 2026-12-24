@@ -39,6 +39,25 @@ A recurring confusion, and worth getting right because the two pull in opposite 
   *stereo image*. EQ can't reliably create it (it's stereo/phase/hardware). → the Tuner returns `limitation:
   spatial` and the UI says so, instead of inventing a curve.
 
+## Phrasing & structure (cross-target, not tied to one region)
+
+How the wish is *built* matters as much as the words. These rules apply to every target:
+
+- **Negation — "ohne X" / "without X".** The quality word after *ohne/without* in the same clause is a constraint,
+  not a request, so it creates **no** edit: *"klarer, ohne sie zu schrill zu machen"* → presence **boost** (the
+  "schrill" is ruled out, not a cut).
+- **Substitution — "statt X (lieber) Y" / "instead of X … Y" / "Y rather than X".** The word right after the
+  cue is the ruled-out alternative and is dropped; the wanted part follows (scope ends at a pivot — *lieber,
+  sondern, give me* — or a comma): *"statt mehr Bass lieber Wärme"* → warmth boost only.
+- **"leiser" ≠ "leise".** *leiser / quieter* means turn it **down** (reduce); only *zu leise / too quiet* means
+  "too quiet" → boost. *"den Bass leiser"* → bass reduce.
+- **"nicht X genug" / "not X enough".** A lack-negation before an *enough* word (with the noun in between) is a
+  **boost**: *"die Vocals sind nicht präsent genug"* → presence boost.
+- **"kein so X" / "nicht so viel X".** Specific magnitude phrases = reduce: *"kein so starker Bass"* → bass
+  reduce. (Bare *"nicht so"* is deliberately **not** a cue — *"nicht so dünn"* means *more* bass, the opposite.)
+- **"aber / und" without a comma** already scope correctly (*"mehr Bass aber weniger Höhen"*), as do coordinated
+  nouns under one cue (*"mehr Bass und Wärme"*).
+
 ## Limitations — when the honest answer is "EQ can't do that"
 
 The Tuner returns a `limitation` (and no edit) rather than guess:

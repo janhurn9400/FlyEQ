@@ -1209,6 +1209,73 @@
           "target": "warmth"
         }
       ]
+    },
+    {
+      "text": "den bass leiser",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "die stimmen lauter aber den bass leiser",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "presence"
+        },
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "die vocals sind nicht präsent genug",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "presence"
+        }
+      ]
+    },
+    {
+      "text": "kein so starker bass",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "nicht so viel bass",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "die stimmen sind zu leise",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "presence"
+        }
+      ]
+    },
+    {
+      "text": "die höhen nicht so schrill",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "presence"
+        }
+      ]
     }
   ]
 }
