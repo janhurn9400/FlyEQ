@@ -127,7 +127,9 @@ struct DescribeEQView: View {
                 startedFlat = eq.bands.allSatisfy { $0.gain == 0 }
                 base = eq.base
             }
-            if UserDefaults.standard.bool(forKey: Self.introSeenKey) {
+            // Normally once per install; a settings toggle lets fans replay it on every open.
+            let always = UserDefaults.standard.bool(forKey: "describe.alwaysShowIntro")
+            if !always && UserDefaults.standard.bool(forKey: Self.introSeenKey) {
                 focused = true
             } else {
                 showIntro = true
@@ -515,6 +517,7 @@ struct DescribeEQView: View {
             await MainActor.run {
                 result = r
                 running = false
+                TunerHistory.record(text: input, intent: r.intent)   // local-only log for the settings page
                 guard !(r.intent.edits.isEmpty && r.intent.holds.isEmpty) else {
                     resultShown = true
                     withAnimation(.easeInOut(duration: 0.7)) { auraPulse = 1 }
