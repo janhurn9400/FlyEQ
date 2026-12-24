@@ -38,6 +38,8 @@ struct DescribeEQView: View {
     /// Haptic triggers (iPhone Taptic / Mac trackpad): bumped on submit and on apply.
     @State private var tappedCreate = 0
     @State private var applied = 0
+    /// Playing the suggested curve live on the buds (RAM) so the user can hear it before committing.
+    @State private var previewing = false
     /// The result explanations follow the language of the wish, not the app locale: a German wish is explained in German.
     @State private var wishDE = false
     /// First run of the feature shows a short, lyric-style introduction before the composer.
@@ -122,6 +124,7 @@ struct DescribeEQView: View {
         .frame(width: 520, height: 660)
         #endif
         .background { auraBackground }
+        .onDisappear { stopPreview() }   // leaving without applying restores the sound that was playing
         .onAppear {
             if let eq {
                 startedFlat = eq.bands.allSatisfy { $0.gain == 0 }
@@ -375,6 +378,16 @@ struct DescribeEQView: View {
                              : "Interpreted by on-device AI — please check it matches.", systemImage: "sparkles")
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
+            // Hear it on the buds before committing: toggles the suggested curve against the current sound (RAM only).
+            if model.canWrite, previewEQ(r) != nil {
+                Button { togglePreview(r) } label: {
+                    Label(previewing ? (wishDE ? "Vorschau stoppen" : "Stop preview")
+                                     : (wishDE ? "Anhören" : "Preview on earbuds"),
+                          systemImage: previewing ? "stop.fill" : "play.fill")
+                        .frame(maxWidth: .infinity).oneLine()
+                }
+                .glassButton()
+            }
             HStack(spacing: 10) {
                 Button { startOver() } label: {
                     Label(wishDE ? "Wunsch ändern" : "Edit wish", systemImage: "pencil").oneLine()
@@ -387,6 +400,34 @@ struct DescribeEQView: View {
                 .prominentButton()
             }
         }
+    }
+
+    /// The curve the suggestion would produce, without storing it — for the live preview and the apply step.
+    private func previewEQ(_ r: TunerResult) -> CustomEQ? {
+        guard var current = eq else { return nil }
+        let bands = candidateBands(r)
+        guard !bands.isEmpty else { return nil }
+        current.bands = bands
+        current.base = base
+        current.mode = .parametric
+        return current
+    }
+
+    private func togglePreview(_ r: TunerResult) {
+        if previewing {
+            stopPreview()
+        } else if let p = previewEQ(r) {
+            model.previewTunerLive(p)   // approved 0x0E03 live path, RAM only
+            previewing = true
+        }
+    }
+
+    /// Stops a running preview and plays again whatever was active before it.
+    private func stopPreview() {
+        guard previewing else { return }
+        model.endPreview()
+        model.restore(model.eqChoice)
+        previewing = false
     }
 
     /// Nothing to apply (a limitation or an unclear wish): one honest line so they can rephrase.
@@ -546,6 +587,7 @@ struct DescribeEQView: View {
     }
 
     private func startOver() {
+        stopPreview()   // editing the wish: drop the old suggestion's preview
         withAnimation(.smooth) {
             result = nil
             resultShown = false
@@ -569,6 +611,8 @@ struct DescribeEQView: View {
         current.bands = bands
         current.base = base
         current.mode = .parametric
+        model.endPreview()   // the preview curve is what we're committing; let updateCustom own the live send now
+        previewing = false   // so onDisappear doesn't restore the old sound over the one we just applied
         // A fresh EQ built from a description carries the feature's name and a ✨ in the list, so it stands out as
         // one the user spoke into being rather than a generic "My EQ N".
         if startedFlat {

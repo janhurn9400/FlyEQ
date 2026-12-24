@@ -38,6 +38,8 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
@@ -54,7 +56,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +101,7 @@ import kotlin.math.roundToInt
 @Composable
 fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
     val list by model.customEQs.collectAsStateWithLifecycle()
+    val buds by model.buds.collectAsStateWithLifecycle()
     val eq = list.firstOrNull { it.id == id }
     val context = LocalContext.current
     val view = LocalView.current
@@ -113,6 +118,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
     var resultShown by remember { mutableStateOf(false) }
     var wishDE by remember { mutableStateOf(false) }
     var showIntro by remember { mutableStateOf(false) }
+    var previewing by remember { mutableStateOf(false) }   // suggested curve playing live on the buds (RAM)
 
     val aura = remember { Animatable(1f) }
     val sweep = remember { Animatable(0f) }
@@ -165,7 +171,32 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
         }
     }
 
+    // The suggested curve, without storing it — for the live preview and the apply step.
+    fun previewEq(): CustomEQ? {
+        val current = eq ?: return null
+        val add = intent?.suggestedBands() ?: return null
+        if (add.isEmpty()) return null
+        val bands = if (startedFlat) add else current.bands + add
+        return current.copy(bands = bands, mode = EQMode.PARAMETRIC)
+    }
+    fun stopPreview() {
+        if (!previewing) return
+        model.endPreview(); model.restore(model.choice(buds)); previewing = false
+    }
+    fun togglePreview() {
+        if (previewing) stopPreview()
+        else previewEq()?.let { model.previewTunerLive(it); previewing = true }   // approved 0x0E03 live path
+    }
+
+    // Leaving without applying puts the previous sound back.
+    val previewingNow = rememberUpdatedState(previewing)
+    val budsNow = rememberUpdatedState(buds)
+    DisposableEffect(Unit) {
+        onDispose { if (previewingNow.value) { model.endPreview(); model.restore(model.choice(budsNow.value)) } }
+    }
+
     fun startOver() {
+        stopPreview()   // editing the wish: drop the old suggestion's preview
         scope.launch {
             intent = null; resultShown = false; sweep.snapTo(0f); aura.animateTo(1f, tween(400))
         }
@@ -176,6 +207,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
         val add = intent?.suggestedBands() ?: return
         if (add.isEmpty()) return
         val bands = if (startedFlat) add else current.bands + add
+        model.endPreview(); previewing = false   // the preview curve is what we're committing; updateCustom owns the send
         haptic(HapticFeedbackConstants.CONFIRM)
         // A fresh EQ spoken into being carries the feature's name, so it stands out from a generic "My EQ N".
         var updated = current.copy(bands = bands, mode = EQMode.PARAMETRIC)
@@ -221,7 +253,8 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
                     ) {
                         if (showingResult && intent != null) {
                             ResultCard(interpreted, intent!!, wishDE, sweep.value, resultShown,
-                                startedFlat = startedFlat, onEdit = { startOver() }, onApply = { apply() })
+                                startedFlat = startedFlat, onEdit = { startOver() }, onApply = { apply() },
+                                previewing = previewing, canPreview = AppModel.canWrite(buds), onPreview = { togglePreview() })
                         } else {
                             ComposeArea(text, { text = it }, running, startedFlat, intent, wishDE, onRun = { run() })
                         }
@@ -354,6 +387,7 @@ private fun ComposeArea(
 private fun ResultCard(
     interpreted: String, intent: EQTuner.Intent, wishDE: Boolean, sweep: Float, resultShown: Boolean,
     startedFlat: Boolean, onEdit: () -> Unit, onApply: () -> Unit,
+    previewing: Boolean = false, canPreview: Boolean = false, onPreview: () -> Unit = {},
 ) {
     // `surface` is transparent in the Aura look, so stand the glass card on the opaque page colour instead.
     val glass = LocalPageColor.current.let { if (it == Color.Unspecified) MaterialTheme.colorScheme.surfaceContainerHigh else it }
@@ -367,6 +401,17 @@ private fun ResultCard(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 intent.edits.forEachIndexed { i, edit -> EditRow(edit, wishDE, i, resultShown) }
                 intent.holds.forEachIndexed { i, hold -> HoldRow(hold, wishDE, intent.edits.size + i, resultShown) }
+            }
+            // Hear it on the buds before committing: toggles the suggested curve against the current sound (RAM only).
+            if (canPreview) {
+                OutlinedButton(onClick = onPreview, modifier = Modifier.fillMaxWidth()) {
+                    Icon(if (previewing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
+                    Text(
+                        if (previewing) (if (wishDE) "Vorschau stoppen" else "Stop preview")
+                        else (if (wishDE) "Anhören" else "Preview on earbuds"),
+                        Modifier.padding(start = 6.dp), maxLines = 1,
+                    )
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {

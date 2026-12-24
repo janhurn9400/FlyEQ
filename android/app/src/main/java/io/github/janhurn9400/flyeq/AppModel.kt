@@ -1021,6 +1021,13 @@ class AppModel(private val app: Application) {
         send(next.first, next.second)
     }
 
+    /** Plays a Tuner curve live (RAM, `0x0E03`) through the same approved path as any custom EQ — not saved to the
+     * buds or the library. [endPreview] + [restore] put the previous sound back. */
+    fun previewTunerLive(eq: CustomEQ) {
+        preview = eq to 0.0
+        send(eq, 0.0)
+    }
+
     /** The A/B test is over; what plays next is up to the caller ([restore] or [applyCustom]). */
     fun endPreview() { preview = null }
 
