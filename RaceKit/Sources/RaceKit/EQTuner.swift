@@ -13,11 +13,23 @@ import Foundation
 /// - **Quality words** ("schrill", "dumpf", "dünn", "dröhnt", "klarer") carry their own target and direction and
 ///   always fire. **Subject nouns** ("Vocals", "Bass", "Höhen") only fire when a direction cue ("mehr", "zu viel",
 ///   …) sits near them — otherwise they are just the thing being talked about, not an instruction.
-/// - Scope of v1: synonyms + substring matching. Typo/fuzzy tolerance and the on-device model are later layers.
+/// - **Separation / clarity** words ("verschmiert", "congested", "nicht getrennt", "zu wenig räumlich") map to a
+///   muddiness cut — the real EQ lever for making elements distinct (vocabulary research, `shared/eq-vocabulary.md`).
+/// - **Limitations:** some words name things a parametric EQ can't do (soundstage width, overall volume) or that are
+///   genuinely ambiguous ("blechern" = thin *or* harsh). Those return a `limitation` instead of a guess, and the UI
+///   explains rather than inventing a curve.
 public enum EQTuner {
     public enum Mode: String, Codable, Sendable { case build, edit }
     public enum Direction: String, Codable, Sendable { case reduce, boost }
     public enum Intensity: String, Codable, Sendable { case subtle, moderate, strong }
+
+    /// Something the user named that a parametric EQ can't meaningfully change, so we explain instead of guessing
+    /// (and don't consult the on-device model either).
+    public enum Limitation: String, Codable, Sendable {
+        case spatial     // soundstage / width / imaging — not reliably an EQ thing
+        case volume      // overall loudness, not tone
+        case ambiguous   // a word with two opposite EQ readings (e.g. "blechern": thin vs. harsh) — ask instead
+    }
 
     /// A perceptual target. Each maps to a frequency region the apply step uses; the UI shows a friendly label.
     public enum Target: String, Codable, CaseIterable, Sendable {
@@ -79,8 +91,12 @@ public enum EQTuner {
         public var edits: [Edit]
         /// No edit recognised — the UI should ask a clarifying question instead of guessing.
         public var lowConfidence: Bool
-        public init(mode: Mode, base: String?, edits: [Edit], lowConfidence: Bool) {
-            self.mode = mode; self.base = base; self.edits = edits; self.lowConfidence = lowConfidence
+        /// Set when the wish names something EQ can't do (spatial/volume) or is genuinely ambiguous — the UI explains
+        /// instead of guessing, and the on-device model is not consulted.
+        public var limitation: Limitation?
+        public init(mode: Mode, base: String?, edits: [Edit], lowConfidence: Bool, limitation: Limitation? = nil) {
+            self.mode = mode; self.base = base; self.edits = edits
+            self.lowConfidence = lowConfidence; self.limitation = limitation
         }
     }
 
@@ -104,17 +120,29 @@ public enum EQTuner {
         // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
         .init(["das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", "s laut"],
               .sibilance, .reduce, wordBoundary: true),
-        .init(["schrill", "harsch", "aggressiv", "aufdringlich", "zu present", "zu präsent", "blechern",
-               "tinny", "harsh", "piekt", "sticht", "stechen", "stechend", "spitz", "scheppern", "blechdose",
+        // "blechern"/"tinny" are deliberately NOT here — they are ambiguous (thin vs. harsh), handled as a limitation.
+        .init(["schrill", "harsch", "aggressiv", "aufdringlich", "zu present", "zu präsent",
+               "harsh", "piekt", "sticht", "stechen", "stechend", "spitz", "scheppern",
                "piercing", "zu scharf", "nach vorne", "too forward", "zu forward", "shouty", "shout",
                "zu hart", "ohren weh", "tut weh", "tun weh", "hurt my ears", "glasig"], .presence, .reduce),
         // "recessed"/"distant" vocals/mids = pull them up; "bring forward" without a cue stays low-conf, not guessed.
+        // Clarity/detail (1-5 kHz) also lives here: more detail/resolution = lift presence.
         .init(["klarer", "clearer", "präsenter", "crisper", "crisp", "deutlicher", "cut through", "durchsetzen",
-               "durchkommen", "buried", "vergraben", "recessed", "zurückgenommen", "distant"], .presence, .boost),
+               "durchkommen", "buried", "vergraben", "recessed", "zurückgenommen", "distant",
+               "detaillierter", "mehr details", "mehr detail", "detailreicher", "more detail", "more detailed",
+               "mehr auflösung", "aufgelöster",
+               "kommen nicht durch", "kommt nicht durch", "nicht durch", "nicht gut durch", "nicht perfekt durch",
+               "nicht so perfekt durch", "nicht richtig durch", "nicht ganz durch", "gehen unter", "geht unter",
+               "untergeht", "untergehen", "zu weit weg", "zu weit hinten"], .presence, .boost),
         .init(["nasal", "näsel", "quäk", "quak", "honky", "honkig", "durch die nase"], .nasal, .reduce),
         .init(["topfig", "topf", "boxy", "kastig", "wie im karton", "karton", "schachtel", "hohl", "hollow"],
               .boxy, .reduce),
-        .init(["mulmig", "matschig", "matsch", "muddy", "mumpf", "verwaschen", "tubby", "schwammig"], .mud, .reduce),
+        // Muddiness = the lever for separation/clarity: "congested"/"verschmiert"/"nicht getrennt"/"zu wenig räumlich"
+        // (separation sense) all read as "clean up the low-mid mud so elements separate" (shared/eq-vocabulary.md).
+        .init(["mulmig", "matschig", "matsch", "matscht", "muddy", "mumpf", "verwaschen", "verschmiert", "tubby",
+               "schwammig", "congested", "nicht getrennt", "schlechte trennung", "undurchsichtig", "unübersichtlich",
+               "undifferenziert", "undeutlich", "zu wenig räumlich", "wenig räumlich", "nicht räumlich"],
+              .mud, .reduce),
         .init(["dröhn", "wummer", "boomy", "boom", "brumm", "flabby", "zu viel bauch", "wabbelig"], .boom, .reduce),
         .init(["dünn", "zu dünn", "kraftlos"], .bass, .boost),
         .init(["thin"], .bass, .boost, wordBoundary: true),   // not "think", "within", "thing"
@@ -126,16 +154,22 @@ public enum EQTuner {
         .init(["grell", "zu hell", "höhenlastig", "höhenbetont", "zu höhig", "harsh highs", "spitze höhen"],
               .air, .reduce),
         .init(["bright"], .air, .reduce, wordBoundary: true),
-        .init(["wärmer", "warmer", "wärme fehlt"], .warmth, .boost),
+        // "body"/"fullness"/"fuller" = the low-mid fullness the app itself suggests for the ambiguous "blechern"
+        // (thin) case — so a wish typed straight after that suggestion ("more body", "mehr fülle") is recognised too.
+        .init(["wärmer", "warmer", "wärme fehlt", "more body", "mehr body", "mehr fülle", "mehr fuelle",
+               "more fullness", "fuller", "voller", "mehr volumen", "mehr substanz", "mehr fundament", "more warmth"],
+              .warmth, .boost),
         .init(["kalt", "zu digital", "klinisch", "clinical", "cold", "steril"], .warmth, .boost),
         .init(["zu warm", "too warm"], .warmth, .reduce),
         // subject nouns — need a nearby direction cue
-        .init(["vocal", "vocals", "stimme", "stimmen", "gesang", "voices", "präsenz", "presence"],
+        .init(["vocal", "vocals", "stimme", "stimmen", "gesang", "voices", "präsenz", "presence",
+               "mitten", "mids", "mitteltöne", "mittelton"],
               .presence, nil, requiresCue: true),
         .init(["bass", "bäss", "tiefbass", "low end", "low-end", "sub-bass", "subbass", "untenrum", "unten rum",
                "tiefen", "fundament", "wumms"], .bass, nil, requiresCue: true),
         .init(["höhen", "treble", "brillanz", "luftig", "luft", " air", "glanz", "obenrum"], .air, nil, requiresCue: true),
-        .init(["wärme", "warmth", "warm", "körper"], .warmth, nil, requiresCue: true),
+        .init(["wärme", "warmth", "warm", "körper", "body", "fülle", "fuelle", "fullness", "substanz"],
+              .warmth, nil, requiresCue: true),
     ]
 
     private static let boostCues = ["mehr", "lauter", "stärker", "kräftiger", "zu wenig", "fehlt", "fehlen",
@@ -154,6 +188,17 @@ public enum EQTuner {
                                      "natürlich", "subtle", "not too much", "keep it natural", "gentle", "behutsam"]
     private static let baseCues = [" als basis", "als grundlage", "grundlage", "-preset", " preset", "preset ",
                                    "based on ", "start with ", "ausgehend von ", "starte mit ", "nimm den ", "nimm "]
+    /// Casual ways to name a base ("mir gefällt X, aber …"). The name comes AFTER the cue and is accepted only when it
+    /// reads like a preset name, not an EQ wish — otherwise "ich mag mehr Bass" would be misread as a base "mehr Bass".
+    private static let casualBaseCues = ["mir gefällt ", "ich mag ", "ich finde ", "ich find ",
+                                         "i like ", "i love ", "like the ", "love the "]
+
+    // Things EQ can't meaningfully do, or that are genuinely ambiguous → explain, don't guess (only when no edit fired).
+    private static let spatialPhrases = ["bühne", "soundstage", "sound stage", "breitere bühne", "breiter",
+                                         "mehr raum", "raumgefühl", "mehr weite", "stereobild", "ortung", "soundbühne"]
+    private static let volumePhrases = ["lauter insgesamt", "insgesamt lauter", "mehr lautstärke",
+                                        "zu leise insgesamt", "louder overall", "mehr volume", "zu leise insgesamt"]
+    private static let ambiguousPhrases = ["blechern", "blechdose", "tinny"]
 
     /// How close (characters) a direction cue must be to a subject noun to count as its instruction.
     private static let cueWindow = 20
@@ -181,6 +226,16 @@ public enum EQTuner {
             } else {
                 let right = boundaryAfter(cueEnd, in: scan)
                 base = trimmedName(String(chars[cueEnd..<right]))
+                blank(&scan, cueStart, right)
+            }
+        } else if let (_, r) = firstMatch(of: casualBaseCues, in: lower) {
+            // Casual "mir gefällt X, aber …": accept X as a base only if it reads like a name, not an EQ wish.
+            let cueStart = lower.distance(from: lower.startIndex, to: r.lowerBound)
+            let cueEnd = lower.distance(from: lower.startIndex, to: r.upperBound)
+            let right = boundaryAfter(cueEnd, in: scan)
+            if cueEnd < right, let name = trimmedName(String(chars[cueEnd..<right])), !looksLikeEQVocabulary(name) {
+                mode = .build
+                base = name
                 blank(&scan, cueStart, right)
             }
         }
@@ -219,7 +274,17 @@ public enum EQTuner {
         }
 
         let edits = order.compactMap { byTarget[$0] }.sorted { ($0.span?.start ?? .max) < ($1.span?.start ?? .max) }
-        return Intent(mode: mode, base: base, edits: Array(edits.prefix(4)), lowConfidence: edits.isEmpty)
+
+        // Only when nothing concrete was recognised: did the user ask for something EQ can't do, or something ambiguous?
+        var limitation: Limitation?
+        if edits.isEmpty {
+            if ambiguousPhrases.contains(where: { editText.contains($0) }) { limitation = .ambiguous }
+            else if spatialPhrases.contains(where: { editText.contains($0) }) { limitation = .spatial }
+            else if volumePhrases.contains(where: { editText.contains($0) }) { limitation = .volume }
+        }
+
+        return Intent(mode: mode, base: base, edits: Array(edits.prefix(4)),
+                      lowConfidence: edits.isEmpty, limitation: limitation)
     }
 
     // MARK: - Helpers
@@ -291,7 +356,9 @@ public enum EQTuner {
     private static func boundaryAfter(_ i: Int, in s: [Character]) -> Int {
         let text = String(s[min(i, s.count)...])
         var end = s.count
-        for stop in [",", " aber ", " und ", " dann ", " mit "] {
+        for stop in [",", " aber ", " jedoch", " nur ", " und ", " dann ", " mit ",
+                     " ganz ", " gut", " echt", " wirklich", " ziemlich", " total ", " voll ",
+                     " sehr ", " recht ", " eigentlich", " schon "] {
             if let r = text.range(of: stop) {
                 end = min(end, i + text.distance(from: text.startIndex, to: r.lowerBound))
             }
@@ -306,5 +373,35 @@ public enum EQTuner {
         }
         t = t.trimmingCharacters(in: CharacterSet(charactersIn: " \t,.-"))
         return t.isEmpty ? nil : t
+    }
+
+    /// True if a candidate "base name" actually contains EQ vocabulary — then it is an edit wish, not a preset name.
+    private static func looksLikeEQVocabulary(_ s: String) -> Bool {
+        let low = s.lowercased()
+        let tokens = boostCues + reduceCues + ["bass", "höhen", "höhe", "treble", "vocal", "stimm", "mitten",
+                     "wärme", "warm", "luft", "glanz", "nasal", "matsch", "dröhn", "dumpf", "schrill", "hell",
+                     "dünn", "präsen", "zisch"]
+        return tokens.contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty && low.contains($0) }
+    }
+}
+
+// MARK: - Suggested curve (Intent → bands)
+
+public extension EQTuner.Edit {
+    /// Suggested gain in dB — sign from direction, magnitude from intensity (subtle ~2.5, moderate ~4, strong ~6).
+    /// The app places this at the target's frequency and fits it over the base; nothing is sent from here.
+    var gainDB: Double {
+        let magnitude: Double = switch intensity { case .subtle: 2.5; case .moderate: 4; case .strong: 6 }
+        return direction == .reduce ? -magnitude : magnitude
+    }
+    /// Suggested Q — the target's own Q, widened when the user asked to keep it gentle.
+    var qValue: Double { gentle ? target.q / 1.6 : target.q }
+}
+
+public extension EQTuner.Intent {
+    /// One peaking band per edit, at the target's centre and Q with the suggested gain: a starting curve the app can
+    /// preview and (over a base preset) fit for the live `0x0E03` command. Empty for a low-confidence/limitation wish.
+    var suggestedBands: [PEQBand] {
+        edits.map { PEQBand(frequency: $0.target.centerHz, gain: $0.gainDB, q: $0.qValue) }
     }
 }

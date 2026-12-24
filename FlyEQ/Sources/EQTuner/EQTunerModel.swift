@@ -30,7 +30,7 @@ enum EQTunerModel {
     - mud: muddy / "matschig" low-mids
     - boxy: boxy / hollow lower-mids
     - nasal: nasal / honky mids
-    - presence: vocal clarity and upper-mid character (~2-4 kHz)
+    - presence: vocal/mids clarity and upper-mid character (~2-4 kHz) — also "Mitten"/"mids"
     - sibilance: harsh "S"/"sch" sounds (~6-8 kHz)
     - air: treble / brightness
     - warmth: overall warm vs cold/clinical/digital
@@ -45,11 +45,22 @@ enum EQTunerModel {
     - "too much bass", "zu viel bass", "bassy", "basslastig" → bass REDUCE.
     - "too warm" → warmth REDUCE.
     Turn a region UP only when the user asks for MORE of it or says it is LACKING / missing / hidden:
-    - "vocals recessed / buried / distant / unclear / too quiet", "bring vocals out", "make vocals clearer / präsenter"
-      → presence BOOST.
+    - "vocals recessed / buried / distant / unclear / too quiet", "bring vocals out", "make vocals clearer / präsenter",
+      "vocals/mids/Mitten don't come through / kommen nicht durch / gehen unter" → presence BOOST.
     - "needs more bass", "zu wenig bass", "thin", "dünn", "lacks punch" → bass BOOST.
     - "dull", "dumpf", "muffled", "veiled", "verhangen", "too dark", "zu dunkel" → air BOOST.
     - "cold", "clinical", "steril", "needs more warmth", "wärmer" → warmth BOOST.
+    - "more body", "fuller", "fullness", "voller", "mehr fülle", "more substance" → warmth BOOST (low-mid body).
+      (These are exactly what to type after a "blechern = thin" hint; keep "keep the bass" as NO bass change.)
+
+    SEPARATION / CLARITY: "congested", "verschmiert", "nicht getrennt", "zu wenig räumlich" (elements blur together)
+    is a low-mid muddiness problem → mud REDUCE. "more detail", "mehr Details", "detaillierter" → presence BOOST.
+
+    THINGS EQ CANNOT DO — set lowConfidence=true and leave edits EMPTY; do NOT map them onto any band:
+    - soundstage / stereo width / imaging / "Bühne" / "breiter" / "mehr Raum" — spatial, not tonal.
+    - overall loudness / "lauter insgesamt" — that is volume, not tone.
+    AMBIGUOUS words (two opposite readings) — also lowConfidence=true, edits EMPTY, do NOT guess:
+    - "blechern" / "tinny" can mean thin (lacking body) OR harsh (too much upper-mid). Don't pick one.
 
     intensity: "subtle", "moderate" or "strong" — from words like "a little"/"etwas"/"ein bisschen" (subtle) vs
     "way too"/"viel zu"/"extrem" (strong); otherwise "moderate".
@@ -60,7 +71,8 @@ enum EQTunerModel {
     A sentence can contain several wishes → several edits (e.g. "vocals zu schrill, vor allem das S" → sibilance
     REDUCE + presence REDUCE).
 
-    mode is "build" only if the user names a base preset to start from (e.g. "Flat als Basis"), else "edit".
+    mode is "build" when the user names a base preset to start from — explicitly ("Flat als Basis") OR casually
+    ("mir gefällt Electric Sound, aber …", "I like X but …"); put the preset's name in base. Otherwise "edit".
 
     NEVER invent or output frequencies or dB numbers. If the wish is ONLY numbers/dB (e.g. "cut 3 dB at 3 kHz"),
     pure jargon ("scooped mids"), or too vague ("sounds cheap", "I don't like it"), set lowConfidence=true and leave

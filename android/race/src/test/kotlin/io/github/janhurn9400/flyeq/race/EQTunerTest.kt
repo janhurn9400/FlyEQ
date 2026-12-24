@@ -35,6 +35,9 @@ class EQTunerTest {
             (c["lowConfidence"] as? JsonPrimitive)?.let {
                 assertEquals("lowConfidence: $text", it.boolean, intent.lowConfidence)
             }
+            (c["limitation"] as? JsonPrimitive)?.let {
+                assertEquals("limitation: $text", it.content, intent.limitation?.id)
+            }
 
             val want = c.getValue("edits").jsonArray.map { it.jsonObject }
             val gotSet = intent.edits.map { "${it.target.id}:${it.direction.id}" }.toSet()
@@ -65,5 +68,19 @@ class EQTunerTest {
                 assertTrue("span not blank: $text", text.substring(s.start, s.start + s.length).isNotBlank())
             }
         }
+    }
+
+    @Test fun suggestedBandsCarryTargetAndSign() {
+        val intent = EQTuner.parse("die Vocals sind mir zu schrill, vor allem das S")
+        val bands = intent.suggestedBands()
+        assertEquals(intent.edits.size, bands.size)
+        assertTrue(bands.isNotEmpty())
+        for ((e, b) in intent.edits.zip(bands)) {
+            assertEquals("band at target centre", e.target.centerHz, b.frequency, 0.0)
+            assertEquals("gain sign matches direction", e.direction == EQTuner.Direction.REDUCE, b.gain < 0)
+        }
+        assertEquals(-6.0, EQTuner.parse("viel zu basslastig").edits.first().gainDB, 0.0)
+        assertEquals(2.5, EQTuner.parse("etwas mehr Wärme").edits.first().gainDB, 0.0)
+        assertTrue(EQTuner.parse("die Bühne ist zu klein").suggestedBands().isEmpty())
     }
 }

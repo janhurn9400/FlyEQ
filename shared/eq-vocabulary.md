@@ -1,0 +1,71 @@
+# EQ vocabulary — how people describe sound, and what it means for EQ
+
+Reference for the natural-language **EQ Tuner** (`RaceKit/Sources/RaceKit/EQTuner.swift`,
+`android/race/.../EQTuner.kt`, and the on-device model prompt in `FlyEQ/Sources/EQTuner/EQTunerModel.swift`).
+It maps the words real listeners use — laypeople as well as audiophiles, German and English — onto the Tuner's
+nine perceptual targets, a direction, and (where it applies) a deliberate "EQ can't do that".
+
+This is a **shared source of truth**: when you add a word to the lexicon triggers, add it here too, and keep the
+model prompt's lists in step. Frequency centres below match the Tuner's `Target` centres and the consensus of the
+mixing cheat-sheets; they are starting points, not laws — the chip and the ear decide.
+
+## The targets (word → region → default direction)
+
+| Target | Region | Fault words (→ reduce) | Lacking words (→ boost) |
+|---|---|---|---|
+| `bass` | ~60 Hz, sub/low | bassy, basslastig, "too much bass" | thin, dünn, kraftlos, "needs more bass", "zu wenig bass" |
+| `boom` | ~90 Hz | boomy, dröhnt, wummert, brummt, flabby | — (you rarely ask for *more* boom) |
+| `mud` | ~250 Hz low-mids | muddy, matschig, mulmig, verwaschen, **verschmiert, congested, nicht getrennt, zu wenig räumlich** | — |
+| `boxy` | ~450 Hz | boxy, topfig, hohl, "wie im Karton" | — |
+| `nasal` | ~1 kHz | nasal, honky, quäkig, "durch die Nase" | — |
+| `presence` | ~3 kHz upper-mid | schrill, harsch, aggressiv, spitz, "too forward", shouty | recessed, buried, distant, unclear, "zu leise", klarer, **detaillierter / mehr Details** |
+| `sibilance` | ~7 kHz | zischelt, sibilant, "das S zu scharf", de-ess | — |
+| `air` | ~11 kHz+ | grell, "zu hell", höhenlastig, "harsh highs" | dull, dumpf, muffled, veiled, verhangen, "too dark" |
+| `warmth` | ~220 Hz | "too warm" | cold, clinical, steril, "needs more warmth", wärmer, **body, more body, fuller, fullness, voller, mehr fülle, substanz** |
+
+**Direction is the easy thing to get wrong.** A word that names a *fault* in a region is a request to turn that
+region *down* — never flip it to a boost. This is where the on-device model fails most (an automated check flipped
+boost/reduce on ~20 % of graded sentences), which is why the lexicon is authoritative and the model only fills gaps.
+
+## Separation / clarity ≠ soundstage
+
+A recurring confusion, and worth getting right because the two pull in opposite directions:
+
+- **Separation / clarity** — "can I tell the instruments apart?" Laypeople often say *räumlich* for this
+  ("zu wenig räumlich" = things blur together), alongside *verschmiert*, *matschig*, *nicht getrennt*, *congested*.
+  This **is** EQ-addressable: congestion is low-mid mud, so the lever is **`mud` reduce** (clean up ~200–500 Hz so
+  elements separate). A touch of `presence`/`air` adds perceived detail on top. → the Tuner maps these to `mud`.
+- **Soundstage / width / imaging** — "how wide, where in space." This is *Bühne*, *breiter*, *mehr Raum*,
+  *stereo image*. EQ can't reliably create it (it's stereo/phase/hardware). → the Tuner returns `limitation:
+  spatial` and the UI says so, instead of inventing a curve.
+
+## Limitations — when the honest answer is "EQ can't do that"
+
+The Tuner returns a `limitation` (and no edit) rather than guess:
+
+- **`spatial`** — soundstage, width, imaging, Bühne, "mehr Raum". Not a tonal control.
+- **`volume`** — "lauter insgesamt", overall loudness. That's level, not tone.
+- **`ambiguous`** — a word with two opposite EQ readings. The main one is **blechern / tinny**: it can mean *thin*
+  (lacking body → warmth/bass boost) **or** *harsh/metallic* (too much upper-mid → presence/nasal cut). German lay
+  use leans "dünn und blechern" (thin). Because it's a coin-flip, the Tuner asks instead of picking — "more
+  body/warmth, or tame the hard mids?" **The words that answer own suggestion — "more body", "mehr fülle",
+  "fuller" — map to `warmth` boost**, so the follow-up wish is recognised by the lexicon, not kicked to the model.
+
+## German lay terms worth knowing
+
+*matschig / verwaschen / verschmiert* (details blur → `mud` reduce) · *dumpf* (too little treble → `air` boost) ·
+*dünn / blechern* (bass missing — but "blechern" is ambiguous, see above) · *spitz / schrill / grell* (too much
+high/upper-mid) · *Bühne* (soundstage — not EQ) · *Badewanne* (V-shape: bass + treble up, mids scooped — a tuning
+*shape*, not a single move; not mapped).
+
+## Sources
+
+Enthusiast glossaries and mixing cheat-sheets agree on the broad regions but not exact cutoffs — treat them as
+rough guides and trust the ear.
+
+- RTINGS — Sound Quality Glossary: <https://www.rtings.com/headphones/learn/sound-quality-glossary>
+- Head-Fi — Describing Sound, A Glossary: <https://www.head-fi.org/threads/describing-sound-a-glossary.220770/>
+- Tom's Guide — soundstage & 8 headphone jargon terms: <https://www.tomsguide.com/audio/headphones/what-does-soundstage-mean-8-headphone-jargon-terms-explained>
+- iZotope — EQ Cheat Sheet: <https://www.izotope.com/en/learn/eq-cheat-sheet>
+- Igor's Lab — räumliches Hören / Bühne (DE): <https://www.igorslab.de/gaming-headset-mythos-test-messung/3/>
+- GIGA — Kopfhörer-Klang-Unterschiede (DE): <https://www.giga.de/artikel/kopfhoerer-klang-unterschiede/>

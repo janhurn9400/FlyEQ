@@ -17,6 +17,7 @@ struct EQTunerTests {
         let mode: String?
         let baseContains: String?
         let lowConfidence: Bool?
+        let limitation: String?
         let edits: [ExpectedEdit]
     }
     struct Fixture: Decodable { let cases: [Case] }
@@ -33,6 +34,10 @@ struct EQTunerTests {
 
             if let mode = c.mode { #expect(intent.mode.rawValue == mode, "mode for: \(c.text)") }
             if let lc = c.lowConfidence { #expect(intent.lowConfidence == lc, "lowConfidence for: \(c.text)") }
+            if let lim = c.limitation {
+                #expect(intent.limitation?.rawValue == lim,
+                        "limitation '\(intent.limitation?.rawValue ?? "nil")' should be '\(lim)' for: \(c.text)")
+            }
             if let base = c.baseContains {
                 #expect(intent.base?.lowercased().contains(base.lowercased()) ?? false,
                         "base '\(intent.base ?? "nil")' should contain '\(base)' for: \(c.text)")
@@ -62,6 +67,22 @@ struct EQTunerTests {
             guard let span = edit.span else { continue }
             #expect(span.start >= 0 && span.start + span.length <= chars.count, "span in range for \(edit.target)")
         }
+    }
+
+    /// Intent → suggested curve: one band per edit, placed at the target frequency, signed by direction, scaled by
+    /// intensity. A low-confidence / limitation wish yields no bands.
+    @Test func suggestedBandsCarryTargetFrequencyAndSignedGain() {
+        let intent = EQTuner.parse("die Vocals sind mir zu schrill, vor allem das S")
+        let bands = intent.suggestedBands
+        #expect(!bands.isEmpty && bands.count == intent.edits.count)
+        for (e, b) in zip(intent.edits, bands) {
+            #expect(b.frequency == e.target.centerHz, "band at target centre for \(e.target)")
+            #expect((b.gain < 0) == (e.direction == .reduce), "gain sign matches direction for \(e.target)")
+        }
+        #expect(EQTuner.parse("viel zu basslastig").edits.first?.gainDB == -6)       // strong reduce
+        #expect(EQTuner.parse("etwas mehr Wärme").edits.first?.gainDB == 2.5)        // subtle boost
+        #expect(EQTuner.parse("die Bühne ist zu klein").suggestedBands.isEmpty)      // limitation → no bands
+        #expect(EQTuner.parse("klingt billig und komisch").suggestedBands.isEmpty)   // low-confidence → no bands
     }
 
     /// Not a pass/fail test: it runs the ungraded corpus through the engine and prints each interpretation for
@@ -101,8 +122,8 @@ struct EQTunerTests {
         let adj: [(String, String)] = [
             ("dumpf","air:boost"),("muffled","air:boost"),("dull","air:boost"),("muffig","air:boost"),
             ("matschig","mud:reduce"),("muddy","mud:reduce"),("nasal","nasal:reduce"),
-            ("topfig","boxy:reduce"),("boxy","boxy:reduce"),("blechern","presence:reduce"),
-            ("tinny","presence:reduce"),("schrill","presence:reduce"),("harsch","presence:reduce"),
+            ("topfig","boxy:reduce"),("boxy","boxy:reduce"),
+            ("schrill","presence:reduce"),("harsch","presence:reduce"),
             ("harsh","presence:reduce"),("spitz","presence:reduce"),("dünn","bass:boost"),
             ("thin","bass:boost"),("kraftlos","bass:boost"),("boomy","boom:reduce"),("grell","air:reduce"),
         ]

@@ -96,6 +96,9 @@ final class AppModel {
     var switchOffer: UUID?
     /// An EQ editor is open (set by the editor), so a connect does not switch the profile under it.
     @ObservationIgnored var isEditing = false
+    /// EQs made by `newCustom` that the user has not touched yet. A draft is discarded when its editor closes
+    /// untouched, so merely opening "New EQ" and leaving never saves an empty one.
+    @ObservationIgnored private var draftEQs: Set<UUID> = []
     /// Set while another profile's data is put in place: nothing is sent or re-matched meanwhile.
     @ObservationIgnored var loadingProfile = false
 
@@ -568,6 +571,7 @@ final class AppModel {
         let clean = eq.sanitized
         guard let i = customEQs.firstIndex(where: { $0.id == clean.id }) else { return }
         customEQs[i] = clean
+        draftEQs.remove(clean.id)   // a real edit: this EQ is kept now
         // Also when it plays from its slot: edits are heard live (the slot is updated with the buds icon).
         if activeCustomID == clean.id || (activeCustomID == nil && eqChoice == .custom(clean.id)) {
             activeCustomID = clean.id
@@ -587,7 +591,18 @@ final class AppModel {
         // Same starting point as what plays now (also when an EQ plays from its slot).
         let eq = CustomEQ.new(named: String(localized: "My EQ \(n)"), base: currentBase)
         customEQs.append(eq)
+        draftEQs.insert(eq.id)   // not kept unless the user actually changes something
         return eq.id
+    }
+
+    /// Called when an EQ editor closes. If this EQ was created by "New EQ" and never touched (still a flat basic
+    /// curve on its default base), it is removed, so opening "New EQ" and leaving again saves nothing.
+    func discardUntouchedDraft(_ id: UUID) {
+        guard draftEQs.contains(id) else { return }
+        draftEQs.remove(id)
+        guard let eq = customEQ(id), eq.mode == .basic, eq.found == nil,
+              eq.bands.allSatisfy({ $0.gain == 0 }) else { return }
+        deleteCustom(id, undoable: false)
     }
 
     // MARK: Hearing test
@@ -619,6 +634,23 @@ final class AppModel {
         let eq = CustomEQ(name: "", bands: SoundAxes.bands(tone), mode: .graphic, base: base)
         preview = (eq, trim)
         send(eq, trim: trim)
+    }
+
+    // MARK: EQ Tuner (natural language)
+
+    /// The curve a Tuner intent produces, for preview and apply: `build` on the named base (fuzzy-matched, else the
+    /// current base), `edit` = the active curve plus the suggested bands. Nil when the wish mapped to nothing.
+    func tunerCurve(_ intent: EQTuner.Intent) -> CustomEQ? {
+        CustomEQ.fromTuner(intent, current: activeCustomID.flatMap(customEQ),
+                           currentBase: currentBase ?? .slEQ, name: String(localized: "EQ Tuner"))
+    }
+
+    /// Plays a Tuner curve live (RAM, `0x0E03`) through the same approved path as any custom EQ — not saved to the
+    /// buds or the library. Does nothing unless the buds are writable. `endPreview()` stops it.
+    func previewTunerLive(_ eq: CustomEQ) {
+        guard canWrite else { return }
+        preview = (eq, 0)
+        send(eq)
     }
 
     /// Result page of a found EQ: plays the EQ `id` or its factory tuning, both at the level of the quieter one.
@@ -724,6 +756,7 @@ final class AppModel {
     func renameCustom(_ id: UUID, to name: String) {
         guard let i = customEQs.firstIndex(where: { $0.id == id }) else { return }
         customEQs[i].name = name
+        draftEQs.remove(id)
     }
 
     func setTheme(_ id: UUID, _ theme: Int) {
@@ -958,6 +991,7 @@ final class AppModel {
     /// `undoable: false` (making room for a new EQ, confirmed in its own sheet): gone at once, as undo would bring
     /// the list over the limit again.
     func deleteCustom(_ id: UUID, undoable: Bool = true) {
+        draftEQs.remove(id)
         guard let index = customEQs.firstIndex(where: { $0.id == id }) else { return }
         let eq = customEQs[index]
         let playing = eqChoice == .custom(id)

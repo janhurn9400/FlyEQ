@@ -399,6 +399,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var soundFinderWindow: NSWindow?
     private var batteryWindow: NSWindow?
     private var galleryWindow: NSWindow?
+    private var describeWindow: NSWindow?
     private var closeTask: Task<Void, Never>?
     private var shareCloseTask: Task<Void, Never>?
     private var lastClose = Date.distantPast
@@ -1119,6 +1120,30 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         soundFinderWindow = window
+        DockPresence.present(window)
+    }
+
+    /// "Describe your sound" in its own window (not a sheet in the menu bubble, which would dim the panel behind it grey).
+    func showDescribe(_ id: UUID) {
+        close()
+        if let describeWindow, describeWindow.isVisible {
+            DockPresence.present(describeWindow)
+            return
+        }
+        let host = NSHostingController(rootView: DescribeEQView(id: id, onClose: { [weak self] in
+            self?.describeWindow?.close()
+        }).environment(model))
+        host.sizingOptions = [.preferredContentSize]
+        let window = NSWindow(contentViewController: host)
+        window.title = String(localized: "Describe your sound")
+        window.animationBehavior = .documentWindow
+        window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isMovableByWindowBackground = true
+        window.isReleasedWhenClosed = false
+        window.center()
+        describeWindow = window
         DockPresence.present(window)
     }
 

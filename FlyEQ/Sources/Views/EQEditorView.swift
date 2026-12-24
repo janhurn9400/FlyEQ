@@ -26,6 +26,8 @@ struct EQEditorView: View {
     @State private var shareButtonFrame: CGRect?
     /// An EQ from "Find my sound" opens on its result; this switches to the normal controls.
     @State private var adjusting = false
+    /// "Describe your sound" sheet (FlyEQ's natural-language tuner).
+    @State private var describing = false
 
     var body: some View {
         if let eq = model.customEQ(id) {
@@ -48,6 +50,7 @@ struct EQEditorView: View {
                     }
                     if eq.found == nil || adjusting {
                         Group {
+                            describeButton(eq)
                             basePicker(eq)
                             modePicker(eq)
                             switch eq.mode {
@@ -81,6 +84,9 @@ struct EQEditorView: View {
             #endif
             .auraPage()
             #if os(iOS)
+            .sheet(isPresented: $describing) { DescribeEQView(id: id) }
+            #endif
+            #if os(iOS)
             .sheet(isPresented: $sharing) {
                 // Grows out of the share button.
                 ShareView(id: id)
@@ -95,7 +101,10 @@ struct EQEditorView: View {
                 if model.activeCustomID != id { model.applyCustom(id) }
             }
             // Known earbuds that connect meanwhile are offered, not switched to under the editor.
-            .onDisappear { model.isEditing = false }
+            .onDisappear {
+                model.isEditing = false
+                model.discardUntouchedDraft(id)
+            }
             .confirmationDialog(pendingMode.map { String(localized: "Switch to \($0.title)?") } ?? "",
                                 isPresented: Binding(get: { pendingMode != nil }, set: { if !$0 { pendingMode = nil } }),
                                 titleVisibility: .visible) {
@@ -112,6 +121,41 @@ struct EQEditorView: View {
             ContentUnavailableView("EQ not found", systemImage: "slider.horizontal.3")
         }
     }
+
+    /// FlyEQ's signature entry: shape this EQ in plain language. Reads as the hero while the curve is still flat
+    /// ("Describe your sound"), as a quieter edit afterwards ("Describe a change").
+    private func describeButton(_ eq: CustomEQ) -> some View {
+        let flat = isFlat(eq)
+        return Button {
+            #if os(macOS)
+            // Own window on the Mac — a sheet here would dim the menu bubble behind it grey.
+            MenuBarController.shared?.showDescribe(id)
+            #else
+            describing = true
+            #endif
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "sparkles").font(.title3).foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(flat ? "Describe your sound" : "Describe a change")
+                        .font(.app(.body, weight: .demiBold))
+                    Text(flat ? "Say what you want — we'll tune it" : "Change it in plain words")
+                        .font(.app(.footnote)).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .background(AppColor.card, in: .rect(cornerRadius: 18))
+        .overlay {
+            if flat { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.accentColor.opacity(0.45), lineWidth: 1) }
+        }
+    }
+
+    private func isFlat(_ eq: CustomEQ) -> Bool { eq.bands.allSatisfy { $0.gain == 0 } }
 
     /// The factory tuning the curve builds on. The sliders change the sound relative to it.
     private func basePicker(_ eq: CustomEQ) -> some View {
