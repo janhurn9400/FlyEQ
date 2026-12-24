@@ -1173,6 +1173,42 @@
           "target": "air"
         }
       ]
+    },
+    {
+      "text": "statt mehr bass lieber mehr wärme",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "warmth"
+        }
+      ]
+    },
+    {
+      "text": "instead of more bass give me more warmth",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "warmth"
+        }
+      ]
+    },
+    {
+      "text": "anstatt höhen lieber mehr bass",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "more warmth rather than bass",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "warmth"
+        }
+      ]
     }
   ]
 }

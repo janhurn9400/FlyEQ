@@ -207,6 +207,10 @@ object EQTuner {
     // instruction), so the negated word must not create an edit.
     private val negationCues = listOf("ohne", "without")
     private const val NEGATION_WINDOW = 40
+    // "statt X (lieber) Y" / "instead of X … Y" / "Y rather than X": the word after the cue is the ruled-out
+    // alternative. Unlike "ohne", the wanted part follows in the same clause, so the scope ends at the pivot below.
+    private val substitutionCues = listOf("statt ", "anstelle von", "anstelle", "instead of", "rather than", "in place of")
+    private val pivotCues = listOf("lieber", "sondern", "stattdessen", "give me", "gib mir", "ich will", "ich möchte", "möchte ich")
 
     // MARK: - Parse
 
@@ -257,8 +261,18 @@ object EQTuner {
         val commas = scan.indices.filter { scan[it] == ',' }
         // A quality word after an "ohne"/"without" in the same clause is explicitly ruled out, not requested.
         val negationPos = positions(negationCues, editText)
-        fun isNegated(at: Int) = negationPos.any { np ->
-            np < at && at - np <= NEGATION_WINDOW && commas.none { it > np && it < at }
+        // "statt X lieber Y": X (between the cue and the next pivot/comma) is ruled out; Y after the pivot is wanted.
+        val substPos = positions(substitutionCues, editText)
+        val pivotPos = positions(pivotCues, editText)
+        fun substScopeEnd(np: Int): Int {
+            var end = np + NEGATION_WINDOW
+            commas.filter { it > np }.minOrNull()?.let { end = minOf(end, it) }
+            pivotPos.filter { it > np }.minOrNull()?.let { end = minOf(end, it) }
+            return end
+        }
+        fun isNegated(at: Int): Boolean {
+            if (negationPos.any { np -> np < at && at - np <= NEGATION_WINDOW && commas.none { it > np && it < at } }) return true
+            return substPos.any { np -> np < at && at < substScopeEnd(np) }
         }
         val gentle = gentleCues.any { editText.contains(it) }
         val intensity: Intensity = when {

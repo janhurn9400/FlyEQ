@@ -248,6 +248,11 @@ public enum EQTuner {
     /// zu schrill zu machen"): that word is a constraint, not an instruction, so it must not create an edit.
     private static let negationCues = ["ohne", "without"]
     private static let negationWindow = 40
+    /// "statt X (lieber) Y" / "instead of X … Y" / "Y rather than X": the word after the cue is the ruled-out
+    /// alternative. Unlike "ohne", the wanted part follows in the same clause, so the scope ends at the pivot below.
+    private static let substitutionCues = ["statt ", "anstelle von", "anstelle", "instead of", "rather than", "in place of"]
+    /// Ends a substitution's scope: after it comes the preferred alternative, which must not be suppressed.
+    private static let pivotCues = ["lieber", "sondern", "stattdessen", "give me", "gib mir", "ich will", "ich möchte", "möchte ich"]
 
     // MARK: - Parse
 
@@ -292,10 +297,20 @@ public enum EQTuner {
         let commas = scan.indices.filter { scan[$0] == "," }
         // A quality word that sits after an "ohne"/"without" in the same clause is explicitly ruled out, not requested.
         let negationPos = positions(of: negationCues, in: editText)
+        // "statt X lieber Y": X (between the cue and the next pivot/comma) is ruled out; Y after the pivot is wanted.
+        let substPos = positions(of: substitutionCues, in: editText)
+        let pivotPos = positions(of: pivotCues, in: editText)
+        func substScopeEnd(_ np: Int) -> Int {
+            var end = np + negationWindow
+            if let c = commas.filter({ $0 > np }).min() { end = Swift.min(end, c) }
+            if let p = pivotPos.filter({ $0 > np }).min() { end = Swift.min(end, p) }
+            return end
+        }
         func isNegated(_ at: Int) -> Bool {
-            negationPos.contains { np in
+            if negationPos.contains(where: { np in
                 np < at && at - np <= negationWindow && !commas.contains { $0 > np && $0 < at }
-            }
+            }) { return true }
+            return substPos.contains { np in np < at && at < substScopeEnd(np) }
         }
         let gentle = gentleCues.contains { editText.contains($0) }
         let intensity: Intensity = strongCues.contains(where: { editText.contains($0) }) ? .strong
