@@ -568,9 +568,22 @@ struct DescribeEQView: View {
         current.bands = bands
         current.base = base
         current.mode = .parametric
+        // A fresh EQ built from a description carries the feature's name, so it stands out in the list as one the
+        // user spoke into being rather than a generic "My EQ N".
+        if startedFlat { current.name = describeName() }
         applied += 1                  // success tap
         model.updateCustom(current)   // stores and, while active, sends live via the approved 0x0E03 path
         dismiss()
+    }
+
+    /// "Describe your sound", numbered if the user already made one, never clashing with another EQ.
+    private func describeName() -> String {
+        let taken = Set(model.customEQs.filter { $0.id != id }.map(\.name))
+        let base = String(localized: "Describe your sound")
+        if !taken.contains(base) { return base }
+        var n = 2
+        while taken.contains(String(localized: "Describe your sound \(n)")) { n += 1 }
+        return String(localized: "Describe your sound \(n)")
     }
 }
 

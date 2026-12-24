@@ -177,7 +177,15 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
         if (add.isEmpty()) return
         val bands = if (startedFlat) add else current.bands + add
         haptic(HapticFeedbackConstants.CONFIRM)
-        model.updateCustom(current.copy(bands = bands, mode = EQMode.PARAMETRIC))
+        // A fresh EQ spoken into being carries the feature's name, so it stands out from a generic "My EQ N".
+        var updated = current.copy(bands = bands, mode = EQMode.PARAMETRIC)
+        if (startedFlat) {
+            val taken = list.filter { it.id != current.id }.map { it.name }.toSet()
+            var name = "Describe your sound"
+            if (name in taken) { var n = 2; while ("Describe your sound $n" in taken) n++; name = "Describe your sound $n" }
+            updated = updated.copy(name = name)
+        }
+        model.updateCustom(updated)
         onBack()
     }
 
