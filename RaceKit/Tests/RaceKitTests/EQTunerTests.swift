@@ -19,6 +19,7 @@ struct EQTunerTests {
         let lowConfidence: Bool?
         let limitation: String?
         let edits: [ExpectedEdit]
+        let holds: [String]?
     }
     struct Fixture: Decodable { let cases: [Case] }
 
@@ -47,6 +48,13 @@ struct EQTunerTests {
             let got = Set(intent.edits.map { "\($0.target.rawValue):\($0.direction.rawValue)" })
             let want = Set(c.edits.map { "\($0.target):\($0.direction)" })
             #expect(got == want, "edits for: \(c.text) — got \(got.sorted()), want \(want.sorted())")
+
+            // Holds ("keep the bass") are checked where the fixture pins them.
+            if let wantHolds = c.holds {
+                let gotHolds = Set(intent.holds.map { $0.target.rawValue })
+                #expect(gotHolds == Set(wantHolds),
+                        "holds for: \(c.text) — got \(gotHolds.sorted()), want \(Set(wantHolds).sorted())")
+            }
 
             // intensity / gentle are checked only where the fixture pins them.
             for e in c.edits {

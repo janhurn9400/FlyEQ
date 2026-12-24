@@ -29,6 +29,7 @@ public enum EQTuner {
         case spatial     // soundstage / width / imaging — not reliably an EQ thing
         case volume      // overall loudness, not tone
         case ambiguous   // a word with two opposite EQ readings (e.g. "blechern": thin vs. harsh) — ask instead
+        case distortion  // clipping / "verzerrt" — that's the source or the volume, not a tone EQ can clean up
     }
 
     /// A perceptual target. Each maps to a frequency region the apply step uses; the UI shows a friendly label.
@@ -84,6 +85,15 @@ public enum EQTuner {
         }
     }
 
+    /// A target the user explicitly asked to leave unchanged ("keep the bass", "lass den Bass"). Not an edit — it
+    /// changes nothing — but the UI shows it so the user sees that this part of the wish was understood too.
+    public struct Hold: Equatable, Codable, Sendable {
+        public var target: Target
+        /// Where the "keep …" phrase sits, for in-context highlighting.
+        public var span: Span?
+        public init(target: Target, span: Span? = nil) { self.target = target; self.span = span }
+    }
+
     public struct Intent: Equatable, Codable, Sendable {
         public var mode: Mode
         /// Named base preset for `build` mode, best-effort, original case (e.g. "Electric Sound").
@@ -94,9 +104,12 @@ public enum EQTuner {
         /// Set when the wish names something EQ can't do (spatial/volume) or is genuinely ambiguous — the UI explains
         /// instead of guessing, and the on-device model is not consulted.
         public var limitation: Limitation?
-        public init(mode: Mode, base: String?, edits: [Edit], lowConfidence: Bool, limitation: Limitation? = nil) {
+        /// Targets the user asked to keep unchanged. Confirmation only — they add no bands.
+        public var holds: [Hold]
+        public init(mode: Mode, base: String?, edits: [Edit], lowConfidence: Bool,
+                    limitation: Limitation? = nil, holds: [Hold] = []) {
             self.mode = mode; self.base = base; self.edits = edits
-            self.lowConfidence = lowConfidence; self.limitation = limitation
+            self.lowConfidence = lowConfidence; self.limitation = limitation; self.holds = holds
         }
     }
 
@@ -134,6 +147,8 @@ public enum EQTuner {
                "kommen nicht durch", "kommt nicht durch", "nicht durch", "nicht gut durch", "nicht perfekt durch",
                "nicht so perfekt durch", "nicht richtig durch", "nicht ganz durch", "gehen unter", "geht unter",
                "untergeht", "untergehen", "zu weit weg", "zu weit hinten"], .presence, .boost),
+        // Bare "clear"/"klar" ("keep the vocals clear", "klar bleiben") = keep/make presence present → boost.
+        .init(["clear", "klar"], .presence, .boost, wordBoundary: true),
         .init(["nasal", "näsel", "quäk", "quak", "honky", "honkig", "durch die nase"], .nasal, .reduce),
         .init(["topfig", "topf", "boxy", "kastig", "wie im karton", "karton", "schachtel", "hohl", "hollow"],
               .boxy, .reduce),
@@ -141,13 +156,23 @@ public enum EQTuner {
         // (separation sense) all read as "clean up the low-mid mud so elements separate" (shared/eq-vocabulary.md).
         .init(["mulmig", "matschig", "matsch", "matscht", "muddy", "mumpf", "verwaschen", "verschmiert", "tubby",
                "schwammig", "congested", "nicht getrennt", "schlechte trennung", "undurchsichtig", "unübersichtlich",
-               "undifferenziert", "undeutlich", "zu wenig räumlich", "wenig räumlich", "nicht räumlich"],
+               "undifferenziert", "undeutlich", "zu wenig räumlich", "wenig räumlich", "nicht räumlich",
+               // separation/blur: budget buds "smear" the low-mids so instruments run together (vocabulary research).
+               "überlager", "zusammengematsch", "zusamengemantsch", "zusammengemantsch", "verschwimm",
+               "verschmolzen", "verschmilzt", "keine trennung", "wenig trennung", "mangelnde trennung",
+               "mehr trennung", "bessere trennung"],
               .mud, .reduce),
-        .init(["dröhn", "wummer", "boomy", "boom", "brumm", "flabby", "zu viel bauch", "wabbelig"], .boom, .reduce),
+        .init(["dröhn", "wummer", "boomy", "boom", "brumm", "flabby", "zu viel bauch", "wabbelig",
+               "aufgebläh", "aufgeblasen", "bloated"], .boom, .reduce),
         .init(["dünn", "zu dünn", "kraftlos"], .bass, .boost),
         .init(["thin"], .bass, .boost, wordBoundary: true),   // not "think", "within", "thing"
-        .init(["basslastig", "bassig", "bassy"], .bass, .reduce),
-        .init(["dumpf", "muffled", "stumpf", "verhangen", "dull", "muffig", "belegt", "veiled",
+        // A plain lack of low end → boost. "no"/"ohne"/"kaum" aren't boost cues, so these need to be spelled out.
+        .init(["no bass", "kein bass", "ohne bass", "kaum bass", "wenig bass", "no low end", "no low-end",
+               "no sub-bass", "kein tiefgang", "no punch", "kein punch", "kein druck", "mehr druck",
+               "zu wenig druck", "mehr schub"], .bass, .boost),
+        .init(["basslastig", "bassig", "bassy", "bass-heavy", "bass heavy", "bassbetont", "bassbetonung",
+               "dominanter bass", "bass dominiert", "zu viel tiefton"], .bass, .reduce),
+        .init(["dumpf", "muffled", "muted", "stumpf", "verhangen", "dull", "muffig", "belegt", "veiled",
                "verschleiert", "too dark", "zu dunkel"], .air, .boost),
         .init(["matt"], .air, .boost, wordBoundary: true),    // not "matter", "flatter"
         .init(["brighter", "heller", "mehr glanz", "mehr luft"], .air, .boost),
@@ -160,13 +185,13 @@ public enum EQTuner {
                "more fullness", "fuller", "voller", "mehr volumen", "mehr substanz", "mehr fundament", "more warmth"],
               .warmth, .boost),
         .init(["kalt", "zu digital", "klinisch", "clinical", "cold", "steril"], .warmth, .boost),
-        .init(["zu warm", "too warm"], .warmth, .reduce),
+        .init(["zu warm", "too warm", "overly warm", "zu warmer"], .warmth, .reduce),
         // subject nouns — need a nearby direction cue
         .init(["vocal", "vocals", "stimme", "stimmen", "gesang", "voices", "präsenz", "presence",
                "mitten", "mids", "mitteltöne", "mittelton"],
               .presence, nil, requiresCue: true),
         .init(["bass", "bäss", "tiefbass", "low end", "low-end", "sub-bass", "subbass", "untenrum", "unten rum",
-               "tiefen", "fundament", "wumms"], .bass, nil, requiresCue: true),
+               "tiefen", "fundament", "wumms", "punch", "schlagkraft"], .bass, nil, requiresCue: true),
         .init(["höhen", "treble", "brillanz", "luftig", "luft", " air", "glanz", "obenrum"], .air, nil, requiresCue: true),
         .init(["wärme", "warmth", "warm", "körper", "body", "fülle", "fuelle", "fullness", "substanz"],
               .warmth, nil, requiresCue: true),
@@ -174,7 +199,8 @@ public enum EQTuner {
 
     private static let boostCues = ["mehr", "lauter", "stärker", "kräftiger", "zu wenig", "fehlt", "fehlen",
                                     "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheben",
-                                    "rauf", "schwach", "leise", "weak", "not enough", "nicht genug", "lacks"]
+                                    "rauf", "schwach", "leise", "weak", "not enough", "nicht genug", "lacks",
+                                    "underwhelming"]
     private static let reduceCues = ["zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
                                      "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
                                      "remove", "calm", "weg", "absenken", "zu stark", "overpowering",
@@ -186,6 +212,16 @@ public enum EQTuner {
     private static let gentleCues = ["ohne zu übertreiben", "ohne sie zu übertreiben", "nicht übertreiben",
                                      "nicht übertrieben", "sanft", "dezent", "nicht nervig", "nicht zu viel",
                                      "natürlich", "subtle", "not too much", "keep it natural", "gentle", "behutsam"]
+    /// "Leave this alone" phrases. Near a subject noun with no edit of its own, they mark a deliberate **hold**
+    /// (e.g. "keep the bass"): shown as confirmation, never as a change. "keep it natural/gentle" has no target
+    /// noun next to it, so it stays a gentle cue, not a hold.
+    private static let holdCues = ["keep the", "keep ", "leave the", "leave ", "don't touch", "dont touch",
+                                   "do not touch", "don't change", "dont change", "do not change", "unchanged",
+                                   "as is", "as-is", "stay the same", "stays the same", "leave alone",
+                                   "lass den", "lass die", "lass das", "lass mal den", "behalt", "beibehalten",
+                                   "nicht anfassen", "nicht ändern", "nicht verändern", "unverändert",
+                                   "wie er ist", "wie es ist", "wie sie ist", "so lassen", "gleich lassen",
+                                   "soll bleiben", "sollen bleiben", "bleiben wie"]
     private static let baseCues = [" als basis", "als grundlage", "grundlage", "-preset", " preset", "preset ",
                                    "based on ", "start with ", "ausgehend von ", "starte mit ", "nimm den ", "nimm "]
     /// Casual ways to name a base ("mir gefällt X, aber …"). The name comes AFTER the cue and is accepted only when it
@@ -198,7 +234,10 @@ public enum EQTuner {
                                          "mehr raum", "raumgefühl", "mehr weite", "stereobild", "ortung", "soundbühne"]
     private static let volumePhrases = ["lauter insgesamt", "insgesamt lauter", "mehr lautstärke",
                                         "zu leise insgesamt", "louder overall", "mehr volume", "zu leise insgesamt"]
-    private static let ambiguousPhrases = ["blechern", "blechdose", "tinny"]
+    private static let ambiguousPhrases = ["blechern", "blechdose", "tinny", "metallic", "metallisch", "metallically"]
+    // Distortion/clipping is the recording or the volume, not a tone — EQ can't clean it up, so we say so honestly.
+    private static let distortionPhrases = ["distortion", "distorted", "distorts", "verzerrt", "verzerrung",
+                                            "verzerren", "clipping", "clippt", "übersteuert", "übersteuern", "zerrt"]
 
     /// How close (characters) a direction cue must be to a subject noun to count as its instruction.
     private static let cueWindow = 20
@@ -275,16 +314,39 @@ public enum EQTuner {
 
         let edits = order.compactMap { byTarget[$0] }.sorted { ($0.span?.start ?? .max) < ($1.span?.start ?? .max) }
 
+        // Deliberate "keep X" holds: a subject noun with no edit of its own that sits next to a "leave it alone" cue.
+        // They add nothing to the curve; they're shown so the user sees that this part of the wish landed too.
+        var holds: [Hold] = []
+        let holdPos = positions(of: holdCues, in: editText)
+        if !holdPos.isEmpty {
+            for trig in triggers where trig.requiresCue {
+                guard byTarget[trig.target] == nil, !holds.contains(where: { $0.target == trig.target }) else { continue }
+                for phrase in trig.phrases {
+                    guard let at = index(of: phrase, in: editText, boundary: trig.wordBoundary) else { continue }
+                    let near = holdPos.filter { hc in
+                        abs(hc - at) <= cueWindow && !commas.contains { $0 > Swift.min(hc, at) && $0 < Swift.max(hc, at) }
+                    }
+                    guard let hc = near.min(by: { abs($0 - at) < abs($1 - at) }) else { continue }
+                    let s0 = Swift.min(hc, at), s1 = at + phrase.count
+                    holds.append(Hold(target: trig.target, span: spansReliable ? Span(start: s0, length: s1 - s0) : nil))
+                    break
+                }
+            }
+            holds.sort { ($0.span?.start ?? .max) < ($1.span?.start ?? .max) }
+        }
+
         // Only when nothing concrete was recognised: did the user ask for something EQ can't do, or something ambiguous?
         var limitation: Limitation?
-        if edits.isEmpty {
+        if edits.isEmpty && holds.isEmpty {
             if ambiguousPhrases.contains(where: { editText.contains($0) }) { limitation = .ambiguous }
+            else if distortionPhrases.contains(where: { editText.contains($0) }) { limitation = .distortion }
             else if spatialPhrases.contains(where: { editText.contains($0) }) { limitation = .spatial }
             else if volumePhrases.contains(where: { editText.contains($0) }) { limitation = .volume }
         }
 
         return Intent(mode: mode, base: base, edits: Array(edits.prefix(4)),
-                      lowConfidence: edits.isEmpty, limitation: limitation)
+                      lowConfidence: edits.isEmpty && holds.isEmpty, limitation: limitation,
+                      holds: Array(holds.prefix(4)))
     }
 
     // MARK: - Helpers

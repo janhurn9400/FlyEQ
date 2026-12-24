@@ -389,8 +389,11 @@
     },
     {
       "text": "ich mag den Bass so wie er ist",
-      "lowConfidence": true,
-      "edits": []
+      "edits": [],
+      "lowConfidence": false,
+      "holds": [
+        "bass"
+      ]
     },
     {
       "text": "mach lauter",
@@ -850,6 +853,9 @@
           "direction": "boost",
           "target": "warmth"
         }
+      ],
+      "holds": [
+        "bass"
       ]
     },
     {
@@ -869,6 +875,212 @@
         {
           "direction": "boost",
           "target": "warmth"
+        }
+      ]
+    },
+    {
+      "text": "keep the bass, more treble",
+      "mode": "edit",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ],
+      "holds": [
+        "bass"
+      ]
+    },
+    {
+      "text": "lass den Bass, aber mehr Höhen",
+      "mode": "edit",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ],
+      "holds": [
+        "bass"
+      ]
+    },
+    {
+      "text": "keep the vocals clear",
+      "mode": "edit",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "presence"
+        }
+      ],
+      "holds": []
+    },
+    {
+      "text": "don't touch the treble, less bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ],
+      "holds": [
+        "air"
+      ]
+    },
+    {
+      "text": "die Stimmen sollen klar bleiben",
+      "mode": "edit",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "presence"
+        }
+      ],
+      "holds": []
+    },
+    {
+      "text": "no bass at all",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "kein Bass",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "underwhelming bass",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "needs more punch",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "lacks punch",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "mehr Druck bitte",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "way too bass-heavy",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass",
+          "intensity": "strong"
+        }
+      ]
+    },
+    {
+      "text": "dominanter Bass",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "der Bass ist aufgebläht",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "boom"
+        }
+      ]
+    },
+    {
+      "text": "muted treble",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ]
+    },
+    {
+      "text": "overly warm",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "warmth"
+        }
+      ]
+    },
+    {
+      "text": "sounds metallic",
+      "lowConfidence": true,
+      "limitation": "ambiguous",
+      "edits": []
+    },
+    {
+      "text": "lots of distortion at high volume",
+      "lowConfidence": true,
+      "limitation": "distortion",
+      "edits": []
+    },
+    {
+      "text": "es verzerrt total",
+      "lowConfidence": true,
+      "limitation": "distortion",
+      "edits": []
+    },
+    {
+      "text": "die Instrumente verschwimmen",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "mud"
+        }
+      ]
+    },
+    {
+      "text": "keine Trennung der Instrumente",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "mud"
+        }
+      ]
+    },
+    {
+      "text": "mehr Trennung bitte",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "mud"
         }
       ]
     }

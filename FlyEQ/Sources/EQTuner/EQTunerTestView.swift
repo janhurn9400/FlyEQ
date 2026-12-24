@@ -291,6 +291,8 @@ struct EQTunerTestView: View {
             return ("That's overall loudness, not tone — EQ won't change it.", "info.circle")
         case .ambiguous:
             return ("Ambiguous word — do you mean more body/warmth, or tame the hard mids? Say which.", "info.circle")
+        case .distortion:
+            return ("Distortion/clipping is the source or the volume — EQ can't clean that up. Try turning it down.", "info.circle")
         case .none:
             return ("Too unclear to map confidently — try shorter and more precise.", "questionmark.circle")
         }

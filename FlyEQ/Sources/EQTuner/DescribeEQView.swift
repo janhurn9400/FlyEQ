@@ -1,4 +1,5 @@
 import Combine
+import NaturalLanguage
 import RaceKit
 import SwiftUI
 
@@ -37,11 +38,16 @@ struct DescribeEQView: View {
     /// Haptic triggers (iPhone Taptic / Mac trackpad): bumped on submit and on apply.
     @State private var tappedCreate = 0
     @State private var applied = 0
+    /// The result explanations follow the language of the wish, not the app locale: a German wish is explained in German.
+    @State private var wishDE = false
     @FocusState private var focused: Bool
 
     private var eq: CustomEQ? { model.customEQ(id) }
     private var theme: PresetTheme { PresetTheme.at(eq?.effectiveTheme ?? 0) }
-    private var showingResult: Bool { (result?.intent.edits.isEmpty == false) }
+    private var showingResult: Bool {
+        guard let i = result?.intent else { return false }
+        return !i.edits.isEmpty || !i.holds.isEmpty
+    }
     private var hasWish: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var wishFont: Font { .app(.largeTitle, weight: .bold) }
     private var buttonTitle: String {
@@ -187,7 +193,7 @@ struct DescribeEQView: View {
     @ViewBuilder private var resultCard: some View {
         if let result, showingResult {
             VStack(alignment: .leading, spacing: 20) {
-                Text(annotatedWish(interpreted, result.intent.edits))
+                Text(annotatedWish(interpreted, result.intent))
                     .font(wishFont)
                     .lineSpacing(6)
                     .fixedSize(horizontal: false, vertical: true)
@@ -198,10 +204,15 @@ struct DescribeEQView: View {
                     ForEach(Array(result.intent.edits.enumerated()), id: \.offset) { i, edit in
                         lyricRow(edit, index: i)
                     }
+                    ForEach(Array(result.intent.holds.enumerated()), id: \.offset) { i, hold in
+                        holdRow(hold, index: result.intent.edits.count + i)
+                    }
                 }
 
                 actions(result)
-                    .modifier(LyricLine(shown: resultShown, index: result.intent.edits.count, reduce: reduceMotion))
+                    .modifier(LyricLine(shown: resultShown,
+                                        index: result.intent.edits.count + result.intent.holds.count,
+                                        reduce: reduceMotion))
             }
             .padding(22)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -239,14 +250,18 @@ struct DescribeEQView: View {
     private func actions(_ r: TunerResult) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if r.engine == .onDevice {
-                Label("Interpreted by on-device AI — please check it matches.", systemImage: "sparkles")
+                Label(wishDE ? "Vom lokalen KI-Modell gedeutet — bitte prüfen, ob es passt."
+                             : "Interpreted by on-device AI — please check it matches.", systemImage: "sparkles")
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
-                Button { startOver() } label: { Label("Edit wish", systemImage: "pencil").oneLine() }
-                    .glassButton()
+                Button { startOver() } label: {
+                    Label(wishDE ? "Wunsch ändern" : "Edit wish", systemImage: "pencil").oneLine()
+                }
+                .glassButton()
                 Button { apply(r) } label: {
-                    Label(startedFlat ? "Create this EQ" : "Apply change", systemImage: "checkmark").oneLine()
+                    Label(startedFlat ? (wishDE ? "EQ erstellen" : "Create this EQ")
+                                      : (wishDE ? "Änderung anwenden" : "Apply change"), systemImage: "checkmark").oneLine()
                 }
                 .prominentButton()
             }
@@ -255,7 +270,7 @@ struct DescribeEQView: View {
 
     /// Nothing to apply (a limitation or an unclear wish): one honest line so they can rephrase.
     private func limitationLine(_ r: TunerResult) -> some View {
-        let m = EQTunerCopy.limitation(r.intent.limitation)
+        let m = EQTunerCopy.limitation(r.intent.limitation, de: wishDE)
         return Label(m.text, systemImage: m.icon)
             .font(.app(.subheadline)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -271,10 +286,33 @@ struct DescribeEQView: View {
                 .foregroundStyle(reduce ? Color.orange : Color.accentColor)
                 .symbolEffect(.bounce, value: resultShown)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(reduce ? "Less" : "More") \(edit.target.label)")
+                Text("\(wishDE ? (reduce ? "Weniger" : "Mehr") : (reduce ? "Less" : "More")) \(targetLabel(edit.target))")
                     .font(.app(.title3, weight: .demiBold))
-                Text("\(EQTunerCopy.intensity(edit.intensity))\(edit.gentle ? " · gentle" : "") · around \(freqLabel(edit.target.centerHz))")
+                Text("\(EQTunerCopy.intensity(edit.intensity, de: wishDE))\(edit.gentle ? (wishDE ? " · sanft" : " · gentle") : "") · \(wishDE ? "um" : "around") \(freqLabel(edit.target.centerHz))")
                     .font(.app(.caption)).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(LyricLine(shown: resultShown, index: index, reduce: reduceMotion))
+    }
+
+    /// A target the user asked to keep as-is: an "=" marker and a quiet "stays" line, so they see the wish landed.
+    private func holdRow(_ hold: EQTuner.Hold, index: Int) -> some View {
+        let name = targetLabel(hold.target)
+        let title = wishDE ? "\(name.prefix(1).uppercased() + name.dropFirst()) bleibt"
+                           : "\(name.prefix(1).uppercased() + name.dropFirst()) stays"
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: "equal")
+                .font(.headline).fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .symbolEffect(.bounce, value: resultShown)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.app(.title3, weight: .demiBold))
+                    .foregroundStyle(.secondary)
+                Text(wishDE ? "bleibt wie es ist" : "kept as it is")
+                    .font(.app(.caption)).foregroundStyle(.tertiary)
             }
             Spacer(minLength: 0)
         }
@@ -286,20 +324,56 @@ struct DescribeEQView: View {
         hz >= 1000 ? String(format: "%.1f kHz", hz / 1000) : "\(Int(hz.rounded())) Hz"
     }
 
-    /// The wish as an attributed string: recognised spans get the direction colour, the rest stays plain.
-    private func annotatedWish(_ input: String, _ edits: [EQTuner.Edit]) -> AttributedString {
+    /// Is the wish in German? Umlauts/ß or a common German word settle it cheaply; otherwise ask the system recogniser
+    /// (which is unreliable on very short strings, hence the heuristic first).
+    private func isGermanWish(_ s: String) -> Bool {
+        let lower = s.lowercased()
+        if lower.contains(where: { "äöüß".contains($0) }) { return true }
+        let padded = " \(lower) "
+        let deTokens = [" der ", " die ", " das ", " den ", " und ", " mehr ", " weniger ", " bitte ", " soll ",
+                        " sollen ", " nicht ", " wie ", " mir ", " ich ", " etwas ", " bisschen ", " zu ", " mit ",
+                        " aber ", " bleiben ", " bleiben ", " lass ", "höhen", "stimmen", "bässe", "wärme", "dünn",
+                        "dumpf", "matsch", "dröhn", "nervt", "näsel", "fülle"]
+        if deTokens.contains(where: { padded.contains($0) }) { return true }
+        let r = NLLanguageRecognizer()
+        r.processString(s)
+        return r.dominantLanguage == .german
+    }
+
+    /// Target label in the wish's language (the English labels live in RaceKit; German stays in the app).
+    private func targetLabel(_ t: EQTuner.Target) -> String {
+        guard wishDE else { return t.label }
+        switch t {
+        case .sibilance: return "Zischlaute (S)"
+        case .presence: return "Stimmen / Präsenz"
+        case .nasal: return "Näseln"
+        case .boxy: return "Topfigkeit"
+        case .mud: return "Matsch"
+        case .boom: return "Dröhnen"
+        case .bass: return "Bass"
+        case .air: return "Höhen / Luft"
+        case .warmth: return "Wärme"
+        }
+    }
+
+    /// The wish as an attributed string: edits get their direction colour, holds a neutral grey, the rest stays plain.
+    private func annotatedWish(_ input: String, _ intent: EQTuner.Intent) -> AttributedString {
         var s = AttributedString(input)
         s.foregroundColor = .primary
         let n = input.count
-        for edit in edits {
-            guard let span = edit.span else { continue }
+        func paint(_ span: EQTuner.Span?, _ color: Color) {
+            guard let span else { return }
             let start = max(0, span.start)
             let end = min(n, span.start + span.length)
-            guard start < end else { continue }
+            guard start < end else { return }
             let lo = s.index(s.startIndex, offsetByCharacters: start)
             let hi = s.index(s.startIndex, offsetByCharacters: end)
-            s[lo..<hi].foregroundColor = edit.direction == .reduce ? .orange : .accentColor
+            s[lo..<hi].foregroundColor = color
         }
+        for edit in intent.edits { paint(edit.span, edit.direction == .reduce ? .orange : .accentColor) }
+        // Holds get a concrete neutral grey (a hierarchical `.secondary` doesn't render through the text renderer) —
+        // clearly highlighted, but signalling "kept / unchanged" rather than a change.
+        for hold in intent.holds { paint(hold.span, .primary.opacity(0.45)) }
         return s
     }
 
@@ -315,13 +389,14 @@ struct DescribeEQView: View {
         resultShown = false
         sweep = 0
         interpreted = input
+        wishDE = isGermanWish(input)   // explain in the language they typed
         withAnimation(.easeOut(duration: 0.5)) { auraPulse = 1.8 }   // the aura blooms
         Task {
             let r = await EQTunerService.interpret(input)
             await MainActor.run {
                 result = r
                 running = false
-                guard !r.intent.edits.isEmpty else {
+                guard !(r.intent.edits.isEmpty && r.intent.holds.isEmpty) else {
                     resultShown = true
                     withAnimation(.easeInOut(duration: 0.7)) { auraPulse = 1 }
                     return
@@ -547,24 +622,31 @@ private struct LyricLine: ViewModifier {
 
 /// Shared user-facing copy for the Tuner, so the test bench and the real feature read the same.
 enum EQTunerCopy {
-    static func intensity(_ i: EQTuner.Intensity) -> String {
+    static func intensity(_ i: EQTuner.Intensity, de: Bool = false) -> String {
         switch i {
-        case .subtle: "subtle"
-        case .moderate: "moderate"
-        case .strong: "strong"
+        case .subtle: de ? "leicht" : "subtle"
+        case .moderate: de ? "moderat" : "moderate"
+        case .strong: de ? "stark" : "strong"
         }
     }
 
-    static func limitation(_ l: EQTuner.Limitation?) -> (text: String, icon: String) {
+    static func limitation(_ l: EQTuner.Limitation?, de: Bool = false) -> (text: String, icon: String) {
         switch l {
         case .spatial:
-            ("Soundstage / spaciousness isn't an EQ thing — that's stereo width and the hardware. For separation, try “muddy” or “not separated”.", "info.circle")
+            de ? ("Bühne / Räumlichkeit ist keine EQ-Sache — das ist Stereobreite und Hardware. Für Trennung versuch „matschig“ oder „nicht getrennt“.", "info.circle")
+               : ("Soundstage / spaciousness isn't an EQ thing — that's stereo width and the hardware. For separation, try “muddy” or “not separated”.", "info.circle")
         case .volume:
-            ("That's overall loudness, not tone — EQ won't change it.", "info.circle")
+            de ? ("Das ist die Gesamtlautstärke, keine Klangfarbe — das ändert ein EQ nicht.", "info.circle")
+               : ("That's overall loudness, not tone — EQ won't change it.", "info.circle")
         case .ambiguous:
-            ("That word is ambiguous — do you mean more body/warmth, or tame the hard mids? Say which.", "info.circle")
+            de ? ("Das Wort ist zweideutig — meinst du mehr Körper/Wärme, oder die harten Mitten zähmen? Sag, was.", "info.circle")
+               : ("That word is ambiguous — do you mean more body/warmth, or tame the hard mids? Say which.", "info.circle")
+        case .distortion:
+            de ? ("Verzerrung/Übersteuern ist die Aufnahme oder die Lautstärke — das kann ein EQ nicht sauber beheben. Dreh ggf. leiser.", "info.circle")
+               : ("Distortion/clipping is the source or the volume — EQ can't clean that up. Try turning it down.", "info.circle")
         case .none:
-            ("Too unclear to map confidently — try shorter and more precise.", "questionmark.circle")
+            de ? ("Zu unklar, um es sicher zuzuordnen — versuch's kürzer und genauer.", "questionmark.circle")
+               : ("Too unclear to map confidently — try shorter and more precise.", "questionmark.circle")
         }
     }
 }

@@ -26,6 +26,7 @@ object EQTuner {
         SPATIAL("spatial"),     // soundstage / width / imaging — not reliably an EQ thing
         VOLUME("volume"),       // overall loudness, not tone
         AMBIGUOUS("ambiguous"), // a word with two opposite EQ readings (e.g. "blechern": thin vs. harsh) — ask instead
+        DISTORTION("distortion"), // clipping / "verzerrt" — the source or the volume, not a tone EQ can clean up
     }
 
     /** A perceptual target. Each maps to a frequency region the apply step uses; the UI shows a friendly label. */
@@ -57,6 +58,15 @@ object EQTuner {
         val span: Span? = null,
     )
 
+    /**
+     * A target the user explicitly asked to leave unchanged ("keep the bass"). Not an edit — it changes nothing —
+     * but the UI shows it so the user sees that this part of the wish was understood too.
+     */
+    data class Hold(
+        val target: Target,
+        val span: Span? = null,
+    )
+
     data class Intent(
         val mode: Mode,
         /** Named base preset for [Mode.BUILD], best-effort, original case (e.g. "Electric Sound"). */
@@ -66,6 +76,8 @@ object EQTuner {
         val lowConfidence: Boolean,
         /** Set when the wish names something EQ can't do (spatial/volume) or is genuinely ambiguous. */
         val limitation: Limitation? = null,
+        /** Targets the user asked to keep unchanged. Confirmation only — they add no bands. */
+        val holds: List<Hold> = emptyList(),
     )
 
     // MARK: - Lexicon
@@ -97,19 +109,31 @@ object EQTuner {
             "kommen nicht durch", "kommt nicht durch", "nicht durch", "nicht gut durch", "nicht perfekt durch",
             "nicht so perfekt durch", "nicht richtig durch", "nicht ganz durch", "gehen unter", "geht unter",
             "untergeht", "untergehen", "zu weit weg", "zu weit hinten"), Target.PRESENCE, Direction.BOOST),
+        // Bare "clear"/"klar" ("keep the vocals clear", "klar bleiben") = keep/make presence present → boost.
+        Trigger(listOf("clear", "klar"), Target.PRESENCE, Direction.BOOST, wordBoundary = true),
         Trigger(listOf("nasal", "näsel", "quäk", "quak", "honky", "honkig", "durch die nase"), Target.NASAL, Direction.REDUCE),
         Trigger(listOf("topfig", "topf", "boxy", "kastig", "wie im karton", "karton", "schachtel", "hohl", "hollow"),
             Target.BOXY, Direction.REDUCE),
         // Muddiness = the lever for separation/clarity: congested / verschmiert / nicht getrennt / zu wenig räumlich.
         Trigger(listOf("mulmig", "matschig", "matsch", "matscht", "muddy", "mumpf", "verwaschen", "verschmiert", "tubby",
             "schwammig", "congested", "nicht getrennt", "schlechte trennung", "undurchsichtig", "unübersichtlich",
-            "undifferenziert", "undeutlich", "zu wenig räumlich", "wenig räumlich", "nicht räumlich"),
+            "undifferenziert", "undeutlich", "zu wenig räumlich", "wenig räumlich", "nicht räumlich",
+            // separation/blur: budget buds "smear" the low-mids so instruments run together.
+            "überlager", "zusammengematsch", "zusamengemantsch", "zusammengemantsch", "verschwimm",
+            "verschmolzen", "verschmilzt", "keine trennung", "wenig trennung", "mangelnde trennung",
+            "mehr trennung", "bessere trennung"),
             Target.MUD, Direction.REDUCE),
-        Trigger(listOf("dröhn", "wummer", "boomy", "boom", "brumm", "flabby", "zu viel bauch", "wabbelig"), Target.BOOM, Direction.REDUCE),
+        Trigger(listOf("dröhn", "wummer", "boomy", "boom", "brumm", "flabby", "zu viel bauch", "wabbelig",
+            "aufgebläh", "aufgeblasen", "bloated"), Target.BOOM, Direction.REDUCE),
         Trigger(listOf("dünn", "zu dünn", "kraftlos"), Target.BASS, Direction.BOOST),
         Trigger(listOf("thin"), Target.BASS, Direction.BOOST, wordBoundary = true),   // not "think", "within", "thing"
-        Trigger(listOf("basslastig", "bassig", "bassy"), Target.BASS, Direction.REDUCE),
-        Trigger(listOf("dumpf", "muffled", "stumpf", "verhangen", "dull", "muffig", "belegt", "veiled",
+        // A plain lack of low end → boost. "no"/"ohne"/"kaum" aren't boost cues, so these need to be spelled out.
+        Trigger(listOf("no bass", "kein bass", "ohne bass", "kaum bass", "wenig bass", "no low end", "no low-end",
+            "no sub-bass", "kein tiefgang", "no punch", "kein punch", "kein druck", "mehr druck",
+            "zu wenig druck", "mehr schub"), Target.BASS, Direction.BOOST),
+        Trigger(listOf("basslastig", "bassig", "bassy", "bass-heavy", "bass heavy", "bassbetont", "bassbetonung",
+            "dominanter bass", "bass dominiert", "zu viel tiefton"), Target.BASS, Direction.REDUCE),
+        Trigger(listOf("dumpf", "muffled", "muted", "stumpf", "verhangen", "dull", "muffig", "belegt", "veiled",
             "verschleiert", "too dark", "zu dunkel"), Target.AIR, Direction.BOOST),
         Trigger(listOf("matt"), Target.AIR, Direction.BOOST, wordBoundary = true),    // not "matter", "flatter"
         Trigger(listOf("brighter", "heller", "mehr glanz", "mehr luft"), Target.AIR, Direction.BOOST),
@@ -122,13 +146,13 @@ object EQTuner {
             "more fullness", "fuller", "voller", "mehr volumen", "mehr substanz", "mehr fundament", "more warmth"),
             Target.WARMTH, Direction.BOOST),
         Trigger(listOf("kalt", "zu digital", "klinisch", "clinical", "cold", "steril"), Target.WARMTH, Direction.BOOST),
-        Trigger(listOf("zu warm", "too warm"), Target.WARMTH, Direction.REDUCE),
+        Trigger(listOf("zu warm", "too warm", "overly warm", "zu warmer"), Target.WARMTH, Direction.REDUCE),
         // subject nouns — need a nearby direction cue
         Trigger(listOf("vocal", "vocals", "stimme", "stimmen", "gesang", "voices", "präsenz", "presence",
             "mitten", "mids", "mitteltöne", "mittelton"),
             Target.PRESENCE, null, requiresCue = true),
         Trigger(listOf("bass", "bäss", "tiefbass", "low end", "low-end", "sub-bass", "subbass", "untenrum", "unten rum",
-            "tiefen", "fundament", "wumms"), Target.BASS, null, requiresCue = true),
+            "tiefen", "fundament", "wumms", "punch", "schlagkraft"), Target.BASS, null, requiresCue = true),
         Trigger(listOf("höhen", "treble", "brillanz", "luftig", "luft", " air", "glanz", "obenrum"), Target.AIR, null, requiresCue = true),
         Trigger(listOf("wärme", "warmth", "warm", "körper", "body", "fülle", "fuelle", "fullness", "substanz"),
             Target.WARMTH, null, requiresCue = true),
@@ -136,7 +160,7 @@ object EQTuner {
 
     private val boostCues = listOf("mehr", "lauter", "stärker", "kräftiger", "zu wenig", "fehlt", "fehlen",
         "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheben",
-        "rauf", "schwach", "leise", "weak", "not enough", "nicht genug", "lacks")
+        "rauf", "schwach", "leise", "weak", "not enough", "nicht genug", "lacks", "underwhelming")
     private val reduceCues = listOf("zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
         "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
         "remove", "calm", "weg", "absenken", "zu stark", "overpowering",
@@ -148,6 +172,15 @@ object EQTuner {
     private val gentleCues = listOf("ohne zu übertreiben", "ohne sie zu übertreiben", "nicht übertreiben",
         "nicht übertrieben", "sanft", "dezent", "nicht nervig", "nicht zu viel",
         "natürlich", "subtle", "not too much", "keep it natural", "gentle", "behutsam")
+    /** "Leave this alone" phrases. Near a subject noun with no edit of its own, they mark a deliberate hold
+     * (e.g. "keep the bass"): shown as confirmation, never as a change. */
+    private val holdCues = listOf("keep the", "keep ", "leave the", "leave ", "don't touch", "dont touch",
+        "do not touch", "don't change", "dont change", "do not change", "unchanged",
+        "as is", "as-is", "stay the same", "stays the same", "leave alone",
+        "lass den", "lass die", "lass das", "lass mal den", "behalt", "beibehalten",
+        "nicht anfassen", "nicht ändern", "nicht verändern", "unverändert",
+        "wie er ist", "wie es ist", "wie sie ist", "so lassen", "gleich lassen",
+        "soll bleiben", "sollen bleiben", "bleiben wie")
     private val baseCues = listOf(" als basis", "als grundlage", "grundlage", "-preset", " preset", "preset ",
         "based on ", "start with ", "ausgehend von ", "starte mit ", "nimm den ", "nimm ")
     /** Casual ways to name a base ("mir gefällt X, aber …"). Name comes AFTER the cue; accepted only when it reads
@@ -160,7 +193,10 @@ object EQTuner {
         "mehr raum", "raumgefühl", "mehr weite", "stereobild", "ortung", "soundbühne")
     private val volumePhrases = listOf("lauter insgesamt", "insgesamt lauter", "mehr lautstärke",
         "zu leise insgesamt", "louder overall", "mehr volume")
-    private val ambiguousPhrases = listOf("blechern", "blechdose", "tinny")
+    private val ambiguousPhrases = listOf("blechern", "blechdose", "tinny", "metallic", "metallisch", "metallically")
+    // Distortion/clipping is the recording or the volume, not a tone — EQ can't clean it up, so we say so honestly.
+    private val distortionPhrases = listOf("distortion", "distorted", "distorts", "verzerrt", "verzerrung",
+        "verzerren", "clipping", "clippt", "übersteuert", "übersteuern", "zerrt")
 
     /** How close (characters) a direction cue must be to a subject noun to count as its instruction. */
     private const val CUE_WINDOW = 20
@@ -243,18 +279,42 @@ object EQTuner {
 
         val sorted = byTarget.values.sortedBy { it.span?.start ?: Int.MAX_VALUE }
 
+        // Deliberate "keep X" holds: a subject noun with no edit of its own that sits next to a "leave it alone" cue.
+        // They add nothing to the curve; they're shown so the user sees that this part of the wish landed too.
+        val holds = ArrayList<Hold>()
+        val holdPos = positions(holdCues, editText)
+        if (holdPos.isNotEmpty()) {
+            for (trig in triggers) {
+                if (!trig.requiresCue) continue
+                if (byTarget.containsKey(trig.target) || holds.any { it.target == trig.target }) continue
+                for (phrase in trig.phrases) {
+                    val at = indexOfPhrase(phrase, editText, trig.wordBoundary) ?: continue
+                    val hc = holdPos.filter { hcp ->
+                        kotlin.math.abs(hcp - at) <= CUE_WINDOW &&
+                            commas.none { it > minOf(hcp, at) && it < maxOf(hcp, at) }
+                    }.minByOrNull { kotlin.math.abs(it - at) } ?: continue
+                    val s0 = minOf(hc, at)
+                    val s1 = at + phrase.length
+                    holds.add(Hold(trig.target, if (spansReliable) Span(s0, s1 - s0) else null))
+                    break
+                }
+            }
+            holds.sortBy { it.span?.start ?: Int.MAX_VALUE }
+        }
+
         // Only when nothing concrete was recognised: did the user ask for something EQ can't do, or something ambiguous?
         var limitation: Limitation? = null
-        if (sorted.isEmpty()) {
+        if (sorted.isEmpty() && holds.isEmpty()) {
             limitation = when {
                 ambiguousPhrases.any { editText.contains(it) } -> Limitation.AMBIGUOUS
+                distortionPhrases.any { editText.contains(it) } -> Limitation.DISTORTION
                 spatialPhrases.any { editText.contains(it) } -> Limitation.SPATIAL
                 volumePhrases.any { editText.contains(it) } -> Limitation.VOLUME
                 else -> null
             }
         }
 
-        return Intent(mode, base, sorted.take(4), sorted.isEmpty(), limitation)
+        return Intent(mode, base, sorted.take(4), sorted.isEmpty() && holds.isEmpty(), limitation, holds.take(4))
     }
 
     // MARK: - Helpers

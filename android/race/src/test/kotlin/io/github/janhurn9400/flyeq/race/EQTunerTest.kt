@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.race
 
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
@@ -45,6 +46,12 @@ class EQTunerTest {
                 "${it.getValue("target").jsonPrimitive.content}:${it.getValue("direction").jsonPrimitive.content}"
             }.toSet()
             assertEquals("edits (target:direction): $text", wantSet, gotSet)
+
+            (c["holds"] as? JsonArray)?.let { holds ->
+                val wantHolds = holds.map { it.jsonPrimitive.content }.toSet()
+                val gotHolds = intent.holds.map { it.target.id }.toSet()
+                assertEquals("holds: $text", wantHolds, gotHolds)
+            }
 
             for (w in want) {
                 val tgt = w.getValue("target").jsonPrimitive.content

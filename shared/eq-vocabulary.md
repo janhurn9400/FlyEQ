@@ -13,15 +13,15 @@ mixing cheat-sheets; they are starting points, not laws — the chip and the ear
 
 | Target | Region | Fault words (→ reduce) | Lacking words (→ boost) |
 |---|---|---|---|
-| `bass` | ~60 Hz, sub/low | bassy, basslastig, "too much bass" | thin, dünn, kraftlos, "needs more bass", "zu wenig bass" |
-| `boom` | ~90 Hz | boomy, dröhnt, wummert, brummt, flabby | — (you rarely ask for *more* boom) |
-| `mud` | ~250 Hz low-mids | muddy, matschig, mulmig, verwaschen, **verschmiert, congested, nicht getrennt, zu wenig räumlich** | — |
+| `bass` | ~60 Hz, sub/low | bassy, basslastig, "too much bass", **bass-heavy, bassbetont, dominanter Bass** | thin, dünn, kraftlos, "needs more bass", "zu wenig bass", **no bass, kein Bass, no/lacks punch, mehr Druck, underwhelming bass** |
+| `boom` | ~90 Hz | boomy, dröhnt, wummert, brummt, flabby, **aufgebläht, bloated** | — (you rarely ask for *more* boom) |
+| `mud` | ~250 Hz low-mids | muddy, matschig, mulmig, verwaschen, **verschmiert, congested, nicht getrennt, zu wenig räumlich, überlagern sich, zusammengematscht, verschwimmt, keine/mehr Trennung** | — |
 | `boxy` | ~450 Hz | boxy, topfig, hohl, "wie im Karton" | — |
 | `nasal` | ~1 kHz | nasal, honky, quäkig, "durch die Nase" | — |
 | `presence` | ~3 kHz upper-mid | schrill, harsch, aggressiv, spitz, "too forward", shouty | recessed, buried, distant, unclear, "zu leise", klarer, **detaillierter / mehr Details** |
 | `sibilance` | ~7 kHz | zischelt, sibilant, "das S zu scharf", de-ess | — |
-| `air` | ~11 kHz+ | grell, "zu hell", höhenlastig, "harsh highs" | dull, dumpf, muffled, veiled, verhangen, "too dark" |
-| `warmth` | ~220 Hz | "too warm" | cold, clinical, steril, "needs more warmth", wärmer, **body, more body, fuller, fullness, voller, mehr fülle, substanz** |
+| `air` | ~11 kHz+ | grell, "zu hell", höhenlastig, "harsh highs" | dull, dumpf, muffled, **muted**, veiled, verhangen, "too dark" |
+| `warmth` | ~220 Hz | "too warm", **overly warm** | cold, clinical, steril, "needs more warmth", wärmer, **body, more body, fuller, fullness, voller, mehr fülle, substanz** |
 
 **Direction is the easy thing to get wrong.** A word that names a *fault* in a region is a request to turn that
 region *down* — never flip it to a boost. This is where the on-device model fails most (an automated check flipped
@@ -45,7 +45,9 @@ The Tuner returns a `limitation` (and no edit) rather than guess:
 
 - **`spatial`** — soundstage, width, imaging, Bühne, "mehr Raum". Not a tonal control.
 - **`volume`** — "lauter insgesamt", overall loudness. That's level, not tone.
-- **`ambiguous`** — a word with two opposite EQ readings. The main one is **blechern / tinny**: it can mean *thin*
+- **`distortion`** — distortion, distorted, clipping, verzerrt, übersteuert. That's the source or the volume (clipping),
+  not a tone EQ can clean up. Common on cheap buds "at high volume" / "when maxed out" → the honest answer is to turn it down.
+- **`ambiguous`** — a word with two opposite EQ readings. The main one is **blechern / tinny / metallic**: it can mean *thin*
   (lacking body → warmth/bass boost) **or** *harsh/metallic* (too much upper-mid → presence/nasal cut). German lay
   use leans "dünn und blechern" (thin). Because it's a coin-flip, the Tuner asks instead of picking — "more
   body/warmth, or tame the hard mids?" **The words that answer own suggestion — "more body", "mehr fülle",

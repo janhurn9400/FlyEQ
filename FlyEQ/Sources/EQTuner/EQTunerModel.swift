@@ -47,7 +47,8 @@ enum EQTunerModel {
     Turn a region UP only when the user asks for MORE of it or says it is LACKING / missing / hidden:
     - "vocals recessed / buried / distant / unclear / too quiet", "bring vocals out", "make vocals clearer / präsenter",
       "vocals/mids/Mitten don't come through / kommen nicht durch / gehen unter" → presence BOOST.
-    - "needs more bass", "zu wenig bass", "thin", "dünn", "lacks punch" → bass BOOST.
+    - "needs more bass", "zu wenig bass", "thin", "dünn", "no bass", "kein Bass", "lacks punch", "no punch",
+      "mehr Druck", "weak/underwhelming bass" → bass BOOST. ("bass-heavy", "bassbetont", "dominanter Bass" → bass REDUCE.)
     - "dull", "dumpf", "muffled", "veiled", "verhangen", "too dark", "zu dunkel" → air BOOST.
     - "cold", "clinical", "steril", "needs more warmth", "wärmer" → warmth BOOST.
     - "more body", "fuller", "fullness", "voller", "mehr fülle", "more substance" → warmth BOOST (low-mid body).
@@ -59,8 +60,9 @@ enum EQTunerModel {
     THINGS EQ CANNOT DO — set lowConfidence=true and leave edits EMPTY; do NOT map them onto any band:
     - soundstage / stereo width / imaging / "Bühne" / "breiter" / "mehr Raum" — spatial, not tonal.
     - overall loudness / "lauter insgesamt" — that is volume, not tone.
+    - distortion / clipping / "verzerrt" / "übersteuert" — that is the source or the volume, not something EQ cleans up.
     AMBIGUOUS words (two opposite readings) — also lowConfidence=true, edits EMPTY, do NOT guess:
-    - "blechern" / "tinny" can mean thin (lacking body) OR harsh (too much upper-mid). Don't pick one.
+    - "blechern" / "tinny" / "metallic" can mean thin (lacking body) OR harsh (too much upper-mid). Don't pick one.
 
     intensity: "subtle", "moderate" or "strong" — from words like "a little"/"etwas"/"ein bisschen" (subtle) vs
     "way too"/"viel zu"/"extrem" (strong); otherwise "moderate".
