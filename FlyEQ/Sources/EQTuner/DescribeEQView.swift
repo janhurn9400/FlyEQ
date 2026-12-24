@@ -568,9 +568,12 @@ struct DescribeEQView: View {
         current.bands = bands
         current.base = base
         current.mode = .parametric
-        // A fresh EQ built from a description carries the feature's name, so it stands out in the list as one the
-        // user spoke into being rather than a generic "My EQ N".
-        if startedFlat { current.name = describeName() }
+        // A fresh EQ built from a description carries the feature's name and a ✨ in the list, so it stands out as
+        // one the user spoke into being rather than a generic "My EQ N".
+        if startedFlat {
+            current.name = describeName()
+            current.described = true
+        }
         applied += 1                  // success tap
         model.updateCustom(current)   // stores and, while active, sends live via the approved 0x0E03 path
         dismiss()

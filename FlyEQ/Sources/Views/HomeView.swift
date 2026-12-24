@@ -341,12 +341,12 @@ struct HomeView: View {
     private func customRow(_ eq: CustomEQ) -> some View {
         HStack {
             Button { model.applyCustom(eq.id) } label: {
-                EQRowLabel(title: eq.name, symbol: eq.found == nil ? "waveform.path.ecg" : FoundSound.symbol,
+                EQRowLabel(title: eq.name, symbol: eq.rowSymbol,
                            selected: model.eqChoice == .custom(eq.id),
                            pending: (model.isSendingCustom && model.activeCustomID == eq.id)
                                || (model.pendingSlot != nil && model.pendingSlot == model.savedSlot(eq)?.index),
                            curve: AirohaPEQ.responseDB(eq.bands, at: PEQFit.grid), centered: false,
-                           subtitle: eq.found == nil ? nil : String(localized: "Your personal sound"))
+                           subtitle: eq.rowSubtitle)
             }
             .disabled(!model.canWrite)
             BudsStatusButton(eq: eq)

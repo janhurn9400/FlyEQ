@@ -183,7 +183,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
             val taken = list.filter { it.id != current.id }.map { it.name }.toSet()
             var name = "Describe your sound"
             if (name in taken) { var n = 2; while ("Describe your sound $n" in taken) n++; name = "Describe your sound $n" }
-            updated = updated.copy(name = name)
+            updated = updated.copy(name = name, described = true)
         }
         model.updateCustom(updated)
         onBack()

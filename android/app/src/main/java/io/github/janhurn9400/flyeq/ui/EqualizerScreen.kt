@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Share
 import io.github.janhurn9400.flyeq.ui.share.ImportButton
@@ -399,8 +400,9 @@ private fun CustomRow(
         // In the Aura look the row is see-through (the card behind is the pane), so the swipe colours only show while swiping.
         Box(Modifier.background(if (LocalAppLook.current.aura != null) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer)) {
             PresetRow(
-                title = eq.name, icon = if (eq.found != null) Icons.Rounded.LibraryMusic else Icons.Rounded.GraphicEq,
-                curve = db, selected = selected, pending = pending, found = eq.found != null,
+                title = eq.name,
+                icon = if (eq.found != null) Icons.Rounded.LibraryMusic else if (eq.described) Icons.Rounded.AutoAwesome else Icons.Rounded.GraphicEq,
+                curve = db, selected = selected, pending = pending, found = eq.found != null, described = eq.described,
                 enabled = enabled, onClick = onClick, onLongClick = { menu = true },
                 extra = {
                     budsButton()
@@ -430,13 +432,16 @@ private fun PresetRow(
     onLongClick: (() -> Unit)? = null, extra: @Composable () -> Unit = {}, absolute: Boolean = false,
     /** An EQ from "Find my sound": tinted badge and a line under the name. */
     found: Boolean = false,
+    /** An EQ built by "Describe your sound": same tinted badge and its own line under the name. */
+    described: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
     val haptics = LocalHapticFeedback.current
-    val badge by animateColorAsState(when { selected -> scheme.primary; found -> scheme.primaryContainer; else -> scheme.surfaceContainerHighest },
+    val special = found || described
+    val badge by animateColorAsState(when { selected -> scheme.primary; special -> scheme.primaryContainer; else -> scheme.surfaceContainerHighest },
         motion.defaultEffectsSpec(), label = "badge")
-    val badgeContent by animateColorAsState(when { selected -> scheme.onPrimary; found -> scheme.onPrimaryContainer; else -> scheme.onSurfaceVariant },
+    val badgeContent by animateColorAsState(when { selected -> scheme.onPrimary; special -> scheme.onPrimaryContainer; else -> scheme.onSurfaceVariant },
         motion.defaultEffectsSpec(), label = "badgeContent")
     ListItem(
         // Own EQs carry more buttons: their curve goes under the name, so the name keeps its room.
@@ -444,6 +449,8 @@ private fun PresetRow(
             {
                 Column {
                     if (found) Text(stringResource(R.string.found_subtitle), color = scheme.primary,
+                        style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    else if (described) Text(stringResource(R.string.describe_eq_subtitle), color = scheme.primary,
                         style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     MiniCurve(curve, if (selected) scheme.primary else scheme.outline, centered = false, width = 88.dp, height = 20.dp)
                 }

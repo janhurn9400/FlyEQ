@@ -62,6 +62,8 @@ data class CustomEQ(
     val slotHearing: List<PEQBand>? = null,
     /** Set when "Find my sound" made this EQ: its original result. Stays when the EQ is adjusted later. */
     val found: FoundSound? = null,
+    /** Set when "Describe your sound" built this EQ from a description (marks the row with a ✨). */
+    val described: Boolean = false,
 ) {
     /** Still exactly what "Find my sound" found (not adjusted since). */
     val isUnchangedFind: Boolean

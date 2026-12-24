@@ -64,6 +64,17 @@ extension CustomEQ {
         guard let found else { return false }
         return base == found.base && bands == found.bands
     }
+
+    /// Icon for a list row: a found EQ, a described one (✨), or a plain custom curve.
+    var rowSymbol: String { found != nil ? FoundSound.symbol : (described ? "sparkles" : "waveform.path.ecg") }
+    /// Found and described EQs are tinted so they stand out from hand-made ones.
+    var rowTinted: Bool { found != nil || described }
+    /// A one-line note under the name for the special kinds.
+    var rowSubtitle: String? {
+        if found != nil { return String(localized: "Your personal sound") }
+        if described { return String(localized: "Built from your description") }
+        return nil
+    }
 }
 
 /// A user-defined EQ curve. Only parameters, never raw RACE bytes (CLAUDE.md, Phase 5): the app always builds
@@ -90,6 +101,8 @@ struct CustomEQ: Codable, Identifiable, Hashable {
     var slotHearing: [PEQBand]?
     /// Set when "Find my sound" made this EQ: its original result. Stays when the EQ is adjusted later.
     var found: FoundSound?
+    /// Set when "Describe your sound" built this EQ from a description (marks the row with a ✨).
+    var described = false
 
     var advanced: Bool { mode == .parametric }
 
@@ -103,7 +116,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         self.base = base
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing, found }
+    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing, found, described }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -120,6 +133,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         try c.encodeIfPresent(slotBase.map { Int($0.rawValue) }, forKey: .slotBase)
         try c.encodeIfPresent(slotHearing, forKey: .slotHearing)
         try c.encodeIfPresent(found, forKey: .found)
+        if described { try c.encode(true, forKey: .described) }
     }
 
     init(from decoder: Decoder) throws {
@@ -142,6 +156,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         slotBase = try c.decodeIfPresent(Int.self, forKey: .slotBase).flatMap { EQPreset(rawValue: UInt8(clamping: $0)) }
         slotHearing = try c.decodeIfPresent([PEQBand].self, forKey: .slotHearing)
         found = try? c.decodeIfPresent(FoundSound.self, forKey: .found)
+        described = try c.decodeIfPresent(Bool.self, forKey: .described) ?? false
     }
 
     /// A flat new curve on top of `base` (the preset that is playing, so the sound does not change when applied).

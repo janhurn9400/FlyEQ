@@ -90,6 +90,7 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
                 put("found", JSONObject().put("tone", JSONArray(f.tone)).put("baseIndex", f.base.raw).put("date", f.date).put("axes", f.axes)
                     .apply { f.tuning?.let { put("tuning", bandsJSON(it)) }; f.chosen?.let { put("chosen", JSONArray(it)) } })
             }
+            if (e.described) put("described", true)
         }
 
     private fun decode(o: JSONObject): CustomEQ {
@@ -113,6 +114,7 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
                     f.optLong("date"), bands(f.optJSONArray("tuning")), f.optInt("axes", 1),
                     f.optJSONArray("chosen")?.let { c -> (0 until c.length()).map { c.getDouble(it) } }?.takeIf { it.size == 3 })
             },
+            described = o.optBoolean("described", false),
         )
     }
 

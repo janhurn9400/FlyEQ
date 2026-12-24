@@ -590,6 +590,7 @@
     <string name="my_sound">Find my sound</string>
     <string name="my_sound_n">Find my sound %1$d</string>
     <string name="found_subtitle">Your personal sound</string>
+    <string name="describe_eq_subtitle">Built from your description</string>
     <string name="found_tab_result">Result</string>
     <string name="found_tab_adjust">Adjust</string>
     <string name="found_summary">Found with Find my sound on %1$s, built on %2$s.</string>

@@ -588,6 +588,7 @@
     <string name="my_sound">Meinen Klang finden</string>
     <string name="my_sound_n">Meinen Klang finden %1$d</string>
     <string name="found_subtitle">Dein persönlicher Klang</string>
+    <string name="describe_eq_subtitle">Aus deiner Beschreibung</string>
     <string name="found_tab_result">Ergebnis</string>
     <string name="found_tab_adjust">Anpassen</string>
     <string name="found_summary">Mit „Meinen Klang finden“ am %1$s gefunden, aufgebaut auf %2$s.</string>
