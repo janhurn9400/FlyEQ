@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -113,7 +114,7 @@ private fun EQMode.summary() = when (this) {
 /** Editor for one custom EQ. Every change is stored and, while the curve is active, sent live. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (String) -> Unit, onFindSound: () -> Unit = {}) {
+fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (String) -> Unit, onFindSound: () -> Unit = {}, onDescribe: (String) -> Unit = {}) {
     val list by model.customEQs.collectAsStateWithLifecycle()
     val active by model.activeCustomID.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
@@ -149,6 +150,7 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
                                 modifier = Modifier.padding(start = 4.dp))
                         }
                     }
+                    if (eq != null) IconButton(onClick = { onDescribe(id) }) { Icon(Icons.Rounded.AutoAwesome, stringResource(R.string.describe_your_sound)) }
                     if (eq != null) IconButton(onClick = { onShare(id) }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
                 },
             )

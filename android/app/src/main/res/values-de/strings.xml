@@ -310,6 +310,7 @@
     <string name="theme_dark">Dunkel</string>
     <string name="aura_custom">Eigene</string>
     <string name="appearance">Darstellung</string>
+    <string name="describe_your_sound">Klang beschreiben</string>
     <string name="style_standard">Standard</string>
     <string name="style_aura">Aura</string>
     <string name="mode_system">System</string>

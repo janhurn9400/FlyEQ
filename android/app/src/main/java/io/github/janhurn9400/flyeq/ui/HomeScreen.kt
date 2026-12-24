@@ -196,8 +196,10 @@ private fun Page(
         page == "gallery" -> io.github.janhurn9400.flyeq.ui.share.GalleryScreen(model, onBack = close, onFindSound = { openTask("sound") })
         page.startsWith("settings:") -> SettingsPageScreen(model, SettingsPage.valueOf(page.removePrefix("settings:")), onBack = close,
             onShowLog = { open("log") }, onScanTransfer = { open("scan:transfer") })
+        page.startsWith("describe:") -> DescribeScreen(model, page.removePrefix("describe:"), onBack = close)
         page.startsWith("eq:") || page.startsWith("new:") ->
-            EQEditorScreen(model, page.substringAfter(':'), onBack = close, onShare = { open("share:$it") }, onFindSound = { openTask("sound") })
+            EQEditorScreen(model, page.substringAfter(':'), onBack = close, onShare = { open("share:$it") },
+                onFindSound = { openTask("sound") }, onDescribe = { open("describe:$it") })
         page.startsWith("share:") -> ShareScreen(model, page.removePrefix("share:"), onBack = close)
         page == "scan" || page == "scan:transfer" -> {
             val transfer = page == "scan:transfer"

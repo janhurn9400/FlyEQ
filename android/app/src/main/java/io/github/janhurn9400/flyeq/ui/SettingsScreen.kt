@@ -107,6 +107,8 @@ enum class SettingsPage(val title: Int, val icon: ImageVector) {
     SPATIAL(R.string.section_spatial, Icons.Rounded.SpatialAudio),
     /** Read only: what the buds report beyond the options FlyEQ can change. */
     MORE(R.string.extra_page, Icons.AutoMirrored.Rounded.List),
+    /** The Describe-your-sound feature's own settings (replay the intro, local history of wishes). Lives under Sound. */
+    DESCRIBE(R.string.describe_your_sound, Icons.Rounded.AutoAwesome),
     APPEARANCE(R.string.appearance, Icons.Rounded.Palette),
     TRANSFER(R.string.transfer_title, Icons.Rounded.SwapHoriz),
     UPDATES(R.string.section_updates, Icons.Rounded.SystemUpdate),
@@ -150,6 +152,8 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             if (!buds.isReady) item { Footer(stringResource(R.string.not_connected_footer)) }
             // Not an EQ: the result is worked into every EQ automatically, so it lives here.
             item { HearingSection(model, buds, onHearing, onFindSound) }
+            // "Describe your sound" is about the sound, so its settings sit with Sound (mirrors the iPhone/Mac layout).
+            item { Section(null) { PageRow(SettingsPage.DESCRIBE, onOpen) } }
             val budsPages = listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.SPATIAL, SettingsPage.MORE)
                 .filter { it.shows(buds, model) }
             if (budsPages.isNotEmpty()) item {
@@ -291,6 +295,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                     }
                     item { Footer(stringResource(R.string.extra_footer)) }
                 }
+                SettingsPage.DESCRIBE -> item { DescribeSettingsSection() }
                 SettingsPage.APPEARANCE -> item { AppearanceSection(title = false) }
                 SettingsPage.TRANSFER -> {
                     item { TransferSection(model, onScanTransfer) }
