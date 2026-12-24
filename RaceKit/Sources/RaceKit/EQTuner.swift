@@ -244,6 +244,10 @@ public enum EQTuner {
 
     /// How close (characters) a direction cue must be to a subject noun to count as its instruction.
     private static let cueWindow = 20
+    /// "ohne …" / "without …" rules out the quality word that follows it in the same clause (e.g. "klarer, ohne sie
+    /// zu schrill zu machen"): that word is a constraint, not an instruction, so it must not create an edit.
+    private static let negationCues = ["ohne", "without"]
+    private static let negationWindow = 40
 
     // MARK: - Parse
 
@@ -286,6 +290,13 @@ public enum EQTuner {
         let boostPos = positions(of: boostCues, in: editText)
         let reducePos = positions(of: reduceCues, in: editText)
         let commas = scan.indices.filter { scan[$0] == "," }
+        // A quality word that sits after an "ohne"/"without" in the same clause is explicitly ruled out, not requested.
+        let negationPos = positions(of: negationCues, in: editText)
+        func isNegated(_ at: Int) -> Bool {
+            negationPos.contains { np in
+                np < at && at - np <= negationWindow && !commas.contains { $0 > np && $0 < at }
+            }
+        }
         let gentle = gentleCues.contains { editText.contains($0) }
         let intensity: Intensity = strongCues.contains(where: { editText.contains($0) }) ? .strong
             : (subtleCues.contains(where: { editText.contains($0) }) ? .subtle : .moderate)
@@ -296,6 +307,7 @@ public enum EQTuner {
             guard byTarget[trig.target] == nil else { continue }
             for phrase in trig.phrases {
                 guard let at = index(of: phrase, in: editText, boundary: trig.wordBoundary) else { continue }
+                if isNegated(at) { continue }   // "ohne … schrill": ruled out, not an instruction
                 let dir: Direction
                 if let f = trig.forced {
                     dir = f

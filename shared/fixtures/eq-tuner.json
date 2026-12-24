@@ -1137,6 +1137,42 @@
           "target": "air"
         }
       ]
+    },
+    {
+      "text": "die vocals klarer ohne sie zu schrill zu machen",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "presence"
+        }
+      ]
+    },
+    {
+      "text": "make the vocals clearer without making them harsh",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "presence"
+        }
+      ]
+    },
+    {
+      "text": "weniger Bass ohne Matsch",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "mehr Höhen ohne dass es schrill wird",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ]
     }
   ]
 }

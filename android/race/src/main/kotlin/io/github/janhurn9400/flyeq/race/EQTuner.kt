@@ -203,6 +203,10 @@ object EQTuner {
 
     /** How close (characters) a direction cue must be to a subject noun to count as its instruction. */
     private const val CUE_WINDOW = 20
+    // "ohne …" / "without …" rules out the quality word that follows it in the same clause (a constraint, not an
+    // instruction), so the negated word must not create an edit.
+    private val negationCues = listOf("ohne", "without")
+    private const val NEGATION_WINDOW = 40
 
     // MARK: - Parse
 
@@ -251,6 +255,11 @@ object EQTuner {
         val boostPos = positions(boostCues, editText)
         val reducePos = positions(reduceCues, editText)
         val commas = scan.indices.filter { scan[it] == ',' }
+        // A quality word after an "ohne"/"without" in the same clause is explicitly ruled out, not requested.
+        val negationPos = positions(negationCues, editText)
+        fun isNegated(at: Int) = negationPos.any { np ->
+            np < at && at - np <= NEGATION_WINDOW && commas.none { it > np && it < at }
+        }
         val gentle = gentleCues.any { editText.contains(it) }
         val intensity: Intensity = when {
             strongCues.any { editText.contains(it) } -> Intensity.STRONG
@@ -263,6 +272,7 @@ object EQTuner {
             if (byTarget.containsKey(trig.target)) continue
             for (phrase in trig.phrases) {
                 val at = indexOfPhrase(phrase, editText, trig.wordBoundary) ?: continue
+                if (isNegated(at)) continue   // "ohne … schrill": ruled out, not an instruction
                 val dir: Direction
                 if (trig.forced != null) {
                     dir = trig.forced
