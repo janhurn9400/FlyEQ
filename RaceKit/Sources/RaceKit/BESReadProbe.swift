@@ -67,16 +67,29 @@ public final class BESReadProbe: NSObject {
 
     /// Finds the BES peripheral and runs the getter reads on it. `name` is the expected device name (from the
     /// unknown-earbuds report); it lets the scan fallback pick the right buds out of everything nearby.
-    public func read(name: String? = nil, _ reads: [BES.Read] = BES.Read.allCases) async throws(ProbeError) -> Result {
+    ///
+    /// `identifiers` are peripherals the GATT survey already discovered (its scan hits). The BES control GATT does
+    /// not put its service UUID in the advertisement and its BLE name (e.g. "CsPro2 Hyb") differs from the connected
+    /// audio name, so a service- or name-filtered scan misses it — but the survey saw it and knows its identifier.
+    /// `retrievePeripherals(withIdentifiers:)` works across centrals of the same app, so we can reach exactly that
+    /// peripheral here. Each candidate is tried and kept only if it actually offers the BES service.
+    public func read(name: String? = nil, identifiers: [UUID] = [],
+                     _ reads: [BES.Read] = BES.Read.allCases) async throws(ProbeError) -> Result {
         let central = try await poweredCentral()
         wantName = name
         // 1) Fast path: a peripheral already connected as a BLE central that offers the BES service.
-        if let p = central.retrieveConnectedPeripherals(withServices: [Self.service]).first {
-            return try await run(p, reads: reads)
+        for p in central.retrieveConnectedPeripherals(withServices: [Self.service]) {
+            if let r = try await attempt(p, reads: reads) { return r }
         }
-        // 2) The buds are connected as classic audio, so they are not in (1). Scan for the advertiser and connect.
-        if let p = await scan(seconds: 12) {
-            return try await run(p, reads: reads)
+        // 2) Peripherals the survey already found (the control GATT isn't discoverable by a service/name scan).
+        if !identifiers.isEmpty {
+            for p in central.retrievePeripherals(withIdentifiers: identifiers) {
+                if let r = try await attempt(p, reads: reads) { return r }
+            }
+        }
+        // 3) Last resort: the buds are connected as classic audio, so scan for the advertiser and connect.
+        if let p = await scan(seconds: 12), let r = try await attempt(p, reads: reads) {
+            return r
         }
         throw .notFound
     }
@@ -124,7 +137,9 @@ public final class BESReadProbe: NSObject {
         }
     }
 
-    private func run(_ p: CBPeripheral, reads: [BES.Read]) async throws(ProbeError) -> Result {
+    /// Connects to `p`, and if it offers the BES control service, runs the getters on it. Returns nil (no throw) when
+    /// the peripheral can't be connected or doesn't have the service, so the caller can try the next candidate.
+    private func attempt(_ p: CBPeripheral, reads: [BES.Read]) async throws(ProbeError) -> Result? {
         guard let central else { throw .bluetoothUnavailable }
         p.delegate = self
         current = p
@@ -137,17 +152,17 @@ public final class BESReadProbe: NSObject {
         }
 
         if p.state != .connected {
-            guard await wait(seconds: 10, { central.connect(p) }), p.state == .connected else { throw .notFound }
+            guard await wait(seconds: 10, { central.connect(p) }), p.state == .connected else { return nil }
         }
         guard await wait(seconds: 10, { p.discoverServices([Self.service]) }),
-              let service = p.services?.first(where: { $0.uuid == Self.service }) else { throw .notFound }
+              let service = p.services?.first(where: { $0.uuid == Self.service }) else { return nil }
         guard await wait(seconds: 10, { p.discoverCharacteristics([Self.txUUID, Self.rxUUID], for: service) }) else {
-            throw .notFound
+            return nil
         }
         let chars = service.characteristics ?? []
         tx = chars.first { $0.uuid == Self.txUUID }
         rx = chars.first { $0.uuid == Self.rxUUID }
-        guard let tx, let rx else { throw .notFound }
+        guard let tx, let rx else { return nil }
 
         _ = await wait(seconds: 5) { p.setNotifyValue(true, for: rx) }
 

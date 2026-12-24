@@ -12,14 +12,25 @@ struct BESReadSection: View {
     @State private var rows: [(String, String)] = []
     @State private var errorText: String?
 
-    /// The section appears only once a BES device is in the report.
-    private var device: UnknownDevice? { probe.devices.first { $0.guess == "bes" } }
+    /// The section appears only once a BES device is in the report. Prefer the one that actually exposes the BES
+    /// control service (the scanned control GATT, e.g. "CsPro2 Hyb"), not just any BES-guessed device — the connected
+    /// classic-audio side is listed first but doesn't answer the control frames.
+    private var device: UnknownDevice? {
+        let bes = probe.devices.filter { $0.guess == "bes" }
+        return bes.first { BES.canProbe(uuids: ($0.services ?? []).map(\.uuid)) } ?? bes.first
+    }
+
+    /// Peripherals the survey already discovered (its picked scan hits, and anything it guessed as BES). The BES
+    /// control GATT isn't reachable by a service/name scan, so we hand its identifier to the probe directly.
+    private var candidateIdentifiers: [UUID] {
+        Array(Set(probe.hits.filter { probe.picked.contains($0.id) || $0.device.guess == "bes" }.map(\.id)))
+    }
 
     var body: some View {
         if let device {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Read test over Bluetooth").font(.app(.headline, weight: .demiBold))
-                Text("For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. These commands are not yet confirmed on real BES earbuds, so the earbuds may simply not answer.")
+                Text("For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Keep the HBluetooth app open while reading — the earbuds' control channel is only active then. These commands are not yet confirmed on real BES earbuds, so the earbuds may simply not answer.")
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -56,7 +67,7 @@ struct BESReadSection: View {
         rows = []
         defer { running = false }
         do {
-            let result = try await BESReadProbe().read(name: device.name)
+            let result = try await BESReadProbe().read(name: device.name, identifiers: candidateIdentifiers)
             var map: [String: String] = [:]
             for answer in result.answers {
                 let frameHex = answer.read.frame.map { String(format: "%02X", $0) }.joined(separator: " ")
