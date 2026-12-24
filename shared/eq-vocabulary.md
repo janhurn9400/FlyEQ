@@ -18,7 +18,8 @@ mixing cheat-sheets; they are starting points, not laws — the chip and the ear
 | `mud` | ~250 Hz low-mids | muddy, matschig, mulmig, verwaschen, **verschmiert, congested, nicht getrennt, zu wenig räumlich, überlagern sich, zusammengematscht, verschwimmt, keine/mehr Trennung** | — |
 | `boxy` | ~450 Hz | boxy, topfig, hohl, "wie im Karton" | — |
 | `nasal` | ~1 kHz | nasal, honky, quäkig, "durch die Nase" | — |
-| `presence` | ~3 kHz upper-mid | schrill, harsch, aggressiv, spitz, "too forward", shouty | recessed, buried, distant, unclear, "zu leise", klarer, **detaillierter / mehr Details** |
+| `presence` | ~3 kHz upper-mid | "too forward", shouty, "zu präsent", "nach vorne" | recessed, buried, distant, unclear, "zu leise", klarer, **detaillierter / mehr Details** |
+| `harsh` | ~3.6 kHz (narrow, Q 2) | schrill, harsch, aggressiv, spitz, sticht, piekt, "zu scharf", "zu hart", "ohren weh", glasig | — |
 | `sibilance` | ~7 kHz | zischelt, sibilant, "das S zu scharf", de-ess | — |
 | `air` | ~11 kHz+ | grell, "zu hell", höhenlastig, "harsh highs" | dull, dumpf, muffled, **muted**, veiled, verhangen, "too dark" |
 | `warmth` | ~220 Hz | "too warm", **overly warm** | cold, clinical, steril, "needs more warmth", wärmer, **body, more body, fuller, fullness, voller, mehr fülle, substanz** |
@@ -26,6 +27,14 @@ mixing cheat-sheets; they are starting points, not laws — the chip and the ear
 **Direction is the easy thing to get wrong.** A word that names a *fault* in a region is a request to turn that
 region *down* — never flip it to a boost. This is where the on-device model fails most (an automated check flipped
 boost/reduce on ~20 % of graded sentences), which is why the lexicon is authoritative and the model only fills gaps.
+
+**`harsh` vs `presence`.** "Schrill / harsh / spitz" is a *narrow* edge (~3.6 kHz, Q 2) — notching it tames the bite
+without gutting the vocal body (1–3 kHz). Only "the whole voice is too upfront" words ("too forward", "zu präsent")
+cut the broad `presence` band. Mixing them up is why an early build took the vocals' presence away on *"nicht so schrill"*.
+
+**Magnitude is bandwidth-aware.** The same dB on a wide (low-Q) band colours far more of the spectrum than on a narrow
+notch, so broad targets (`air`, `bass`, `warmth`, `presence`) are scaled down to ~0.78× while narrow ones
+(`sibilance`, `harsh`, `nasal`) stay at full strength. Base steps: subtle 2.5 / moderate 4 / strong 6 dB.
 
 ## Separation / clarity ≠ soundstage
 
@@ -54,7 +63,11 @@ How the wish is *built* matters as much as the words. These rules apply to every
 - **"nicht X genug" / "not X enough".** A lack-negation before an *enough* word (with the noun in between) is a
   **boost**: *"die Vocals sind nicht präsent genug"* → presence boost.
 - **"kein so X" / "nicht so viel X".** Specific magnitude phrases = reduce: *"kein so starker Bass"* → bass
-  reduce. (Bare *"nicht so"* is deliberately **not** a cue — *"nicht so dünn"* means *more* bass, the opposite.)
+  reduce. (Bare *"nicht so"* is deliberately **not** a direction cue — *"nicht so dünn"* means *more* bass.)
+- **"nicht so / nicht ganz so / not so / not as <quality>" = softener.** When a quality word already sets the
+  direction, this drops the intensity one notch (strong→moderate, moderate→subtle): *"die Vocals nicht so schrill"*
+  → a **gentle** harsh cut, not a full one. The explicit magnitude phrases above ("nicht so viel/stark") keep their
+  strength.
 - **Comparison — "X lauter als Y" / "X louder than Y".** The noun right after *als/than* is the reference, not a
   change request, so it is dropped: *"die Höhen lauter als die Mitten"* → air boost only (the mids are the yardstick).
   Matched as a whole word (` als `) so it never fires inside *vocals*, *signals*, …

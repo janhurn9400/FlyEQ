@@ -33,6 +33,7 @@ object EQTuner {
     enum class Target(val id: String, val centerHz: Double, val q: Double, val label: String) {
         SIBILANCE("sibilance", 7000.0, 2.2, "sibilance"),
         PRESENCE("presence", 3000.0, 1.1, "vocals / presence"),
+        HARSH("harsh", 3600.0, 2.0, "harshness"),
         NASAL("nasal", 1000.0, 1.6, "nasal"),
         BOXY("boxy", 450.0, 1.4, "boxy"),
         MUD("mud", 250.0, 1.2, "muddiness"),
@@ -42,7 +43,7 @@ object EQTuner {
         WARMTH("warmth", 220.0, 0.9, "warmth");
 
         /** Qualities you can only ever have "too much" of — the complaint is always "turn it down". */
-        val fixedReduce: Boolean get() = this == SIBILANCE || this == NASAL || this == BOXY || this == MUD || this == BOOM
+        val fixedReduce: Boolean get() = this == SIBILANCE || this == HARSH || this == NASAL || this == BOXY || this == MUD || this == BOOM
         val defaultDirection: Direction get() = if (this == AIR || this == WARMTH) Direction.BOOST else Direction.REDUCE
     }
 
@@ -97,10 +98,13 @@ object EQTuner {
         Trigger(listOf("das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", "s laut"),
             Target.SIBILANCE, Direction.REDUCE, wordBoundary = true),
         // "blechern"/"tinny" are deliberately NOT here — they are ambiguous (thin vs. harsh), handled as a limitation.
-        Trigger(listOf("schrill", "harsch", "aggressiv", "aufdringlich", "zu present", "zu präsent",
-            "harsh", "piekt", "sticht", "stechen", "stechend", "spitz", "scheppern",
-            "piercing", "zu scharf", "nach vorne", "too forward", "zu forward", "shouty", "shout",
-            "zu hart", "ohren weh", "tut weh", "tun weh", "hurt my ears", "glasig"), Target.PRESENCE, Direction.REDUCE),
+        // Harsh "edge": a narrow notch around 3.6 kHz tames the bite without gutting the vocal presence (1–3 kHz).
+        Trigger(listOf("schrill", "harsch", "aggressiv", "aufdringlich", "harsh", "piekt", "sticht", "stechen", "stechend",
+            "spitz", "scheppern", "piercing", "zu scharf", "zu hart", "ohren weh", "tut weh", "tun weh",
+            "hurt my ears", "glasig"), Target.HARSH, Direction.REDUCE),
+        // "too much presence / too forward" is the whole presence region, not just the edge → broad presence cut.
+        Trigger(listOf("zu present", "zu präsent", "nach vorne", "too forward", "zu forward", "shouty", "shout"),
+            Target.PRESENCE, Direction.REDUCE),
         // "recessed"/"distant" vocals/mids = pull them up; clarity/detail (1-5 kHz) also lifts presence.
         Trigger(listOf("klarer", "clearer", "präsenter", "crisper", "crisp", "deutlicher", "cut through", "durchsetzen",
             "durchkommen", "buried", "vergraben", "recessed", "zurückgenommen", "distant",
@@ -179,6 +183,10 @@ object EQTuner {
     private val gentleCues = listOf("ohne zu übertreiben", "ohne sie zu übertreiben", "nicht übertreiben",
         "nicht übertrieben", "sanft", "dezent", "nicht nervig", "nicht zu viel",
         "natürlich", "subtle", "not too much", "keep it natural", "gentle", "behutsam")
+    // "nicht so / nicht ganz so / not so / not as <quality>" is a softener: drops the intensity one notch.
+    // Explicit magnitude phrases (below) are real reductions, not softeners, so they keep their strength.
+    private val softenCues = listOf("nicht so", "nicht ganz so", "not so", "not as", "not quite so", "ned so")
+    private val softenExclude = listOf("nicht so viel", "nicht so stark", "not so much", "not that much")
     /** "Leave this alone" phrases. Near a subject noun with no edit of its own, they mark a deliberate hold
      * (e.g. "keep the bass"): shown as confirmation, never as a change. */
     private val holdCues = listOf("keep the", "keep ", "leave the", "leave ", "don't touch", "dont touch",
@@ -296,6 +304,7 @@ object EQTuner {
             subtleCues.any { editText.contains(it) } -> Intensity.SUBTLE
             else -> Intensity.MODERATE
         }
+        val softened = softenCues.any { editText.contains(it) } && softenExclude.none { editText.contains(it) }
 
         val byTarget = LinkedHashMap<Target, Edit>()
         for (trig in triggers) {
@@ -313,7 +322,8 @@ object EQTuner {
                     if (trig.requiresCue && near == null) continue   // subject noun with no instruction → ignore
                     dir = near ?: trig.target.defaultDirection
                 }
-                val eff = if (gentle) Intensity.SUBTLE else intensity
+                var eff = if (gentle) Intensity.SUBTLE else intensity
+                if (softened) eff = if (eff == Intensity.STRONG) Intensity.MODERATE else Intensity.SUBTLE
                 val span = if (spansReliable) Span(at, phrase.length) else null
                 byTarget[trig.target] = Edit(trig.target, dir, eff, gentle, span)
                 break
@@ -479,7 +489,11 @@ val EQTuner.Edit.gainDB: Double
             EQTuner.Intensity.MODERATE -> 4.0
             EQTuner.Intensity.STRONG -> 6.0
         }
-        return if (direction == EQTuner.Direction.REDUCE) -magnitude else magnitude
+        // A broad (low-Q) band colours a wide range, so the same dB feels much bigger than on a narrow notch.
+        // Scale broad targets down (to ~0.78×), leaving narrow ones (Q ≳ 1.4, e.g. sibilance/harsh) at full strength.
+        val breadth = maxOf(0.78, minOf(1.0, kotlin.math.sqrt(target.q / 1.4)))
+        val scaled = kotlin.math.round(magnitude * breadth * 10) / 10
+        return if (direction == EQTuner.Direction.REDUCE) -scaled else scaled
     }
 
 /** Suggested Q — the target's own Q, widened when the user asked to keep it gentle. */

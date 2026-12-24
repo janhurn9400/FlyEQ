@@ -36,7 +36,7 @@
       "mode": "edit",
       "edits": [
         {
-          "target": "presence",
+          "target": "harsh",
           "direction": "reduce"
         },
         {
@@ -140,7 +140,7 @@
       "mode": "edit",
       "edits": [
         {
-          "target": "presence",
+          "target": "harsh",
           "direction": "reduce"
         }
       ]
@@ -201,7 +201,7 @@
       "mode": "edit",
       "edits": [
         {
-          "target": "presence",
+          "target": "harsh",
           "direction": "reduce"
         }
       ]
@@ -243,7 +243,7 @@
       "mode": "edit",
       "edits": [
         {
-          "target": "presence",
+          "target": "harsh",
           "direction": "reduce"
         }
       ]
@@ -466,7 +466,7 @@
       "mode": "edit",
       "edits": [
         {
-          "target": "presence",
+          "target": "harsh",
           "direction": "reduce"
         }
       ]
@@ -476,7 +476,7 @@
       "mode": "edit",
       "edits": [
         {
-          "target": "presence",
+          "target": "harsh",
           "direction": "reduce"
         }
       ]
@@ -553,7 +553,7 @@
       "mode": "edit",
       "edits": [
         {
-          "target": "presence",
+          "target": "harsh",
           "direction": "reduce"
         }
       ]
@@ -1273,7 +1273,7 @@
       "edits": [
         {
           "direction": "reduce",
-          "target": "presence"
+          "target": "harsh"
         }
       ]
     },
@@ -1319,6 +1319,51 @@
         {
           "direction": "boost",
           "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "die vocals nicht so schrill",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "die stimmen sind zu scharf",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "not so harsh please",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "die vocals sind zu präsent",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "presence"
+        }
+      ]
+    },
+    {
+      "text": "vocals too forward",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "presence"
         }
       ]
     }

@@ -34,31 +34,31 @@ public enum EQTuner {
 
     /// A perceptual target. Each maps to a frequency region the apply step uses; the UI shows a friendly label.
     public enum Target: String, Codable, CaseIterable, Sendable {
-        case sibilance, presence, nasal, boxy, mud, boom, bass, air, warmth
+        case sibilance, presence, harsh, nasal, boxy, mud, boom, bass, air, warmth
 
         public var centerHz: Double {
             switch self {
-            case .sibilance: 7000; case .presence: 3000; case .nasal: 1000; case .boxy: 450
+            case .sibilance: 7000; case .presence: 3000; case .harsh: 3600; case .nasal: 1000; case .boxy: 450
             case .mud: 250; case .boom: 90; case .bass: 60; case .air: 11000; case .warmth: 220
             }
         }
         public var q: Double {
             switch self {
-            case .sibilance: 2.2; case .presence: 1.1; case .nasal: 1.6; case .boxy: 1.4
+            case .sibilance: 2.2; case .presence: 1.1; case .harsh: 2.0; case .nasal: 1.6; case .boxy: 1.4
             case .mud: 1.2; case .boom: 1.4; case .bass: 0.8; case .air: 0.7; case .warmth: 0.9
             }
         }
         /// Short English label (UI localises). Plain, non-technical.
         public var label: String {
             switch self {
-            case .sibilance: "sibilance"; case .presence: "vocals / presence"; case .nasal: "nasal"
-            case .boxy: "boxy"; case .mud: "muddiness"; case .boom: "boom"; case .bass: "bass"
-            case .air: "air / highs"; case .warmth: "warmth"
+            case .sibilance: "sibilance"; case .presence: "vocals / presence"; case .harsh: "harshness"
+            case .nasal: "nasal"; case .boxy: "boxy"; case .mud: "muddiness"; case .boom: "boom"
+            case .bass: "bass"; case .air: "air / highs"; case .warmth: "warmth"
             }
         }
         /// Qualities you can only ever have "too much" of — the complaint is always "turn it down".
         var fixedReduce: Bool {
-            switch self { case .sibilance, .nasal, .boxy, .mud, .boom: true; default: false }
+            switch self { case .sibilance, .harsh, .nasal, .boxy, .mud, .boom: true; default: false }
         }
         var defaultDirection: Direction {
             switch self { case .air, .warmth: .boost; default: .reduce }
@@ -134,10 +134,13 @@ public enum EQTuner {
         .init(["das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", "s laut"],
               .sibilance, .reduce, wordBoundary: true),
         // "blechern"/"tinny" are deliberately NOT here — they are ambiguous (thin vs. harsh), handled as a limitation.
-        .init(["schrill", "harsch", "aggressiv", "aufdringlich", "zu present", "zu präsent",
-               "harsh", "piekt", "sticht", "stechen", "stechend", "spitz", "scheppern",
-               "piercing", "zu scharf", "nach vorne", "too forward", "zu forward", "shouty", "shout",
-               "zu hart", "ohren weh", "tut weh", "tun weh", "hurt my ears", "glasig"], .presence, .reduce),
+        // Harsh "edge": a narrow notch around 3.6 kHz tames the bite without gutting the vocal presence (1–3 kHz).
+        .init(["schrill", "harsch", "aggressiv", "aufdringlich", "harsh", "piekt", "sticht", "stechen", "stechend",
+               "spitz", "scheppern", "piercing", "zu scharf", "zu hart", "ohren weh", "tut weh", "tun weh",
+               "hurt my ears", "glasig"], .harsh, .reduce),
+        // "too much presence / too forward" is the whole presence region, not just the edge → broad presence cut.
+        .init(["zu present", "zu präsent", "nach vorne", "too forward", "zu forward", "shouty", "shout"],
+              .presence, .reduce),
         // "recessed"/"distant" vocals/mids = pull them up; "bring forward" without a cue stays low-conf, not guessed.
         // Clarity/detail (1-5 kHz) also lives here: more detail/resolution = lift presence.
         .init(["klarer", "clearer", "präsenter", "crisper", "crisp", "deutlicher", "cut through", "durchsetzen",
@@ -220,6 +223,11 @@ public enum EQTuner {
     private static let gentleCues = ["ohne zu übertreiben", "ohne sie zu übertreiben", "nicht übertreiben",
                                      "nicht übertrieben", "sanft", "dezent", "nicht nervig", "nicht zu viel",
                                      "natürlich", "subtle", "not too much", "keep it natural", "gentle", "behutsam"]
+    /// "nicht so / nicht ganz so / not so / not as <quality>" is a softener — "not quite so harsh" wants a mild move,
+    /// so it drops the intensity one notch (strong→moderate, moderate→subtle). Explicit magnitude phrases below are
+    /// real reductions, not softeners, so they keep their strength.
+    private static let softenCues = ["nicht so", "nicht ganz so", "not so", "not as", "not quite so", "ned so"]
+    private static let softenExclude = ["nicht so viel", "nicht so stark", "not so much", "not that much"]
     /// "Leave this alone" phrases. Near a subject noun with no edit of its own, they mark a deliberate **hold**
     /// (e.g. "keep the bass"): shown as confirmation, never as a change. "keep it natural/gentle" has no target
     /// noun next to it, so it stays a gentle cue, not a hold.
@@ -338,6 +346,7 @@ public enum EQTuner {
         let gentle = gentleCues.contains { editText.contains($0) }
         let intensity: Intensity = strongCues.contains(where: { editText.contains($0) }) ? .strong
             : (subtleCues.contains(where: { editText.contains($0) }) ? .subtle : .moderate)
+        let softened = softenCues.contains { editText.contains($0) } && !softenExclude.contains { editText.contains($0) }
 
         var byTarget: [Target: Edit] = [:]
         var order: [Target] = []
@@ -357,7 +366,8 @@ public enum EQTuner {
                     if trig.requiresCue, near == nil { continue }   // subject noun with no instruction → ignore
                     dir = near ?? trig.target.defaultDirection
                 }
-                let eff: Intensity = gentle ? .subtle : intensity
+                var eff: Intensity = gentle ? .subtle : intensity
+                if softened { eff = eff == .strong ? .moderate : .subtle }
                 let span = spansReliable ? Span(start: at, length: phrase.count) : nil
                 byTarget[trig.target] = Edit(target: trig.target, direction: dir, intensity: eff, gentle: gentle, span: span)
                 order.append(trig.target)
@@ -507,7 +517,11 @@ public extension EQTuner.Edit {
     /// The app places this at the target's frequency and fits it over the base; nothing is sent from here.
     var gainDB: Double {
         let magnitude: Double = switch intensity { case .subtle: 2.5; case .moderate: 4; case .strong: 6 }
-        return direction == .reduce ? -magnitude : magnitude
+        // A broad (low-Q) band colours a wide range, so the same dB feels much bigger there than on a narrow notch.
+        // Scale broad targets down (to ~0.78×), leaving narrow ones (Q ≳ 1.4, e.g. sibilance/harsh) at full strength.
+        let breadth = max(0.78, min(1.0, (target.q / 1.4).squareRoot()))
+        let scaled = (magnitude * breadth * 10).rounded() / 10
+        return direction == .reduce ? -scaled : scaled
     }
     /// Suggested Q — the target's own Q, widened when the user asked to keep it gentle.
     var qValue: Double { gentle ? target.q / 1.6 : target.q }

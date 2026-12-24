@@ -467,6 +467,7 @@ struct DescribeEQView: View {
         switch t {
         case .sibilance: return "Zischlaute (S)"
         case .presence: return "Stimmen / Präsenz"
+        case .harsh: return "Schärfe"
         case .nasal: return "Näseln"
         case .boxy: return "Topfigkeit"
         case .mud: return "Matsch"

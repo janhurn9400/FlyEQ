@@ -37,8 +37,9 @@ enum EQTunerModel {
 
     DIRECTION is the most important rule, and the easiest to get wrong. A word that names a FAULT in a region is a
     complaint to turn that region DOWN. Never flip a complaint into a boost.
-    - "harsh", "schrill", "shrill", "piercing", "too forward", "shouty", "aggressive", "zu scharf" on the vocals/mids
-      → presence REDUCE. ("vocals too harsh" is presence REDUCE, NEVER presence boost.)
+    - "harsh", "schrill", "shrill", "piercing", "aggressive", "zu scharf", "zu hart", "sticht", "spitz", "glasig"
+      → harsh REDUCE (a narrow edge around 3–4 kHz; "vocals too harsh" is harsh REDUCE, NEVER a boost).
+    - "too forward", "shouty", "too present", "zu präsent", "nach vorne" (the whole voice too upfront) → presence REDUCE.
     - "sibilant", "zischelt", the "S" too sharp → sibilance REDUCE.
     - "boomy"/"dröhnt" → boom REDUCE. "muddy"/"matschig" → mud REDUCE. "nasal" → nasal REDUCE. "boxy"/"hohl" → boxy REDUCE.
     - "too bright", "grell", "zu hell", "harsh highs", "höhenbetont" → air REDUCE.
@@ -70,8 +71,8 @@ enum EQTunerModel {
     "ohne zu übertreiben", "not too much", "keep it natural"). Words like "teilweise"/"partly"/"a bit" are NOT gentle.
     Default gentle to false.
 
-    A sentence can contain several wishes → several edits (e.g. "vocals zu schrill, vor allem das S" → sibilance
-    REDUCE + presence REDUCE).
+    A sentence can contain several wishes → several edits (e.g. "vocals zu schrill, vor allem das S" → harsh
+    REDUCE + sibilance REDUCE).
 
     mode is "build" when the user names a base preset to start from — explicitly ("Flat als Basis") OR casually
     ("mir gefällt Electric Sound, aber …", "I like X but …"); put the preset's name in base. Otherwise "edit".
@@ -84,7 +85,7 @@ enum EQTunerModel {
     // @Generable mirror of EQTuner.Intent. Guided generation forces the model to fill exactly this shape, and the
     // enums constrain it to our vocabulary — no free-text targets, no invalid directions.
     @Generable
-    enum GTarget: String { case sibilance, presence, nasal, boxy, mud, boom, bass, air, warmth }
+    enum GTarget: String { case sibilance, presence, harsh, nasal, boxy, mud, boom, bass, air, warmth }
     @Generable
     enum GDirection: String { case reduce, boost }
     @Generable

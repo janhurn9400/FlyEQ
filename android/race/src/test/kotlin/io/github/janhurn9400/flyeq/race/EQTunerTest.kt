@@ -86,8 +86,8 @@ class EQTunerTest {
             assertEquals("band at target centre", e.target.centerHz, b.frequency, 0.0)
             assertEquals("gain sign matches direction", e.direction == EQTuner.Direction.REDUCE, b.gain < 0)
         }
-        assertEquals(-6.0, EQTuner.parse("viel zu basslastig").edits.first().gainDB, 0.0)
-        assertEquals(2.5, EQTuner.parse("etwas mehr Wärme").edits.first().gainDB, 0.0)
+        assertEquals(-4.7, EQTuner.parse("viel zu basslastig").edits.first().gainDB, 0.0)   // broad bass band scaled down
+        assertEquals(2.0, EQTuner.parse("etwas mehr Wärme").edits.first().gainDB, 0.0)       // broad warmth band scaled down
         assertTrue(EQTuner.parse("die Bühne ist zu klein").suggestedBands().isEmpty())
     }
 }

@@ -87,8 +87,8 @@ struct EQTunerTests {
             #expect(b.frequency == e.target.centerHz, "band at target centre for \(e.target)")
             #expect((b.gain < 0) == (e.direction == .reduce), "gain sign matches direction for \(e.target)")
         }
-        #expect(EQTuner.parse("viel zu basslastig").edits.first?.gainDB == -6)       // strong reduce
-        #expect(EQTuner.parse("etwas mehr Wärme").edits.first?.gainDB == 2.5)        // subtle boost
+        #expect(EQTuner.parse("viel zu basslastig").edits.first?.gainDB == -4.7)     // strong reduce, broad bass band scaled down
+        #expect(EQTuner.parse("etwas mehr Wärme").edits.first?.gainDB == 2.0)        // subtle boost, broad warmth band scaled down
         #expect(EQTuner.parse("die Bühne ist zu klein").suggestedBands.isEmpty)      // limitation → no bands
         #expect(EQTuner.parse("klingt billig und komisch").suggestedBands.isEmpty)   // low-confidence → no bands
     }
@@ -131,8 +131,8 @@ struct EQTunerTests {
             ("dumpf","air:boost"),("muffled","air:boost"),("dull","air:boost"),("muffig","air:boost"),
             ("matschig","mud:reduce"),("muddy","mud:reduce"),("nasal","nasal:reduce"),
             ("topfig","boxy:reduce"),("boxy","boxy:reduce"),
-            ("schrill","presence:reduce"),("harsch","presence:reduce"),
-            ("harsh","presence:reduce"),("spitz","presence:reduce"),("dünn","bass:boost"),
+            ("schrill","harsh:reduce"),("harsch","harsh:reduce"),
+            ("harsh","harsh:reduce"),("spitz","harsh:reduce"),("dünn","bass:boost"),
             ("thin","bass:boost"),("kraftlos","bass:boost"),("boomy","boom:reduce"),("grell","air:reduce"),
         ]
         let adjT = ["%@","irgendwie %@","klingt %@","hört sich %@ an","alles %@","mir zu %@","voll %@",

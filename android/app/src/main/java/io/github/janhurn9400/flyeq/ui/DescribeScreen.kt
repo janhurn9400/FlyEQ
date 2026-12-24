@@ -494,6 +494,7 @@ private fun targetLabel(t: EQTuner.Target, de: Boolean): String {
     return when (t) {
         EQTuner.Target.SIBILANCE -> "Zischlaute (S)"
         EQTuner.Target.PRESENCE -> "Stimmen / Präsenz"
+        EQTuner.Target.HARSH -> "Schärfe"
         EQTuner.Target.NASAL -> "Näseln"
         EQTuner.Target.BOXY -> "Topfigkeit"
         EQTuner.Target.MUD -> "Matsch"
