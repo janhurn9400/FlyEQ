@@ -546,7 +546,12 @@ struct EarbudsCheck: View {
     private var badge: some View {
         switch model.session.writeAccess {
         case .verified: Label("Supported", systemImage: "checkmark.seal.fill").foregroundStyle(AppColor.good)
-        case .experimental: Label("Experimental", systemImage: "flask.fill").foregroundStyle(AppColor.warn)
+        case .experimental:
+            if model.isConfirmedModel {
+                Label("Supported", systemImage: "checkmark.seal.fill").foregroundStyle(AppColor.good)
+            } else {
+                Label("Experimental", systemImage: "flask.fill").foregroundStyle(AppColor.warn)
+            }
         case .readOnly: Label("Read only", systemImage: "eye.fill").foregroundStyle(.secondary)
         }
     }
@@ -563,12 +568,25 @@ struct EarbudsCheck: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .experimental:
-            VStack(alignment: .leading, spacing: 10) {
-                Text("\(chip.shortName) speaks the same control channel as the tested earbuds but has not been tested itself. FlyEQ reads every change back and reports what did not take effect.")
-                    .font(.app(.callout))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                contribute
+            if model.isConfirmedModel {
+                VStack(alignment: .leading, spacing: 8) {
+                    row(true, String(localized: "Battery for left, right and the case"))
+                    row(true, String(localized: "Noise control"))
+                    row(true, String(localized: "EQ presets and custom EQ"))
+                    Text("Saving EQs onto the earbuds is still being verified for this model; every change is read back.")
+                        .font(.app(.callout))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("\(chip.shortName) speaks the same control channel as the tested earbuds but has not been tested itself. FlyEQ reads every change back and reports what did not take effect.")
+                        .font(.app(.callout))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    contribute
+                }
             }
         case .readOnly:
             unsupported(chip)

@@ -248,7 +248,7 @@ struct BudsSettingsView: View {
         guard model.isReady else { return "–" }
         switch model.session.writeAccess {
         case .verified: return String(localized: "Tested")
-        case .experimental: return String(localized: "Experimental")
+        case .experimental: return model.isConfirmedModel ? String(localized: "Supported") : String(localized: "Experimental")
         case .readOnly: return String(localized: "Read only")
         }
     }

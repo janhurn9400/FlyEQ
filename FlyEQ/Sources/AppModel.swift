@@ -263,7 +263,7 @@ final class AppModel {
 
     /// Shown for other chips that speak the Flycc channel: writes are allowed and read back.
     var experimentalNotice: String? {
-        guard isReady, session.writeAccess == .experimental, let chip = session.chip else { return nil }
+        guard isReady, session.writeAccess == .experimental, !isConfirmedModel, let chip = session.chip else { return nil }
         return String(localized: "Experimental: \(chip.shortName) has not been tested. Every change is read back; FlyEQ reports features that did not take effect.")
     }
 
@@ -465,6 +465,11 @@ final class AppModel {
     /// The picked model has its live EQ confirmed (`CloneModel.liveEQ`); the session lets custom EQs through on an
     /// experimental chip then.
     var modelHasLiveEQ: Bool { CloneModels.model(id: myModel)?.liveEQ == true }
+
+    /// A clone model we have confirmed on real hardware (its live EQ is verified, `CloneModel.liveEQ`), e.g. the
+    /// Max V3 TB. Such a model is shown as supported, not experimental: the chip itself is still unverified, so
+    /// writes keep the read-back path, but the user should not see a scary "untested" warning for a model we know works.
+    var isConfirmedModel: Bool { modelHasLiveEQ }
 
     /// Picking such a model while connected unlocks the live EQ: read its factory tunings then (the picker writes
     /// the choice straight to the defaults, so the change comes in as a defaults notification).
