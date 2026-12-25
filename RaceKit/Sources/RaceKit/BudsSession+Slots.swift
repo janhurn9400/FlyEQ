@@ -151,7 +151,7 @@ extension BudsSession {
         }
         let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: [6, 0])
         let apply = RaceFrame.encode(type: .command, id: RaceID.peqGroupApply, payload: [0] + PEQSlots.le16(key))
-        try expect(try await response(prep), [1])
+        try expectPrepared(try await response(prep))
         try expect(try await response(apply), [0])
         try await selectEQ(added.index)
         customEQ = nil
@@ -315,7 +315,7 @@ extension BudsSession {
     private func applyOldLayout(_ key: UInt16, partner: [UInt8]?) async throws {
         let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: [6, 0])
         let apply = RaceFrame.encode(type: .command, id: RaceID.peqGroupApply, payload: [0] + PEQSlots.le16(key))
-        try expect(try await response(prep), [1])
+        try expectPrepared(try await response(prep))
         if let partner { try expect(try await relay(apply, to: partner), [0]) }
         try expect(try await response(apply), [0])
     }
@@ -347,17 +347,17 @@ extension BudsSession {
         let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: PEQSlots.le16(UInt16(data.count)))
         let write = RaceFrame.encode(type: .command, id: RaceID.nvkeyWrite, payload: PEQSlots.le16(key) + data)
         if let partner {
-            try expect(try await relay(prep, to: partner), [1])
+            try expectPrepared(try await relay(prep, to: partner))
             try expect(try await relay(write, to: partner), [0])
         }
-        try expect(try await response(prep), [1])
+        try expectPrepared(try await response(prep))
         try expect(try await response(write), [0])
     }
 
     private func applySlot(_ slot: Int, partner: [UInt8]?) async throws {
         let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: [6, 0])
         let apply = RaceFrame.encode(type: .command, id: RaceID.peqGroupApply, payload: [0] + PEQSlots.le16(PEQSlots.keys(slot).coef))
-        try expect(try await response(prep), [1])
+        try expectPrepared(try await response(prep))
         if let partner { try expect(try await relay(apply, to: partner), [0]) }
         try expect(try await response(apply), [0])
     }
@@ -371,6 +371,12 @@ extension BudsSession {
 
     private func expect(_ got: [UInt8], _ wanted: [UInt8]) throws {
         guard got == wanted else { throw BudsError.rejected }
+    }
+
+    /// Accepts an NVKEY-prepare ack. The Max's partner cup answers prepare with status 2, the AB157x with 1; both mean
+    /// "ready" (the write status and the read-back are the real guard), so either passes. Verified on the Max 2026-12-26.
+    private func expectPrepared(_ got: [UInt8]) throws {
+        guard got == [1] || got == [2] else { throw BudsError.rejected }
     }
 
     /// Payload of the agent's response to one command.

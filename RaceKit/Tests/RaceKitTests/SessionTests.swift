@@ -21,6 +21,7 @@ final class MockBuds: RaceTransport {
     var group = 1                         // 0x0900 / 0x0901 EQ group
     var failWritesTo: UInt16?             // simulate a 0x0A01 that is refused for this key
     var targets: [UInt8] = [0, 0]         // 0x0D00 answer; default = one cup (no relay partner)
+    var prepareStatus: UInt8 = 1          // 0x0A03 ack; the Max's partner cup answers 2, the AB157x 1
     var nvkeyDelays: [UInt16: Duration] = [:]  // answer these NVKEY reads late
 
     func write(_ frame: [UInt8]) throws(TransportError) {
@@ -46,7 +47,7 @@ final class MockBuds: RaceTransport {
             Task { @MainActor in self.onData?(f) }
         }
         switch p.id {
-        case RaceID.nvkeyPrepare: answer([1]); return
+        case RaceID.nvkeyPrepare: answer([prepareStatus]); return
         case RaceID.nvkeyWrite:
             let key = UInt16(p.payload[0]) | UInt16(p.payload[1]) << 8
             if key == failWritesTo { answer([1]); return }
@@ -395,6 +396,7 @@ final class DeadLink: RaceTransport {
         for (k, v) in f.nvkeys { buds.nvkeys[UInt16(k.dropFirst(2), radix: 16)!] = hex(v) }
         for i in 0..<4 { buds.nvkeys[0xF27C + UInt16(i)] = [0] }
         buds.group = 1
+        buds.prepareStatus = 2   // the real Max acks NVKEY-prepare with 2, not 1 (verified on hardware 2026-12-26)
         try await s.refresh()
         s.liveEQUnlocked = { true }
         let list0 = try #require(buds.nvkeys[0xF234])
