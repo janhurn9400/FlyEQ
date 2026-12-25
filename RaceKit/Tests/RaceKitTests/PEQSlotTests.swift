@@ -114,4 +114,27 @@ import Testing
         ]
         for f in refused { #expect(!OutgoingGuard.check(f).allowed, "\(hexString(f))") }
     }
+
+    /// Relay partner address in a Targets answer: the second-to-last 2-byte pair, past the `00 00` header the Max
+    /// sends (`payload[:2]` would read the header, which is the bug the old `partnerAddress` had on the Max).
+    @Test func oldLayoutPartnerFromTargets() {
+        #expect(OldLayoutSlots.partner(fromTargets: hex("000005070305")) == [5, 7])
+        #expect(OldLayoutSlots.partner(fromTargets: hex("0000020805070305")) == [5, 7])
+        #expect(OldLayoutSlots.partner(fromTargets: hex("0000")) == nil)   // only one cup named
+        #expect(OldLayoutSlots.partner(fromTargets: []) == nil)
+    }
+
+    /// Adding then removing a slot round-trips the group list; removing is refused when it would empty the list.
+    @Test func oldLayoutGroupListAddRemove() throws {
+        let base = hex("0200" + "0100000060f2" + "0100000061f2")   // two factory curves
+        let added = try #require(OldLayoutSlots.groupList(base, adding: 1))
+        #expect(added.index == 3 && OldLayoutSlots.selectionIndex(added.list, slot: 1) == 3)
+        let removed = try #require(OldLayoutSlots.groupList(added.list, removing: 1))
+        #expect(removed == base && OldLayoutSlots.selectionIndex(removed, slot: 1) == nil)
+        // removing a slot that is not in the list leaves it unchanged
+        #expect(OldLayoutSlots.groupList(base, removing: 2) == base)
+        // never empty the list: a list whose only group is slot 0 cannot be reduced
+        let onlySlot = hex("0100" + "0100" + "0000" + "7cf2")   // 1 group, 1 entry, path 0, key 0xF27C
+        #expect(OldLayoutSlots.groupList(onlySlot, removing: 0) == nil)
+    }
 }

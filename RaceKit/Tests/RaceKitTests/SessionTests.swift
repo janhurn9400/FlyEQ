@@ -20,6 +20,7 @@ final class MockBuds: RaceTransport {
     var nvkeys: [UInt16: [UInt8]] = [:]  // further NVKEY values (anything else answers [0])
     var group = 1                         // 0x0900 / 0x0901 EQ group
     var failWritesTo: UInt16?             // simulate a 0x0A01 that is refused for this key
+    var targets: [UInt8] = [0, 0]         // 0x0D00 answer; default = one cup (no relay partner)
     var nvkeyDelays: [UInt16: Duration] = [:]  // answer these NVKEY reads late
 
     func write(_ frame: [UInt8]) throws(TransportError) {
@@ -54,9 +55,13 @@ final class MockBuds: RaceTransport {
         case RaceID.peqGroupApply: answer([0]); return
         case RaceID.eqSelect:
             group = Int(p.payload[2])
-            settings[10] = settings[10] & 0xF0 | UInt8(group - 1)
+            // settings[10]: high nibble = number of groups, low nibble = selected index. Real buds grow the count
+            // as custom slots are added, so keep it at least as large as the selected group.
+            let groups = min(max(Int(settings[10] >> 4), group), 15)
+            settings[10] = UInt8(groups << 4 | (group - 1) & 0x0F)
             answer([0, 0, 0]); return
         case RaceID.eqCurrent: answer([0, 0, 0, UInt8(group)]); return
+        case RaceID.targets: answer(targets); return
         default: break
         }
         if p.id == RaceID.peqRealtime {
@@ -376,6 +381,49 @@ final class DeadLink: RaceTransport {
         buds.failWritesTo = nil
         try await s.undoOldLayoutTrial(trial)
         #expect(buds.nvkeys[0xF234] == list && buds.nvkeys[0xF27C] == [0] && buds.group == 1)
+    }
+
+    /// The real old-layout "Save to earbuds": save slot 3, read it back, re-select it, then free it again. Agent-only
+    /// here (the mock names one cup); the relay to a second cup is verified on hardware.
+    @Test func oldLayoutSaveReadSelectReset() async throws {
+        struct Fixture: Decodable { let settings: String; let nvkeys: [String: String] }
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let f = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: root.appending(path: "shared/fixtures/stock-presets-ab1562e.json")))
+        let (s, buds) = makeSession(chip: "AB1562E")
+        buds.settings = hex(f.settings)
+        for (k, v) in f.nvkeys { buds.nvkeys[UInt16(k.dropFirst(2), radix: 16)!] = hex(v) }
+        for i in 0..<4 { buds.nvkeys[0xF27C + UInt16(i)] = [0] }
+        buds.group = 1
+        try await s.refresh()
+        s.liveEQUnlocked = { true }
+        let list0 = try #require(buds.nvkeys[0xF234])
+        let groups0 = try #require(PEQSlots.parseGroupList(list0)).count
+        let bands = [PEQBand(frequency: 80, gain: 9, q: 0.8)]
+
+        // Save to slot 3 (coef key 0xF27E): coefficients in, appended to the list, selected, nothing relayed (one cup).
+        try await s.saveOldLayoutSlot(2, bands: bands, masterGain: -6)
+        #expect(buds.nvkeys[0xF27E] == (try OldLayoutSlots.coefficientData(bands, masterGain: -6)))
+        #expect(OldLayoutSlots.selectionIndex(buds.nvkeys[0xF234]!, slot: 2) == groups0 + 1)
+        #expect(buds.group == groups0 + 1)
+        #expect(!buds.written.contains { (try? RaceFrame.decode($0))?.id == RaceID.relay })
+        var slots = try #require(s.customSlots)
+        #expect(slots[2].content == .unknown && slots[2].selection == groups0 + 1)
+        #expect(slots[0].content == .empty && slots[1].content == .empty && slots[3].content == .empty)
+
+        // Re-select it.
+        buds.group = 1
+        try await s.selectOldLayoutSlot(2)
+        #expect(buds.group == groups0 + 1)
+
+        // Free it: empty marker + dropped from the list, active group falls back to the first, reads as empty.
+        try await s.resetOldLayoutSlot(2)
+        #expect(buds.nvkeys[0xF27E] == [0])
+        #expect(OldLayoutSlots.selectionIndex(buds.nvkeys[0xF234]!, slot: 2) == nil)
+        #expect(PEQSlots.parseGroupList(buds.nvkeys[0xF234]!)?.count == groups0)
+        #expect(buds.group == 1)
+        slots = try #require(s.customSlots)
+        #expect(slots[2].content == .empty)
     }
 
     @Test func unverifiedChipStaysReadOnly() async throws {

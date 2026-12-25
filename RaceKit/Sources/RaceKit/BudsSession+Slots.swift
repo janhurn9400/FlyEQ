@@ -180,6 +180,146 @@ extension BudsSession {
         }
     }
 
+    // MARK: - Old-layout slots (Max V3 TB, 0xF27C) — the real "Save to earbuds", on both cups
+
+    /// Reads the four old-layout custom slots: the group list 0xF234 and which coef keys hold data. The old layout
+    /// stores no UI/band data on the buds, so a used slot's curve cannot be read back — content is `.unknown`
+    /// (selectable) or `.empty`. FlyEQ tracks which of its EQs went to which slot locally (per device profile).
+    @discardableResult
+    public func readOldLayoutSlots() async throws -> [CustomSlot] {
+        let list = try await readNVKey(OldLayoutSlots.groupList)
+        guard PEQSlots.parseGroupList(list) != nil else { throw BudsError.rejected }
+        var slots: [CustomSlot] = []
+        for i in 0..<OldLayoutSlots.count {
+            let selection = OldLayoutSlots.selectionIndex(list, slot: i)
+            var content = CustomSlotContent.empty
+            if selection != nil {
+                let coef = try await readNVKey(OldLayoutSlots.coefKey(i))
+                content = (coef.count <= 1 || coef == OldLayoutSlots.empty) ? .empty : .unknown
+            }
+            slots.append(CustomSlot(index: i, content: content, selection: selection))
+        }
+        customSlots = slots
+        return slots
+    }
+
+    /// Saves bands to an old-layout slot and activates it, on BOTH cups (relay to the partner first, then the agent,
+    /// each read back) — mirrors `saveSlot` for AB157x but with the old-layout keys and no UI/extra keys. With
+    /// `select: false` the previous selection is restored afterwards (for resetting a slot).
+    public func saveOldLayoutSlot(_ slot: Int, bands: [PEQBand], masterGain: Double = 0, select: Bool = true) async throws {
+        try await checkWritable()
+        try checkOldLayoutSlotsWritable()
+        guard (0..<OldLayoutSlots.count).contains(slot) else { throw BudsError.rejected }
+        try AirohaPEQ.validate(bands)
+        let key = OldLayoutSlots.coefKey(slot)
+        let coef = try await Task.detached(priority: .userInitiated) {
+            try OldLayoutSlots.coefficientData(bands, masterGain: masterGain)
+        }.value
+        let previous = try await readEQSelection()
+        let partner = try await oldLayoutPartner()
+        let list = try await readNVKey(OldLayoutSlots.groupList)
+        // Overwrite keeps the slot's place in the list; a fresh slot is appended.
+        let newList: [UInt8]
+        let index: Int
+        if let existing = OldLayoutSlots.selectionIndex(list, slot: slot) {
+            newList = list
+            index = existing
+        } else if let added = OldLayoutSlots.groupList(list, adding: slot) {
+            newList = added.list
+            index = added.index
+        } else {
+            throw BudsError.rejected
+        }
+        var data: [(UInt16, [UInt8])] = [(key, coef)]
+        if newList != list {
+            if let partner, try await readNVKey(OldLayoutSlots.groupList, via: partner) != list {
+                throw BudsError.verificationFailed("EQ list differs between the cups")
+            }
+            data.append((OldLayoutSlots.groupList, newList))
+        }
+        for (k, v) in data { try await writeNVKey(k, v, partner: partner) }
+        for (k, v) in data {
+            guard try await readNVKey(k) == v else {
+                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not applied", k))
+            }
+            if let partner, try await readNVKey(k, via: partner) != v {
+                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not applied on the second cup", k))
+            }
+        }
+        try await applyOldLayout(key, partner: partner)
+        try await selectEQ(index)
+        if !select, let previous, previous != index { try await selectEQ(previous) }
+        customEQ = nil
+        try await readOldLayoutSlots()
+    }
+
+    /// Frees an old-layout slot on both cups: writes the empty marker to its coef key and drops it from the group
+    /// list, so it reads back as `.empty`. If it was the active group, falls back to the first group.
+    public func resetOldLayoutSlot(_ slot: Int) async throws {
+        try await checkWritable()
+        try checkOldLayoutSlotsWritable()
+        guard (0..<OldLayoutSlots.count).contains(slot) else { throw BudsError.rejected }
+        let list = try await readNVKey(OldLayoutSlots.groupList)
+        guard let index = OldLayoutSlots.selectionIndex(list, slot: slot) else {
+            try await readOldLayoutSlots()
+            return  // already free
+        }
+        guard let reduced = OldLayoutSlots.groupList(list, removing: slot) else { throw BudsError.rejected }
+        let current = try await readEQSelection()
+        let partner = try await oldLayoutPartner()
+        let writes: [(UInt16, [UInt8])] = [(OldLayoutSlots.coefKey(slot), OldLayoutSlots.empty),
+                                           (OldLayoutSlots.groupList, reduced)]
+        for (k, v) in writes { try await writeNVKey(k, v, partner: partner) }
+        for (k, v) in writes {
+            guard try await readNVKey(k) == v else {
+                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not cleared", k))
+            }
+            if let partner, try await readNVKey(k, via: partner) != v {
+                throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not cleared on the second cup", k))
+            }
+        }
+        if current == index { try await selectEQ(1) }
+        customEQ = nil
+        try await readOldLayoutSlots()
+    }
+
+    /// Activates a saved old-layout slot (`0x0900`, read back with `0x0901`).
+    public func selectOldLayoutSlot(_ slot: Int) async throws {
+        try await checkWritable()
+        try checkOldLayoutSlotsWritable()
+        guard let index = customSlots?.first(where: { $0.index == slot })?.selection else { throw BudsError.rejected }
+        try await selectEQ(index)
+        customEQ = nil
+    }
+
+    /// Writes are allowed on the old layout when the model's live EQ is unlocked (e.g. the Max V3 TB) and the chip is
+    /// not a verified / full-Flycc-layout one (those use the AB157x keys via `checkSlotsWritable`).
+    func checkOldLayoutSlotsWritable() throws {
+        guard allowsCustomEQ, chip?.isVerified != true, settings?.hasFullFlyccLayout != true else {
+            throw BudsError.unverifiedChip(chip?.shortName ?? "unknown")
+        }
+    }
+
+    /// Partner (secondary cup) address for the old-layout relay. The Max's `0x0D00` answer is a list of 2-byte link
+    /// addresses led by a `00 00` header, e.g. `00 00 [..] 05 07 03 05`; the relay destination is the second-to-last
+    /// pair (`payload[-4 ..< -2]`), not `payload[0 ..< 2]` as `partnerAddress` uses for AB157x. Nil when one cup answers.
+    func oldLayoutPartner() async throws -> [UInt8]? {
+        let msg = try await request(RaceFrame.encode(type: .command, id: RaceID.targets)) {
+            if case .other(let p) = $0 { p.id == RaceID.targets && p.type == .response } else { false }
+        }
+        guard case .other(let p) = msg else { return nil }
+        return OldLayoutSlots.partner(fromTargets: p.payload)
+    }
+
+    /// Applies the old-layout slot's coefficients on both cups (prepare + `0x0920`), like `applySlot`.
+    private func applyOldLayout(_ key: UInt16, partner: [UInt8]?) async throws {
+        let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: [6, 0])
+        let apply = RaceFrame.encode(type: .command, id: RaceID.peqGroupApply, payload: [0] + PEQSlots.le16(key))
+        try expect(try await response(prep), [1])
+        if let partner { try expect(try await relay(apply, to: partner), [0]) }
+        try expect(try await response(apply), [0])
+    }
+
     // MARK: - Internals
 
     func readEQSelection() async throws -> Int? {

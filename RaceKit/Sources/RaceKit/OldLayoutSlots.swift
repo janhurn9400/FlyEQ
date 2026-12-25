@@ -21,7 +21,36 @@ public enum OldLayoutSlots {
         return coefBase + UInt16(slot)
     }
 
+    /// 1-based `0x0900` index of the group holding this slot's coefficients, nil when it is not in the list.
+    public static func selectionIndex(_ groupList: [UInt8], slot: Int) -> Int? {
+        let key = coefKey(slot)
+        return PEQSlots.parseGroupList(groupList)?.firstIndex { $0.contains { $0.key == key } }.map { $0 + 1 }
+    }
+
     static func isCoefKey(_ key: UInt16) -> Bool { key >= coefBase && Int(key - coefBase) < count }
+
+    /// Partner (secondary cup) address in a `0x0D00` Targets answer. The Max's answer is a list of 2-byte link
+    /// addresses led by a `00 00` header, e.g. `00 00 [..] 05 07 03 05`; the relay destination is the second-to-last
+    /// pair, not the first (which is the header). Nil when the answer names only one cup.
+    public static func partner(fromTargets payload: [UInt8]) -> [UInt8]? {
+        guard payload.count >= 4 else { return nil }
+        let partner = Array(payload[(payload.count - 4)..<(payload.count - 2)])
+        return partner == [0, 0] ? nil : partner
+    }
+
+    /// The group list with the slot's group removed (freeing it), nil when the list is malformed or that would empty it.
+    public static func groupList(_ current: [UInt8], removing slot: Int) -> [UInt8]? {
+        guard var groups = PEQSlots.parseGroupList(current) else { return nil }
+        let key = coefKey(slot)
+        groups.removeAll { $0.contains { $0.key == key } }
+        guard !groups.isEmpty else { return nil }
+        var out = PEQSlots.le16(UInt16(groups.count))
+        for g in groups {
+            out += PEQSlots.le16(UInt16(g.count))
+            for e in g { out += PEQSlots.le16(e.path) + PEQSlots.le16(e.key) }
+        }
+        return out
+    }
 
     /// The slot's coefficients: the live `0x0E03` payload without its leading 00, in the rate order the Max accepts
     /// live and keeps in its factory keys.
