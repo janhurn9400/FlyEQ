@@ -43,6 +43,8 @@ final class BassFix {
         var partner: Data
         /// Set while a write is on its way, so data torn by a broken connection can be replaced afterwards.
         var writing = false
+        /// The headphones that write went to (`RaceLink.deviceID`, local only).
+        var device: String?
     }
 
     private func stored(_ store: CustomEQStore) -> Stored? {
@@ -54,13 +56,19 @@ final class BassFix {
     }
 
     /// The factory value to put back when a write of ours broke off and left unreadable data; else nil.
-    private func recovery(_ store: CustomEQStore) -> [UInt8]? {
-        guard let s = stored(store), s.writing, s.agent == s.partner else { return nil }
-        return Array(s.agent)
+    private func recovery(_ model: AppModel) -> [UInt8]? {
+        guard let reading, let s = stored(Self.store(model)), s.writing else { return nil }
+        return MusicLimiterFix.recovery(backup: MusicLimiterReading(agent: Array(s.agent), partner: Array(s.partner)),
+                                        brokeOffOn: s.device, now: reading, device: model.linkDeviceID)
     }
 
     /// Unknown data that came from a write of ours: going back is offered.
-    func canRecover(_ model: AppModel) -> Bool { state == .unknown && recovery(Self.store(model)) != nil }
+    func canRecover(_ model: AppModel) -> Bool { state == .unknown && recovery(model) != nil }
+
+    /// Unknown data and a write that broke off, but these do not look like the headphones it broke off on.
+    func brokeOffElsewhere(_ model: AppModel) -> Bool {
+        state == .unknown && stored(Self.store(model))?.writing == true && recovery(model) == nil
+    }
 
     private static func store(_ model: AppModel) -> CustomEQStore {
         CustomEQStore(profile: model.currentProfileID ?? ProfileStore.unassigned)
@@ -109,10 +117,11 @@ final class BassFix {
             #endif
         }
         let store = Self.store(model)
+        let device = model.linkDeviceID
         note(fixed ? "Bass fix: writing to both ear cups" : "Bass fix: going back to the factory value")
         do {
-            reading = try await model.session.setMusicLimiter(fixed: fixed, recovery: recovery(store)) { before in
-                try self.keepBackup(before, store)
+            reading = try await model.session.setMusicLimiter(fixed: fixed, recovery: recovery(model)) { before in
+                try self.keepBackup(before, store, device)
             } progress: { self.note($0.logText) }
             closeBackup(store)
             needsRestart = true
@@ -128,12 +137,13 @@ final class BassFix {
     }
 
     /// Runs before the first write. A kept backup is never replaced by anything but another complete factory value.
-    private func keepBackup(_ before: MusicLimiterReading, _ store: CustomEQStore) throws {
+    private func keepBackup(_ before: MusicLimiterReading, _ store: CustomEQStore, _ device: String?) throws {
         if let partner = before.partner, let a = MusicLimiterFix.versions(of: before.agent),
            let b = MusicLimiterFix.versions(of: partner) {
-            try save(Stored(agent: Data(a.original), partner: Data(b.original), writing: true), store)
+            try save(Stored(agent: Data(a.original), partner: Data(b.original), writing: true, device: device), store)
         } else if var kept = stored(store) {
             kept.writing = true
+            kept.device = device
             try save(kept, store)
         }
     }

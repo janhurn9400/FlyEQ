@@ -121,6 +121,26 @@ public enum MusicLimiterFix {
         }
     }
 
+    /// The only model the fix is for (`CloneModels` id).
+    public static let model = "tb-max-v3"
+
+    /// Whether the fix is offered: the Max V3 TB, picked or recognised, unless the headphones say they are another
+    /// model. A picked model alone does not outvote them.
+    public static func isOffered(model: String?, detected: String?) -> Bool {
+        model == self.model && (detected == nil || detected == self.model)
+    }
+
+    /// The factory value that may replace unreadable data after a write of ours broke off, else nil. Only on the
+    /// headphones it broke off on: the same link id, or (paired again, another kind of link) one cup that still holds
+    /// known data. Only one cup is written at a time, so the other one is whole.
+    public static func recovery(backup: MusicLimiterReading, brokeOffOn: String?, now: MusicLimiterReading,
+                                device: String?) -> [UInt8]? {
+        guard backup.agent == backup.partner, cup(backup.agent) == .original, let partner = now.partner else { return nil }
+        let sameLink = brokeOffOn != nil && brokeOffOn == device
+        guard sameLink || cup(now.agent) != .unknown || cup(partner) != .unknown else { return nil }
+        return backup.agent
+    }
+
     /// For `OutgoingGuard`: nil when `0xE106` may be written with this value.
     static func checkWrite(_ data: [UInt8]) -> String? {
         cup(data) == .unknown ? "music limiter: neither the known factory value nor the bass fix" : nil

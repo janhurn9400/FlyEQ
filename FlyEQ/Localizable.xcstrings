@@ -10238,6 +10238,16 @@
           }
         }
       }
+    },
+    "A write broke off earlier, but FlyEQ cannot tell that it was on these headphones, so it changes nothing. If it was, connect them the same way as back then.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein früherer Schreibvorgang ist abgebrochen, aber FlyEQ kann nicht erkennen, ob es bei diesen Kopfhörern war. Darum ändert es nichts. Falls doch, verbinde sie auf demselben Weg wie damals."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

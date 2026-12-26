@@ -86,6 +86,8 @@ struct BassFixView: View {
         case .fixed: return ("Bass Fix Is On", "Both ear cups hold back only at full level.", "checkmark.circle.fill", AppColor.good)
         case .mixed: return ("Only One Ear Cup Has the Fix", "An earlier write did not finish. Finish it or go back.", "exclamationmark.triangle.fill", AppColor.warn)
         case .oneCupMissing: return ("Second Ear Cup Missing", "It did not answer. Nothing can be written like this.", "exclamationmark.triangle", AppColor.warn)
+        case .unknown where fix.brokeOffElsewhere(model):
+            return ("Unknown Data", "A write broke off earlier, but FlyEQ cannot tell that it was on these headphones, so it changes nothing. If it was, connect them the same way as back then.", "questionmark.circle", AppColor.warn)
         case .unknown:
             return fix.canRecover(model)
                 ? ("Damaged Data", "A write broke off. FlyEQ can put your factory values back.", "exclamationmark.triangle.fill", AppColor.warn)

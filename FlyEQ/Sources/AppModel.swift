@@ -691,8 +691,10 @@ final class AppModel {
     /// The switch is offered: a model whose limiter we know, and its limit was read.
     var canUseCleanBass: Bool { hasBassLimiter && musicLimit != nil }
 
-    /// The model the bass fix is for.
-    var hasBassLimiter: Bool { myModel == "tb-max-v3" }
+    /// The model the bass fix is for, unless the headphones themselves say they are another one.
+    var hasBassLimiter: Bool {
+        MusicLimiterFix.isOffered(model: myModel, detected: isReady ? detectedModel?.id : currentProfile?.detectedModel)
+    }
 
     /// The limit EQs have to stay below now; nil while Clean Bass is off or not available, and during the hearing test.
     var headroomLimit: Double? { cleanBass && canUseCleanBass && !hearingSuspended ? musicLimit : nil }

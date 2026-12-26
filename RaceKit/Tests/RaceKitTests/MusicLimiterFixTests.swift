@@ -229,4 +229,33 @@ struct MusicLimiterWriteTests {
             #expect(done3.state == .original)
         }
     }
+
+    @Test func onlyTheSameHeadphonesAreRepaired() {
+        MusicLimiterFix.$originals.withValue(MusicLimiterFixTests.known) {
+            let original = Self.original
+            var torn = Self.fixed
+            torn[700] ^= 0xFF
+            func recovery(_ agent: [UInt8], _ partner: [UInt8]?, on: String?, backup: [UInt8]? = nil) -> [UInt8]? {
+                let backup = backup ?? original
+                return MusicLimiterFix.recovery(backup: MusicLimiterReading(agent: backup, partner: backup), brokeOffOn: "ble:1",
+                                         now: MusicLimiterReading(agent: agent, partner: partner), device: on)
+            }
+            #expect(recovery(torn, torn, on: "ble:1") == Self.original)
+            #expect(recovery(torn, torn, on: "ble:2") == nil)
+            #expect(recovery(torn, torn, on: nil) == nil)
+            // Paired again: the cup that was not being written proves it.
+            #expect(recovery(torn, Self.original, on: "ble:2") == Self.original)
+            #expect(recovery(Self.fixed, torn, on: "ble:2") == Self.original)
+            #expect(recovery(torn, nil, on: "ble:1") == nil)
+            #expect(recovery(torn, torn, on: "ble:1", backup: torn) == nil)
+        }
+    }
+
+    @Test func thePickedModelDoesNotOutvoteTheHeadphones() {
+        #expect(MusicLimiterFix.isOffered(model: "tb-max-v3", detected: "tb-max-v3"))
+        #expect(MusicLimiterFix.isOffered(model: "tb-max-v3", detected: nil))
+        #expect(!MusicLimiterFix.isOffered(model: "tb-max-v3", detected: "tb-pro2-v5.2"))
+        #expect(!MusicLimiterFix.isOffered(model: "tb-pro2-v5.2", detected: "tb-max-v3"))
+        #expect(!MusicLimiterFix.isOffered(model: nil, detected: nil))
+    }
 }
