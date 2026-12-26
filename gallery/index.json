@@ -102,6 +102,75 @@
     "version": 1,
     "author": "Linde612"
    }
+  },
+  {
+   "id": "clean-punch",
+   "added": "2026-12-26",
+   "github": "janhurn9400",
+   "description": "Tight kick, clear vocals, lean sub-bass. Made by ear on the Max V3 TB; replaces the factory tuning.",
+   "preset": {
+    "bands": [
+     {
+      "frequency": 32,
+      "gain": -3.9,
+      "q": 1.4
+     },
+     {
+      "frequency": 64,
+      "gain": 4.5,
+      "q": 1.4
+     },
+     {
+      "frequency": 125,
+      "gain": -4.5,
+      "q": 1.4
+     },
+     {
+      "frequency": 250,
+      "gain": -2.5,
+      "q": 1.4
+     },
+     {
+      "frequency": 500,
+      "gain": 2.5,
+      "q": 1.4
+     },
+     {
+      "frequency": 1000,
+      "gain": 0.5,
+      "q": 1.4
+     },
+     {
+      "frequency": 2000,
+      "gain": 1.5,
+      "q": 1.4
+     },
+     {
+      "frequency": 4000,
+      "gain": 2.5,
+      "q": 1.4
+     },
+     {
+      "frequency": 8000,
+      "gain": 0.3,
+      "q": 1.4
+     },
+     {
+      "frequency": 16000,
+      "gain": 0,
+      "q": 1.4
+     }
+    ],
+    "chip": "AB157x",
+    "device": "Max V3 TB",
+    "format": "flyeq-preset",
+    "mode": "parametric",
+    "model": "tb-max-v3",
+    "name": "Clean Punch",
+    "theme": 0,
+    "version": 1,
+    "author": "janhurn9400"
+   }
   }
  ]
 }
