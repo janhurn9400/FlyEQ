@@ -185,6 +185,8 @@ struct BassFixSheet: View {
     let fixed: Bool
     @State private var typed = ""
     @State private var musicPlays = false
+    /// The iPhone itself is nearly empty and not charging: only a warning, the write takes seconds.
+    @State private var phoneLow = false
     @FocusState private var focused: Bool
 
     /// The same in every language, as the maintainer wants it.
@@ -225,8 +227,18 @@ struct BassFixSheet: View {
         .interactiveDismissDisabled(fix.isWriting)
         .onAppear { fix.clearOutcome() }
         .task {
+            #if os(iOS)
+            let device = UIDevice.current
+            let wasMonitoring = device.isBatteryMonitoringEnabled
+            device.isBatteryMonitoringEnabled = true
+            defer { device.isBatteryMonitoringEnabled = wasMonitoring }
+            #endif
             while !Task.isCancelled {
                 musicPlays = PlaybackWatcher.isPlaying
+                #if os(iOS)
+                // The level is -1 while unknown.
+                phoneLow = device.batteryState == .unplugged && (0..<0.2).contains(device.batteryLevel)
+                #endif
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -249,6 +261,10 @@ struct BassFixSheet: View {
         }
         VStack(alignment: .leading, spacing: 8) {
             Label("Keep the headphones on and near, with both ear cups connected.", systemImage: "headphones")
+            Label("Keep FlyEQ open until it is done.", systemImage: "app.badge.checkmark")
+            if phoneLow {
+                Label("Your iPhone is below 20 %: plug it in first.", systemImage: "battery.25percent").foregroundStyle(AppColor.warn)
+            }
             if musicPlays {
                 Label("Something is playing: pause it first, or an ear cup may go silent for a moment.", systemImage: "pause.circle").foregroundStyle(AppColor.warn)
             }
@@ -292,7 +308,7 @@ struct BassFixSheet: View {
         case nil:
             HStack(spacing: 12) {
                 ProgressView().controlSize(.small)
-                Text("Writing. Leave the headphones on and stay close.").font(.app(.subheadline, weight: .demiBold))
+                Text("Writing. Leave the headphones on, stay close and keep FlyEQ open.").font(.app(.subheadline, weight: .demiBold))
             }
         case .done:
             point("checkmark.circle.fill", fixed ? "Bass Fix Written" : "Factory Values Restored",

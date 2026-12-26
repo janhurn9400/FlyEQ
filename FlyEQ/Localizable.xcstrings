@@ -10069,16 +10069,6 @@
         }
       }
     },
-    "Writing. Leave the headphones on and stay close.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird geschrieben. Lass die Kopfhörer an und bleib in der Nähe."
-          }
-        }
-      }
-    },
     "Bass Fix Written": {
       "localizations": {
         "de": {
@@ -10275,6 +10265,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nach dem Neustart können deine EQs bis zu 5 dB lauter spielen als vorher."
+          }
+        }
+      }
+    },
+    "Keep FlyEQ open until it is done.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass FlyEQ offen, bis es fertig ist."
+          }
+        }
+      }
+    },
+    "Your iPhone is below 20 %: plug it in first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein iPhone hat weniger als 20 %: Schließ es vorher ans Ladekabel an."
+          }
+        }
+      }
+    },
+    "Writing. Leave the headphones on, stay close and keep FlyEQ open.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geschrieben. Lass die Kopfhörer an, bleib in der Nähe und lass FlyEQ offen."
           }
         }
       }
