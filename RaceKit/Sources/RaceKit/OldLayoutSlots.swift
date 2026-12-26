@@ -5,7 +5,7 @@
 // Slot i (0…3): coefficients 0xF27C + i (the 0x0E03 payload without its leading 00, same block layout as the factory
 // keys 0xF260 + n). The slot is appended to the group list 0xF234 (the A2DP subset 0xF233 points to), then
 // 0x09FD 00 <key> and 0x0900 00 00 <index>. Approved by the maintainer 2026-12-15 for the function test's save trial
-// on the Max V3 TB; until a tester's report confirms it, nothing else writes these keys.
+// on the Max V3 TB, and 2026-12-26 for "Save to earbuds" (both cups, verified on the headphones).
 
 public enum OldLayoutSlots {
     public static let count = 4

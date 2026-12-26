@@ -22,6 +22,7 @@ final class MockBuds: RaceTransport {
     var failWritesTo: UInt16?             // simulate a 0x0A01 that is refused for this key
     var targets: [UInt8] = [0, 0]         // 0x0D00 answer; default = one cup (no relay partner)
     var prepareStatus: UInt8 = 1          // 0x0A03 ack; the Max's partner cup answers 2, the AB157x 1
+    var partnerNVKeys: [UInt16: [UInt8]] = [:]  // the second cup's own store, reached through the relay 0x0D01
     var nvkeyDelays: [UInt16: Duration] = [:]  // answer these NVKEY reads late
 
     func write(_ frame: [UInt8]) throws(TransportError) {
@@ -52,14 +53,31 @@ final class MockBuds: RaceTransport {
             let key = UInt16(p.payload[0]) | UInt16(p.payload[1]) << 8
             if key == failWritesTo { answer([1]); return }
             nvkeys[key] = Array(p.payload[2...])
+            if key == 0xF234 { showOldLayoutGroup() }
             answer([0]); return
+        case RaceID.relay:
+            guard Array(p.payload.prefix(2)) == OldLayoutSlots.partner(fromTargets: targets),
+                  let q = try? RaceFrame.decode(Array(p.payload[2...])) else { return }
+            let key = q.payload.count >= 2 ? UInt16(q.payload[0]) | UInt16(q.payload[1]) << 8 : 0
+            var inner: [UInt8] = [0]
+            switch q.id {
+            case RaceID.nvkeyPrepare: inner = [prepareStatus]
+            case RaceID.nvkeyWrite: partnerNVKeys[key] = Array(q.payload[2...])
+            case RaceID.nvkeyRead:
+                let v = partnerNVKeys[key] ?? [0]
+                inner = [UInt8(v.count & 0xFF), UInt8(v.count >> 8)] + v
+            default: break
+            }
+            answer([0])
+            let f = RaceFrame.encode(type: .indication, id: RaceID.relay,
+                                     payload: p.payload.prefix(2) + RaceFrame.encode(type: .response, id: q.id, payload: inner))
+            Task { @MainActor in self.onData?(f) }
+            return
         case RaceID.peqGroupApply: answer([0]); return
         case RaceID.eqSelect:
             group = Int(p.payload[2])
-            // settings[10]: high nibble = number of groups, low nibble = selected index. Real buds grow the count
-            // as custom slots are added, so keep it at least as large as the selected group.
-            let groups = min(max(Int(settings[10] >> 4), group), 15)
-            settings[10] = UInt8(groups << 4 | (group - 1) & 0x0F)
+            settings[10] = settings[10] & 0xF0 | UInt8(group - 1)
+            showOldLayoutGroup()
             answer([0, 0, 0]); return
         case RaceID.eqCurrent: answer([0, 0, 0, UInt8(group)]); return
         case RaceID.targets: answer(targets); return
@@ -81,13 +99,23 @@ final class MockBuds: RaceTransport {
             let (id, value) = (p.payload[1], p.payload[4])
             if !ignoreSets {
                 if id == SettingID.noiseControl { settings[9] = value }
-                if id == SettingID.eqPreset { settings[10] = 0x50 + value }
+                if id == SettingID.eqPreset {
+                    settings[10] = (nvkeys[0xF234] == nil ? 0x50 : settings[10] & 0xF0) + value
+                    group = Int(value) + 1
+                }
                 if BudsOption(rawValue: id) != nil { settings[Int(id)] = value }
             }
             reply(id == SettingID.eqPreset ? [0x0F, id, 0x01, 0x00, 0x00, 0x51] : [0x0F, id, 0x01, 0x00, 0x00])
         default:
             break
         }
+    }
+
+    /// The Max's settings EQ byte: groups in the list minus the hidden fourth one, and the selected index. With one
+    /// slot saved and playing that is 0x44, as in the tester's report of 2026-12-25.
+    private func showOldLayoutGroup() {
+        guard let list = nvkeys[0xF234], let groups = PEQSlots.parseGroupList(list)?.count else { return }
+        settings[10] = UInt8((groups - 1) << 4 | (group - 1))
     }
 
     func reply(_ payload: [UInt8]) {
@@ -384,9 +412,8 @@ final class DeadLink: RaceTransport {
         #expect(buds.nvkeys[0xF234] == list && buds.nvkeys[0xF27C] == [0] && buds.group == 1)
     }
 
-    /// The real old-layout "Save to earbuds": save slot 3, read it back, re-select it, then free it again. Agent-only
-    /// here (the mock names one cup); the relay to a second cup is verified on hardware.
-    @Test func oldLayoutSaveReadSelectReset() async throws {
+    /// The Max V3 TB as measured: two cups with their own stores, prepare status 2, EQ byte 0x44 with a slot playing.
+    private func maxSession() throws -> (BudsSession, MockBuds) {
         struct Fixture: Decodable { let settings: String; let nvkeys: [String: String] }
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -395,37 +422,59 @@ final class DeadLink: RaceTransport {
         buds.settings = hex(f.settings)
         for (k, v) in f.nvkeys { buds.nvkeys[UInt16(k.dropFirst(2), radix: 16)!] = hex(v) }
         for i in 0..<4 { buds.nvkeys[0xF27C + UInt16(i)] = [0] }
-        buds.group = 1
-        buds.prepareStatus = 2   // the real Max acks NVKEY-prepare with 2, not 1 (verified on hardware 2026-12-26)
-        try await s.refresh()
+        buds.partnerNVKeys = buds.nvkeys
+        buds.targets = hex("000005070305")
+        buds.prepareStatus = 2
         s.liveEQUnlocked = { true }
+        return (s, buds)
+    }
+
+    /// The real old-layout "Save to earbuds" on both cups. Everything must stay writable while a slot plays.
+    @Test func oldLayoutSaveReadSelectReset() async throws {
+        let (s, buds) = try maxSession()
+        try await s.refresh()
         let list0 = try #require(buds.nvkeys[0xF234])
         let groups0 = try #require(PEQSlots.parseGroupList(list0)).count
+        #expect(s.eqPresetCount == 3)
         let bands = [PEQBand(frequency: 80, gain: 9, q: 0.8)]
+        let coef = try OldLayoutSlots.coefficientData(bands, masterGain: -6)
 
-        // Save to slot 3 (coef key 0xF27E): coefficients in, appended to the list, selected, nothing relayed (one cup).
         try await s.saveOldLayoutSlot(2, bands: bands, masterGain: -6)
-        #expect(buds.nvkeys[0xF27E] == (try OldLayoutSlots.coefficientData(bands, masterGain: -6)))
-        #expect(OldLayoutSlots.selectionIndex(buds.nvkeys[0xF234]!, slot: 2) == groups0 + 1)
+        #expect(buds.nvkeys[0xF27E] == coef && buds.partnerNVKeys[0xF27E] == coef)
+        #expect(buds.nvkeys[0xF234] == buds.partnerNVKeys[0xF234])
         #expect(buds.group == groups0 + 1)
-        #expect(!buds.written.contains { (try? RaceFrame.decode($0))?.id == RaceID.relay })
+        #expect(buds.settings[10] == 0x44)
+        // The slot must not lock the app, nor show up as a fourth factory preset.
+        #expect(s.writeAccess == .experimental && s.allowsCustomEQ)
+        #expect(s.eqSelection == groups0 + 1 && s.eqPreset == nil && s.eqPresetCount == 3)
         var slots = try #require(s.customSlots)
-        #expect(slots[2].content == .unknown && slots[2].selection == groups0 + 1)
-        #expect(slots[0].content == .empty && slots[1].content == .empty && slots[3].content == .empty)
+        #expect(slots[2].content == .unknown && slots[2].selection == groups0 + 1 && slots[2].coef == coef)
+        #expect([0, 1, 3].allSatisfy { slots[$0].content == .empty && slots[$0].coef == nil })
 
-        // Re-select it.
-        buds.group = 1
+        // Back to a factory preset and to the slot again.
+        try await s.setEQPreset(.slEQ)
+        #expect(buds.group == 1 && s.eqPreset == .slEQ)
+        await #expect(throws: BudsError.rejected) { try await s.setEQPreset(EQPreset.allCases[3]) }
         try await s.selectOldLayoutSlot(2)
         #expect(buds.group == groups0 + 1)
 
-        // Free it: empty marker + dropped from the list, active group falls back to the first, reads as empty.
         try await s.resetOldLayoutSlot(2)
-        #expect(buds.nvkeys[0xF27E] == [0])
-        #expect(OldLayoutSlots.selectionIndex(buds.nvkeys[0xF234]!, slot: 2) == nil)
-        #expect(PEQSlots.parseGroupList(buds.nvkeys[0xF234]!)?.count == groups0)
-        #expect(buds.group == 1)
+        #expect(buds.nvkeys[0xF27E] == [0] && buds.partnerNVKeys[0xF27E] == [0])
+        #expect(buds.nvkeys[0xF234] == list0 && buds.partnerNVKeys[0xF234] == list0)
+        #expect(buds.group == 1 && s.eqPresetCount == 3)
         slots = try #require(s.customSlots)
         #expect(slots[2].content == .empty)
+    }
+
+    /// Freeing a slot moves the groups behind it up: the slot that was playing plays on under its new number.
+    @Test func oldLayoutResetKeepsLaterSlotPlaying() async throws {
+        let (s, buds) = try maxSession()
+        try await s.refresh()
+        try await s.saveOldLayoutSlot(0, bands: [PEQBand(frequency: 80, gain: 3, q: 1)])
+        try await s.saveOldLayoutSlot(1, bands: [PEQBand(frequency: 80, gain: 6, q: 1)])
+        #expect(buds.group == 6 && s.eqPresetCount == 3 && s.writeAccess == .experimental)
+        try await s.resetOldLayoutSlot(0)
+        #expect(buds.group == 5 && s.customSlots?[1].selection == 5 && s.eqSelection == 5)
     }
 
     @Test func unverifiedChipStaysReadOnly() async throws {

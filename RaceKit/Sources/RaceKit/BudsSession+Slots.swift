@@ -93,7 +93,7 @@ extension BudsSession {
     /// Approved by the maintainer 2026-12-15 for the function test on the Max V3 TB.
     public func selectFactoryGroup(_ index: Int) async throws {
         try await checkWritable()
-        let count = settings?.eqPresetCount ?? 0
+        let count = eqPresetCount ?? 0
         guard index >= 1, index <= count else { throw BudsError.rejected }
         try await selectEQ(index)
         customEQ = nil
@@ -184,20 +184,24 @@ extension BudsSession {
 
     /// Reads the four old-layout custom slots: the group list 0xF234 and which coef keys hold data. The old layout
     /// stores no UI/band data on the buds, so a used slot's curve cannot be read back — content is `.unknown`
-    /// (selectable) or `.empty`. FlyEQ tracks which of its EQs went to which slot locally (per device profile).
+    /// (selectable) or `.empty`. The app recognises its own EQs by the stored coefficients (`CustomSlot.coef`).
     @discardableResult
     public func readOldLayoutSlots() async throws -> [CustomSlot] {
+        // Only when A2DP really plays from 0xF234: the slot keys mean nothing with another group list.
+        guard StockCurve.oldLayoutGroupList(try await readNVKey(StockCurve.oldAudioPathKey)) == OldLayoutSlots.groupList else {
+            throw BudsError.rejected
+        }
         let list = try await readNVKey(OldLayoutSlots.groupList)
         guard PEQSlots.parseGroupList(list) != nil else { throw BudsError.rejected }
         var slots: [CustomSlot] = []
         for i in 0..<OldLayoutSlots.count {
             let selection = OldLayoutSlots.selectionIndex(list, slot: i)
-            var content = CustomSlotContent.empty
+            var coef: [UInt8]?
             if selection != nil {
-                let coef = try await readNVKey(OldLayoutSlots.coefKey(i))
-                content = (coef.count <= 1 || coef == OldLayoutSlots.empty) ? .empty : .unknown
+                let stored = try await readNVKey(OldLayoutSlots.coefKey(i))
+                if stored.count > 1 { coef = stored }
             }
-            slots.append(CustomSlot(index: i, content: content, selection: selection))
+            slots.append(CustomSlot(index: i, content: coef == nil ? .empty : .unknown, selection: selection, coef: coef))
         }
         customSlots = slots
         return slots
@@ -254,7 +258,8 @@ extension BudsSession {
     }
 
     /// Frees an old-layout slot on both cups: writes the empty marker to its coef key and drops it from the group
-    /// list, so it reads back as `.empty`. If it was the active group, falls back to the first group.
+    /// list, so it reads back as `.empty`. If it was the active group, falls back to the first group; another slot that
+    /// was playing keeps playing.
     public func resetOldLayoutSlot(_ slot: Int) async throws {
         try await checkWritable()
         try checkOldLayoutSlotsWritable()
@@ -278,8 +283,10 @@ extension BudsSession {
                 throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not cleared on the second cup", k))
             }
         }
-        if current == index { try await selectEQ(1) }
+        // Groups behind the removed one moved up by one: select the same curve again under its new number.
+        if let current, current >= index { try await selectEQ(current == index ? 1 : current - 1) }
         customEQ = nil
+        _ = try? await readSettings()  // the announced group count changed
         try await readOldLayoutSlots()
     }
 
@@ -311,7 +318,7 @@ extension BudsSession {
         return OldLayoutSlots.partner(fromTargets: p.payload)
     }
 
-    /// Applies the old-layout slot's coefficients on both cups (prepare + `0x0920`), like `applySlot`.
+    /// Applies the old-layout slot's coefficients on both cups (prepare + `0x09FD`), like `applySlot`.
     private func applyOldLayout(_ key: UInt16, partner: [UInt8]?) async throws {
         let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: [6, 0])
         let apply = RaceFrame.encode(type: .command, id: RaceID.peqGroupApply, payload: [0] + PEQSlots.le16(key))
@@ -365,8 +372,9 @@ extension BudsSession {
     private func readNVKey(_ key: UInt16, via partner: [UInt8]) async throws -> [UInt8] {
         let d = try await relay(FlyccCommand.requestNVKey(key), to: partner)
         guard d.count >= 2 else { throw BudsError.rejected }
+        // One-byte values count too (the empty slot marker), as in the agent's `readNVKey`.
         let n = Int(PEQSlots.u16(d, 0))
-        return d.count >= 2 + n && n > 1 ? Array(d[2..<2 + n]) : []
+        return d.count >= 2 + n ? Array(d[2..<2 + n]) : []
     }
 
     private func expect(_ got: [UInt8], _ wanted: [UInt8]) throws {

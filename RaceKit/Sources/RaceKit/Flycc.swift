@@ -208,14 +208,17 @@ public struct DeviceSettings: Equatable, Sendable {
     public var eqSelection: Int? {
         guard let b = byte(Self.eqPresetIndex) else { return nil }
         let groups = Int(b >> 4), index = Int(b & 0x0F)
-        guard Self.groupRange.contains(groups), index < groups else { return nil }
+        // The Max V3 TB leaves its hidden fourth factory group out of the count: with a custom slot playing it reports
+        // 0x44 (4 groups, index 4; tester's report 2026-12-25), so an index equal to the count is valid.
+        guard Self.groupRange.contains(groups), index <= groups else { return nil }
         return index + 1
     }
 
     /// EQ groups the settings byte announces: AB1571AM 5 + 4 custom slots, the Max V3 TB (AB1562E) only 3.
     static let groupRange = 3...9
 
-    /// How many factory presets the buds have (high nibble of the EQ byte, at most the five FlyEQ knows).
+    /// How many factory presets the buds have (high nibble of the EQ byte, at most the five FlyEQ knows). On the old
+    /// layout saved custom slots are counted too: use `BudsSession.eqPresetCount`, which takes them out.
     public var eqPresetCount: Int? {
         guard let b = byte(Self.eqPresetIndex), Self.groupRange.contains(Int(b >> 4)) else { return nil }
         return min(Int(b >> 4), EQPreset.allCases.count)

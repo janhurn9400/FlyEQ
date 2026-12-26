@@ -156,7 +156,9 @@ class DeviceSettings(val raw: ByteArray) {
             val b = byte(EQ_PRESET_INDEX) ?: return null
             val groups = b shr 4
             val index = b and 0x0F
-            if (groups !in GROUP_RANGE || index >= groups) return null
+            // The Max V3 TB leaves its hidden fourth factory group out of the count: with a custom slot playing it
+            // reports 0x44 (4 groups, index 4; tester's report 2026-12-25), so an index equal to the count is valid.
+            if (groups !in GROUP_RANGE || index > groups) return null
             return index + 1
         }
 

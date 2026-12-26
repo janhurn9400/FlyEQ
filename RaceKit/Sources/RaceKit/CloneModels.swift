@@ -33,8 +33,8 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     /// The noise modes Flycc offers for this model; nil = all four. The Max V3 TB has no adaptive mode.
     public let noiseModes: [NoiseControl]?
     /// Unverified chip whose live custom EQ (`0x0E03`, RAM only) was confirmed by ear in a tester's report: custom EQs
-    /// play live on it, built on the factory tunings it stores in the old layout (`0xF233` → `0xF234`). Saving to the
-    /// buds' slots stays off (different keys there).
+    /// play live on it, built on the factory tunings it stores in the old layout (`0xF233` → `0xF234`). Saving goes
+    /// to that layout's own slots (`OldLayoutSlots`).
     public let liveEQ: Bool
     /// Third number of the firmware version (NVKEY `0xFC06`, "V310.1.705.59" → 705): the TigerBuilder project, which
     /// tells models of one chip apart (AirReps Studio's `resolveModel`). Empty when unknown.

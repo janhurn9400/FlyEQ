@@ -66,6 +66,7 @@ struct EQEditorView: View {
                 .animation(.smooth, value: eq.mode)
             }
             #if os(iOS)
+            .modifier(GainTypingHost())
             // Tap the title, then "Rename" to edit the name in place (the system rename in the navigation bar).
             .navigationTitle(Binding(get: { eq.name },
                                      set: { model.renameCustom(id, to: String($0.prefix(SharedPreset.maxNameLength))) }))
@@ -354,6 +355,7 @@ struct EQEditorView: View {
             .padding(.vertical, 14)
             .padding(.horizontal, 8)
             .background(AppColor.card, in: .rect(cornerRadius: 22))
+            .zIndex(1)  // clicks next to the typing bubble end it, all over the page
 
             explanation(focusedBand.map { i in
                 let region = GraphicEQ.regions[i]
@@ -733,43 +735,289 @@ struct CurveValues: VectorArithmetic {
 
 // MARK: - Simple sliders
 
-/// Ten vertical sliders, like a classic graphic EQ. Whole dB steps, haptic tick per step.
+/// Ten vertical sliders, like a classic graphic EQ. Whole dB steps, haptic tick per step; a double tap on a value types
+/// an exact one (0.1 dB).
 struct GraphicEQSliders: View {
     let gains: [Double]
     var onChange: (Int, Double) -> Void
 
+    /// The band whose exact gain is being typed.
+    @State private var typing: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private func gain(_ i: Int) -> Double { gains.indices.contains(i) ? gains[i] : 0 }
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(GraphicEQ.frequencies.indices, id: \.self) { i in
-                VerticalGainSlider(gain: gains.indices.contains(i) ? gains[i] : 0,
-                                   label: GraphicEQ.labels[i]) { onChange(i, $0) }
-                    .frame(maxWidth: .infinity)
-                    .help("\(GraphicEQ.labels[i]) Hz · \(L(GraphicEQ.regions[i]))")
+                VerticalGainSlider(gain: gain(i), label: GraphicEQ.labels[i], typing: request(i),
+                                   onType: { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { typing = i } }) {
+                    onChange(i, $0)
+                }
+                .frame(maxWidth: .infinity)
+                .help("\(GraphicEQ.labels[i]) Hz · \(L(GraphicEQ.regions[i]))")
+            }
+        }
+        #if os(macOS)
+        // Drawn in the page, not as a popover: that would take the focus from the menu bar panel, which closes then.
+        .overlay {
+            // Any click next to the bubble ends the typing, like closing a popover. Always there and only switched
+            // on: when removed, it would still catch clicks while it fades out.
+            Color.clear
+                .contentShape(.rect)
+                .padding(-600)
+                .onTapGesture { NSApp.keyWindow?.makeFirstResponder(nil) }
+                .allowsHitTesting(typing != nil)
+                .accessibilityHidden(true)
+        }
+        .overlayPreferenceValue(GainTyping.Key.self) { request in
+            GeometryReader { geo in
+                if let request {
+                    let thumb = GainTyping.thumb(gain: request.gain, in: geo[request.slider])
+                    let size = GainTyping.bubble, gap: CGFloat = 8
+                    // Level with the thumb: to its right, or to its left where the card ends.
+                    let right = thumb.maxX + gap + size.width <= geo.size.width
+                    GainField(typing: request)
+                        .padding(.horizontal, 14)
+                        .frame(width: size.width, height: size.height)
+                        .appGlass(.regular.interactive())
+                        .position(x: right ? thumb.maxX + gap + size.width / 2 : thumb.minX - gap - size.width / 2,
+                                  y: thumb.midY)
+                        // Grows out of the thumb. The positioned view fills the card, so the anchor is the thumb's
+                        // place in the card, not an edge of the bubble.
+                        .transition(reduceMotion ? .opacity
+                            : .scale(scale: 0.3, anchor: UnitPoint(x: thumb.midX / max(geo.size.width, 1),
+                                                                   y: thumb.midY / max(geo.size.height, 1)))
+                                .combined(with: .opacity))
+                        .id(request.band)
+                }
+            }
+        }
+        #endif
+    }
+
+    private func request(_ i: Int) -> GainTyping.Request? {
+        guard typing == i else { return nil }
+        return .init(band: i, label: GraphicEQ.labels[i], gain: gain(i)) { v in
+            if v != gain(i) { onChange(i, v) }
+        } done: {
+            // Another band may have been opened meanwhile.
+            if typing == i { withAnimation(.spring(response: 0.25, dampingFraction: 1)) { typing = nil } }
+        }
+    }
+}
+
+/// Typing a band's exact gain after a double tap on its slider. The slider hands its place up the view tree; the Mac
+/// shows a glass bubble next to the thumb, the iPhone lets the thumb grow into one above the keyboard.
+enum GainTyping {
+    struct Request {
+        let band: Int
+        let label: String
+        let gain: Double
+        var apply: (Double) -> Void
+        var done: () -> Void
+    }
+
+    struct Placed {
+        let request: Request
+        let slider: Anchor<CGRect>
+        var band: Int { request.band }
+        var gain: Double { request.gain }
+    }
+
+    struct Key: PreferenceKey {
+        static var defaultValue: Placed? { nil }
+        static func reduce(value: inout Placed?, nextValue: () -> Placed?) { value = value ?? nextValue() }
+    }
+
+    #if os(macOS)
+    static let bubble = CGSize(width: 92, height: 36)
+    static let thumbSize = CGSize(width: 16, height: 20)
+    #else
+    static let bubble = CGSize(width: 168, height: 56)
+    static let thumbSize = CGSize(width: 24, height: 38)
+    #endif
+
+    /// Where the thumb sits in an upright slider's frame.
+    static func thumb(gain: Double, in slider: CGRect) -> CGRect {
+        let range = GraphicEQ.gainRange
+        let part = (gain - range.lowerBound) / (range.upperBound - range.lowerBound)
+        let y = slider.maxY - thumbSize.height / 2 - part * (slider.height - thumbSize.height)
+        return CGRect(x: slider.midX - thumbSize.width / 2, y: y - thumbSize.height / 2,
+                      width: thumbSize.width, height: thumbSize.height)
+    }
+
+    static func text(_ gain: Double) -> String {
+        if gain == 0 { return "0" }
+        let digits = gain == gain.rounded() ? 0 : 1
+        return (gain > 0 ? "+" : "−") + abs(gain).formatted(.number.precision(.fractionLength(digits)))
+    }
+
+    /// Accepts comma or point and the typographic minus, whatever the region.
+    static func parse(_ text: String) -> Double? {
+        let plain = text.trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")
+        guard let v = Double(plain), v.isFinite else { return nil }
+        let range = GraphicEQ.gainRange
+        return min(max((v * 10).rounded() / 10, range.lowerBound), range.upperBound)
+    }
+}
+
+/// The field itself. It starts empty with the current gain as its placeholder; Return or losing the focus applies
+/// what was typed (nothing or something unreadable keeps the gain), Escape on the Mac drops it.
+private struct GainField: View {
+    let typing: GainTyping.Placed
+    /// Runs instead of `done` right away, for a view that animates its way out first.
+    var onEnd: (() -> Void)?
+    @State private var text = ""
+    @State private var ended = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            #if os(iOS)
+            unit.hidden()  // keeps the number in the middle of the bubble
+            #endif
+            TextField(text: $text, prompt: Text(verbatim: GainTyping.text(typing.gain))) {
+                Text(verbatim: "\(typing.request.label) Hz")
+            }
+            .labelsHidden()
+            .textFieldStyle(.plain)
+            .monospacedDigit()
+            .focused($focused)
+            .onSubmit { end() }
+            #if os(macOS)
+            .multilineTextAlignment(.trailing)
+            .font(.app(.body, weight: .demiBold))
+            .onExitCommand { end(apply: false) }
+            #else
+            .multilineTextAlignment(.center)
+            .font(.app(.title2, weight: .demiBold))
+            .keyboardType(.numbersAndPunctuation)  // the decimal pad has no minus
+            .submitLabel(.done)
+            #endif
+            unit
+        }
+        .onAppear { focused = true }
+        .onChange(of: focused) { _, now in if !now { end() } }
+    }
+
+    private var unit: some View {
+        Text(verbatim: "dB")
+            .font(.app(.subheadline, weight: .medium))
+            .foregroundStyle(.secondary)
+    }
+
+    private func end(apply: Bool = true) {
+        guard !ended else { return }
+        ended = true
+        if apply, let v = GainTyping.parse(text) { typing.request.apply(v) }
+        focused = false
+        if let onEnd { onEnd() } else { typing.request.done() }
+    }
+}
+
+#if os(iOS)
+/// Shows the typing bubble over the whole page: the slider's thumb lifts off and grows into a glass bubble in the
+/// middle above the keyboard, and shrinks back onto the slider at the new gain.
+struct GainTypingHost: ViewModifier {
+    func body(content: Content) -> some View {
+        content.overlayPreferenceValue(GainTyping.Key.self) { typing in
+            // Its height ends at the keyboard, so the bubble rides up with it.
+            GeometryReader { geo in
+                if let typing {
+                    GainMorph(typing: typing, thumb: GainTyping.thumb(gain: typing.gain, in: geo[typing.slider]),
+                              page: geo.size)
+                        .id(typing.band)
+                }
             }
         }
     }
 }
 
+private struct GainMorph: View {
+    let typing: GainTyping.Placed
+    let thumb: CGRect
+    let page: CGSize
+    @State private var lifted = false
+    @State private var landing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        // Reduce Motion: the bubble fades in at its place instead of travelling.
+        let open = lifted || reduceMotion
+        let size = open ? GainTyping.bubble : thumb.size
+        ZStack {
+            // A tap next to the bubble ends the typing.
+            Color.clear
+                .contentShape(.rect)
+                .onTapGesture {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+                .allowsHitTesting(!landing)
+                .accessibilityHidden(true)
+            GainField(typing: typing, onEnd: land)
+                .padding(.horizontal, 22)
+                .frame(width: GainTyping.bubble.width, height: GainTyping.bubble.height)
+                .opacity(lifted ? 1 : 0)
+                .frame(width: size.width, height: size.height)
+                .clipShape(.capsule)
+                // Looks like the thumb at first, then turns into clear glass.
+                .background(.white.opacity(open ? 0 : 1), in: .capsule)
+                .appGlass(.regular.interactive())
+                .opacity(reduceMotion && !lifted ? 0 : 1)
+                .position(x: open ? page.width / 2 : thumb.midX,
+                          y: open ? page.height - size.height / 2 - 12 : thumb.midY)
+        }
+        .transition(.identity)
+        .onAppear { withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { lifted = true } }
+    }
+
+    private func land() {
+        landing = true
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.9)) {
+            lifted = false
+        } completion: {
+            typing.request.done()
+        }
+    }
+}
+#endif
+
 /// The native (Liquid Glass) slider turned upright: fill from the 0 dB neutral point, ticks every 3 dB.
 struct VerticalGainSlider: View {
     let gain: Double
     let label: String
+    /// Set while this band's exact gain is being typed.
+    var typing: GainTyping.Request?
+    /// Double tap on the slider or its value.
+    var onType: () -> Void
     var onChange: (Double) -> Void
 
     private static let length: CGFloat = 200
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(gain == 0 ? "0" : "\(gain > 0 ? "+" : "−")\(Int(abs(gain)))")
+            Text(GainTyping.text(gain))
                 .font(.app(.caption, weight: .demiBold))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(gain == 0 ? .secondary : .primary)
                 .contentTransition(.numericText(value: gain))
                 .animation(.snappy, value: gain)
+                .frame(maxWidth: .infinity, minHeight: 24)
+                .contentShape(.rect)
+                .onTapGesture(count: 2) { onType() }
+                .accessibilityAction(named: Text("Type Exact Value")) { onType() }
+                #if os(macOS)
+                .help(String(localized: "Double-click to type an exact value"))
+                #endif
             #if os(macOS)
             // AppKit's own vertical slider: a rotated SwiftUI slider gets its mouse input in the wrong axis.
-            MacVerticalSlider(value: gain, range: GraphicEQ.gainRange, onChange: onChange)
+            MacVerticalSlider(value: gain, range: GraphicEQ.gainRange, onDoubleClick: onType, onChange: onChange)
                 .frame(width: 32, height: Self.length)
+                .anchorPreference(key: GainTyping.Key.self, value: .bounds) { a in typing.map { .init(request: $0, slider: a) } }
             #else
             // iOS snaps to the ticks: one per dB gives whole-dB steps.
             DBSlider(
@@ -787,6 +1035,10 @@ struct VerticalGainSlider: View {
             .frame(width: Self.length)
             .rotationEffect(.degrees(-90))
             .frame(width: 32, height: Self.length)
+            .contentShape(.rect)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { onType() })
+            .opacity(typing == nil ? 1 : 0.3)  // its thumb is away, above the keyboard
+            .anchorPreference(key: GainTyping.Key.self, value: .bounds) { a in typing.map { .init(request: $0, slider: a) } }
             #endif
             Text(label)
                 .font(.app(.caption2, weight: .medium))
@@ -803,12 +1055,31 @@ struct VerticalGainSlider: View {
 struct MacVerticalSlider: NSViewRepresentable {
     let value: Double
     let range: ClosedRange<Double>
+    var onDoubleClick: () -> Void
     var onChange: (Double) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(value: value, onChange: onChange) }
 
-    func makeNSView(context: Context) -> NSSlider {
-        let slider = NSSlider(value: value, minValue: range.lowerBound, maxValue: range.upperBound,
+    /// The first click of a double click already moves the thumb; the second one puts it back.
+    final class Slider: NSSlider {
+        var onDoubleClick: (_ before: Double) -> Void = { _ in }
+        var isSettling = false
+        private var before = 0.0
+
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2 { return }
+            before = doubleValue
+            super.mouseDown(with: event)
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            super.mouseUp(with: event)
+            if event.clickCount == 2 { onDoubleClick(before) }
+        }
+    }
+
+    func makeNSView(context: Context) -> Slider {
+        let slider = Slider(value: value, minValue: range.lowerBound, maxValue: range.upperBound,
                               target: context.coordinator, action: #selector(Coordinator.changed(_:)))
         slider.isVertical = true
         slider.isContinuous = true
@@ -818,10 +1089,22 @@ struct MacVerticalSlider: NSViewRepresentable {
         return slider
     }
 
-    func updateNSView(_ slider: NSSlider, context: Context) {
+    func updateNSView(_ slider: Slider, context: Context) {
+        let coordinator = context.coordinator
+        slider.onDoubleClick = { [weak slider] before in
+            coordinator.set(before)
+            onDoubleClick()
+            // AppKit still glides the thumb to the first click and would overwrite the value; put it back after that.
+            slider?.isSettling = true
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.3))
+                slider?.isSettling = false
+                slider?.animator().doubleValue = coordinator.value
+            }
+        }
         context.coordinator.onChange = onChange
         context.coordinator.value = value
-        if slider.doubleValue.rounded() != value { slider.doubleValue = value }
+        if !slider.isSettling, slider.doubleValue.rounded() != value { slider.doubleValue = value }
     }
 
     final class Coordinator: NSObject {
@@ -830,7 +1113,10 @@ struct MacVerticalSlider: NSViewRepresentable {
         init(value: Double, onChange: @escaping (Double) -> Void) { (self.value, self.onChange) = (value, onChange) }
 
         @objc func changed(_ slider: NSSlider) {
-            let g = slider.doubleValue.rounded()
+            set(slider.doubleValue.rounded())
+        }
+
+        func set(_ g: Double) {
             guard g != value else { return }
             value = g
             onChange(g)

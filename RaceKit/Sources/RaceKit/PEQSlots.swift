@@ -195,5 +195,8 @@ public struct CustomSlot: Equatable, Sendable, Identifiable {
     public let content: CustomSlotContent
     /// `0x0900` index, nil when the slot is not in the group list.
     public let selection: Int?
+    /// Old layout only: the coefficients as stored. They cannot be turned back into bands, but they recognise the EQ
+    /// they were computed from.
+    public var coef: [UInt8]? = nil
     public var id: Int { index }
 }

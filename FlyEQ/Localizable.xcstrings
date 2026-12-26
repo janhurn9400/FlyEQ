@@ -11,6 +11,16 @@
         }
       }
     },
+    "Double-click to type an exact value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppelklicken, um einen genauen Wert einzugeben"
+          }
+        }
+      }
+    },
     "Same chip and model as this profile. If you paired them again (e.g. after forgetting them in the Bluetooth settings), they keep their EQs.": {
       "localizations": {
         "de": {
@@ -607,6 +617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geräuschunterdrückung"
+          }
+        }
+      }
+    },
+    "Type Exact Value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genauen Wert eingeben"
           }
         }
       }

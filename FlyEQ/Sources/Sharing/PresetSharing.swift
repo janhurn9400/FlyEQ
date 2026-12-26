@@ -17,7 +17,9 @@ extension CustomEQ {
     func shared(author: String?, origin: SharedPreset.Origin? = nil) -> SharedPreset {
         let curve: SharedPreset.Curve = switch mode {
         case .basic: .basic(tone.map { Int($0.rounded()) })
-        case .graphic: .graphic(bands.map { Int($0.gain.rounded()) })
+        // The shared 10-band format holds whole dB only; typed decimals travel as the same bands in parametric form.
+        case .graphic where bands.contains { $0.gain != $0.gain.rounded() }: .parametric(bands)
+        case .graphic: .graphic(bands.map { Int($0.gain) })
         case .parametric: .parametric(bands)
         }
         return SharedPreset(name: name, author: author, base: base?.rawValue, curve: curve, theme: effectiveTheme, origin: origin)

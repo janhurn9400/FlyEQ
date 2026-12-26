@@ -95,7 +95,20 @@ public final class BudsSession {
     public var onConnected: (() -> Void)?
 
     public var noiseControl: NoiseControl? { settings?.noiseControl }
-    public var eqPreset: EQPreset? { settings?.eqPreset }
+    /// The factory preset playing; nil while a custom slot plays.
+    public var eqPreset: EQPreset? {
+        guard let preset = settings?.eqPreset else { return nil }
+        guard chip?.isVerified != true, let n = eqPresetCount else { return preset }
+        return Int(preset.rawValue) < n ? preset : nil
+    }
+    /// How many factory presets the buds have. The old layout counts saved custom slots in the settings EQ byte (the
+    /// Max V3 TB: 3, with one slot saved 4), so they are taken out once the slots were read.
+    public var eqPresetCount: Int? {
+        guard let groups = settings?.eqPresetCount else { return nil }
+        guard chip?.isVerified != true, settings?.hasFullFlyccLayout != true, let slots = customSlots else { return groups }
+        let announced = settings.map { Int($0.raw[DeviceSettings.eqPresetIndex] >> 4) } ?? groups
+        return min(max(announced - slots.count { $0.selection != nil }, 0), EQPreset.allCases.count)
+    }
 
     /// Re-read settings this often while connected (buds go quiet when idle). 0 = off.
     public var keepAliveInterval: Duration = .seconds(30)
@@ -387,7 +400,7 @@ public final class BudsSession {
     /// if the buds still report the same preset, it switches via a neighbour so the firmware reloads it.
     public func setEQPreset(_ value: EQPreset) async throws {
         try await checkWritable()
-        let all = Array(EQPreset.allCases.prefix(chip?.isVerified == true ? 5 : settings?.eqPresetCount ?? 5))
+        let all = Array(EQPreset.allCases.prefix(chip?.isVerified == true ? 5 : eqPresetCount ?? 5))
         guard all.contains(value) else { throw BudsError.rejected }
         if customEQ != nil, settings?.eqPreset == value {
             let other = all[(all.firstIndex(of: value)! + 1) % all.count]
@@ -440,7 +453,7 @@ public final class BudsSession {
         if chip?.isVerified == true || settings?.hasFullFlyccLayout == true {
             key = StockCurve.nvkeyBase + UInt16(preset.rawValue)
         } else {
-            guard Int(preset.rawValue) < (settings?.eqPresetCount ?? 0),
+            guard Int(preset.rawValue) < (eqPresetCount ?? 0),
                   let list = StockCurve.oldLayoutGroupList(try await readNVKey(StockCurve.oldAudioPathKey)),
                   let keys = PEQSlots.parseGroupList(try await readNVKey(list))?.map({ $0.first?.key }),
                   Int(preset.rawValue) < keys.count, let k = keys[Int(preset.rawValue)] else { throw BudsError.rejected }

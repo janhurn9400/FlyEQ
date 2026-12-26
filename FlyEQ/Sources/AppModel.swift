@@ -238,7 +238,7 @@ final class AppModel {
         let all = EQPreset.allCases
         // Offline: as many as the profile's earbuds had (the Max V3 TB has 3).
         guard isReady else { return Array(all.prefix(currentProfile?.presetCount ?? all.count)) }
-        guard session.chip?.isVerified != true, let n = session.settings?.eqPresetCount else { return Array(all) }
+        guard session.chip?.isVerified != true, let n = session.eqPresetCount else { return Array(all) }
         return Array(all.prefix(n))
     }
 
@@ -1010,7 +1010,8 @@ final class AppModel {
         let commit: @MainActor () -> Void = { [weak self] in
             guard let self, let slot, self.canUseSlots,
                   // still holding the deleted EQ's curve (not replaced meanwhile)
-                  self.slots.first(where: { $0.index == slot.index })?.content == slot.content,
+                  let now = self.slots.first(where: { $0.index == slot.index }),
+                  now.content == slot.content, now.coef == slot.coef,
                   self.slotOwner(slot) == nil else { return }
             self.freeSlot(slot.index)
         }
@@ -1030,7 +1031,7 @@ final class AppModel {
             defer { pendingSlot = nil }
             do {
                 await sendLoop?.value
-                try await session.resetSlot(index)
+                try await sessionResetSlot(index)
                 // Writing switches to the slot and back, which drops a live curve (own EQ, compensated preset):
                 // send what should play again.
                 pendingSlot = nil
@@ -1054,6 +1055,8 @@ final class AppModel {
         guard isReady else { return }
         lastLiveEQ = modelHasLiveEQ
         Task {
+            // First on the old layout: its settings count saved slots as presets until the slots are known.
+            if usesOldLayoutSlots { _ = try? await session.readOldLayoutSlots() }
             await readStockCurves()
             if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) { send(eq) }
             await readSlots()
@@ -1089,10 +1092,19 @@ final class AppModel {
     private(set) var pendingSlot: Int?
     @ObservationIgnored private var savingEQ: UUID?
 
-    /// The four custom slots, empty until read (only on a verified chip: the layout is known for AB157x only).
+    /// The four custom slots, empty until read (AB157x by curve, the old layout by the coefficients).
     var slots: [CustomSlot] { isReady ? session.customSlots ?? [] : [] }
 
-    var canUseSlots: Bool { canWrite && session.chip?.isVerified == true && !slots.isEmpty && pendingSlot == nil }
+    /// The old-layout slot path (Max V3 TB): live EQ unlocked, but neither a verified AB157x chip nor the full Flycc
+    /// layout. Slots live under `0xF27C+i`, hold no band data, and are written to both cups. Mirrors RaceKit's
+    /// `checkOldLayoutSlotsWritable`.
+    var usesOldLayoutSlots: Bool {
+        isReady && session.allowsCustomEQ && session.chip?.isVerified != true && session.settings?.hasFullFlyccLayout != true
+    }
+
+    var canUseSlots: Bool {
+        canWrite && (session.chip?.isVerified == true || usesOldLayoutSlots) && !slots.isEmpty && pendingSlot == nil
+    }
 
     /// The slot the buds play from (selected and not overridden by a live curve).
     var activeSlot: CustomSlot? {
@@ -1103,6 +1115,7 @@ final class AppModel {
     /// The app's EQ whose curve is on this slot: the one FlyEQ saved there, or, for an EQ without factory base,
     /// identical values (a curve another app wrote with exactly these bands counts as this EQ too).
     func slotOwner(_ slot: CustomSlot) -> CustomEQ? {
+        if let coef = slot.coef { return customEQs.first { $0.slotCoef == Data(coef) } }
         guard case .bands(let bands) = slot.content else { return nil }
         return customEQs.first { $0.slotBands == bands }
             ?? customEQs.first { $0.base == nil && PEQSlots.decodeUI(PEQSlots.uiData($0.bands)) == bands }
@@ -1114,10 +1127,11 @@ final class AppModel {
 
     func budsState(_ eq: CustomEQ) -> BudsState {
         if savingEQ == eq.id { return .saving }
-        guard isReady, session.chip?.isVerified == true, session.customSlots != nil else { return .unknown }
+        let layoutKnown = session.chip?.isVerified == true || usesOldLayoutSlots
+        guard isReady, layoutKnown, session.customSlots != nil else { return .unknown }
         guard let slot = savedSlot(eq) else { return .appOnly }
         // Also outdated when the hearing compensation changed since the slot was written (it is baked in).
-        let current = eq.slotBands == nil
+        let current = (slot.coef == nil && eq.slotBands == nil)
             || (eq.slotSource == eq.bands && eq.slotBase == eq.base && (eq.slotHearing ?? []) == hearingBands)
         return current ? .saved(slot.index) : .outdated(slot.index)
     }
@@ -1130,7 +1144,7 @@ final class AppModel {
     func isOnBuds(_ eq: CustomEQ) -> Bool {
         switch budsState(eq) {
         case .saved, .outdated: true
-        case .unknown, .saving: eq.slotBands != nil
+        case .unknown, .saving: eq.slotBands != nil || eq.slotCoef != nil
         case .appOnly: false
         }
     }
@@ -1139,15 +1153,45 @@ final class AppModel {
     var slotsFull: Bool { !slots.isEmpty && !slots.contains { $0.content.isFree } }
 
     func readSlots() async {
+        if usesOldLayoutSlots {
+            for _ in 0..<2 where session.customSlots == nil { _ = try? await session.readOldLayoutSlots() }
+            await matchSlotsByCoef()
+            return
+        }
         guard session.chip?.isVerified == true else { return }
         for _ in 0..<2 where session.customSlots == nil { _ = try? await session.readSlots() }
         await matchSlotsByCurve()
+    }
+
+    /// `matchSlotsByCurve` for the old layout: compares the stored coefficients instead of the bands.
+    private func matchSlotsByCoef() async {
+        let hearing = hearingBands
+        let variants: [[PEQBand]] = hearing.isEmpty ? [[]] : [[], hearing]
+        for eq in customEQs where savedSlot(eq) == nil {
+            let open = slots.filter { $0.coef != nil && slotOwner($0) == nil }.compactMap(\.coef)
+            if open.isEmpty { return }
+            let curve = eq.base.flatMap { stockCurves[$0] }
+            if eq.base != nil && curve == nil { continue }
+            for extra in variants {
+                let coef = await Task.detached(priority: .utility) {
+                    let (bands, master) = Self.curveToSend(eq, base: curve, extra: extra, warmStart: nil)
+                    return try? OldLayoutSlots.coefficientData(bands, masterGain: master)
+                }.value
+                guard let coef, open.contains(coef), let i = customEQs.firstIndex(where: { $0.id == eq.id }) else { continue }
+                customEQs[i].slotCoef = Data(coef)
+                customEQs[i].slotSource = eq.bands
+                customEQs[i].slotBase = eq.base
+                customEQs[i].slotHearing = extra.isEmpty ? nil : extra
+                break
+            }
+        }
     }
 
     /// Recognises slots that hold an EQ of this app that FlyEQ saved on another device (or before a reinstall):
     /// the curve on the buds is recomputed from the EQ and the factory tuning, the same way it was saved. Nothing is
     /// written; a match only marks the EQ as "on the buds".
     func matchSlotsByCurve() async {
+        if usesOldLayoutSlots { return await matchSlotsByCoef() }
         let open = slots.compactMap { slot -> [PEQBand]? in
             guard slotOwner(slot) == nil, case .bands(let b) = slot.content else { return nil }
             return b
@@ -1260,6 +1304,22 @@ final class AppModel {
         let (fitted, master) = await Task.detached(priority: .userInitiated) {
             Self.curveToSend(eq, base: base, extra: hearing, warmStart: nil)
         }.value
+        if usesOldLayoutSlots {
+            // This layout keeps only coefficients: remember those to recognise the slot.
+            try await session.saveOldLayoutSlot(index, bands: fitted, masterGain: master, select: select)
+            let coef = session.customSlots?.first { $0.index == index }?.coef.map { Data($0) }
+            for i in customEQs.indices where customEQs[i].slotCoef == coef && customEQs[i].id != eq.id {
+                customEQs[i].slotCoef = nil
+            }
+            if let i = customEQs.firstIndex(where: { $0.id == eq.id }) {
+                customEQs[i].slotCoef = coef
+                customEQs[i].slotBands = nil
+                customEQs[i].slotSource = eq.bands
+                customEQs[i].slotBase = eq.base
+                customEQs[i].slotHearing = hearing.isEmpty ? nil : hearing
+            }
+            return
+        }
         // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
         guard let stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) else { throw BudsError.rejected }
         try await session.saveSlot(index, bands: stored, masterGain: master, select: select)
@@ -1306,7 +1366,7 @@ final class AppModel {
                 }
                 // Writing goes back to the selection the buds had, without the live curve: play on as before.
                 if let playing {
-                    try await session.selectSlot(playing)
+                    try await sessionSelectSlot(playing)
                     activeCustomID = nil
                 } else if let id = activeCustomID, let eq = customEQ(id) {
                     send(eq)
@@ -1320,6 +1380,16 @@ final class AppModel {
         }
     }
 
+    /// Selects a slot on the buds, through the keys of whichever layout is connected.
+    private func sessionSelectSlot(_ index: Int) async throws {
+        if usesOldLayoutSlots { try await session.selectOldLayoutSlot(index) } else { try await session.selectSlot(index) }
+    }
+
+    /// Frees a slot on the buds, through the keys of whichever layout is connected.
+    private func sessionResetSlot(_ index: Int) async throws {
+        if usesOldLayoutSlots { try await session.resetOldLayoutSlot(index) } else { try await session.resetSlot(index) }
+    }
+
     /// Plays a slot (stored on the buds, stays after a restart).
     private func selectSlot(_ index: Int) {
         guard isReady, pendingSlot == nil else { return }
@@ -1329,7 +1399,7 @@ final class AppModel {
             do {
                 queuedCurve = nil
                 await sendLoop?.value
-                try await session.selectSlot(index)
+                try await sessionSelectSlot(index)
                 activeCustomID = nil
                 errorMessage = nil
             } catch {

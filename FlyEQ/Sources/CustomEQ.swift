@@ -99,6 +99,9 @@ struct CustomEQ: Codable, Identifiable, Hashable {
     var slotBase: EQPreset?
     /// The hearing compensation baked into the slot when it was written (nil = none).
     var slotHearing: [PEQBand]?
+    /// `slotBands` for the old layout (Max V3 TB), whose slots hold only coefficients: what was written, to recognise
+    /// the slot. nil on the AB157x layout.
+    var slotCoef: Data?
     /// Set when "Find my sound" made this EQ: its original result. Stays when the EQ is adjusted later.
     var found: FoundSound?
     /// Set when "Describe your sound" built this EQ from a description (marks the row with a ✨).
@@ -116,7 +119,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         self.base = base
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing, found, described }
+    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing, slotCoef, found, described }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -132,6 +135,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         try c.encodeIfPresent(slotSource, forKey: .slotSource)
         try c.encodeIfPresent(slotBase.map { Int($0.rawValue) }, forKey: .slotBase)
         try c.encodeIfPresent(slotHearing, forKey: .slotHearing)
+        try c.encodeIfPresent(slotCoef, forKey: .slotCoef)
         try c.encodeIfPresent(found, forKey: .found)
         if described { try c.encode(true, forKey: .described) }
     }
@@ -155,6 +159,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         slotSource = try c.decodeIfPresent([PEQBand].self, forKey: .slotSource)
         slotBase = try c.decodeIfPresent(Int.self, forKey: .slotBase).flatMap { EQPreset(rawValue: UInt8(clamping: $0)) }
         slotHearing = try c.decodeIfPresent([PEQBand].self, forKey: .slotHearing)
+        slotCoef = try c.decodeIfPresent(Data.self, forKey: .slotCoef)
         found = try? c.decodeIfPresent(FoundSound.self, forKey: .found)
         described = try c.decodeIfPresent(Bool.self, forKey: .described) ?? false
     }
@@ -333,7 +338,7 @@ extension GraphicEQ {
     ]
 }
 
-/// The simple EQ: ten octave bands at fixed frequencies, gain in whole dB.
+/// The simple EQ: ten octave bands at fixed frequencies. The sliders go in whole dB; typed values may have a decimal.
 enum GraphicEQ {
     static let frequencies: [Double] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
     static let labels = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
@@ -350,7 +355,7 @@ enum GraphicEQ {
 
     static func matches(_ bands: [PEQBand]) -> Bool {
         bands.count == frequencies.count
-            && zip(bands, frequencies).allSatisfy { $0.isPlainPeaking && $0.frequency == $1 && $0.q == q && gainRange.contains($0.gain) && $0.gain == $0.gain.rounded() }
+            && zip(bands, frequencies).allSatisfy { $0.isPlainPeaking && $0.frequency == $1 && $0.q == q && gainRange.contains($0.gain) }
     }
 
     /// The nearest simple curve for any set of bands. Neighbouring octave bands overlap (ten bands at +3 dB sum
