@@ -9589,26 +9589,6 @@
         }
       }
     },
-    "Bass Fix (Experimental)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bass-Fix (experimentell)"
-          }
-        }
-      }
-    },
-    "Bass Fix (Experimental) …": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bass-Fix (experimentell) …"
-          }
-        }
-      }
-    },
     "Bass Fix": {
       "localizations": {
         "de": {
@@ -9899,16 +9879,6 @@
         }
       }
     },
-    "A limiter in the Max V3 TB holds back loud bass from −5 dB on and pulls the whole song down with it. The fix raises that limit to 0 dB, full level. Clean Bass goes on with it, so your EQs do not distort.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Begrenzer in der Max V3 TB regelt lauten Bass ab −5 dB zurück und zieht den ganzen Song mit herunter. Der Fix hebt diese Grenze auf 0 dB an, den vollen Pegel. „Sauberer Bass“ wird mit eingeschaltet, damit deine EQs nicht verzerren."
-          }
-        }
-      }
-    },
     "How we know": {
       "localizations": {
         "de": {
@@ -9949,16 +9919,6 @@
         }
       }
     },
-    "16 of 960 bytes in the settings memory of both ear cups, in your headphones' own data. The firmware stays as it is. FlyEQ reads everything back and undoes it if something does not match.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "16 von 960 Bytes im Einstellungsspeicher beider Hörmuscheln, in den eigenen Daten deiner Kopfhörer. Die Firmware bleibt, wie sie ist. FlyEQ liest alles zurück und macht es rückgängig, wenn etwas nicht stimmt."
-          }
-        }
-      }
-    },
     "The risks": {
       "localizations": {
         "de": {
@@ -9985,16 +9945,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Weg zurück"
-          }
-        }
-      }
-    },
-    "“Back to the Factory Values” on this page puts the original bytes back. FlyEQ keeps them, and you can save them as a file.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„Zurück zu den Werkswerten“ auf dieser Seite stellt die originalen Bytes wieder her. FlyEQ behält sie, und du kannst sie als Datei sichern."
           }
         }
       }
@@ -10045,16 +9995,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lade die Kopfhörer vorher auf mindestens 20 %."
-          }
-        }
-      }
-    },
-    "Type “%@” to go on:": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tippe „%@“, um fortzufahren:"
           }
         }
       }
@@ -10295,6 +10235,156 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wird geschrieben. Lass die Kopfhörer an, bleib in der Nähe und lass FlyEQ offen."
+          }
+        }
+      }
+    },
+    "Experimental Bass Fix (Max V3 TB)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimenteller Bass-Fix (Max V3 TB)"
+          }
+        }
+      }
+    },
+    "Experimental Bass Fix (Max V3 TB) …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimenteller Bass-Fix (Max V3 TB) …"
+          }
+        }
+      }
+    },
+    "Advanced Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erweiterte Einstellungen"
+          }
+        }
+      }
+    },
+    "Experiments that change the headphones themselves. Read the warning before you use them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimente, die die Kopfhörer selbst verändern. Lies die Warnung, bevor du sie benutzt."
+          }
+        }
+      }
+    },
+    "Warning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnung"
+          }
+        }
+      }
+    },
+    "This experiment changes your headphones, not only the app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Experiment verändert deine Kopfhörer, nicht nur die App."
+          }
+        }
+      }
+    },
+    "A limiter in the Max V3 TB holds back loud bass from −5 dB on and pulls the whole song down with it. The fix raises that limit to 0 dB, full level.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Begrenzer in der Max V3 TB regelt lauten Bass ab −5 dB zurück und zieht den ganzen Song mit herunter. Der Fix hebt diese Grenze auf 0 dB an, den vollen Pegel."
+          }
+        }
+      }
+    },
+    "16 of 960 bytes in the settings memory of both ear cups, in your headphones' own data. The firmware stays as it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "16 von 960 Bytes im Einstellungsspeicher beider Hörmuscheln, in den eigenen Daten deiner Kopfhörer. Die Firmware bleibt, wie sie ist."
+          }
+        }
+      }
+    },
+    "“Back to the Factory Values” puts the original bytes back. FlyEQ keeps them, and you can save them as a file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Zurück zu den Werkswerten“ stellt die originalen Bytes wieder her. FlyEQ behält sie, und du kannst sie als Datei sichern."
+          }
+        }
+      }
+    },
+    "To go on, type exactly this sentence:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe genau diesen Satz ein, um fortzufahren:"
+          }
+        }
+      }
+    },
+    "Type here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier eintippen"
+          }
+        }
+      }
+    },
+    "Spelling and capital letters have to match.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechtschreibung und Großbuchstaben müssen stimmen."
+          }
+        }
+      }
+    },
+    "Not quite: check spelling and capital letters.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht ganz: Prüfe Rechtschreibung und Großbuchstaben."
+          }
+        }
+      }
+    },
+    "Read the Warning Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnung noch mal lesen"
+          }
+        }
+      }
+    },
+    "FlyEQ backs up what your headphones hold, changes 16 bytes on both ear cups, reads everything back and undoes it if something does not match. Clean Bass goes on with it, so your EQs do not distort.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ sichert, was auf deinen Kopfhörern ist, ändert 16 Bytes auf beiden Hörmuscheln, liest alles zurück und macht es rückgängig, wenn etwas nicht stimmt. „Sauberer Bass“ wird mit eingeschaltet, damit deine EQs nicht verzerren."
           }
         }
       }

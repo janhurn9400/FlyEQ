@@ -260,8 +260,6 @@ struct BudsSettingsView: View {
             // own settings each one level down, so the page fits on a screen.
             HearingSettingsSection()
                 .auraRows()
-            CleanBassSection()
-                .auraRows()
             // Another profile shown while other earbuds are connected: their settings would be the wrong ones.
             if model.viewsOtherThanConnected {
                 Section("Earbuds") { OtherProfileNote() }.auraRows()
@@ -281,6 +279,11 @@ struct BudsSettingsView: View {
                 page("Appearance", symbol: "paintpalette.fill") { AppearanceSection() }
                 page("Transfer to Another Device", symbol: "arrow.left.arrow.right") { TransferSection() }
                 LanguagePicker()
+                if BassFixEntry.isShown(model) {
+                    NavigationLink { AdvancedSettingsView() } label: {
+                        SettingsIconLabel(title: "Advanced Settings", symbol: "gearshape.2.fill")
+                    }
+                }
             }
             .auraRows()
             if !model.viewsOtherThanConnected {
@@ -294,8 +297,10 @@ struct BudsSettingsView: View {
             #else
             if pane == nil || pane == .sound {
                 HearingSettingsSection()
-                CleanBassSection()
                 DescribeTunerSection()
+                if BassFixEntry.isShown(model) {
+                    Section("Advanced Settings") { BassFixEntry() }
+                }
             }
             if pane == nil || pane == .earbuds, model.viewsOtherThanConnected {
                 Section { OtherProfileNote() }

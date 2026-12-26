@@ -1,14 +1,15 @@
 import RaceKit
 import SwiftUI
 
-/// Settings › Sound › Bass Fix (Max V3 TB, experimental): what the headphones hold, the backup, and the way there and
-/// back. Writing starts only in `BassFixSheet`, after the risks were typed out.
+/// The Bass Fix page (Max V3 TB, experimental), behind `BassFixWarning`: Clean Bass, what the headphones hold, the
+/// backup, and the way there and back. Writing starts only in `BassFixSheet`.
 struct BassFixView: View {
     @Environment(AppModel.self) private var model
     @State private var backup: LimiterBackupDocument?
     @State private var exporting = false
     @State private var asking = false
     @State private var goingBack = false
+    @State private var rereads = false
     @State private var opened: Detail?
 
     private enum Detail: String, Identifiable { case data, log; var id: String { rawValue } }
@@ -18,12 +19,14 @@ struct BassFixView: View {
     var body: some View {
         Form {
             stateSection.auraRows()
-            if fix.original != nil { backupSection.auraRows() }
             actionSection.auraRows()
+            CleanBassSection().auraRows()
+            if fix.original != nil { backupSection.auraRows() }
             Section("Technical Details") {
                 detail("Raw Limiter Data", "number", .data).disabled(!model.isReady)
                 detail("Live Log", "list.bullet.rectangle", .log)
                 Link(destination: LimiterAnalysis.url) { label("How We Found This", "book") }
+                Button { rereads = true } label: { label("Read the Warning Again", "exclamationmark.triangle") }
             }
             .auraRows()
         }
@@ -38,6 +41,7 @@ struct BassFixView: View {
                       defaultFilename: "FlyEQ-Backup-0xE106") { _ in }
         .sheet(isPresented: $asking) { BassFixSheet(fixed: true) }
         .sheet(isPresented: $goingBack) { BassFixSheet(fixed: false) }
+        .sheet(isPresented: $rereads) { BassFixWarning() }
         #if os(macOS)
         .sheet(item: $opened) { which in
             MacSheet(height: 620) { page(which) }
@@ -177,23 +181,17 @@ struct MacSheet<Content: View>: View {
 }
 #endif
 
-/// Before writing: what it does, how we know, what can go wrong. Turning the fix on needs the sentence typed out;
-/// going back needs only the button. Then the live log and the result.
+/// Right before writing: what happens now and what to look after. The risks were confirmed before this page opened
+/// (`BassFixWarning`). Then the live log and the result.
 struct BassFixSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let fixed: Bool
-    @State private var typed = ""
     @State private var musicPlays = false
     /// The iPhone itself is nearly empty and not charging: only a warning, the write takes seconds.
     @State private var phoneLow = false
-    @FocusState private var focused: Bool
-
-    /// The same in every language, as the maintainer wants it.
-    static let sentence = "I UNDERSTAND THESE RISKS"
 
     private var fix: BassFix { model.bassFix }
-    private var confirmed: Bool { !fixed || typed.trimmingCharacters(in: .whitespacesAndNewlines) == Self.sentence }
 
     /// Too little charge to be sure the write gets through. Without a reading it does not stand in the way.
     private var batteryLow: Bool {
@@ -220,7 +218,7 @@ struct BassFixSheet: View {
             buttons.padding(16)
         }
         #if os(macOS)
-        .frame(width: 460, height: fixed ? 700 : 420)
+        .frame(width: 460, height: 460)
         #endif
         .animation(.smooth, value: fix.isWriting)
         .animation(.smooth, value: fix.outcome)
@@ -248,14 +246,7 @@ struct BassFixSheet: View {
 
     @ViewBuilder private var explanation: some View {
         if fixed {
-            point("speaker.wave.3", "What it does", "A limiter in the Max V3 TB holds back loud bass from −5 dB on and pulls the whole song down with it. The fix raises that limit to 0 dB, full level. Clean Bass goes on with it, so your EQs do not distort.")
-            point("magnifyingglass", "How we know", "We read the limiter from the firmware, compared it with nine other models and listened to different versions. So far on one pair of headphones.")
-            Link(destination: LimiterAnalysis.url) { Label("Read the Whole Analysis", systemImage: "book") }
-                .font(.app(.footnote, weight: .demiBold))
-                .padding(.leading, 42)
-            point("memorychip", "What is written", "16 of 960 bytes in the settings memory of both ear cups, in your headphones' own data. The firmware stays as it is. FlyEQ reads everything back and undoes it if something does not match.")
-            point("exclamationmark.triangle", "The risks", "Loud bass reaches the drivers up to 5 dB louder, and nobody knows the long-term effect. If the connection breaks while writing, the ear cups can differ until you repair them here. You do this without any guarantee.")
-            point("arrow.uturn.backward", "The way back", "“Back to the Factory Values” on this page puts the original bytes back. FlyEQ keeps them, and you can save them as a file.")
+            point("wand.and.stars", "What happens", "FlyEQ backs up what your headphones hold, changes 16 bytes on both ear cups, reads everything back and undoes it if something does not match. Clean Bass goes on with it, so your EQs do not distort.")
         } else {
             point("arrow.uturn.backward", "What happens", "FlyEQ puts the original 16 bytes back on both ear cups, checks them, and the limiter works as from the factory. Your EQs stay.")
         }
@@ -274,20 +265,6 @@ struct BassFixSheet: View {
         }
         .font(.app(.footnote))
         .foregroundStyle(.secondary)
-        if fixed {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Type “\(Self.sentence)” to go on:").font(.app(.subheadline, weight: .demiBold))
-                TextField(text: $typed, prompt: Text(verbatim: Self.sentence)) { Text("Confirmation") }
-                    .labelsHidden()
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    .focused($focused)
-                    #if os(iOS)
-                    .textInputAutocapitalization(.characters)
-                    .submitLabel(.done)
-                    #endif
-            }
-        }
     }
 
     private func point(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
@@ -338,13 +315,12 @@ struct BassFixSheet: View {
                     .glassButton()
                     .disabled(fix.isWriting)
                 Button {
-                    focused = false
                     Task { await fix.write(fixed: fixed, model) }
                 } label: {
                     Text(fixed ? "Write to Headphones" : "Restore").frame(maxWidth: .infinity)
                 }
                 .prominentButton()
-                .disabled(!confirmed || fix.isWriting || batteryLow || !model.isReady)
+                .disabled(fix.isWriting || batteryLow || !model.isReady)
             }
         }
         .controlSize(.large)

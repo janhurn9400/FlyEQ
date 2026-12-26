@@ -74,6 +74,19 @@ final class BassFix {
         CustomEQStore(profile: model.currentProfileID ?? ProfileStore.unassigned)
     }
 
+    // MARK: Warning
+
+    /// The warning was read and its sentence typed for these earbuds (`BassFixWarning`).
+    func isUnlocked(_ model: AppModel) -> Bool {
+        let store = Self.store(model)
+        return store.defaults.bool(forKey: store.key("bassFixUnlocked"))
+    }
+
+    func unlock(_ model: AppModel) {
+        let store = Self.store(model)
+        store.defaults.set(true, forKey: store.key("bassFixUnlocked"))
+    }
+
     // MARK: Reading
 
     /// The earbuds are gone. Coming back may be the restart; what counts is read again.
@@ -111,7 +124,7 @@ final class BassFix {
     func clearOutcome() { outcome = nil }
 
     func write(fixed: Bool, _ model: AppModel) async {
-        guard !isWriting, !isReading, model.hasBassLimiter, model.isReady else { return }
+        guard !isWriting, !isReading, model.hasBassLimiter, model.isReady, isUnlocked(model) else { return }
         isWriting = true
         outcome = nil
         // From here nothing new is sent; what is already on its way (a slot, a live curve) has to be through first.
