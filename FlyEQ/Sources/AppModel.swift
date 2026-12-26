@@ -1050,7 +1050,9 @@ final class AppModel {
         guard hasProfile, let eq = customEQ(id), canAddEQ else { return }
         var copy = CustomEQ(name: String(localized: "\(eq.name) Copy"), bands: eq.bands, mode: eq.mode, tone: eq.tone, base: eq.base)
         copy.theme = eq.theme
-        customEQs.append(copy)
+        // Right below the original: at the end of a long list the copy went unnoticed.
+        let index = customEQs.firstIndex { $0.id == id }.map { $0 + 1 } ?? customEQs.count
+        customEQs.insert(copy, at: index)
     }
 
     /// Deletes a curve; undoable for a while. Its slot on the buds is freed (flat curve) only when that time is up.

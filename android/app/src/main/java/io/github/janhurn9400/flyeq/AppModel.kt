@@ -1009,7 +1009,8 @@ class AppModel(private val app: Application) {
         if (!checkRoom()) return
         val copy = CustomEQ(name = getApplication<Application>().getString(R.string.eq_copy, eq.name), bands = eq.bands,
             mode = eq.mode, tone = eq.tone, base = eq.base, theme = eq.theme)
-        setList(_customEQs.value + copy)
+        // Right below the original: at the end of a long list the copy went unnoticed.
+        setList(_customEQs.value.flatMap { if (it.id == id) listOf(it, copy) else listOf(it) })
     }
 
     /** Deletes a curve; undoable for a while. If it was playing, the buds go back to its factory tuning. */

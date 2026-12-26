@@ -746,6 +746,8 @@ struct GraphicEQSliders: View {
 
     /// The band whose exact gain is being typed.
     @State private var typing: Int?
+    /// iPhone: the typing bubble is on its way back onto the slider.
+    @State private var landing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private func gain(_ i: Int) -> Double { gains.indices.contains(i) ? gains[i] : 0 }
@@ -754,7 +756,10 @@ struct GraphicEQSliders: View {
         HStack(spacing: 0) {
             ForEach(GraphicEQ.frequencies.indices, id: \.self) { i in
                 VerticalGainSlider(gain: gain(i), label: GraphicEQ.labels[i], typing: request(i),
-                                   onType: { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { typing = i } }) {
+                                   onType: {
+                                       landing = false
+                                       withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { typing = i }
+                                   }) {
                     onChange(i, $0)
                 }
                 .frame(maxWidth: .infinity)
@@ -801,8 +806,10 @@ struct GraphicEQSliders: View {
 
     private func request(_ i: Int) -> GainTyping.Request? {
         guard typing == i else { return nil }
-        return .init(band: i, label: GraphicEQ.labels[i], gain: gain(i)) { v in
+        return .init(band: i, label: GraphicEQ.labels[i], gain: gain(i), isLanding: landing) { v in
             if v != gain(i) { onChange(i, v) }
+        } land: {
+            landing = true
         } done: {
             // Another band may have been opened meanwhile.
             if typing == i { withAnimation(.spring(response: 0.25, dampingFraction: 1)) { typing = nil } }
@@ -817,7 +824,10 @@ enum GainTyping {
         let band: Int
         let label: String
         let gain: Double
+        /// The bubble is shrinking back onto the slider, which is fully shown again underneath.
+        let isLanding: Bool
         var apply: (Double) -> Void
+        var land: () -> Void
         var done: () -> Void
     }
 
@@ -972,7 +982,8 @@ private struct GainMorph: View {
                 .position(x: open ? page.width / 2 : thumb.midX,
                           y: open ? page.height - size.height / 2 - 12 : thumb.midY)
         }
-        .transition(.identity)
+        // The slider's own thumb already sits underneath when the bubble goes, so nothing blinks.
+        .transition(.asymmetric(insertion: .identity, removal: .opacity))
         .onAppear { withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { lifted = true } }
     }
 
@@ -980,6 +991,7 @@ private struct GainMorph: View {
         landing = true
         withAnimation(.spring(response: 0.36, dampingFraction: 0.9)) {
             lifted = false
+            typing.request.land()
         } completion: {
             typing.request.done()
         }
@@ -998,6 +1010,15 @@ struct VerticalGainSlider: View {
     var onChange: (Double) -> Void
 
     private static let length: CGFloat = 200
+
+    #if os(iOS)
+    /// One per whole dB, plus the current gain when it was typed with a decimal: iOS snaps to the nearest tick as soon
+    /// as the thumb is touched.
+    private var ticks: [Double] {
+        let whole = stride(from: -12.0, through: 12, by: 1).map { $0 }
+        return gain == gain.rounded() ? whole : (whole + [gain]).sorted()
+    }
+    #endif
 
     var body: some View {
         VStack(spacing: 8) {
@@ -1025,11 +1046,12 @@ struct VerticalGainSlider: View {
             // iOS snaps to the ticks: one per dB gives whole-dB steps.
             DBSlider(
                 value: Binding(get: { gain }, set: { v in
-                    let g = v.rounded()
+                    // Touching the thumb without moving it keeps a typed value such as −3.9.
+                    let g = abs(v - gain) < 0.05 ? gain : v.rounded()
                     if g != gain { onChange(g) }
                 }),
                 range: GraphicEQ.gainRange,
-                ticks: stride(from: -12.0, through: 12, by: 1).map { $0 }
+                ticks: ticks
             ) {
                 Text("\(label) Hz")
             }
@@ -1040,7 +1062,7 @@ struct VerticalGainSlider: View {
             .frame(width: 32, height: Self.length)
             .contentShape(.rect)
             .simultaneousGesture(TapGesture(count: 2).onEnded { onType() })
-            .opacity(typing == nil ? 1 : 0.3)  // its thumb is away, above the keyboard
+            .opacity(typing == nil || typing?.isLanding == true ? 1 : 0.3)  // its thumb is away, above the keyboard
             .anchorPreference(key: GainTyping.Key.self, value: .bounds) { a in typing.map { .init(request: $0, slider: a) } }
             #endif
             Text(label)
@@ -1116,6 +1138,8 @@ struct MacVerticalSlider: NSViewRepresentable {
         init(value: Double, onChange: @escaping (Double) -> Void) { (self.value, self.onChange) = (value, onChange) }
 
         @objc func changed(_ slider: NSSlider) {
+            // A click on the thumb without moving it keeps a typed value such as −3.9.
+            guard abs(slider.doubleValue - value) >= 0.05 else { return }
             set(slider.doubleValue.rounded())
         }
 

@@ -393,7 +393,6 @@ struct BudsSettingsView: View {
                             detected: model.detectedModel)
             }
             DiagnosticsExportRow()
-            EQTunerTestButton(prominent: false)
             if !model.isReady {
                 UnknownDevicesButton(prominent: false)
             }

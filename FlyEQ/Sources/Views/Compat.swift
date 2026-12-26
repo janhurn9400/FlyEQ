@@ -161,7 +161,8 @@ struct DBSlider<Label: View>: View {
             // iOS 18 fills from the minimum, so 0 dB would look like a half boost: the fill takes the track's own
             // colour (systemFill, the same in light and dark), so the track reads as one even line.
             Group {
-                if ticks.isEmpty {
+                // Steps only while every tick is a whole dB: a typed 3.5 dB would jump to 4 on touch.
+                if ticks.isEmpty || ticks.contains(where: { $0 != $0.rounded() }) {
                     Slider(value: value, in: range) { label }
                 } else {
                     Slider(value: value, in: range, step: 1) { label }
