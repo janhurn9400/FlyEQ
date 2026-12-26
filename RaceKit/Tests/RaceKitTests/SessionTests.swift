@@ -99,7 +99,8 @@ final class MockBuds: RaceTransport {
             let (id, value) = (p.payload[1], p.payload[4])
             if !ignoreSets {
                 if id == SettingID.noiseControl { settings[9] = value }
-                if id == SettingID.eqPreset {
+                // The Max ignores the preset setting (but answers OK) while group 6 or later plays.
+                if id == SettingID.eqPreset, nvkeys[0xF234] == nil || group <= 5 {
                     settings[10] = (nvkeys[0xF234] == nil ? 0x50 : settings[10] & 0xF0) + value
                     group = Int(value) + 1
                 }
@@ -493,8 +494,14 @@ final class DeadLink: RaceTransport {
         // Back to the preset the buds claimed all along.
         try await s.setEQPreset(.slEQ)
         #expect(buds.group == 1 && s.eqSelection == 1 && s.eqPreset == .slEQ)
+        // To another preset, also with a live curve over the slot.
+        try await s.selectOldLayoutSlot(1)
+        try await s.setCustomEQ([PEQBand(frequency: 80, gain: 3, q: 1)])
+        try await s.setEQPreset(.electricSound)
+        #expect(buds.group == 3 && s.eqPreset == .electricSound && s.customEQ == nil)
         // Another device picks the slot, then the preset: the next settings read notices both.
         buds.group = 6
+        buds.settings[10] = 0x50
         try await s.readSettings()
         #expect(s.eqSelection == 6 && s.eqPreset == nil)
         buds.group = 1

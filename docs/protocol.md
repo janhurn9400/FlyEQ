@@ -268,7 +268,9 @@ At init: CMD answer `0D 04 00`.
     the count. FlyEQ takes used slots out of the preset count and accepts that index.
   - **Second slot (2026-12-26):** with two slots saved and the second one selected (group 6), `0x0901` answers 6 but the
     settings byte reads `0x50`, index 0, like the first factory preset. On such chips FlyEQ therefore asks `0x0901`
-    whenever the byte says index 0 and a slot is saved. After a restart the headphones came back with Z EQ; whether a
+    whenever the byte says index 0 and a slot is saved. While group 6 plays, the preset
+    setting `0F 0A` is answered with OK but ignored (byte stays `0x50`, `0x0901` stays 6), so FlyEQ leaves a saved slot
+    with `0x0900` and the factory group instead. After a restart the headphones came back with Z EQ; whether a
     slot in group 5 survives a restart is open.
   - **No bands on the buds:** this layout stores only coefficients. FlyEQ recognises its EQs by comparing them, also
     those saved on another device. A slot written by another app can be played, but not turned back into sliders.

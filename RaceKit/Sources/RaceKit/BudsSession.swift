@@ -416,8 +416,12 @@ public final class BudsSession {
         try await checkWritable()
         let all = Array(EQPreset.allCases.prefix(chip?.isVerified == true ? 5 : eqPresetCount ?? 5))
         guard all.contains(value) else { throw BudsError.rejected }
-        // The same when a saved slot plays that the buds report as this preset.
-        if customEQ != nil || eqSelection != settings?.eqSelection, settings?.eqPreset == value {
+        // From a saved slot on the old layout the group is switched like the slots are: with group 6 playing, the Max V3
+        // TB answers the preset setting with OK and ignores it (2026-12-26).
+        if hasOldLayoutSlotSaved, let now = eqSelection, customSlots?.contains(where: { $0.selection == now }) == true {
+            return try await selectFactoryGroup(Int(value.rawValue) + 1)
+        }
+        if customEQ != nil, settings?.eqPreset == value {
             let other = all[(all.firstIndex(of: value)! + 1) % all.count]
             try await setAndVerify(FlyccCommand.set(other), setting: SettingID.eqPreset, label: other.displayName) {
                 $0.eqPreset == other
