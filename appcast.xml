@@ -4,36 +4,44 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.20</title>
-      <sparkle:version>51</sparkle:version>
-      <sparkle:shortVersionString>0.9.20</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.21</title>
+      <sparkle:version>52</sparkle:version>
+      <sparkle:shortVersionString>0.9.21</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.20</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.21</link>
       <description><![CDATA[
-<h3>FlyEQ 0.9.20</h3>
+<h3>FlyEQ 0.9.21</h3>
+<p><b>Describe your sound</b></p>
 <ul>
-<li><b>BES2600 earbuds (HBluetooth clones):</b> the read test now actively finds and</li>
+<li><b>Say it in plain words:</b> "too much bass", "vocals too shrill", "S sounds too sharp", in English or German. FlyEQ shows what it understood, plays it on your earbuds before you keep it, and lets you make the change gentler or stronger. Works for a new EQ and for changing an existing one; find it in the EQ editor.</li>
+<li><b>Name a preset as the starting point:</b> "I like Pure Voice, but less shrill" builds on Pure Voice. If you are editing an EQ with another base, that one stays as it is and you get a new EQ.</li>
+<li>Everything is understood on the device, nothing is uploaded.</li>
 </ul>
-<p>connects to the earbuds instead of only checking ones already connected over</p>
-<p>BLE, so it can reach buds that are connected as audio. Read-only as always;</p>
-<p>still unverified on real BES hardware.</p>
+<p><b>Max V3 TB</b></p>
 <ul>
-<li><b>Pro 3 SE (Bluetrum):</b> reads are now confirmed on real hardware, and there's</li>
+<li><b>Save EQs on the headphones</b> (iPhone and Mac), so they play without FlyEQ. Both cups are written and read back.</li>
+<li>The Max V3 TB is now shown as supported instead of experimental.</li>
+<li>Max models get headphone symbols instead of earbuds throughout the app.</li>
 </ul>
-<p>a guided noise-control (ANC) test on macOS. The reader scans past the buds'</p>
-<p>debug-log chatter.</p>
+<p><b>EQs and gallery</b></p>
 <ul>
-<li><b>Huilian &amp; HR clones:</b> added guided noise-control tests on macOS.</li>
-<li><b>Unknown-earbuds report:</b> with several earbuds connected at once, each one's</li>
+<li><b>Made for another model?</b> The import preview now tells you, and can adapt the EQ to your earbuds with a switch. This is an estimate and works for EQs made on the Max V3 TB or Pro 2 V5.3 TB so far.</li>
+<li><b>Exact values</b> (iPhone and Mac): double-tap or double-click a 10-band slider to type a gain in 0.1 dB steps.</li>
+<li>New in the gallery: Clean Punch, made by ear on the Max V3 TB.</li>
 </ul>
-<p>read results are now shown separately.</p>
+<p><b>Mac</b></p>
 <ul>
-<li><b>Function test:</b> asks before a swipe closes it mid-test, like the hearing test.</li>
+<li><b>Menu as a window:</b> pull the menu out of the menu bar, move it or tile it to half the screen, and pin it back whenever you like. In a wide window, menu and editor sit side by side.</li>
 </ul>
-<p>Credits: Bluetrum, Huilian and HR support is ported from and inspired by</p>
-<p><a href="https://github.com/airpodsreplicas/airreps-studio">AirReps Studio</a> (MIT).</p>
+<p><b>Also changed</b></p>
+<ul>
+<li><b>iPhone:</b> the widgets and the Live Activity are gone. They needed a capability that got in the way of sideloading with a free Apple ID.</li>
+<li><b>BES2600 earbuds:</b> the read test on iPhone and Mac now finds the control channel more reliably. Still read-only and not confirmed on real earbuds.</li>
+<li><b>Android:</b> "Describe your sound" and the model warning are new here and have not been tried on a real phone yet. Please report anything odd.</li>
+</ul>
+<p>Credits: the bass of Clean Punch started from an EQ that SteelStunt shared in the community.</p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.20/FlyEQ-0.9.20.dmg" length="10377216" type="application/x-apple-diskimage" sparkle:edSignature="G16PalEhq15+FT+oq6VvgP3RjC0ZQwqbWo/Din7QRSf1naMANe1Vg7qsk39BBzQR8EkDc2RrzwtldQsCBCUDCQ=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.21/FlyEQ-0.9.21.dmg" length="11405312" type="application/x-apple-diskimage" sparkle:edSignature="lRqpNBfnpmJA5jwK93g4XUw954HGU++t1ohxDRJBiFV8H3MqWEkDyE10muRwnRjxHBiIvX+8ghjPwCg3sj5CDA=="/>
     </item>
   </channel>
 </rss>

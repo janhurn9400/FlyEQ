@@ -73,6 +73,10 @@ Start from a factory tuning as your **sound base** and shape it from there. Ever
   <img src="docs/images/ios-editor-parametric.png" alt="Parametric mode" width="30%">
 </p>
 
+### Describe your sound
+
+Say it in plain words, in English or German: "too much bass", "vocals too shrill", or "I like Pure Voice, but less shrill". FlyEQ shows what it understood and plays it on your earbuds before you keep it. Everything is understood on the device.
+
 ### Saved on the earbuds
 
 The earbuds have **four slots** for your own EQs. A saved EQ plays without FlyEQ, after a restart and on any phone. Other EQs stay in the app for trying things out. FlyEQ asks before it replaces a slot and reads every write back.
@@ -101,22 +105,12 @@ Two looks, **Standard** and **Aura** (frosted glass over a slow colour glow), ea
   <img src="docs/images/ios-aura-dark.png" alt="Aura, dark" width="30%">
 </p>
 
-### Widgets and Dynamic Island
-
-Home and lock screen widgets show the active EQ and switch between yours. The Live Activity puts EQ and battery into the Dynamic Island.
-
-<p align="center">
-  <img src="docs/images/widget-small.png" alt="Small widget" width="22%">
-  &nbsp;
-  <img src="docs/images/widget-medium.png" alt="Medium widget" width="47%">
-</p>
-
 <a name="mac"></a>
 <p align="center">
   <img src="docs/images/card-mac.png" alt="Mac: in your menu bar" width="100%">
 </p>
 
-There is no official app for the Mac, so FlyEQ **lives in the menu bar**: battery, noise control and all EQs one click away, with the full editor growing right out of the menu. The hearing test and Find my sound open as their own windows. Import presets with the webcam, from a file, or by dragging an image with a QR code onto the menu bar icon. Updates arrive by themselves.
+There is no official app for the Mac, so FlyEQ **lives in the menu bar**: battery, noise control and all EQs one click away, with the full editor growing right out of the menu. Pull the menu out as a normal window to move it or tile it to half the screen, and pin it back when you are done. The hearing test and Find my sound open as their own windows. Import presets with the webcam, from a file, or by dragging an image with a QR code onto the menu bar icon. Updates arrive by themselves.
 
 <p align="center">
   <img src="docs/images/mac-desktop.png" alt="FlyEQ in the Mac menu bar" width="100%">

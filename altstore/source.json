@@ -14,7 +14,7 @@
       "bundleIdentifier": "io.github.janhurn9400.FlyEQ",
       "developerName": "janhurn9400",
       "subtitle": "Battery, noise control and a real EQ for Airoha earbuds",
-      "localizedDescription": "FlyEQ controls earbuds with an Airoha AB157x chip. Battery for both buds and the case, noise control, the factory EQ presets and your own EQs (simple, 10 bands or fully parametric). Personal Tuning adapts the sound to your ears after a short hearing test, and Find my sound builds an EQ from A/B comparisons with your own music. Share EQs as a QR code, card or file, and switch them from the widgets or the Dynamic Island. Native on iOS 26 with Liquid Glass. Open source (GPL-3.0).",
+      "localizedDescription": "FlyEQ controls earbuds with an Airoha AB157x chip. Battery for both buds and the case, noise control, the factory EQ presets and your own EQs (simple, 10 bands or fully parametric). Personal Tuning adapts the sound to your ears after a short hearing test, and Find my sound builds an EQ from A/B comparisons with your own music, or describe the sound you want in plain words. Share EQs as a QR code, card or file. Native on iOS 26 with Liquid Glass. Open source (GPL-3.0).",
       "iconURL": "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/altstore/icon.png",
       "tintColor": "#7B6CFF",
       "category": "utilities",
@@ -27,9 +27,7 @@
         "https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/docs/images/ios-share.png"
       ],
       "appPermissions": {
-        "entitlements": [
-          "com.apple.security.application-groups"
-        ],
+        "entitlements": [],
         "privacy": {
           "NSBluetoothAlwaysUsageDescription": "FlyEQ connects to your earbuds over Bluetooth to control battery, noise control and EQ.",
           "NSCameraUsageDescription": "FlyEQ uses the camera to scan QR codes of shared EQ presets.",
@@ -37,6 +35,15 @@
         }
       },
       "versions": [
+        {
+          "version": "0.9.21",
+          "buildVersion": "52",
+          "date": "2026-12-26",
+          "localizedDescription": "## FlyEQ 0.9.21\n\n**Describe your sound**\n\n- **Say it in plain words:** \"too much bass\", \"vocals too shrill\", \"S sounds too sharp\", in English or German. FlyEQ shows what it understood, plays it on your earbuds before you keep it, and lets you make the change gentler or stronger. Works for a new EQ and for changing an existing one; find it in the EQ editor.\n- **Name a preset as the starting point:** \"I like Pure Voice, but less shrill\" builds on Pure Voice. If you are editing an EQ with another base, that one stays as it is and you get a new EQ.\n- Everything is understood on the device, nothing is uploaded.\n\n**Max V3 TB**\n\n- **Save EQs on the headphones** (iPhone and Mac), so they play without FlyEQ. Both cups are written and read back.\n- The Max V3 TB is now shown as supported instead of experimental.\n- Max models get headphone symbols instead of earbuds throughout the app.\n\n**EQs and gallery**\n\n- **Made for another model?** The import preview now tells you, and can adapt the EQ to your earbuds with a switch. This is an estimate and works for EQs made on the Max V3 TB or Pro 2 V5.3 TB so far.\n- **Exact values** (iPhone and Mac): double-tap or double-click a 10-band slider to type a gain in 0.1 dB steps.\n- New in the gallery: Clean Punch, made by ear on the Max V3 TB.\n\n**Mac**\n\n- **Menu as a window:** pull the menu out of the menu bar, move it or tile it to half the screen, and pin it back whenever you like. In a wide window, menu and editor sit side by side.\n\n**Also changed**\n\n- **iPhone:** the widgets and the Live Activity are gone. They needed a capability that got in the way of sideloading with a free Apple ID.\n- **BES2600 earbuds:** the read test on iPhone and Mac now finds the control channel more reliably. Still read-only and not confirmed on real earbuds.\n- **Android:** \"Describe your sound\" and the model warning are new here and have not been tried on a real phone yet. Please report anything odd.\n\nCredits: the bass of Clean Punch started from an EQ that SteelStunt shared in the community.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.21/FlyEQ-0.9.21.ipa",
+          "size": 8171830,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "0.9.20",
           "buildVersion": "51",
