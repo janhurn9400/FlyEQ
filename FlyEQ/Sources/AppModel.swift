@@ -50,9 +50,12 @@ final class AppModel {
         return false
     }
     private(set) var isSendingCustom = false
-    @ObservationIgnored private var queuedCurve: (eq: CustomEQ, trim: Double)?
+    /// A curve to send live. `trim`: extra master gain (≤ 0). `ownHeadroom` off: the trim already holds the headroom
+    /// both sides of an A/B comparison share, so none is added per side.
+    typealias LiveCurve = (eq: CustomEQ, trim: Double, ownHeadroom: Bool)
+    @ObservationIgnored private var queuedCurve: LiveCurve?
     /// "Find my sound" plays its variants live; sent again when audio starts, instead of the active EQ.
-    @ObservationIgnored private(set) var preview: (eq: CustomEQ, trim: Double)?
+    @ObservationIgnored private(set) var preview: LiveCurve?
     /// Factory tuning per preset, read from the buds (NVKEY, read only) and cached.
     private(set) var stockCurves: [EQPreset: StockCurve] { didSet { store.saveStock(stockCurves) } }
     @ObservationIgnored private var lastFit: [PEQBand]?
@@ -68,6 +71,11 @@ final class AppModel {
             }
         }
     }
+    /// "Clean Bass": curves FlyEQ sends (own EQs, not plain factory presets) play as much quieter as they need to stay
+    /// below the earbuds' music limiter (`MusicHeadroom`). Only the level that is sent changes, never the EQ itself, so shared EQs stay as they are.
+    private(set) var cleanBass = false
+    /// The limit last read from these earbuds (Max V3 TB only), kept for editing offline.
+    private(set) var musicLimit: Double?
     /// The hearing test itself plays without the compensation.
     @ObservationIgnored var hearingSuspended = false
     /// Audio starting somewhere: the live curve is sent again (`resendLiveCurve`).
@@ -121,6 +129,8 @@ final class AppModel {
         activeCustomID = active
         liveOverSelection = active == nil ? nil : store.activeOverSelection
         stockCurves = store.loadStock()
+        cleanBass = store.cleanBass
+        musicLimit = store.musicLimit
         hearing = store.hearing
         #if DEBUG
         if DemoBuds.isRequested {
@@ -165,6 +175,8 @@ final class AppModel {
         activeCustomID = store.activeID.flatMap { id in customEQs.contains { $0.id == id } ? id : nil }
         liveOverSelection = activeCustomID == nil ? nil : store.activeOverSelection
         stockCurves = store.loadStock()
+        cleanBass = store.cleanBass
+        musicLimit = store.musicLimit
         hearing = store.hearing
         // The battery page shows the history of the profile shown, also offline.
         if let id = currentProfileID {
@@ -661,10 +673,75 @@ final class AppModel {
     /// Plays a "Find my sound" setting (bass, vocals, treble, `SoundAxes`) on the factory tuning `base` live, with
     /// the hearing compensation on top, `trim` dB quieter (A/B level matching). Stays the live curve until
     /// `endPreview()`, also when audio starts.
-    func previewSound(_ tone: [Double], base: EQPreset, trim: Double = 0) {
+    /// `other`: the side it is compared with; both get the headroom of the one that needs more, so the pair stays level.
+    func previewSound(_ tone: [Double], base: EQPreset, trim: Double = 0, other: (tone: [Double], trim: Double)? = nil) {
         let eq = CustomEQ(name: "", bands: SoundAxes.bands(tone), mode: .graphic, base: base)
-        preview = (eq, trim)
-        send(eq, trim: trim)
+        var sides: [(bands: [PEQBand], trim: Double)] = [(eq.bands, trim)]
+        if let other { sides.append((SoundAxes.bands(other.tone), other.trim)) }
+        let next: LiveCurve = (eq, trim + sharedHeadroom(sides, base: base), false)
+        preview = next
+        send(next)
+    }
+
+    // MARK: Clean Bass
+
+    /// The switch is offered: a model whose limiter we know, and its limit was read.
+    var canUseCleanBass: Bool { myModel == "tb-max-v3" && musicLimit != nil }
+
+    /// The limit EQs have to stay below now; nil while Clean Bass is off or not available, and during the hearing test.
+    var headroomLimit: Double? { cleanBass && canUseCleanBass && !hearingSuspended ? musicLimit : nil }
+
+    func setCleanBass(_ on: Bool) {
+        guard on != cleanBass else { return }
+        cleanBass = on
+        store.cleanBass = on
+        applyHearing()
+        Task { await matchSlotsByCurve() }
+    }
+
+    /// Reads the limiter before anything is sent, so the headroom fits what the earbuds do now (read only). When the
+    /// read fails the last known limit stays.
+    private func readMusicLimit() async {
+        guard myModel == "tb-max-v3", usesOldLayoutSlots else { return }
+        let profile = currentProfileID
+        let limit: Double?
+        do { limit = try await session.readMusicLimiter()?.limitDB } catch { return }
+        // Nil: read, but not the layout we know. Then the switch goes away instead of using an old value.
+        guard currentProfileID == profile, isReady, musicLimit != limit else { return }
+        musicLimit = limit
+        store.musicLimit = musicLimit
+    }
+
+    /// How much quieter this EQ plays because of Clean Bass (≤ 0; 0 when it needs nothing or its base is unknown).
+    /// From the target curve, within the fit's error of what is sent.
+    func headroom(bands: [PEQBand], base: EQPreset?) -> Double {
+        sharedHeadroom([(bands, 0)], base: base)
+    }
+
+    /// The slot of `eq` was written at another level than Clean Bass gives it now. An EQ that needs no headroom either
+    /// way keeps its slot.
+    func slotLevelChanged(_ eq: CustomEQ) -> Bool {
+        guard eq.slotLimit != headroomLimit else { return false }
+        let side = [(bands: eq.bands, trim: 0.0)]
+        return sharedHeadroom(side, base: eq.base, limit: eq.slotLimit) != sharedHeadroom(side, base: eq.base, limit: headroomLimit)
+    }
+
+    private func sharedHeadroom(_ sides: [(bands: [PEQBand], trim: Double)], base: EQPreset?) -> Double {
+        sharedHeadroom(sides, base: base, limit: headroomLimit)
+    }
+
+    private func sharedHeadroom(_ sides: [(bands: [PEQBand], trim: Double)], base: EQPreset?, limit: Double?) -> Double {
+        guard let limit else { return 0 }
+        let curve = base.flatMap { stockCurves[$0] }
+        if base != nil, curve == nil { return 0 }
+        let need = sides.map { side in
+            let target = PEQFit.targetDB(base: curve, user: side.bands + hearingBands)
+            return MusicHeadroom.trim(responseDB: target.map { $0 + side.trim }, limitDB: limit)
+        }.min() ?? 0
+        // The master gain ends at -12 dB. Two sides of a comparison must not run into it differently, or they are no
+        // longer equally loud (1.5 dB are left for the level match of the fit).
+        let room = AirohaPEQ.masterRange.lowerBound + 1.5 - (sides.map(\.trim).min() ?? 0)
+        return max(need, min(0, sides.count > 1 ? room : AirohaPEQ.masterRange.lowerBound))
     }
 
     // MARK: EQ Tuner (natural language)
@@ -716,7 +793,7 @@ final class AppModel {
     /// buds or the library. Does nothing unless the buds are writable. `endPreview()` stops it.
     func previewTunerLive(_ eq: CustomEQ) {
         guard canWrite else { return }
-        preview = (eq, 0)
+        preview = (eq, 0, true)
         send(eq)
     }
 
@@ -732,9 +809,10 @@ final class AppModel {
         let flat = CustomEQ(name: "", bands: ToneEQ.bands([0, 0, 0]), mode: .basic, base: eq.base)
         let trims = PreferenceSearch.levelTrims(firstDB: AirohaPEQ.responseDB(eq.bands, at: PEQFit.grid),
                                                 secondDB: AirohaPEQ.responseDB(flat.bands, at: PEQFit.grid))
-        let next = factory ? (flat, trims.second) : (eq, trims.first)
+        let shared = sharedHeadroom([(eq.bands, trims.first), (flat.bands, trims.second)], base: eq.base)
+        let next: LiveCurve = factory ? (flat, trims.second + shared, false) : (eq, trims.first + shared, false)
         preview = next
-        send(next.0, trim: next.1)
+        send(next)
     }
 
     /// The A/B test is over; what plays next is up to the caller (`restore` or `applyCustom`).
@@ -814,6 +892,7 @@ final class AppModel {
     }
 
     /// A factory preset plus the hearing compensation, sent live (needs the preset's factory curve).
+    /// Without a compensation the preset plays as the earbuds hold it, also with Clean Bass on.
     private func sendCompensatedPreset(_ preset: EQPreset) {
         guard !hearingBands.isEmpty, stockCurves[preset] != nil else { return }
         send(CustomEQ(name: "", bands: [], mode: .graphic, base: preset))
@@ -1121,6 +1200,7 @@ final class AppModel {
         Task {
             // First on the old layout: its settings count saved slots as presets until the slots are known.
             if usesOldLayoutSlots { _ = try? await session.readOldLayoutSlots() }
+            await readMusicLimit()
             await readStockCurves()
             if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) { send(eq) }
             await readSlots()
@@ -1194,9 +1274,10 @@ final class AppModel {
         let layoutKnown = session.chip?.isVerified == true || usesOldLayoutSlots
         guard isReady, layoutKnown, session.customSlots != nil else { return .unknown }
         guard let slot = savedSlot(eq) else { return .appOnly }
-        // Also outdated when the hearing compensation changed since the slot was written (it is baked in).
+        // Also outdated when the hearing compensation or the headroom changed since the slot was written (baked in).
         let current = (slot.coef == nil && eq.slotBands == nil)
-            || (eq.slotSource == eq.bands && eq.slotBase == eq.base && (eq.slotHearing ?? []) == hearingBands)
+            || (eq.slotSource == eq.bands && eq.slotBase == eq.base && (eq.slotHearing ?? []) == hearingBands
+                && !slotLevelChanged(eq))
         return current ? .saved(slot.index) : .outdated(slot.index)
     }
 
@@ -1230,15 +1311,16 @@ final class AppModel {
     /// `matchSlotsByCurve` for the old layout: compares the stored coefficients instead of the bands.
     private func matchSlotsByCoef() async {
         let hearing = hearingBands
-        let variants: [[PEQBand]] = hearing.isEmpty ? [[]] : [[], hearing]
+        let limits: [Double?] = musicLimit.map { [nil, $0] } ?? [nil]
+        let variants = (hearing.isEmpty ? [[]] : [[], hearing]).flatMap { extra in limits.map { (extra, $0) } }
         for eq in customEQs where savedSlot(eq) == nil {
             let open = slots.filter { $0.coef != nil && slotOwner($0) == nil }.compactMap(\.coef)
             if open.isEmpty { return }
             let curve = eq.base.flatMap { stockCurves[$0] }
             if eq.base != nil && curve == nil { continue }
-            for extra in variants {
+            for (extra, limit) in variants {
                 let coef = await Task.detached(priority: .utility) {
-                    let (bands, master) = Self.curveToSend(eq, base: curve, extra: extra, warmStart: nil)
+                    let (bands, master) = Self.curveToSend(eq, base: curve, extra: extra, warmStart: nil, limit: limit)
                     return try? OldLayoutSlots.coefficientData(bands, masterGain: master)
                 }.value
                 guard let coef, open.contains(coef), let i = customEQs.firstIndex(where: { $0.id == eq.id }) else { continue }
@@ -1246,6 +1328,7 @@ final class AppModel {
                 customEQs[i].slotSource = eq.bands
                 customEQs[i].slotBase = eq.base
                 customEQs[i].slotHearing = extra.isEmpty ? nil : extra
+                customEQs[i].slotLimit = limit
                 break
             }
         }
@@ -1365,8 +1448,9 @@ final class AppModel {
     private func storeInSlot(_ eq: CustomEQ, _ index: Int, select: Bool) async throws {
         let base = eq.base.flatMap { stockCurves[$0] }
         let hearing = hearingBands
+        let limit = headroomLimit
         let (fitted, master) = await Task.detached(priority: .userInitiated) {
-            Self.curveToSend(eq, base: base, extra: hearing, warmStart: nil)
+            Self.curveToSend(eq, base: base, extra: hearing, warmStart: nil, limit: limit)
         }.value
         if usesOldLayoutSlots {
             // This layout keeps only coefficients: remember those to recognise the slot.
@@ -1381,6 +1465,7 @@ final class AppModel {
                 customEQs[i].slotSource = eq.bands
                 customEQs[i].slotBase = eq.base
                 customEQs[i].slotHearing = hearing.isEmpty ? nil : hearing
+                customEQs[i].slotLimit = limit
             }
             return
         }
@@ -1398,8 +1483,8 @@ final class AppModel {
         }
     }
 
-    /// EQs on the buds that are outdated only because Personal Tuning changed since they were written (switched,
-    /// strength, new test): the buds play them with the old tuning when FlyEQ is not connected.
+    /// EQs on the buds that are outdated only because Personal Tuning (switched, strength, new test) or Clean Bass
+    /// changed since they were written: the buds play them with the old tuning when FlyEQ is not connected.
     var slotsWithOldTuning: [(eq: CustomEQ, index: Int)] {
         guard canUseSlots else { return [] }
         return budsEQs.compactMap { eq in
@@ -1498,8 +1583,10 @@ final class AppModel {
     /// Without a base (or before its curve is known) the user's bands alone, levelled around 0 dB.
     /// `extra`: the hearing compensation, added on top (never stored in a slot).
     /// `trim`: extra master gain (≤ 0), so two A/B variants play equally loud.
+    /// `limit`: the music limiter to stay below (Clean Bass); the master gain goes down as far as that needs.
     nonisolated private static func curveToSend(_ eq: CustomEQ, base: StockCurve?, extra: [PEQBand],
-                                                warmStart: [PEQBand]?, trim: Double = 0) -> (bands: [PEQBand], master: Double) {
+                                                warmStart: [PEQBand]?, trim: Double = 0,
+                                                limit: Double? = nil) -> (bands: [PEQBand], master: Double) {
         let user = eq.bands + extra
         let bands: [PEQBand]
         if let base {
@@ -1512,8 +1599,12 @@ final class AppModel {
             bands = PEQFit.fit(target: PEQFit.targetDB(base: nil, user: user), bands: AirohaPEQ.maxBands)
         }
         let matched = PEQFit.levelMatchedMaster(bands, targetDB: PEQFit.targetDB(base: base, user: user))
-        let master = min(AirohaPEQ.masterRange.upperBound, max(AirohaPEQ.masterRange.lowerBound, matched + min(0, trim)))
-        return (bands, master)
+        func inRange(_ gain: Double) -> Double {
+            min(AirohaPEQ.masterRange.upperBound, max(AirohaPEQ.masterRange.lowerBound, gain))
+        }
+        let master = inRange(matched + min(0, trim))
+        guard let limit else { return (bands, master) }
+        return (bands, inRange(master + MusicHeadroom.trim(bands: bands, masterGain: master, limitDB: limit)))
     }
 
     /// Audio started playing. The buds refuse a live curve while nothing plays and load their stored EQ when the
@@ -1535,7 +1626,7 @@ final class AppModel {
     private func resendLiveCurve() {
         guard canWrite, !hearingSuspended, pendingEQ == nil, pendingSlot == nil else { return }
         if let preview {
-            send(preview.eq, trim: preview.trim)
+            send(preview)
         } else if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) {
             send(eq)
         } else if let slot = activeSlot {
@@ -1546,14 +1637,16 @@ final class AppModel {
     }
 
     /// Sends the newest curve; while one is in flight only the latest waiting curve is kept.
-    private func send(_ eq: CustomEQ, trim: Double = 0) {
+    private func send(_ eq: CustomEQ) { send((eq, 0, true)) }
+
+    private func send(_ curve: LiveCurve) {
         // re-sent by connected(); chips whose EQ format is unknown (Max V3 TB) get presets only, like read-only ones.
         guard canWrite, session.allowsCustomEQ else { return }
-        queuedCurve = (eq, trim)
+        queuedCurve = curve
         guard sendLoop == nil else { return }
         isSendingCustom = true
         sendLoop = Task {
-            while let (next, trim) = queuedCurve {
+            while let (next, trim, ownHeadroom) = queuedCurve {
                 queuedCurve = nil
                 let base = next.base.flatMap { stockCurves[$0] }
                 if next.base != nil, base == nil {
@@ -1563,8 +1656,9 @@ final class AppModel {
                 }
                 let warm = lastFit
                 let extra = hearingBands
+                let limit = ownHeadroom ? headroomLimit : nil
                 let (bands, master) = await Task.detached(priority: .userInitiated) {
-                    Self.curveToSend(next, base: base, extra: extra, warmStart: warm, trim: trim)
+                    Self.curveToSend(next, base: base, extra: extra, warmStart: warm, trim: trim, limit: limit)
                 }.value
                 if base != nil { lastFit = bands }
                 do {

@@ -9308,6 +9308,76 @@
           }
         }
       }
+    },
+    "Clean Bass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauberer Bass"
+          }
+        }
+      }
+    },
+    "Turn Off Clean Bass?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauberen Bass ausschalten?"
+          }
+        }
+      }
+    },
+    "Turn Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschalten"
+          }
+        }
+      }
+    },
+    "This EQ gets about %lld dB louder right away. Turn the volume down first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses EQ wird sofort etwa %lld dB lauter. Stell die Lautstärke vorher leiser."
+          }
+        }
+      }
+    },
+    "%lld EQs on the earbuds were saved at another level. Without FlyEQ they play it that way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld EQs auf den Kopfhörern wurden mit anderem Pegel gespeichert. Ohne FlyEQ spielen sie so."
+          }
+        }
+      }
+    },
+    "Plays your EQs just quiet enough that the headphones do not have to hold back loud bass. Your EQs, shared EQs and factory presets stay as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielt deine EQs gerade so leise, dass die Kopfhörer lauten Bass nicht mehr zurückregeln müssen. Deine EQs, geteilte EQs und Werks-Presets bleiben, wie sie sind."
+          }
+        }
+      }
+    },
+    "Plays %lld dB quieter for clean bass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielt für sauberen Bass %lld dB leiser"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

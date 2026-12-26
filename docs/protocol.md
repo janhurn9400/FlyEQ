@@ -195,6 +195,13 @@ At init: CMD answer `0D 04 00`.
   index 1 → extra byte `31`, index 0 → `30`. Build info `0x1E08`: `AB1562E_SDK_`, `2026/06/11 14:12:56`. Device name
   NVKEYs hold a factory name, not the model. `StockCurve(nvkeyValue:)` parses `0xF260`–`0xF263` as they are (same block
   layout as `0xE410 + n`), so the factory tunings can come from the keys `0xF233` → `0xF234` list.
+- **Music limiter and "Clean Bass" (2026-12-26, read only in FlyEQ):** NVKEY `0xE106` (960 bytes) holds the music
+  compressor. Levels are u32 LE, 2^27 = 0 dB; stage 0 has its last threshold at `0x44` and the output level at `0x50`,
+  both -5 dB from the factory, so everything above is turned down, the whole mix with it (loud 808s sound blurred).
+  Reads as `MusicLimiter` (`0x0A00`; anything that is not 960 bytes, switched on and plausible is ignored). With the
+  switch on, FlyEQ lowers the master gain of the curves it sends (own EQs, Find My Sound, Personal Tuning) until their
+  bass (25-160 Hz) stays 0.5 dB below the limit and nothing exceeds full scale (`MusicHeadroom`), at most to -12 dB.
+  Plain factory presets are left alone. FlyEQ does not write `0xE106`. Heard on one pair (the maintainer's).
 - **Custom EQs live (approved by the maintainer 2026-12-11):** the table marks the Max V3 TB `liveEQ` (was `eqTrial`).
   With that model picked, custom EQs, Find My Sound and Personal Tuning play live through `0x0E03` on top of the
   factory tunings from `0xF260`–`0xF262` (fixture `shared/fixtures/stock-presets-ab1562e.json`). Nothing is stored on

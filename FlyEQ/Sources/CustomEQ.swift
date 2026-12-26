@@ -99,6 +99,8 @@ struct CustomEQ: Codable, Identifiable, Hashable {
     var slotBase: EQPreset?
     /// The hearing compensation baked into the slot when it was written (nil = none).
     var slotHearing: [PEQBand]?
+    /// The music limiter level (dB) the slot's headroom was made for ("Clean Bass"); nil = written without headroom.
+    var slotLimit: Double?
     /// `slotBands` for the old layout (Max V3 TB), whose slots hold only coefficients: what was written, to recognise
     /// the slot. nil on the AB157x layout.
     var slotCoef: Data?
@@ -119,7 +121,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         self.base = base
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing, slotCoef, found, described }
+    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing, slotLimit, slotCoef, found, described }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -135,6 +137,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         try c.encodeIfPresent(slotSource, forKey: .slotSource)
         try c.encodeIfPresent(slotBase.map { Int($0.rawValue) }, forKey: .slotBase)
         try c.encodeIfPresent(slotHearing, forKey: .slotHearing)
+        try c.encodeIfPresent(slotLimit, forKey: .slotLimit)
         try c.encodeIfPresent(slotCoef, forKey: .slotCoef)
         try c.encodeIfPresent(found, forKey: .found)
         if described { try c.encode(true, forKey: .described) }
@@ -159,6 +162,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         slotSource = try c.decodeIfPresent([PEQBand].self, forKey: .slotSource)
         slotBase = try c.decodeIfPresent(Int.self, forKey: .slotBase).flatMap { EQPreset(rawValue: UInt8(clamping: $0)) }
         slotHearing = try c.decodeIfPresent([PEQBand].self, forKey: .slotHearing)
+        slotLimit = try c.decodeIfPresent(Double.self, forKey: .slotLimit)
         slotCoef = try c.decodeIfPresent(Data.self, forKey: .slotCoef)
         found = try? c.decodeIfPresent(FoundSound.self, forKey: .found)
         described = try c.decodeIfPresent(Bool.self, forKey: .described) ?? false
@@ -391,6 +395,18 @@ struct CustomEQStore {
         nonmutating set { defaults.set(newValue, forKey: key("activeOverSelection")) }
     }
 
+    /// "Clean Bass" is on for these earbuds (`AppModel.cleanBass`).
+    var cleanBass: Bool {
+        get { defaults.bool(forKey: key("cleanBass")) }
+        nonmutating set { defaults.set(newValue, forKey: key("cleanBass")) }
+    }
+
+    /// The music limiter level last read from these earbuds (dB).
+    var musicLimit: Double? {
+        get { defaults.object(forKey: key("musicLimit")) as? Double }
+        nonmutating set { defaults.set(newValue, forKey: key("musicLimit")) }
+    }
+
     /// Chip and firmware the cached factory curves were read from.
     var stockOwner: String? {
         get { defaults.string(forKey: stockOwnerKey) }
@@ -417,7 +433,7 @@ struct CustomEQStore {
 
     /// Every key a profile owns, for copying older data into the first profile and for deleting a profile.
     static let profileKeys = ["stockCurves.v1", "stockCurves.owner", "activeOverSelection", "customEQs.v2",
-                              "activeCustomEQ.v2", "hearingCompensation.v1"]
+                              "activeCustomEQ.v2", "hearingCompensation.v1", "cleanBass", "musicLimit"]
 
     func load() -> [CustomEQ] {
         guard let data = defaults.data(forKey: listKey),

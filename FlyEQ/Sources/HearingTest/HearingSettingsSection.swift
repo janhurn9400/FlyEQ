@@ -21,7 +21,7 @@ struct HearingSettingsSection: View {
                     Text("Strength \(Int((hearing.strength * 100).rounded())) %")
                 }
                 .disabled(!hearing.enabled || !model.canUseHearing)
-                let old = model.slotsWithOldTuning
+                let old = model.slotsWithOldTuning.filter { ($0.eq.slotHearing ?? []) != model.hearingBands }
                 if !old.isEmpty {
                     // Switching or changing the tuning leaves the slots on the buds as they were written; without
                     // the app they keep playing the old one.

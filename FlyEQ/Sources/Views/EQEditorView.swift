@@ -55,6 +55,7 @@ struct EQEditorView: View {
                             describeButton(eq)
                             basePicker(eq)
                             modePicker(eq)
+                            CleanBassNote(bands: eq.bands, base: eq.base)
                             switch eq.mode {
                             case .basic: basic(eq)
                             case .graphic: simple(eq)

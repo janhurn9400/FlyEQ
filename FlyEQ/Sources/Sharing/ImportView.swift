@@ -171,6 +171,8 @@ struct ImportView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                let eq = CustomEQ(preset)
+                CleanBassNote(bands: eq.bands, base: eq.base)
             }
             .padding(.bottom, 6)
 

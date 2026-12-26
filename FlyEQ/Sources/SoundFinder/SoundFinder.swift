@@ -74,7 +74,7 @@ final class SoundFinder {
             heard.insert(side)
             let found = (side == .a) == confirmation.currentFoundOnA
             let trims = Self.trims(search.tone, [0, 0, 0])
-            model.previewSound(found ? search.tone : [0, 0, 0], base: base, trim: found ? trims.first : trims.second)
+            play(search.tone, [0, 0, 0], first: found, trims)
             return
         }
         guard let pair = search.current else { return }
@@ -83,7 +83,13 @@ final class SoundFinder {
         let firstOnA = !pair.swapped
         let trims = Self.trims(pair.first, pair.second)
         let isFirst = (side == .a) == firstOnA
-        model.previewSound(isFirst ? pair.first : pair.second, base: base, trim: isFirst ? trims.first : trims.second)
+        play(pair.first, pair.second, first: isFirst, trims)
+    }
+
+    /// One side of a comparison, level with the other one.
+    private func play(_ a: [Double], _ b: [Double], first: Bool, _ trims: (first: Double, second: Double)) {
+        model.previewSound(first ? a : b, base: base, trim: first ? trims.first : trims.second,
+                           other: first ? (b, trims.second) : (a, trims.first))
     }
 
     /// The answer for the current pair; nil: no difference.
@@ -191,7 +197,7 @@ final class SoundFinder {
 
     private func playResult() {
         let trims = Self.trims(tone, [0, 0, 0])
-        model.previewSound(comparing ? [0, 0, 0] : tone, base: base, trim: comparing ? trims.second : trims.first)
+        play(tone, [0, 0, 0], first: !comparing, trims)
     }
 
     /// Saves the result as a new EQ and plays it.

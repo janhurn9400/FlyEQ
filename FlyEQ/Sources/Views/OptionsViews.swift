@@ -260,6 +260,8 @@ struct BudsSettingsView: View {
             // own settings each one level down, so the page fits on a screen.
             HearingSettingsSection()
                 .auraRows()
+            CleanBassSection()
+                .auraRows()
             // Another profile shown while other earbuds are connected: their settings would be the wrong ones.
             if model.viewsOtherThanConnected {
                 Section("Earbuds") { OtherProfileNote() }.auraRows()
@@ -292,6 +294,7 @@ struct BudsSettingsView: View {
             #else
             if pane == nil || pane == .sound {
                 HearingSettingsSection()
+                CleanBassSection()
                 DescribeTunerSection()
             }
             if pane == nil || pane == .earbuds, model.viewsOtherThanConnected {
