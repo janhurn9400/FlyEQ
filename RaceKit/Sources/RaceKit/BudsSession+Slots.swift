@@ -319,6 +319,14 @@ extension BudsSession {
         return OldLayoutSlots.partner(fromTargets: p.payload)
     }
 
+    /// Reads the music limiter's key from both cups (read only), for the state of the bass fix and its backup. The 960
+    /// bytes take the second cup longer than a slot does.
+    public func readMusicLimiterBothCups() async throws -> MusicLimiterReading {
+        let agent = try await readNVKey(MusicLimiter.nvkey)
+        guard let partner = try await oldLayoutPartner() else { return MusicLimiterReading(agent: agent, partner: nil) }
+        return MusicLimiterReading(agent: agent, partner: try await readNVKey(MusicLimiter.nvkey, via: partner, timeout: .seconds(25)))
+    }
+
     /// Applies the old-layout slot's coefficients on both cups (prepare + `0x09FD`), like `applySlot`.
     private func applyOldLayout(_ key: UInt16, partner: [UInt8]?) async throws {
         let prep = RaceFrame.encode(type: .command, id: RaceID.nvkeyPrepare, payload: [6, 0])
@@ -371,8 +379,8 @@ extension BudsSession {
         try expect(try await response(apply), [0])
     }
 
-    private func readNVKey(_ key: UInt16, via partner: [UInt8]) async throws -> [UInt8] {
-        let d = try await relay(FlyccCommand.requestNVKey(key), to: partner)
+    private func readNVKey(_ key: UInt16, via partner: [UInt8], timeout: Duration = .seconds(4)) async throws -> [UInt8] {
+        let d = try await relay(FlyccCommand.requestNVKey(key), to: partner, timeout: timeout)
         guard d.count >= 2 else { throw BudsError.rejected }
         // One-byte values count too (the empty slot marker), as in the agent's `readNVKey`.
         let n = Int(PEQSlots.u16(d, 0))
@@ -400,10 +408,10 @@ extension BudsSession {
     }
 
     /// Payload of the partner's answer to a relayed command (indication `0x0D01`: address + inner response frame).
-    private func relay(_ inner: [UInt8], to partner: [UInt8]) async throws -> [UInt8] {
+    private func relay(_ inner: [UInt8], to partner: [UInt8], timeout: Duration = .seconds(4)) async throws -> [UInt8] {
         let id = PEQSlots.u16(inner, 4)
         let msg = try await request(RaceFrame.encode(type: .command, id: RaceID.relay, payload: partner + inner),
-                                    timeout: .seconds(4)) {
+                                    timeout: timeout) {
             guard case .other(let p) = $0, p.id == RaceID.relay, p.type == .indication, p.payload.count >= 8,
                   let q = try? RaceFrame.decode(Array(p.payload[2...])) else { return false }
             return q.id == id

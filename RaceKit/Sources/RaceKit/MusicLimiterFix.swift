@@ -1,0 +1,100 @@
+import CryptoKit
+import Foundation
+
+/// The Max V3 TB bass fix, as pure data: what is in NVKEY `0xE106` and what it would become. **Nothing here is sent.**
+/// Writing the key needs the maintainer's approval first and its own rule in `OutgoingGuard`, which refuses it today.
+///
+/// The fix raises the limit of the music compressor's stage 0 to full scale: the four levels at `0x44…0x53`, 16 of
+/// 960 bytes. Everything else stays the earbuds' own data. Because the originals are known by checksum, a fixed value
+/// can be turned back exactly, even without the backup.
+public enum MusicLimiterFix {
+    static let range = 0x44..<0x54
+    /// Four times 0 dB (2^27, u32 LE).
+    static let raised = [UInt8](repeating: 0, count: 3) + [8]
+
+    /// A factory value we have seen and tested, known by its checksum and the 16 bytes the fix replaces.
+    struct Original: Sendable {
+        let sha256: String
+        let limits: [UInt8]
+    }
+
+    /// Max V3 TB, both cups (H25, read 2026-12-25).
+    static let originals = [
+        Original(sha256: "0ee120c8ca2bf5b90e4e56f3f28c2f54ee1c049cd4fcbfd10aee6250aec8ec13",
+                 limits: [0xCF, 0xAC, 0x7F, 0x04, 0xE9, 0x8F, 0xA4, 0x00, 0x48, 0x88, 0x51, 0x00, 0xCF, 0xAC, 0x7F, 0x04]),
+    ]
+
+    /// What one cup holds.
+    public enum Cup: Sendable, Equatable {
+        case original
+        case fixed
+        /// Another firmware, another tool's file, or a damaged read: only looked at, never changed.
+        case unknown
+    }
+
+    /// Both cups together.
+    public enum State: Sendable, Equatable {
+        /// Factory values on both: can be backed up, then fixed.
+        case original
+        /// The fix on both: only going back is offered, and what is there is never taken as a backup.
+        case fixed
+        /// One cup each way, after an interrupted write: finish it or go back.
+        case mixed
+        case unknown
+        /// The second cup did not answer.
+        case oneCupMissing
+    }
+
+    public static func cup(_ value: [UInt8]) -> Cup { cup(value, originals: originals) }
+
+    static func cup(_ value: [UInt8], originals: [Original]) -> Cup {
+        guard value.count == MusicLimiter.length else { return .unknown }
+        if originals.contains(where: { $0.sha256 == checksum(value) }) { return .original }
+        return restored(value, originals: originals) == nil ? .unknown : .fixed
+    }
+
+    public static func state(agent: [UInt8], partner: [UInt8]?) -> State {
+        state(cup(agent), partner.map { cup($0) })
+    }
+
+    static func state(_ agent: Cup, _ partner: Cup?) -> State {
+        guard let partner else { return .oneCupMissing }
+        if agent == .unknown || partner == .unknown { return .unknown }
+        if agent != partner { return .mixed }
+        return agent == .original ? .original : .fixed
+    }
+
+    /// The cup's own value with the fix in it; nil unless it is a known original.
+    public static func applied(to value: [UInt8]) -> [UInt8]? { applied(to: value, originals: originals) }
+
+    static func applied(to value: [UInt8], originals: [Original]) -> [UInt8]? {
+        guard cup(value, originals: originals) == .original else { return nil }
+        var fixed = value
+        fixed.replaceSubrange(range, with: (0..<4).flatMap { _ in raised })
+        return fixed
+    }
+
+    /// The factory value a fixed one was made from, checked against its checksum; nil for anything else.
+    public static func restored(_ value: [UInt8]) -> [UInt8]? { restored(value, originals: originals) }
+
+    static func restored(_ value: [UInt8], originals: [Original]) -> [UInt8]? {
+        guard value.count == MusicLimiter.length, Array(value[range]) == (0..<4).flatMap({ _ in raised }) else { return nil }
+        for original in originals {
+            var back = value
+            back.replaceSubrange(range, with: original.limits)
+            if checksum(back) == original.sha256 { return back }
+        }
+        return nil
+    }
+
+    static func checksum(_ value: [UInt8]) -> String {
+        SHA256.hash(data: value).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// `0xE106` of both cups as read, for the backup file.
+public struct MusicLimiterReading: Sendable, Equatable {
+    public let agent: [UInt8]
+    public let partner: [UInt8]?
+    public var state: MusicLimiterFix.State { MusicLimiterFix.state(agent: agent, partner: partner) }
+}
