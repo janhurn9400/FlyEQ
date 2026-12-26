@@ -23,7 +23,7 @@ final class BassFix {
     private(set) var outcome: Outcome?
     /// Written, but the headphones load the value only when they start.
     private(set) var needsRestart = false
-    /// The steps of this session's writes, for the live log.
+    /// The steps of this session's reads and writes, for the log.
     private(set) var steps: [LogEntry] = []
 
     var state: MusicLimiterFix.State? { reading?.state }
@@ -94,17 +94,20 @@ final class BassFix {
         reading = nil
         readFailed = false
         if !isWriting { needsRestart = false }
+        if case .done = outcome { outcome = nil }  // it asked for this restart
     }
 
     func read(_ model: AppModel) async {
         guard !isReading, !isWriting, model.isReady else { return }
         isReading = true
         defer { isReading = false }
+        note("Reading 0xE106 from both cups")
         do {
             took(try await model.readLimiterData(), model)
         } catch {
             reading = nil
             readFailed = model.isReady
+            note("Not read: \(error)")
         }
     }
 
@@ -113,6 +116,7 @@ final class BassFix {
     private func took(_ value: MusicLimiterReading, _ model: AppModel) {
         reading = value
         readFailed = false
+        note("Read: \(value.agent.count) + \(value.partner?.count ?? 0) bytes, \(value.state)")
         let store = Self.store(model)
         guard original != nil, var kept = stored(store), kept.writing else { return }
         kept.writing = false
@@ -121,7 +125,8 @@ final class BassFix {
 
     // MARK: Writing
 
-    func clearOutcome() { outcome = nil }
+    /// The page opens: an old result is no news any more.
+    func clearOutcome() { if !isWriting { outcome = nil } }
 
     func write(fixed: Bool, _ model: AppModel) async {
         guard !isWriting, !isReading, model.hasBassLimiter, model.isReady, isUnlocked(model) else { return }
@@ -207,7 +212,7 @@ final class BassFix {
 
     // MARK: Log
 
-    /// Everything about the limiter since the first write of this session: the steps, and the frames that read or
+    /// Everything about the limiter since the page was first opened: the steps, and the frames that read or
     /// write the headphones' memory.
     func fixLog(_ session: BudsSession) -> [LogEntry] {
         guard let start = steps.first?.date else { return [] }
@@ -253,11 +258,12 @@ struct LimiterBackupDocument: FileDocument {
     static let readableContentTypes: [UTType] = [.plainText]
     let text: String
 
-    init(_ value: MusicLimiterReading) {
+    /// `known`: factory values; else whatever these headphones hold, for looking into it.
+    init(_ value: MusicLimiterReading, known: Bool = true) {
         func hex(_ v: [UInt8]) -> String { v.map { String(format: "%02X", $0) }.joined() }
         text = """
-        FlyEQ backup: music limiter, NVKEY 0xE106, Max V3 TB
-        Factory values, 960 bytes per ear cup, saved \(Date().formatted(.iso8601.year().month().day()))
+        FlyEQ \(known ? "backup" : "report"): music limiter, NVKEY 0xE106, Max V3 TB
+        \(known ? "Factory values" : "Unknown values as read"), \(value.agent.count) bytes per ear cup, saved \(Date().formatted(.iso8601.year().month().day()))
 
         Connected cup
         \(hex(value.agent))

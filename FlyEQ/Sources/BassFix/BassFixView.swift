@@ -1,30 +1,34 @@
 import RaceKit
 import SwiftUI
 
-/// The Bass Fix page (Max V3 TB, experimental), behind `BassFixWarning`: Clean Bass, what the headphones hold, the
-/// backup, and the way there and back. Writing starts only in `BassFixSheet`.
+/// The Bass Fix page (Max V3 TB, experimental), behind `BassFixWarning`: everything in one place and in
+/// the order it is used. What the headphones hold (read when the page opens), its bytes before and after, the backup,
+/// the button that writes (two taps), the log, then Clean Bass.
 struct BassFixView: View {
     @Environment(AppModel.self) private var model
     @State private var backup: LimiterBackupDocument?
     @State private var exporting = false
-    @State private var asking = false
-    @State private var goingBack = false
     @State private var rereads = false
-    @State private var opened: Detail?
-
-    private enum Detail: String, Identifiable { case data, log; var id: String { rawValue } }
+    #if os(macOS)
+    @State private var showsLog = false
+    #endif
+    @State private var musicPlays = false
+    /// The iPhone itself is nearly empty and not charging: only a warning, the write takes seconds.
+    @State private var phoneLow = false
 
     private var fix: BassFix { model.bassFix }
 
     var body: some View {
         Form {
             stateSection.auraRows()
-            actionSection.auraRows()
+            if model.isReady, let reading = fix.reading {
+                Section("What Your Headphones Hold") { LimiterDataPanel(reading: reading) }.auraRows()
+                backupSection(reading).auraRows()
+            }
+            flashSection.auraRows()
+            logSection.auraRows()
             CleanBassSection().auraRows()
-            if fix.original != nil { backupSection.auraRows() }
-            Section("Technical Details") {
-                detail("Raw Limiter Data", "number", .data).disabled(!model.isReady)
-                detail("Live Log", "list.bullet.rectangle", .log)
+            Section {
                 Link(destination: LimiterAnalysis.url) { label("How We Found This", "book") }
                 Button { rereads = true } label: { label("Read the Warning Again", "exclamationmark.triangle") }
             }
@@ -34,19 +38,35 @@ struct BassFixView: View {
         .navigationTitle("Bass Fix")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(fix.isWriting)
         #endif
         .animation(.smooth, value: fix.state)
+        .animation(.smooth, value: fix.isWriting)
+        .animation(.smooth, value: fix.outcome)
+        .onAppear { fix.clearOutcome() }
         .task(id: model.isReady) { if fix.reading == nil { await fix.read(model) } }
         .fileExporter(isPresented: $exporting, document: backup, contentType: .plainText,
                       defaultFilename: "FlyEQ-Backup-0xE106") { _ in }
-        .sheet(isPresented: $asking) { BassFixSheet(fixed: true) }
-        .sheet(isPresented: $goingBack) { BassFixSheet(fixed: false) }
         .sheet(isPresented: $rereads) { BassFixWarning() }
         #if os(macOS)
-        .sheet(item: $opened) { which in
-            MacSheet(height: 620) { page(which) }
-        }
+        .sheet(isPresented: $showsLog) { MacSheet(height: 620) { LimiterLogView() } }
         #endif
+        .task {
+            #if os(iOS)
+            let device = UIDevice.current
+            let wasMonitoring = device.isBatteryMonitoringEnabled
+            device.isBatteryMonitoringEnabled = true
+            defer { device.isBatteryMonitoringEnabled = wasMonitoring }
+            #endif
+            while !Task.isCancelled {
+                musicPlays = PlaybackWatcher.isPlaying
+                #if os(iOS)
+                // The level is -1 while unknown.
+                phoneLow = device.batteryState == .unplugged && (0..<0.2).contains(device.batteryLevel)
+                #endif
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
     }
 
     // MARK: Sections
@@ -67,7 +87,7 @@ struct BassFixView: View {
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
-            if fix.needsRestart {
+            if fix.needsRestart, fix.outcome == nil {
                 Label("Restart your headphones: put them in the case for a moment, then take them out. Until then they play as before.",
                       systemImage: "arrow.clockwise")
                     .font(.app(.footnote))
@@ -83,6 +103,7 @@ struct BassFixView: View {
         guard model.isReady else {
             return ("Not Connected", "Connect your headphones to see what they hold.", "headphones", .secondary)
         }
+        if fix.isWriting { return ("Writing …", "Leave the headphones on, stay close and keep FlyEQ open.", "bolt.fill", AppColor.warn) }
         if fix.readFailed { return ("Could Not Read the Data", "Both ear cups have to be on and connected.", "exclamationmark.triangle", AppColor.warn) }
         switch fix.state {
         case nil: return ("Reading …", "Both ear cups are being checked.", "ellipsis.circle", .secondary)
@@ -99,99 +120,33 @@ struct BassFixView: View {
         }
     }
 
-    private var backupSection: some View {
-        Section {
-            Button {
-                backup = fix.original.map(LimiterBackupDocument.init)
-                exporting = backup != nil
-            } label: { label("Save Backup …", "square.and.arrow.down") }
-        } footer: {
-            Text(fix.state == .original
-                 ? "The values your own headphones hold now. FlyEQ also keeps a copy itself before it writes."
-                 : "The factory values of your own headphones, not the fix: worked back from what they hold and checked byte for byte.")
-        }
-    }
-
-    @ViewBuilder private var actionSection: some View {
-        if model.isReady, let state = fix.state {
-            let canFix = state == .original || state == .mixed
-            let canGoBack = state == .fixed || state == .mixed || fix.canRecover(model)
-            if canFix || canGoBack {
-                Section {
-                    if canFix {
-                        Button { asking = true } label: {
-                            label(state == .mixed ? "Finish the Bass Fix …" : "Turn On Bass Fix …", "wand.and.stars")
-                        }
-                    }
-                    if canGoBack {
-                        Button { goingBack = true } label: { label("Back to the Factory Values …", "arrow.uturn.backward") }
-                    }
-                } footer: {
-                    Text("Experimental: tested by ear on one pair of headphones so far.")
-                }
+    @ViewBuilder private func backupSection(_ reading: MusicLimiterReading) -> some View {
+        if let original = fix.original {
+            Section {
+                export(LimiterBackupDocument(original), "Save Backup …")
+            } footer: {
+                Text(fix.state == .original
+                     ? "The values your own headphones hold now. FlyEQ also keeps a copy itself before it writes."
+                     : "The factory values of your own headphones, not the fix: worked back from what they hold and checked byte for byte.")
+            }
+        } else if fix.state == .unknown {
+            Section {
+                export(LimiterBackupDocument(reading, known: false), "Save This Data …")
+            } footer: {
+                Text("Send us this file, so we can look into what your headphones hold. It contains no names or addresses.")
             }
         }
     }
 
-    // MARK: Rows
-
-    @ViewBuilder private func label(_ title: LocalizedStringKey, _ symbol: String) -> some View {
-        #if os(iOS)
-        SettingsIconLabel(title: title, symbol: symbol)
-        #else
-        Text(title)
-        #endif
+    private func export(_ document: LimiterBackupDocument, _ title: LocalizedStringKey) -> some View {
+        Button {
+            backup = document
+            exporting = true
+        } label: { label(title, "square.and.arrow.down") }
+            .disabled(fix.isWriting)
     }
 
-    @ViewBuilder private func detail(_ title: LocalizedStringKey, _ symbol: String, _ which: Detail) -> some View {
-        #if os(iOS)
-        NavigationLink { page(which).auraPage() } label: { label(title, symbol) }
-        #else
-        Button(title) { opened = which }
-        #endif
-    }
-
-    @ViewBuilder private func page(_ which: Detail) -> some View {
-        switch which {
-        case .data: LimiterDataView()
-        case .log: LimiterLogView()
-        }
-    }
-}
-
-#if os(macOS)
-/// A page of this feature as a sheet with "Done" (the Mac's settings window has no navigation).
-struct MacSheet<Content: View>: View {
-    @Environment(\.dismiss) private var dismiss
-    var height: CGFloat
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        VStack(spacing: 0) {
-            content
-            Divider()
-            HStack {
-                Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
-            .padding(14)
-        }
-        .frame(width: 460, height: height)
-    }
-}
-#endif
-
-/// Right before writing: what happens now and what to look after. The risks were confirmed before this page opened
-/// (`BassFixWarning`). Then the live log and the result.
-struct BassFixSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let fixed: Bool
-    @State private var musicPlays = false
-    /// The iPhone itself is nearly empty and not charging: only a warning, the write takes seconds.
-    @State private var phoneLow = false
-
-    private var fix: BassFix { model.bassFix }
+    // MARK: Flashing
 
     /// Too little charge to be sure the write gets through. Without a reading it does not stand in the way.
     private var batteryLow: Bool {
@@ -200,56 +155,40 @@ struct BassFixSheet: View {
         return [battery.left.percent, battery.right.percent].contains { $0 > 0 && $0 < 20 }
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text(fixed ? "Turn On Bass Fix" : "Back to the Factory Values")
-                        .font(.app(.title2, weight: .demiBold))
-                    if fix.isWriting || fix.outcome != nil {
-                        progress
-                    } else {
-                        explanation
+    @ViewBuilder private var flashSection: some View {
+        let canFix = fix.state == .original || fix.state == .mixed
+        let canGoBack = fix.state == .fixed || fix.state == .mixed || fix.canRecover(model)
+        if fix.isWriting || fix.outcome != nil || model.isReady && (canFix || canGoBack) {
+            Section {
+                result
+                // After a write the headphones restart first; the next buttons come with the new connection.
+                if model.isReady, !fix.isWriting, !isDone, canFix || canGoBack {
+                    precautions
+                    if canFix {
+                        FlashButton(title: fix.state == .mixed ? "Finish the Fix" : "Flash the Fix",
+                                    confirm: "I Accept: Flash Now",
+                                    note: "Writes the 16 bytes to both ear cups, checks them and turns on Clean Bass.",
+                                    symbol: "bolt.fill", color: Color(red: 0.80, green: 0.14, blue: 0.15)) { write(true) }
+                            .disabled(batteryLow)
+                    }
+                    if canGoBack {
+                        FlashButton(title: "Restore the Factory Values", confirm: "Restore Now",
+                                    note: "Puts the original 16 bytes back on both ear cups and checks them. Your EQs stay.",
+                                    symbol: "arrow.uturn.backward", color: AppColor.accent) { write(false) }
+                            .disabled(batteryLow)
                     }
                 }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            buttons.padding(16)
-        }
-        #if os(macOS)
-        .frame(width: 460, height: 460)
-        #endif
-        .animation(.smooth, value: fix.isWriting)
-        .animation(.smooth, value: fix.outcome)
-        .interactiveDismissDisabled(fix.isWriting)
-        .onAppear { fix.clearOutcome() }
-        .task {
-            #if os(iOS)
-            let device = UIDevice.current
-            let wasMonitoring = device.isBatteryMonitoringEnabled
-            device.isBatteryMonitoringEnabled = true
-            defer { device.isBatteryMonitoringEnabled = wasMonitoring }
-            #endif
-            while !Task.isCancelled {
-                musicPlays = PlaybackWatcher.isPlaying
-                #if os(iOS)
-                // The level is -1 while unknown.
-                phoneLow = device.batteryState == .unplugged && (0..<0.2).contains(device.batteryLevel)
-                #endif
-                try? await Task.sleep(for: .seconds(1))
+            } footer: {
+                Text("Experimental: tested by ear on one pair of headphones so far.")
             }
         }
     }
 
-    // MARK: Before
+    private var isDone: Bool { if case .done = fix.outcome { true } else { false } }
 
-    @ViewBuilder private var explanation: some View {
-        if fixed {
-            point("wand.and.stars", "What happens", "FlyEQ backs up what your headphones hold, changes 16 bytes on both ear cups, reads everything back and undoes it if something does not match. Clean Bass goes on with it, so your EQs do not distort.")
-        } else {
-            point("arrow.uturn.backward", "What happens", "FlyEQ puts the original 16 bytes back on both ear cups, checks them, and the limiter works as from the factory. Your EQs stay.")
-        }
+    private func write(_ fixed: Bool) { Task { await fix.write(fixed: fixed, model) } }
+
+    private var precautions: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Keep the headphones on and near, with both ear cups connected.", systemImage: "headphones")
             Label("Keep FlyEQ open until it is done.", systemImage: "app.badge.checkmark")
@@ -265,6 +204,30 @@ struct BassFixSheet: View {
         }
         .font(.app(.footnote))
         .foregroundStyle(.secondary)
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private var result: some View {
+        if fix.isWriting {
+            HStack(spacing: 12) {
+                ProgressView().controlSize(.small)
+                Text("Writing …").font(.app(.subheadline, weight: .demiBold))
+            }
+        }
+        switch fix.outcome {
+        case nil: EmptyView()
+        case .done(let fixed):
+            point("checkmark.circle.fill", fixed ? "Bass Fix Written" : "Factory Values Restored",
+                  "Both ear cups were read back and match. Now restart the headphones: put them in the case for a moment, then take them out.")
+            if fixed {
+                point("speaker.wave.1", "Start Quietly", "After the restart your EQs can play up to 5 dB louder than before.")
+            }
+        case .failed(let why):
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "exclamationmark.triangle.fill").font(.title3).foregroundStyle(AppColor.warn).frame(width: 30)
+                Text(why).font(.app(.subheadline)).fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private func point(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
@@ -278,54 +241,67 @@ struct BassFixSheet: View {
         }
     }
 
-    // MARK: While and after
+    // MARK: Log
 
-    @ViewBuilder private var progress: some View {
-        switch fix.outcome {
-        case nil:
-            HStack(spacing: 12) {
-                ProgressView().controlSize(.small)
-                Text("Writing. Leave the headphones on, stay close and keep FlyEQ open.").font(.app(.subheadline, weight: .demiBold))
+    private var logSection: some View {
+        let entries = fix.fixLog(model.session)
+        return Section("Debug Log") {
+            ScrollView {
+                LogLines(entries: entries, compact: true)
+                    .padding(10)
             }
-        case .done:
-            point("checkmark.circle.fill", fixed ? "Bass Fix Written" : "Factory Values Restored",
-                  "Both ear cups were read back and match. Now restart the headphones: put them in the case for a moment, then take them out.")
-            if fixed {
-                point("speaker.wave.1", "Start Quietly", "After the restart your EQs can play up to 5 dB louder than before.")
+            .defaultScrollAnchor(.bottom)
+            .frame(height: 130)
+            .background(AppColor.card, in: .rect(cornerRadius: 14, style: .continuous))
+            .overlay {
+                if entries.isEmpty {
+                    Text("The steps show up here.").font(.app(.footnote)).foregroundStyle(.secondary)
+                }
             }
-        case .failed(let why):
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "exclamationmark.triangle.fill").font(.title3).foregroundStyle(AppColor.warn).frame(width: 30)
-                Text(why).font(.app(.subheadline)).fixedSize(horizontal: false, vertical: true)
-            }
+            .padding(.vertical, 4)
+            #if os(iOS)
+            NavigationLink { LimiterLogView().auraPage() } label: { label("Full Log and Copy", "list.bullet.rectangle") }
+            #else
+            Button("Full Log and Copy …") { showsLog = true }
+            #endif
         }
-        LogLines(entries: fix.fixLog(model.session), compact: true)
-            .padding(12)
-            .background(AppColor.card, in: .rect(cornerRadius: 18, style: .continuous))
     }
 
-    private var buttons: some View {
-        HStack(spacing: 10) {
-            if fix.outcome != nil {
-                Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }
-                    .prominentButton()
-                    .keyboardShortcut(.defaultAction)
-            } else {
-                Button(role: .cancel) { dismiss() } label: { Text("Cancel").frame(maxWidth: .infinity) }
-                    .glassButton()
-                    .disabled(fix.isWriting)
-                Button {
-                    Task { await fix.write(fixed: fixed, model) }
-                } label: {
-                    Text(fixed ? "Write to Headphones" : "Restore").frame(maxWidth: .infinity)
-                }
-                .prominentButton()
-                .disabled(fix.isWriting || batteryLow || !model.isReady)
-            }
-        }
-        .controlSize(.large)
+    // MARK: Rows
+
+    @ViewBuilder private func label(_ title: LocalizedStringKey, _ symbol: String) -> some View {
+        #if os(iOS)
+        SettingsIconLabel(title: title, symbol: symbol)
+        #else
+        Text(title)
+        #endif
     }
 }
+
+#if os(macOS)
+/// A page of this feature as a sheet with "Done" (the Mac's settings window has no navigation).
+struct MacSheet<Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    var height: CGFloat
+    /// A write runs: the page stays until it is through.
+    var blocked = false
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content
+            Divider()
+            HStack {
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).disabled(blocked)
+            }
+            .padding(14)
+        }
+        .frame(width: 520, height: height)
+        .interactiveDismissDisabled(blocked)
+    }
+}
+#endif
 
 /// The fix's own steps and frames, or everything FlyEQ sent and received, to read along and copy.
 struct LimiterLogView: View {
@@ -347,8 +323,8 @@ struct LimiterLogView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 if entries.isEmpty {
-                    ContentUnavailableView("Nothing Written Yet", systemImage: "list.bullet.rectangle",
-                                           description: Text("The steps show up here while FlyEQ writes."))
+                    ContentUnavailableView("Nothing Logged Yet", systemImage: "list.bullet.rectangle",
+                                           description: Text("The steps show up here."))
                 } else {
                     Button {
                         copy(entries.map(LogLines.line).joined(separator: "\n"))
@@ -363,7 +339,7 @@ struct LimiterLogView: View {
             }
             .padding()
         }
-        .navigationTitle("Live Log")
+        .navigationTitle("Debug Log")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

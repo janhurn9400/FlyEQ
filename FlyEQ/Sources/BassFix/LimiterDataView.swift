@@ -6,117 +6,73 @@ enum LimiterAnalysis {
     static let url = URL(string: "https://github.com/janhurn9400/FlyEQ/blob/main/docs/max-v3-bass.md")!
 }
 
-/// All 960 bytes of the headphones' music limiter (`0xE106`) as they were read, to scroll through. The bytes the bass
-/// fix is about are coloured; a tap on them says what they do. Reading only.
-struct LimiterDataView: View {
-    @Environment(AppModel.self) private var model
-    @State private var reading: MusicLimiterReading?
-    @State private var failed = false
+/// All 960 bytes of the headphones' music limiter (`0xE106`) as they were read, in a box to scroll through, and a
+/// second tab with what the write would make of them. The bytes that change are coloured; a tap says what they do.
+struct LimiterDataPanel: View {
+    let reading: MusicLimiterReading
     @State private var secondCup = false
-    @State private var showsFix = false
+    /// The other version instead of what is on the headphones.
+    @State private var showsOther = false
     #if DEBUG
-    var sample: MusicLimiterReading?
     var sampleVersions: (original: [UInt8], fixed: [UInt8])?
     #endif
 
-    private var value: [UInt8]? { secondCup ? reading?.partner : reading?.agent }
+    private var value: [UInt8] { secondCup ? reading.partner ?? reading.agent : reading.agent }
 
     private var versions: (original: [UInt8], fixed: [UInt8])? {
         #if DEBUG
         if let sampleVersions { return sampleVersions }
         #endif
-        return value.flatMap(MusicLimiterFix.versions)
+        return MusicLimiterFix.versions(of: value)
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                if let value {
-                    header(value)
-                    HexBytes(value: shown(value), other: versions, fixed: showsFix)
-                    Link(destination: LimiterAnalysis.url) {
-                        Label("How We Found This", systemImage: "book")
-                    }
-                    .font(.app(.footnote, weight: .demiBold))
-                } else if failed {
-                    ContentUnavailableView {
-                        Label("Could Not Read the Data", systemImage: "exclamationmark.triangle")
-                    } description: {
-                        Text("Both ear cups have to be on and connected.")
-                    } actions: {
-                        Button("Try Again") { Task { await read() } }.glassButton()
-                    }
-                } else {
-                    ProgressView("Reading both ear cups …")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 60)
-                }
-            }
-            .padding()
-        }
-        .navigationTitle("Raw Limiter Data")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .task { if reading == nil { await read() } }
-    }
+    private var holdsFix: Bool { versions.map { $0.fixed == value } ?? false }
+    private var showsFix: Bool { holdsFix != showsOther }
 
-    private func shown(_ value: [UInt8]) -> [UInt8] {
+    private var shown: [UInt8] {
         guard let versions else { return value }
         return showsFix ? versions.fixed : versions.original
     }
 
-    @ViewBuilder private func header(_ value: [UInt8]) -> some View {
-        if reading?.partner != nil {
-            Picker("Ear Cup", selection: $secondCup) {
-                Text("Connected Cup").tag(false)
-                Text("Other Cup").tag(true)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if versions != nil {
+                Picker("Version", selection: $showsOther.animation(.smooth)) {
+                    Text("On the Headphones").tag(false)
+                    Text(holdsFix ? "Factory Values" : "With Bass Fix").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            // Each cup opens on what it holds.
-            .onChange(of: secondCup) { showsFix = holdsFix }
-        }
-        if versions != nil {
-            Picker("Version", selection: $showsFix.animation(.smooth)) {
-                Text("Original").tag(false)
-                Text("With Bass Fix").tag(true)
+            ScrollView {
+                HexBytes(value: shown, other: versions, fixed: showsFix)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-        }
-        VStack(alignment: .leading, spacing: 3) {
-            if versions == nil {
-                Label("Unknown data: FlyEQ only shows it and changes nothing.", systemImage: "questionmark.circle")
-            } else if holdsFix == showsFix {
-                Label("On the headphones now", systemImage: "checkmark.circle.fill")
-            } else {
-                Label("Calculated for comparison, not on the headphones", systemImage: "function")
+            .frame(height: 250)
+            .background(AppColor.card, in: .rect(cornerRadius: 14, style: .continuous))
+            .clipShape(.rect(cornerRadius: 14, style: .continuous))
+            if reading.partner != nil {
+                Picker("Ear Cup", selection: $secondCup) {
+                    Text("Connected Cup").tag(false)
+                    Text("Other Cup").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
-            if versions != nil { Text("16 of \(value.count) bytes differ. Tap a coloured one.") }
+            Group {
+                if versions == nil {
+                    Text("Unknown data: FlyEQ only shows it and changes nothing.")
+                } else {
+                    Text(showsOther ? "Calculated, not on the headphones. 16 of \(value.count) bytes change: tap a coloured one."
+                                    : "Read from your headphones. 16 of \(value.count) bytes would change: tap a coloured one.")
+                }
+            }
+            .font(.app(.footnote))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.app(.footnote))
-        .foregroundStyle(.secondary)
-    }
-
-    private var holdsFix: Bool { versions.map { $0.fixed == value } ?? false }
-
-    private func read() async {
-        failed = false
-        #if DEBUG
-        if let sample {
-            reading = sample
-            showsFix = holdsFix
-            return
-        }
-        #endif
-        do {
-            reading = try await model.readLimiterData()
-            showsFix = holdsFix
-        } catch is CancellationError {
-        } catch {
-            failed = true
-        }
+        .padding(.vertical, 4)
+        // After a write the tabs start again with what the headphones hold.
+        .onChange(of: reading) { showsOther = false }
     }
 }
 
@@ -153,9 +109,8 @@ private struct HexBytes: View {
         .font(.system(.footnote, design: .monospaced))
         // One look on every phone: larger text would break the rows.
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .padding(12)
+        .padding(10)
         .frame(maxWidth: .infinity, alignment: .center)
-        .background(AppColor.card, in: .rect(cornerRadius: 18, style: .continuous))
     }
 }
 
@@ -253,11 +208,11 @@ struct LimiterDataDemo: View {
     }()
 
     var body: some View {
-        NavigationStack {
-            LimiterDataView(sample: MusicLimiterReading(agent: Self.fixed, partner: Self.original),
-                            sampleVersions: (Self.original, Self.fixed))
-        }
-        .background(.background)
+        LimiterDataPanel(reading: MusicLimiterReading(agent: Self.fixed, partner: Self.original),
+                         sampleVersions: (Self.original, Self.fixed))
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.background)
     }
 }
 #endif

@@ -34,7 +34,7 @@ struct BassFixEntry: View {
         .buttonStyle(.plain)
         .navigationDestination(isPresented: $opens) { BassFixView().auraPage() }
         #else
-        .sheet(isPresented: $opens) { MacSheet(height: 640) { BassFixView() } }
+        .sheet(isPresented: $opens) { MacSheet(height: 760, blocked: model.bassFix.isWriting) { BassFixView() } }
         #endif
         .sheet(isPresented: $warns, onDismiss: {
             // The page opens once the warning is gone: two presentations at a time get lost.
@@ -116,7 +116,7 @@ struct BassFixWarning: View {
                             .modifier(entrance(2))
                         point("memorychip.fill", "What is written", "16 of 960 bytes in the settings memory of both ear cups, in your headphones' own data. The firmware stays as it is.")
                             .modifier(entrance(3))
-                        point("arrow.uturn.backward", "The way back", "“Back to the Factory Values” puts the original bytes back. FlyEQ keeps them, and you can save them as a file.")
+                        point("arrow.uturn.backward", "The way back", "“Restore the Factory Values” puts the original bytes back. FlyEQ keeps them, and you can save them as a file.")
                             .modifier(entrance(4))
                         point("magnifyingglass", "How we know", "We read the limiter from the firmware, compared it with nine other models and listened to different versions. So far on one pair of headphones.")
                             .modifier(entrance(5))
