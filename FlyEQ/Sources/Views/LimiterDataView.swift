@@ -1,6 +1,11 @@
 import RaceKit
 import SwiftUI
 
+/// The write-up of the Max V3 TB's bass: cause, tests, wrong turns, risks.
+enum LimiterAnalysis {
+    static let url = URL(string: "https://github.com/janhurn9400/FlyEQ/blob/main/docs/max-v3-bass.md")!
+}
+
 /// All 960 bytes of the headphones' music limiter (`0xE106`) as they were read, to scroll through. The bytes the bass
 /// fix is about are coloured; a tap on them says what they do. Reading only.
 struct LimiterDataView: View {
@@ -29,6 +34,10 @@ struct LimiterDataView: View {
                 if let value {
                     header(value)
                     HexBytes(value: shown(value), other: versions, fixed: showsFix)
+                    Link(destination: LimiterAnalysis.url) {
+                        Label("How We Found This", systemImage: "book")
+                    }
+                    .font(.app(.footnote, weight: .demiBold))
                 } else if failed {
                     ContentUnavailableView {
                         Label("Could Not Read the Data", systemImage: "exclamationmark.triangle")
@@ -212,13 +221,19 @@ private struct LevelBytes: View {
     }
 
     private var title: String {
-        field.isOutput ? String(localized: "Highest Level") : String(localized: "Threshold")
+        switch field.role {
+        case .threshold: String(localized: "Threshold")
+        case .output: String(localized: "Highest Level")
+        case .undecoded: String(localized: "Another Level")
+        }
     }
 
     private var explanation: LocalizedStringKey {
-        field.isOutput
-            ? "The loudest the limiter lets music through. With the fix that is full scale, so loud bass no longer pulls the whole song down."
-            : "From this level on the limiter works. With the fix it only does so at full scale, the loudest a digital signal can be."
+        switch field.role {
+        case .threshold: "From this level on the limiter works. With the fix it only does so at full scale, the loudest a digital signal can be."
+        case .output: "The loudest the limiter lets music through. With the fix that is full scale, so loud bass no longer pulls the whole song down."
+        case .undecoded: "Belongs to the same limiter; what exactly it does is not decoded. The fix raises it along with the others."
+        }
     }
 }
 

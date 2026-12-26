@@ -202,6 +202,7 @@ At init: CMD answer `0D 04 00`.
   switch on, FlyEQ lowers the master gain of the curves it sends (own EQs, Find My Sound, Personal Tuning) until their
   bass (25-160 Hz) stays 0.5 dB below the limit and nothing exceeds full scale (`MusicHeadroom`), at most to -12 dB.
   Plain factory presets are left alone. FlyEQ does not write `0xE106`. Heard on one pair (the maintainer's).
+  The whole analysis, wrong turns included: [max-v3-bass.md](max-v3-bass.md).
 - **Custom EQs live (approved by the maintainer 2026-12-11):** the table marks the Max V3 TB `liveEQ` (was `eqTrial`).
   With that model picked, custom EQs, Find My Sound and Personal Tuning play live through `0x0E03` on top of the
   factory tunings from `0xF260`–`0xF262` (fixture `shared/fixtures/stock-presets-ab1562e.json`). Nothing is stored on

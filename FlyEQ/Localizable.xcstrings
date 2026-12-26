@@ -9568,6 +9568,36 @@
           }
         }
       }
+    },
+    "Another Level": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiterer Pegel"
+          }
+        }
+      }
+    },
+    "How We Found This": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie wir das gefunden haben"
+          }
+        }
+      }
+    },
+    "Belongs to the same limiter; what exactly it does is not decoded. The fix raises it along with the others.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehört zum selben Begrenzer; was genau der Wert tut, ist nicht entschlüsselt. Der Fix hebt ihn zusammen mit den anderen an."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

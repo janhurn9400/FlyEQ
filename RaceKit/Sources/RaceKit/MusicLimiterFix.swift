@@ -87,17 +87,28 @@ public enum MusicLimiterFix {
         return nil
     }
 
+    public enum Role: Sendable {
+        /// From this input level on the stage works.
+        case threshold
+        /// What it lets out for a full-scale input.
+        case output
+        /// Another level of the same stage; its exact role is not decoded.
+        case undecoded
+    }
+
     /// One level the fix changes (u32 LE), for showing it in the raw data.
     public struct Field: Sendable, Equatable, Identifiable {
         public let offset: Int
-        /// The level the compressor lets out at most; the other three say from which input level on it works.
-        public let isOutput: Bool
+        public let role: Role
         public var id: Int { offset }
         public var bytes: Range<Int> { offset..<offset + 4 }
         public func levelDB(in value: [UInt8]) -> Double? { MusicLimiter.level(value, at: offset) }
     }
 
-    public static let fields = [0x44, 0x48, 0x4C, 0x50].map { Field(offset: $0, isOutput: $0 == 0x50) }
+    public static let fields = [
+        Field(offset: 0x44, role: .threshold), Field(offset: 0x48, role: .undecoded),
+        Field(offset: 0x4C, role: .undecoded), Field(offset: 0x50, role: .output),
+    ]
 
     /// Both versions of a known value, whichever of the two it is; nil for unknown data.
     public static func versions(of value: [UInt8]) -> (original: [UInt8], fixed: [UInt8])? {
