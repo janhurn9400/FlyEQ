@@ -571,6 +571,7 @@ struct EQGraph: View {
     @Binding var selected: Int
     var showsPoints = true
     var onChange: (Int, PEQBand) -> Void
+    @State private var grab: Grab?
 
     private static let fMin = AirohaPEQ.frequencyRange.lowerBound, fMax = AirohaPEQ.frequencyRange.upperBound
     private static let gMax = AirohaPEQ.gainRange.upperBound
@@ -632,6 +633,14 @@ struct EQGraph: View {
 
     }
 
+    /// One drag of a point: where it was taken, and how far the finger had moved when it became a drag.
+    private struct Grab {
+        let index: Int
+        let touch: CGPoint
+        let band: PEQBand
+        var from: CGSize?
+    }
+
     private func point(_ i: Int, in size: CGSize) -> some View {
         let band = bands[i]
         let isSel = i == selected
@@ -647,14 +656,26 @@ struct EQGraph: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
                         selected = i
-                        let f = freq(v.location.x, size.width)
-                        let g = gain(v.location.y, size.height)
+                        // A new touch (also after one the scroll view took over, which never ends here).
+                        if grab?.index != i || grab?.touch != v.startLocation {
+                            grab = Grab(index: i, touch: v.startLocation, band: band)
+                        }
+                        // A tap only selects: a few points of travel until the band moves, and then it follows from
+                        // where it was instead of jumping under the finger.
+                        if grab?.from == nil {
+                            guard hypot(v.translation.width, v.translation.height) >= 8 else { return }
+                            grab?.from = v.translation
+                        }
+                        guard let grab, let from = grab.from else { return }
+                        let f = freq(x(grab.band.frequency, size.width) + v.translation.width - from.width, size.width)
+                        let g = gain(y(grab.band.gain, size.height) + v.translation.height - from.height, size.height)
                         let snappedF = f >= 1000 ? (f / 10).rounded() * 10 : f.rounded()
                         var moved = band
                         moved.frequency = snappedF
                         moved.gain = (g * 10).rounded() / 10
                         onChange(i, moved.clamped)
                     }
+                    .onEnded { _ in grab = nil }
             )
             .accessibilityLabel("Band \(i + 1)")
             .accessibilityValue(band.enabled ? "\(band.frequencyText), \(band.gainText)" : String(localized: "Off"))
