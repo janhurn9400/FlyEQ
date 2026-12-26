@@ -144,6 +144,36 @@ public enum PEQFit {
             .min { rmsError($0, target: target) < rmsError($1, target: target) }!
     }
 
+    /// The user's `bands` with `added` ones on top, as at most `maxBands` bands: what "Describe a change" stores. While
+    /// there is room the new bands are simply appended. In a full EQ, a new band at a place that already has one with
+    /// the same width adds to it, bands that do nothing make room, and otherwise the summed curve is fitted again.
+    public static func adding(_ added: [PEQBand], to bands: [PEQBand], maxBands: Int = AirohaPEQ.maxBands) -> [PEQBand] {
+        if bands.count + added.count <= maxBands { return bands + added }
+        var all = bands
+        for b in added {
+            if let i = all.firstIndex(where: {
+                $0.isPlainPeaking && $0.frequency == b.frequency && $0.q == b.q && AirohaPEQ.gainRange.contains($0.gain + b.gain)
+            }) {
+                all[i].gain += b.gain
+            } else {
+                all.append(b)
+            }
+        }
+        if all.count > maxBands { all.removeAll { !$0.enabled || $0.gain == 0 } }
+        guard all.count > maxBands else { return all }
+        let target = targetDB(base: nil, user: all)
+        // Start from the user's own bands, so the result stays close to what they know: each start leaves out one of
+        // the weakest bands.
+        let weakest = all.indices.sorted { abs(all[$0].gain) < abs(all[$1].gain) }
+        let extra = all.count - maxBands
+        return (0..<min(4, all.count - extra + 1)).map { shift in
+            let out = Set(weakest[shift..<(shift + extra)])
+            let start = all.indices.filter { !out.contains($0) }.map { all[$0] }
+            return fit(target: target, bands: maxBands, start: start, iterations: 60)
+        }
+        .min { rmsError($0, target: target) < rmsError($1, target: target) }!
+    }
+
     /// Absolute target level in dB on `grid`: factory tuning (incl. its master gain) plus the user's bands.
     /// Without a base the user's bands alone, around 0 dB.
     public static func targetDB(base: StockCurve?, user: [PEQBand]) -> [Double] {

@@ -97,7 +97,7 @@ object EQTuner {
             // guitar/cymbal "fizz" is high and narrow — the sibilance notch tames it
             "fizzy", "fizz", "fizzelt", "fizzelig"), Target.SIBILANCE, Direction.REDUCE),
         // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
-        Trigger(listOf("das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", "s laut"),
+        Trigger(listOf("das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", " s laut", " s laute", " s lauten"),
             Target.SIBILANCE, Direction.REDUCE, wordBoundary = true),
         // "blechern"/"tinny" are deliberately NOT here — they are ambiguous (thin vs. harsh), handled as a limitation.
         // Harsh "edge": a narrow notch around 3.6 kHz tames the bite without gutting the vocal presence (1–3 kHz).
@@ -182,13 +182,18 @@ object EQTuner {
         "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheben",
         "rauf", "schwach", "zu leise", "too quiet", "weak", "not enough", "nicht genug", "lacks", "underwhelming")
     // "leise" alone is NOT a boost cue: "leiser"/"quieter" means turn it DOWN. Only "zu leise" (above) means "too quiet".
-    private val reduceCues = listOf("zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
+    private val reduceCues = listOf("zu krass", "zu heftig", "too intense", "zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
         "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
         "remove", "calm", "weg", "absenken", "zu stark", "overpowering",
         "übermächtig", "too strong", "excess", "übermäßig", "leiser", "quieter",
         // "not so / no such much X" = turn it down. Bare "nicht so" is left out ("nicht so dünn" = MORE bass).
         "kein so", "keine so", "keinen so", "nicht so viel", "nicht so stark",
         "not so much", "not that much", "weniger stark")
+    /** "dünn"/"thin" is a lack of bass for the whole sound, but a thin *voice* lacks body, not sub-bass: warmth then. */
+    private val thinPhrases = setOf("dünn", "zu dünn", "kraftlos", "thin")
+    private val voiceNouns = listOf("vocal", "stimme", "gesang", "voice", "sänger", "singer")
+    private val otherNouns = listOf("bass", "bäss", "kick", "drum", "klang", "musik", "music", "alles", "everything")
+
     private val strongCues = listOf("viel zu", "extrem", "richtig ", "total ", "voll ", "übelst", "way too", "very",
         "really", "massiv", "deutlich zu")
     private val subtleCues = listOf("ein bisschen", "bisschen", "etwas", "leicht", "bissl", "ein wenig", "a little",
@@ -319,6 +324,15 @@ object EQTuner {
         }
         val softened = softenCues.any { editText.contains(it) } && softenExclude.none { editText.contains(it) }
 
+        val voicePos = positions(voiceNouns, editText)
+        val otherPos = positions(otherNouns, editText)
+        /** Whether a word at [at] is about the voice: the nearest noun in its clause is one. */
+        fun aboutVoice(at: Int): Boolean {
+            fun nearest(list: List<Int>): Int? =
+                list.filter { p -> commas.none { it > minOf(p, at) && it < maxOf(p, at) } }.minOfOrNull { kotlin.math.abs(it - at) }
+            val voice = nearest(voicePos) ?: return false
+            return voice < (nearest(otherPos) ?: Int.MAX_VALUE)
+        }
         val byTarget = LinkedHashMap<Target, Edit>()
         for (trig in triggers) {
             if (byTarget.containsKey(trig.target)) continue
@@ -337,8 +351,9 @@ object EQTuner {
                 }
                 var eff = if (gentle) Intensity.SUBTLE else intensity
                 if (softened) eff = if (eff == Intensity.STRONG) Intensity.MODERATE else Intensity.SUBTLE
-                val span = if (spansReliable) Span(at, phrase.length) else null
-                byTarget[trig.target] = Edit(trig.target, dir, eff, gentle, span)
+                val span = if (spansReliable) Span(at, minOf(phrase.length, editText.length - at)) else null
+                val target = if (phrase in thinPhrases && aboutVoice(at)) Target.WARMTH else trig.target
+                byTarget[target] = Edit(target, dir, eff, gentle, span)
                 break
             }
         }
@@ -395,6 +410,8 @@ object EQTuner {
      * so a bare "s" reference matches "das S" but not "the Sound".
      */
     private fun indexOfPhrase(phrase: String, text: String, boundary: Boolean): Int? {
+        // A phrase that starts with a space means "a word of its own"; the start of the text counts too.
+        if (phrase.startsWith(" ") && indexOfPhrase(phrase.drop(1), text.take(phrase.length), boundary) == 0) return 0
         if (!boundary) return firstIndex(phrase, text)
         var from = 0
         while (true) {

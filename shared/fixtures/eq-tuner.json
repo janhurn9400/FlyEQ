@@ -1465,6 +1465,118 @@
           "target": "harsh"
         }
       ]
+    },
+    {
+      "text": "Stimmen sind zu dünn",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "warmth"
+        }
+      ]
+    },
+    {
+      "text": "the vocals sound thin",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "warmth"
+        }
+      ]
+    },
+    {
+      "text": "die Stimmen sind gut aber der Bass ist zu dünn",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "der Sound ist zu dünn",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "die Vocals sind mir zu schrill",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "die S-Laute sind zu krass",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "sibilance"
+        }
+      ]
+    },
+    {
+      "text": "die s laute sind mir zu krass",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "sibilance"
+        }
+      ]
+    },
+    {
+      "text": "Vocals zu schrill und die S-Laute zu krass",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        },
+        {
+          "direction": "reduce",
+          "target": "sibilance"
+        }
+      ]
+    },
+    {
+      "text": "S laute zu krass",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "sibilance"
+        }
+      ]
+    },
+    {
+      "text": "der Bass ist zu krass",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "die Höhen sind zu heftig",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "air"
+        }
+      ]
+    },
+    {
+      "text": "das laute Schlagzeug, mehr Bass",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
     }
   ]
 }

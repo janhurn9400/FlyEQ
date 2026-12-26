@@ -159,6 +159,31 @@ object PEQFit {
             .minBy { rmsError(it, target) }
     }
 
+    /**
+     * The user's [bands] with [added] ones on top, as at most [maxBands] bands: what "Describe a change" stores. While
+     * there is room the new bands are simply appended. In a full EQ, a new band at a place that already has one with
+     * the same width adds to it, bands that do nothing make room, and otherwise the summed curve is fitted again.
+     */
+    fun adding(added: List<PEQBand>, bands: List<PEQBand>, maxBands: Int = AirohaPEQ.MAX_BANDS): List<PEQBand> {
+        if (bands.size + added.size <= maxBands) return bands + added
+        val all = bands.toMutableList()
+        for (b in added) {
+            val i = all.indexOfFirst { it.isPlainPeaking && it.frequency == b.frequency && it.q == b.q && it.gain + b.gain in -12.0..12.0 }
+            if (i >= 0) all[i] = all[i].copy(gain = all[i].gain + b.gain) else all += b
+        }
+        if (all.size > maxBands) all.removeAll { !it.enabled || it.gain == 0.0 }
+        if (all.size <= maxBands) return all
+        val target = targetDB(null, all)
+        // Start from the user's own bands, so the result stays close to what they know: each start leaves out one of
+        // the weakest bands.
+        val weakest = all.indices.sortedBy { kotlin.math.abs(all[it].gain) }
+        val extra = all.size - maxBands
+        return (0 until minOf(4, all.size - extra + 1)).map { shift ->
+            val out = weakest.subList(shift, shift + extra).toSet()
+            fit(target, maxBands, all.filterIndexed { i, _ -> i !in out }, 60)
+        }.minBy { rmsError(it, target) }
+    }
+
     /** Absolute target level in dB on [grid]: factory tuning (incl. master gain) plus the user's bands. */
     fun targetDB(base: StockCurve?, user: List<PEQBand>): DoubleArray {
         val userDB = AirohaPEQ.responseDB(user, grid)

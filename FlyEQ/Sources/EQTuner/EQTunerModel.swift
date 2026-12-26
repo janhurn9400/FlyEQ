@@ -50,6 +50,7 @@ enum EQTunerModel {
       "vocals/mids/Mitten don't come through / kommen nicht durch / gehen unter" → presence BOOST.
     - "needs more bass", "zu wenig bass", "thin", "dünn", "no bass", "kein Bass", "lacks punch", "no punch",
       "mehr Druck", "weak/underwhelming bass" → bass BOOST. ("bass-heavy", "bassbetont", "dominanter Bass" → bass REDUCE.)
+    - EXCEPTION: a thin VOICE ("vocals/Stimmen zu dünn") lacks body, not bass → warmth BOOST.
     - "dull", "dumpf", "muffled", "veiled", "verhangen", "too dark", "zu dunkel" → air BOOST.
     - "cold", "clinical", "steril", "needs more warmth", "wärmer" → warmth BOOST.
     - "more body", "fuller", "fullness", "voller", "mehr fülle", "more substance" → warmth BOOST (low-mid body).

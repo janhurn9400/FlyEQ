@@ -425,7 +425,8 @@ struct DescribeEQView: View {
         let add = r.intent.suggestedBands.map { b in
             PEQBand(frequency: b.frequency, gain: min(12, max(-12, b.gain * strength)), q: b.q)
         }
-        return startedFlat ? add : (eq?.bands ?? []) + add
+        // A full EQ (10 bands) is fitted again, so what is stored is what the preview plays.
+        return startedFlat ? add : PEQFit.adding(add, to: eq?.bands ?? [])
     }
 
     /// The curve the suggestion would produce, without storing it — for the live preview and the apply step.

@@ -673,7 +673,8 @@ final class AppModel {
     /// current base), `edit` = the active curve plus the suggested bands. Nil when the wish mapped to nothing.
     func tunerCurve(_ intent: EQTuner.Intent) -> CustomEQ? {
         CustomEQ.fromTuner(intent, current: activeCustomID.flatMap(customEQ),
-                           currentBase: currentBase ?? .slEQ, name: String(localized: "EQ Tuner"))
+                           currentBase: currentBase ?? .slEQ, name: String(localized: "EQ Tuner"),
+                           presetName: presetName)
     }
 
     /// Plays a Tuner curve live (RAM, `0x0E03`) through the same approved path as any custom EQ — not saved to the

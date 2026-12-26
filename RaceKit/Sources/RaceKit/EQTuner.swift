@@ -127,13 +127,18 @@ public enum EQTuner {
         }
     }
 
+    /// "dünn"/"thin" is a lack of bass for the whole sound, but a thin *voice* lacks body, not sub-bass: warmth then.
+    private static let thinPhrases: Set = ["dünn", "zu dünn", "kraftlos", "thin"]
+    private static let voiceNouns = ["vocal", "stimme", "gesang", "voice", "sänger", "singer"]
+    private static let otherNouns = ["bass", "bäss", "kick", "drum", "klang", "musik", "music", "alles", "everything"]
+
     /// Quality words first (always fire), subject nouns last (need a cue). First accepted edit per target wins.
     private static let triggers: [Trigger] = [
         .init(["zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess",
                // guitar/cymbal "fizz" is high and narrow — the sibilance notch tames it
                "fizzy", "fizz", "fizzelt", "fizzelig"], .sibilance, .reduce),
         // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
-        .init(["das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", "s laut"],
+        .init(["das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", " s laut", " s laute", " s lauten"],
               .sibilance, .reduce, wordBoundary: true),
         // "blechern"/"tinny" are deliberately NOT here — they are ambiguous (thin vs. harsh), handled as a limitation.
         // Harsh "edge": a narrow notch around 3.6 kHz tames the bite without gutting the vocal presence (1–3 kHz).
@@ -221,7 +226,7 @@ public enum EQTuner {
                                     "rauf", "schwach", "zu leise", "too quiet", "weak", "not enough", "nicht genug",
                                     "lacks", "underwhelming"]
     // "leise" alone is NOT a boost cue: "leiser"/"quieter" means turn it DOWN. Only "zu leise" (above) means "too quiet".
-    private static let reduceCues = ["zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
+    private static let reduceCues = ["zu viel", "zuviel", "zu krass", "zu heftig", "too intense", "weniger", "raus", "runter", "nervt", "stört", "zurück",
                                      "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
                                      "remove", "calm", "weg", "absenken", "zu stark", "overpowering",
                                      "übermächtig", "too strong", "excess", "übermäßig", "leiser", "quieter",
@@ -363,6 +368,15 @@ public enum EQTuner {
 
         var byTarget: [Target: Edit] = [:]
         var order: [Target] = []
+        let voicePos = positions(of: voiceNouns, in: editText), otherPos = positions(of: otherNouns, in: editText)
+        /// Whether a word at `at` is about the voice: the nearest noun in its clause is one.
+        func aboutVoice(_ at: Int) -> Bool {
+            func nearest(_ list: [Int]) -> Int? {
+                list.filter { p in !commas.contains { $0 > Swift.min(p, at) && $0 < Swift.max(p, at) } }.map { abs($0 - at) }.min()
+            }
+            guard let voice = nearest(voicePos) else { return false }
+            return voice < nearest(otherPos) ?? .max
+        }
         for trig in triggers {
             guard byTarget[trig.target] == nil else { continue }
             for phrase in trig.phrases {
@@ -381,9 +395,10 @@ public enum EQTuner {
                 }
                 var eff: Intensity = gentle ? .subtle : intensity
                 if softened { eff = eff == .strong ? .moderate : .subtle }
-                let span = spansReliable ? Span(start: at, length: phrase.count) : nil
-                byTarget[trig.target] = Edit(target: trig.target, direction: dir, intensity: eff, gentle: gentle, span: span)
-                order.append(trig.target)
+                let span = spansReliable ? Span(start: at, length: Swift.min(phrase.count, chars.count - at)) : nil
+                let target = thinPhrases.contains(phrase) && aboutVoice(at) ? Target.warmth : trig.target
+                if byTarget[target] == nil { order.append(target) }
+                byTarget[target] = Edit(target: target, direction: dir, intensity: eff, gentle: gentle, span: span)
                 break
             }
         }
@@ -435,6 +450,8 @@ public enum EQTuner {
     /// Like `firstIndex`, but when `boundary` is set the match must be followed by a non-letter (or the end),
     /// so a bare "s" reference matches "das S" but not "the Sound".
     private static func index(of phrase: String, in text: String, boundary: Bool) -> Int? {
+        // A phrase that starts with a space means "a word of its own"; the start of the text counts too.
+        if phrase.hasPrefix(" "), index(of: String(phrase.dropFirst()), in: String(text.prefix(phrase.count)), boundary: boundary) == 0 { return 0 }
         if !boundary { return firstIndex(of: phrase, in: text) }
         var from = text.startIndex
         while let r = text.range(of: phrase, range: from..<text.endIndex) {

@@ -185,7 +185,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
     fun previewEq(): CustomEQ? {
         val current = eq ?: return null
         val add = scaledAdd() ?: return null
-        val bands = if (startedFlat) add else current.bands + add
+        val bands = if (startedFlat) add else io.github.janhurn9400.flyeq.race.PEQFit.adding(add, current.bands)
         return current.copy(bands = bands, mode = EQMode.PARAMETRIC)
     }
     fun stopPreview() {
@@ -220,7 +220,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
     fun apply() {
         val current = eq ?: return
         val add = scaledAdd() ?: return   // honours the strength dial
-        val bands = if (startedFlat) add else current.bands + add
+        val bands = if (startedFlat) add else io.github.janhurn9400.flyeq.race.PEQFit.adding(add, current.bands)
         model.endPreview(); previewing = false   // the preview curve is what we're committing; updateCustom owns the send
         haptic(HapticFeedbackConstants.CONFIRM)
         // A fresh EQ spoken into being carries the feature's name, so it stands out from a generic "My EQ N".
