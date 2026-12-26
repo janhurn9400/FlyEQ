@@ -9,8 +9,8 @@ struct BassFixEntry: View {
     @State private var accepted = false
     @State private var opens = false
 
-    /// Offline too once the limit is known; never for another model.
-    static func isShown(_ model: AppModel) -> Bool { model.canUseCleanBass || model.hasBassLimiter && model.isReady }
+    /// Always for a Max V3 TB, connected or not: the page itself says when it needs the headphones.
+    static func isShown(_ model: AppModel) -> Bool { model.hasBassLimiter }
 
     var body: some View {
         Button {
