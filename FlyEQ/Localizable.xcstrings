@@ -10388,6 +10388,16 @@
           }
         }
       }
+    },
+    "The first tap only asks.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der erste Tipp fragt nur nach."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

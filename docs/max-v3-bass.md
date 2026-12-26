@@ -19,7 +19,7 @@ Why loud 808s sound blurred on the Max V3 TB, how we found the cause, and what h
 |---|---|
 | Clean Bass: EQs play just quiet enough for the limit of the headphones | on `main` (iOS, Mac), not released, not yet confirmed on the headphones |
 | Raw limiter data of both cups | on `main` (iOS, Mac), read only |
-| Bass Fix: writing the raised limit and going back | on `main` (iOS, Mac), not released. The value was written with a local script on the maintainer's pair; the write from the app is tested on simulated headphones only |
+| Bass Fix: writing the raised limit and going back | on `main` (iOS, Mac), not released. Written from the iPhone app on the maintainer's pair without problems (2026-12-26); no other pair yet |
 
 ## The device
 
