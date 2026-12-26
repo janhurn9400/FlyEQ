@@ -22,6 +22,10 @@ struct MusicLimiterFixTests {
         #expect(MusicLimiterFix.cup(Self.value, originals: Self.known) == .original)
         #expect(MusicLimiterFix.cup(fixed, originals: Self.known) == .fixed)
         #expect(MusicLimiterFix.restored(fixed, originals: Self.known) == Self.value)
+        #expect(MusicLimiterFix.fields.flatMap { Array($0.bytes) } == Array(MusicLimiterFix.range))
+        let before = MusicLimiterFix.fields.map { $0.levelDB(in: Self.value) ?? 0 }
+        #expect(zip(before, [-5, -21.9, -28, -5]).allSatisfy { abs($0 - $1) < 0.1 })
+        #expect(MusicLimiterFix.fields.allSatisfy { $0.levelDB(in: fixed) == 0 })
         // Never twice, and never a backup of the fix as if it were the original.
         #expect(MusicLimiterFix.applied(to: fixed, originals: Self.known) == nil)
         #expect(MusicLimiterFix.restored(Self.value, originals: Self.known) == nil)

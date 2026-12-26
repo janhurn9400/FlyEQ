@@ -12,13 +12,15 @@ public struct MusicLimiter: Sendable, Equatable {
     /// Nil unless the value has the layout we know: 960 bytes, switched on, plausible levels.
     public init?(nvkeyValue v: [UInt8]) {
         guard v.count == Self.length, v[0] == 1 else { return nil }
-        func level(_ at: Int) -> Double {
-            let raw = (0..<4).reduce(UInt32(0)) { $0 | UInt32(v[at + $1]) << (8 * UInt32($1)) }
-            return raw == 0 ? -.infinity : 20 * log10(Double(raw) / 134_217_728)  // 2^27 = full scale
-        }
-        let threshold = level(0x44), output = level(0x50)
-        guard (-12...12).contains(threshold), (-12...12).contains(output) else { return nil }
+        guard let threshold = Self.level(v, at: 0x44), let output = Self.level(v, at: 0x50), (-12...12).contains(threshold), (-12...12).contains(output) else { return nil }
         limitDB = min(0, (min(threshold, output) * 10).rounded() / 10)
+    }
+
+    /// A level of the compressor in dB: u32 LE, 2^27 = full scale. Nil for silence or outside the data.
+    static func level(_ v: [UInt8], at offset: Int) -> Double? {
+        guard offset >= 0, offset + 4 <= v.count else { return nil }
+        let raw = (0..<4).reduce(UInt32(0)) { $0 | UInt32(v[offset + $1]) << (8 * UInt32($1)) }
+        return raw == 0 ? nil : 20 * log10(Double(raw) / 134_217_728)
     }
 }
 

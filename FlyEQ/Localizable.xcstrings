@@ -9378,6 +9378,196 @@
           }
         }
       }
+    },
+    "Raw Limiter Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rohdaten des Begrenzers"
+          }
+        }
+      }
+    },
+    "Raw Limiter Data …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rohdaten des Begrenzers …"
+          }
+        }
+      }
+    },
+    "Could Not Read the Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten konnten nicht gelesen werden"
+          }
+        }
+      }
+    },
+    "Both ear cups have to be on and connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Hörmuscheln müssen an und verbunden sein."
+          }
+        }
+      }
+    },
+    "Original": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        }
+      }
+    },
+    "Reading both ear cups …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Hörmuscheln werden gelesen …"
+          }
+        }
+      }
+    },
+    "Ear Cup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hörmuschel"
+          }
+        }
+      }
+    },
+    "Connected Cup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbundene Seite"
+          }
+        }
+      }
+    },
+    "Other Cup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Seite"
+          }
+        }
+      }
+    },
+    "With Bass Fix": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Bass-Fix"
+          }
+        }
+      }
+    },
+    "Unknown data: FlyEQ only shows it and changes nothing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannte Daten: FlyEQ zeigt sie nur an und ändert nichts."
+          }
+        }
+      }
+    },
+    "On the headphones now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt auf den Kopfhörern"
+          }
+        }
+      }
+    },
+    "Calculated for comparison, not on the headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Vergleich berechnet, nicht auf den Kopfhörern"
+          }
+        }
+      }
+    },
+    "16 of %lld bytes differ. Tap a coloured one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "16 von %lld Bytes sind anders. Tippe auf ein farbiges."
+          }
+        }
+      }
+    },
+    "%@: %@ becomes %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: aus %2$@ wird %3$@"
+          }
+        }
+      }
+    },
+    "Highest Level": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchster Pegel"
+          }
+        }
+      }
+    },
+    "Threshold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwelle"
+          }
+        }
+      }
+    },
+    "The loudest the limiter lets music through. With the fix that is full scale, so loud bass no longer pulls the whole song down.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So laut lässt der Begrenzer Musik höchstens durch. Mit dem Fix ist das der volle Pegel, und lauter Bass zieht nicht mehr den ganzen Song herunter."
+          }
+        }
+      }
+    },
+    "From this level on the limiter works. With the fix it only does so at full scale, the loudest a digital signal can be.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab diesem Pegel greift der Begrenzer ein. Mit dem Fix erst beim vollen Pegel, dem lautesten, den ein digitales Signal haben kann."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

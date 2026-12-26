@@ -87,6 +87,27 @@ public enum MusicLimiterFix {
         return nil
     }
 
+    /// One level the fix changes (u32 LE), for showing it in the raw data.
+    public struct Field: Sendable, Equatable, Identifiable {
+        public let offset: Int
+        /// The level the compressor lets out at most; the other three say from which input level on it works.
+        public let isOutput: Bool
+        public var id: Int { offset }
+        public var bytes: Range<Int> { offset..<offset + 4 }
+        public func levelDB(in value: [UInt8]) -> Double? { MusicLimiter.level(value, at: offset) }
+    }
+
+    public static let fields = [0x44, 0x48, 0x4C, 0x50].map { Field(offset: $0, isOutput: $0 == 0x50) }
+
+    /// Both versions of a known value, whichever of the two it is; nil for unknown data.
+    public static func versions(of value: [UInt8]) -> (original: [UInt8], fixed: [UInt8])? {
+        switch cup(value) {
+        case .original: applied(to: value).map { (value, $0) }
+        case .fixed: restored(value).map { ($0, value) }
+        case .unknown: nil
+        }
+    }
+
     static func checksum(_ value: [UInt8]) -> String {
         SHA256.hash(data: value).map { String(format: "%02x", $0) }.joined()
     }
@@ -96,5 +117,11 @@ public enum MusicLimiterFix {
 public struct MusicLimiterReading: Sendable, Equatable {
     public let agent: [UInt8]
     public let partner: [UInt8]?
+
+    public init(agent: [UInt8], partner: [UInt8]?) {
+        self.agent = agent
+        self.partner = partner
+    }
+
     public var state: MusicLimiterFix.State { MusicLimiterFix.state(agent: agent, partner: partner) }
 }

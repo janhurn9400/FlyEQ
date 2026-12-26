@@ -6,6 +6,9 @@ import SwiftUI
 struct CleanBassSection: View {
     @Environment(AppModel.self) private var model
     @State private var confirmsOff = false
+    #if os(macOS)
+    @State private var showsData = false
+    #endif
 
     /// How much louder what plays now gets when the switch goes off (dB).
     private var louder: Double {
@@ -40,6 +43,29 @@ struct CleanBassSection: View {
                     }
                     .transition(.opacity)
                 }
+                #if os(iOS)
+                NavigationLink {
+                    LimiterDataView().auraPage()
+                } label: {
+                    SettingsIconLabel(title: "Raw Limiter Data", symbol: "number")
+                }
+                .disabled(!model.isReady)
+                #else
+                Button("Raw Limiter Data …") { showsData = true }
+                    .disabled(!model.isReady)
+                    .sheet(isPresented: $showsData) {
+                        VStack(spacing: 0) {
+                            LimiterDataView()
+                            Divider()
+                            HStack {
+                                Spacer()
+                                Button("Done") { showsData = false }.keyboardShortcut(.defaultAction)
+                            }
+                            .padding(14)
+                        }
+                        .frame(width: 460, height: 620)
+                    }
+                #endif
             } footer: {
                 Text("Plays your EQs just quiet enough that the headphones do not have to hold back loud bass. Your EQs, shared EQs and factory presets stay as they are.")
             }

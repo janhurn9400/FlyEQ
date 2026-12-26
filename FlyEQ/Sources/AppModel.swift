@@ -712,6 +712,9 @@ final class AppModel {
         store.musicLimit = musicLimit
     }
 
+    /// The limiter's raw data from both cups, for the byte view (read only).
+    func readLimiterData() async throws -> MusicLimiterReading { try await session.readMusicLimiterBothCups() }
+
     /// How much quieter this EQ plays because of Clean Bass (≤ 0; 0 when it needs nothing or its base is unknown).
     /// From the target curve, within the fit's error of what is sent.
     func headroom(bands: [PEQBand], base: EQPreset?) -> Double {
