@@ -130,6 +130,13 @@ public enum MusicLimiterFix {
         model == self.model && (detected == nil || detected == self.model)
     }
 
+    /// Checked again before every write, whatever the app shows: a chip the Max V3 TB is built with, and headphones
+    /// that do not say they are another model.
+    static func fits(chipName: String?, firmware: String?, info: [UInt8]?) -> Bool {
+        CloneModels.candidates(chipName: chipName).contains { $0.id == model }
+            && isOffered(model: model, detected: CloneModels.detect(chipName: chipName, firmware: firmware, info: info)?.id)
+    }
+
     /// The factory value that may replace unreadable data after a write of ours broke off, else nil. Only on the
     /// headphones it broke off on: the same link id, or (paired again, another kind of link) one cup that still holds
     /// known data. Only one cup is written at a time, so the other one is whole.

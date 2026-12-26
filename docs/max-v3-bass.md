@@ -151,7 +151,14 @@ The EQ tuned by ear for `mid0`, **Clean Punch Final** (flat base, Q 1.4):
 - **Going back:** the 16 factory bytes are known (table above), so the original can be restored exactly, checked by its
   checksum. Whether flashing the firmware again also resets the key has **not** been verified.
 - **What FlyEQ does about it:** it writes only when both cups hold known data, keeps a backup, reads everything back and
-  undoes a failure. If the connection breaks, it offers to repair the cups on the next connection.
+  undoes a failure. If the connection breaks, it offers to repair the cups on the next connection, but only on the
+  headphones the write broke off on.
+- **Other models:** the fix is offered only for the Max V3 TB, and not when the headphones report another model than the
+  picked one. The write itself checks chip, model and the checksum of all 960 bytes of both cups again. The checksum
+  alone is not enough: the **Max V3P** (AB1561M / AB1562F, `V152.6.230.5`) holds the very same `0xE106`; its chip and
+  project number keep it out. The Pro 2 V5.2 TB (S505) and four other in-ear firmwares differ in 12 bytes. Not covered:
+  a model with the same chip and the same bytes that FlyEQ cannot recognise and somebody picks as Max V3 TB, or a batch
+  of the Max V3 TB with other drivers.
 - The headphones have to be restarted after every change.
 
 ## Open questions

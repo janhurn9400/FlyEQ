@@ -38,7 +38,8 @@ extension BudsSession {
                                 progress: (MusicLimiterStep) -> Void = { _ in }) async throws -> MusicLimiterReading {
         try await checkWritable()
         try checkOldLayoutSlotsWritable()
-        guard chip?.name.hasPrefix("AB1562") == true else { throw BudsError.unverifiedChip(chip?.shortName ?? "unknown") }
+        // The checksum does not tell the models apart: the Max V3P (AB1561M, AB1562F) holds the very same 960 bytes.
+        guard MusicLimiterFix.fits(chipName: chip?.name, firmware: chip?.firmware, info: deviceInfo) else { throw BudsError.unverifiedChip(chip?.shortName ?? "unknown") }
         progress(.reading)
         guard let partner = try await oldLayoutPartner() else { throw MusicLimiterError.cupMissing }
         let before = try await readLimiter(partner)

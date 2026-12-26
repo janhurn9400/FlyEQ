@@ -180,10 +180,12 @@ struct MusicLimiterWriteTests {
             await #expect(throws: NoSpace.self) { try await s.setMusicLimiter(fixed: true) { _ in throw NoSpace() } }
             #expect(writes(buds) == 0)
         }
-        // Another chip, even with the same data.
-        try await run(chip: "AB1571AM_Earbuds") { s, buds in
-            await #expect(throws: (any Error).self) { try await s.setMusicLimiter(fixed: true) { _ in } }
-            #expect(writes(buds) == 0)
+        // Another chip, even with the same data (the Max V3P with AB1562F or AB1561M really has it).
+        for chip in ["AB1571AM_Earbuds", "AB1562F_Headphone", "AB1561M_Headphone"] {
+            try await run(chip: chip) { s, buds in
+                await #expect(throws: (any Error).self) { try await s.setMusicLimiter(fixed: true) { _ in } }
+                #expect(writes(buds) == 0)
+            }
         }
     }
 
@@ -249,6 +251,19 @@ struct MusicLimiterWriteTests {
             #expect(recovery(torn, nil, on: "ble:1") == nil)
             #expect(recovery(torn, torn, on: "ble:1", backup: torn) == nil)
         }
+    }
+
+    @Test func theWriteItselfChecksTheModel() {
+        func fits(_ chip: String?, _ firmware: String?) -> Bool {
+            MusicLimiterFix.fits(chipName: chip, firmware: firmware, info: nil)
+        }
+        #expect(fits("AB1562E", "V310.6.25.13"))
+        #expect(fits("AB1562AE_Headphone", "V310.6.25.13"))
+        #expect(fits("AB1562E", nil))
+        #expect(!fits("AB1562E", "V310.6.505.1"))  // Pro 2 V5.2 TB on the same chip
+        #expect(!fits("AB1562F", "V152.6.230.5"))  // Max V3P
+        #expect(!fits("AB1561M", "V152.6.230.5"))
+        #expect(!fits(nil, nil))
     }
 
     @Test func thePickedModelDoesNotOutvoteTheHeadphones() {
