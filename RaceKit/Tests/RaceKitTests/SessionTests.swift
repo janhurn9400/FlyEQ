@@ -20,6 +20,9 @@ final class MockBuds: RaceTransport {
     var nvkeys: [UInt16: [UInt8]] = [:]  // further NVKEY values (anything else answers [0])
     var group = 1                         // 0x0900 / 0x0901 EQ group
     var failWritesTo: UInt16?             // simulate a 0x0A01 that is refused for this key
+    var failPartnerWritesTo: UInt16?      // the same on the second cup
+    var garbleWritesTo: UInt16?           // answers OK but stores something else, once
+    var dropAfterWriteTo: UInt16?         // the link breaks right after this key was written on the second cup
     var targets: [UInt8] = [0, 0]         // 0x0D00 answer; default = one cup (no relay partner)
     var prepareStatus: UInt8 = 1          // 0x0A03 ack; the Max's partner cup answers 2, the AB157x 1
     var partnerNVKeys: [UInt16: [UInt8]] = [:]  // the second cup's own store, reached through the relay 0x0D01
@@ -28,6 +31,7 @@ final class MockBuds: RaceTransport {
     func write(_ frame: [UInt8]) throws(TransportError) {
         let v = OutgoingGuard.check(frame)
         guard v.allowed else { throw .blocked(v.reason) }
+        guard isReady || dropAfterWriteTo == nil else { throw .notReady }  // the link broke
         written.append(frame)
         guard !silent, let p = try? RaceFrame.decode(frame) else { return }
         if p.id == RaceID.nvkeyRead, p.payload.count == 4 {
@@ -53,6 +57,7 @@ final class MockBuds: RaceTransport {
             let key = UInt16(p.payload[0]) | UInt16(p.payload[1]) << 8
             if key == failWritesTo { answer([1]); return }
             nvkeys[key] = Array(p.payload[2...])
+            if key == garbleWritesTo { nvkeys[key]![100] ^= 0xFF; garbleWritesTo = nil }
             if key == 0xF234 { showOldLayoutGroup() }
             answer([0]); return
         case RaceID.relay:
@@ -62,7 +67,14 @@ final class MockBuds: RaceTransport {
             var inner: [UInt8] = [0]
             switch q.id {
             case RaceID.nvkeyPrepare: inner = [prepareStatus]
-            case RaceID.nvkeyWrite: partnerNVKeys[key] = Array(q.payload[2...])
+            case RaceID.nvkeyWrite:
+                if key == failPartnerWritesTo { inner = [1]; break }
+                partnerNVKeys[key] = Array(q.payload[2...])
+                if key == dropAfterWriteTo {
+                    isReady = false
+                    Task { @MainActor in self.onDisconnect?() }
+                    return
+                }
             case RaceID.nvkeyRead:
                 let v = partnerNVKeys[key] ?? [0]
                 inner = [UInt8(v.count & 0xFF), UInt8(v.count >> 8)] + v

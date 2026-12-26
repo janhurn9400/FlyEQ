@@ -9389,16 +9389,6 @@
         }
       }
     },
-    "Raw Limiter Data …": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rohdaten des Begrenzers …"
-          }
-        }
-      }
-    },
     "Could Not Read the Data": {
       "localizations": {
         "de": {
@@ -9595,6 +9585,656 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gehört zum selben Begrenzer; was genau der Wert tut, ist nicht entschlüsselt. Der Fix hebt ihn zusammen mit den anderen an."
+          }
+        }
+      }
+    },
+    "Bass Fix (Experimental)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass-Fix (experimentell)"
+          }
+        }
+      }
+    },
+    "Bass Fix (Experimental) …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass-Fix (experimentell) …"
+          }
+        }
+      }
+    },
+    "Bass Fix": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass-Fix"
+          }
+        }
+      }
+    },
+    "Technical Details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technische Details"
+          }
+        }
+      }
+    },
+    "Live Log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live-Log"
+          }
+        }
+      }
+    },
+    "Restart your headphones: put them in the case for a moment, then take them out. Until then they play as before.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte die Kopfhörer neu: kurz ins Case legen und wieder herausnehmen. Bis dahin spielen sie wie bisher."
+          }
+        }
+      }
+    },
+    "Not Connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verbunden"
+          }
+        }
+      }
+    },
+    "Connect your headphones to see what they hold.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde deine Kopfhörer, um zu sehen, was darauf ist."
+          }
+        }
+      }
+    },
+    "Both ear cups are being checked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Hörmuscheln werden geprüft."
+          }
+        }
+      }
+    },
+    "Factory Limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werksgrenze"
+          }
+        }
+      }
+    },
+    "Loud bass is held back from −5 dB on, and the whole song with it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lauter Bass wird ab −5 dB zurückgeregelt, und der ganze Song mit ihm."
+          }
+        }
+      }
+    },
+    "Bass Fix Is On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass-Fix ist aktiv"
+          }
+        }
+      }
+    },
+    "Both ear cups hold back only at full level.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Hörmuscheln regeln erst beim vollen Pegel zurück."
+          }
+        }
+      }
+    },
+    "Only One Ear Cup Has the Fix": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur eine Hörmuschel hat den Fix"
+          }
+        }
+      }
+    },
+    "An earlier write did not finish. Finish it or go back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein früherer Schreibvorgang wurde nicht fertig. Schließe ihn ab oder geh zurück."
+          }
+        }
+      }
+    },
+    "Second Ear Cup Missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweite Hörmuschel fehlt"
+          }
+        }
+      }
+    },
+    "It did not answer. Nothing can be written like this.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie hat nicht geantwortet. So kann nichts geschrieben werden."
+          }
+        }
+      }
+    },
+    "Damaged Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschädigte Daten"
+          }
+        }
+      }
+    },
+    "A write broke off. FlyEQ can put your factory values back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Schreibvorgang ist abgebrochen. FlyEQ kann deine Werkswerte zurückholen."
+          }
+        }
+      }
+    },
+    "Unknown Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannte Daten"
+          }
+        }
+      }
+    },
+    "Your headphones hold other values than the ones we know, so FlyEQ changes nothing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf deinen Kopfhörern sind andere Werte als die, die wir kennen. Darum ändert FlyEQ nichts."
+          }
+        }
+      }
+    },
+    "Save Backup …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup sichern …"
+          }
+        }
+      }
+    },
+    "The values your own headphones hold now. FlyEQ also keeps a copy itself before it writes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Werte, die jetzt auf deinen eigenen Kopfhörern sind. Vor dem Schreiben behält FlyEQ auch selbst eine Kopie."
+          }
+        }
+      }
+    },
+    "The factory values of your own headphones, not the fix: worked back from what they hold and checked byte for byte.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Werkswerte deiner eigenen Kopfhörer, nicht der Fix: aus den aktuellen Daten zurückgerechnet und Byte für Byte geprüft."
+          }
+        }
+      }
+    },
+    "Finish the Bass Fix …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass-Fix abschließen …"
+          }
+        }
+      }
+    },
+    "Turn On Bass Fix …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass-Fix einschalten …"
+          }
+        }
+      }
+    },
+    "Back to the Factory Values …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zu den Werkswerten …"
+          }
+        }
+      }
+    },
+    "Experimental: tested by ear on one pair of headphones so far.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimentell: bisher nur an einem Paar Kopfhörer nach Gehör getestet."
+          }
+        }
+      }
+    },
+    "Turn On Bass Fix": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass-Fix einschalten"
+          }
+        }
+      }
+    },
+    "Back to the Factory Values": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zu den Werkswerten"
+          }
+        }
+      }
+    },
+    "What it does": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was er macht"
+          }
+        }
+      }
+    },
+    "A limiter in the Max V3 TB holds back loud bass from −5 dB on and pulls the whole song down with it. The fix raises that limit to 0 dB, full level. Clean Bass goes on with it, so your EQs do not distort.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Begrenzer in der Max V3 TB regelt lauten Bass ab −5 dB zurück und zieht den ganzen Song mit herunter. Der Fix hebt diese Grenze auf 0 dB an, den vollen Pegel. „Sauberer Bass“ wird mit eingeschaltet, damit deine EQs nicht verzerren."
+          }
+        }
+      }
+    },
+    "How we know": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woher wir das wissen"
+          }
+        }
+      }
+    },
+    "We read the limiter from the firmware, compared it with nine other models and listened to different versions. So far on one pair of headphones.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir haben den Begrenzer aus der Firmware ausgelesen, mit neun anderen Modellen verglichen und verschiedene Versionen angehört. Bisher an einem Paar Kopfhörer."
+          }
+        }
+      }
+    },
+    "Read the Whole Analysis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganze Analyse lesen"
+          }
+        }
+      }
+    },
+    "What is written": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was geschrieben wird"
+          }
+        }
+      }
+    },
+    "16 of 960 bytes in the settings memory of both ear cups, in your headphones' own data. The firmware stays as it is. FlyEQ reads everything back and undoes it if something does not match.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "16 von 960 Bytes im Einstellungsspeicher beider Hörmuscheln, in den eigenen Daten deiner Kopfhörer. Die Firmware bleibt, wie sie ist. FlyEQ liest alles zurück und macht es rückgängig, wenn etwas nicht stimmt."
+          }
+        }
+      }
+    },
+    "The risks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Risiken"
+          }
+        }
+      }
+    },
+    "Loud bass reaches the drivers up to 5 dB louder, and nobody knows the long-term effect. If the connection breaks while writing, the ear cups can differ until you repair them here. You do this without any guarantee.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lauter Bass kommt bis zu 5 dB lauter bei den Treibern an, und niemand kennt die Langzeitwirkung. Bricht die Verbindung beim Schreiben ab, können sich die Hörmuscheln unterscheiden, bis du sie hier reparierst. Du machst das ohne jede Garantie."
+          }
+        }
+      }
+    },
+    "The way back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Weg zurück"
+          }
+        }
+      }
+    },
+    "“Back to the Factory Values” on this page puts the original bytes back. FlyEQ keeps them, and you can save them as a file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Zurück zu den Werkswerten“ auf dieser Seite stellt die originalen Bytes wieder her. FlyEQ behält sie, und du kannst sie als Datei sichern."
+          }
+        }
+      }
+    },
+    "What happens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was passiert"
+          }
+        }
+      }
+    },
+    "FlyEQ puts the original 16 bytes back on both ear cups, checks them, and the limiter works as from the factory. Your EQs stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ schreibt die originalen 16 Bytes auf beide Hörmuscheln zurück und prüft sie. Der Begrenzer arbeitet dann wieder wie ab Werk. Deine EQs bleiben."
+          }
+        }
+      }
+    },
+    "Keep the headphones on and near, with both ear cups connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass die Kopfhörer an und in der Nähe, beide Hörmuscheln verbunden."
+          }
+        }
+      }
+    },
+    "Something is playing: pause it first, or an ear cup may go silent for a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es läuft etwas: Halte es vorher an, sonst kann eine Hörmuschel kurz stumm werden."
+          }
+        }
+      }
+    },
+    "Charge the headphones to at least 20 % first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade die Kopfhörer vorher auf mindestens 20 %."
+          }
+        }
+      }
+    },
+    "Type “%@” to go on:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe „%@“, um fortzufahren:"
+          }
+        }
+      }
+    },
+    "Confirmation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätigung"
+          }
+        }
+      }
+    },
+    "Writing. Leave the headphones on and stay close.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geschrieben. Lass die Kopfhörer an und bleib in der Nähe."
+          }
+        }
+      }
+    },
+    "Bass Fix Written": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass-Fix geschrieben"
+          }
+        }
+      }
+    },
+    "Factory Values Restored": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkswerte wiederhergestellt"
+          }
+        }
+      }
+    },
+    "Both ear cups were read back and match. Now restart the headphones: put them in the case for a moment, then take them out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Hörmuscheln wurden zurückgelesen und stimmen. Starte die Kopfhörer jetzt neu: kurz ins Case legen und wieder herausnehmen."
+          }
+        }
+      }
+    },
+    "Write to Headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Kopfhörer schreiben"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellen"
+          }
+        }
+      }
+    },
+    "Log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log"
+          }
+        }
+      }
+    },
+    "Only the Fix": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur der Fix"
+          }
+        }
+      }
+    },
+    "Everything": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles"
+          }
+        }
+      }
+    },
+    "Nothing Written Yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts geschrieben"
+          }
+        }
+      }
+    },
+    "The steps show up here while FlyEQ writes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier erscheinen die Schritte, während FlyEQ schreibt."
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert"
+          }
+        }
+      }
+    },
+    "Copy Log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log kopieren"
+          }
+        }
+      }
+    },
+    "Your headphones hold data FlyEQ does not know. Nothing was written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf deinen Kopfhörern sind Daten, die FlyEQ nicht kennt. Es wurde nichts geschrieben."
+          }
+        }
+      }
+    },
+    "The second ear cup did not answer. Nothing was written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die zweite Hörmuschel hat nicht geantwortet. Es wurde nichts geschrieben."
+          }
+        }
+      }
+    },
+    "It did not work. Both ear cups hold what they held before.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es hat nicht geklappt. Auf beiden Hörmuscheln ist wieder dasselbe wie vorher."
+          }
+        }
+      }
+    },
+    "The connection broke while writing. Connect the headphones again and open this page: FlyEQ checks both ear cups and offers to repair them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung ist beim Schreiben abgebrochen. Verbinde die Kopfhörer wieder und öffne diese Seite: FlyEQ prüft beide Hörmuscheln und bietet die Reparatur an."
           }
         }
       }

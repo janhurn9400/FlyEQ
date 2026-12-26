@@ -52,6 +52,13 @@ public struct LogEntry: Identifiable, Sendable {
     public let direction: Direction
     public let text: String
     public let bytes: [UInt8]
+
+    public init(date: Date, direction: Direction, text: String, bytes: [UInt8]) {
+        self.date = date
+        self.direction = direction
+        self.text = text
+        self.bytes = bytes
+    }
 }
 
 /// State and commands for one pair of buds. UI-free, observable from SwiftUI.

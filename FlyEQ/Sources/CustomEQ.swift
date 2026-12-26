@@ -433,7 +433,7 @@ struct CustomEQStore {
 
     /// Every key a profile owns, for copying older data into the first profile and for deleting a profile.
     static let profileKeys = ["stockCurves.v1", "stockCurves.owner", "activeOverSelection", "customEQs.v2",
-                              "activeCustomEQ.v2", "hearingCompensation.v1", "cleanBass", "musicLimit"]
+                              "activeCustomEQ.v2", "hearingCompensation.v1", "cleanBass", "musicLimit", "limiterBackup"]
 
     func load() -> [CustomEQ] {
         guard let data = defaults.data(forKey: listKey),

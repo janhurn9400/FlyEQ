@@ -120,6 +120,7 @@ extension AppModel {
 
     /// The link lost the earbuds: forget which profile they had (the shown one stays).
     func earbudsGone() {
+        bassFix.disconnected()
         connectedProfileID = nil
         newEarbuds = nil
         switchOffer = nil

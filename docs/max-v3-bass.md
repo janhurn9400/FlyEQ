@@ -19,7 +19,7 @@ Why loud 808s sound blurred on the Max V3 TB, how we found the cause, and what h
 |---|---|
 | Clean Bass: EQs play just quiet enough for the limit of the headphones | on `main` (iOS, Mac), not released, not yet confirmed on the headphones |
 | Raw limiter data of both cups | on `main` (iOS, Mac), read only |
-| Writing the raised limit | **not in FlyEQ**; so far only by hand with a local script on the maintainer's own pair |
+| Bass Fix: writing the raised limit and going back | on `main` (iOS, Mac), not released. The value was written with a local script on the maintainer's pair; the write from the app is tested on simulated headphones only |
 
 ## The device
 
@@ -150,6 +150,8 @@ The EQ tuned by ear for `mid0`, **Clean Punch Final** (flat base, Q 1.4):
   something else; FlyEQ recognises the known value by its checksum and treats everything else as unknown.
 - **Going back:** the 16 factory bytes are known (table above), so the original can be restored exactly, checked by its
   checksum. Whether flashing the firmware again also resets the key has **not** been verified.
+- **What FlyEQ does about it:** it writes only when both cups hold known data, keeps a backup, reads everything back and
+  undoes a failure. If the connection breaks, it offers to repair the cups on the next connection.
 - The headphones have to be restarted after every change.
 
 ## Open questions

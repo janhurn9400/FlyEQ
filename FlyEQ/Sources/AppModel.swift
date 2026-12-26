@@ -76,6 +76,8 @@ final class AppModel {
     private(set) var cleanBass = false
     /// The limit last read from these earbuds (Max V3 TB only), kept for editing offline.
     private(set) var musicLimit: Double?
+    /// The Max V3 TB bass fix: reading, writing and undoing the raised limit (`BassFix`).
+    @ObservationIgnored let bassFix = BassFix()
     /// The hearing test itself plays without the compensation.
     @ObservationIgnored var hearingSuspended = false
     /// Audio starting somewhere: the live curve is sent again (`resendLiveCurve`).
@@ -242,7 +244,8 @@ final class AppModel {
     }
 
     /// Connected, and the chip is verified or speaks the Flycc channel (experimental). Everything else is read only.
-    var canWrite: Bool { isReady && session.writeAccess != .readOnly }
+    /// Not while the bass fix writes: nothing else goes out then.
+    var canWrite: Bool { isReady && session.writeAccess != .readOnly && !bassFix.isWriting }
 
     /// The factory presets the connected buds have: all five on verified chips, else as many as their settings
     /// announce (the Max V3 TB has 3).
@@ -686,7 +689,10 @@ final class AppModel {
     // MARK: Clean Bass
 
     /// The switch is offered: a model whose limiter we know, and its limit was read.
-    var canUseCleanBass: Bool { myModel == "tb-max-v3" && musicLimit != nil }
+    var canUseCleanBass: Bool { hasBassLimiter && musicLimit != nil }
+
+    /// The model the bass fix is for.
+    var hasBassLimiter: Bool { myModel == "tb-max-v3" }
 
     /// The limit EQs have to stay below now; nil while Clean Bass is off or not available, and during the hearing test.
     var headroomLimit: Double? { cleanBass && canUseCleanBass && !hearingSuspended ? musicLimit : nil }
@@ -701,8 +707,8 @@ final class AppModel {
 
     /// Reads the limiter before anything is sent, so the headroom fits what the earbuds do now (read only). When the
     /// read fails the last known limit stays.
-    private func readMusicLimit() async {
-        guard myModel == "tb-max-v3", usesOldLayoutSlots else { return }
+    func readMusicLimit() async {
+        guard hasBassLimiter, usesOldLayoutSlots else { return }
         let profile = currentProfileID
         let limit: Double?
         do { limit = try await session.readMusicLimiter()?.limitDB } catch { return }

@@ -158,6 +158,8 @@ public enum PEQSlots {
             }
             // Old layout (Max V3 TB): approved 2026-12-15 for the function test's save trial.
             if let verdict = OldLayoutSlots.checkWrite(key: key, data: data) { return verdict }
+            // Max V3 TB bass fix: approved 2026-12-26, written before with a local script (docs/protocol.md).
+            if key == MusicLimiter.nvkey { return MusicLimiterFix.checkWrite(data) }
             return "NVKEY 0x\(String(key, radix: 16)) not allowed"
         default:
             return "unknown"

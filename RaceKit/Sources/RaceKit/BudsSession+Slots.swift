@@ -379,7 +379,7 @@ extension BudsSession {
         try expect(try await response(apply), [0])
     }
 
-    private func readNVKey(_ key: UInt16, via partner: [UInt8], timeout: Duration = .seconds(4)) async throws -> [UInt8] {
+    func readNVKey(_ key: UInt16, via partner: [UInt8], timeout: Duration = .seconds(4)) async throws -> [UInt8] {
         let d = try await relay(FlyccCommand.requestNVKey(key), to: partner, timeout: timeout)
         guard d.count >= 2 else { throw BudsError.rejected }
         // One-byte values count too (the empty slot marker), as in the agent's `readNVKey`.
@@ -387,20 +387,20 @@ extension BudsSession {
         return d.count >= 2 + n ? Array(d[2..<2 + n]) : []
     }
 
-    private func expect(_ got: [UInt8], _ wanted: [UInt8]) throws {
+    func expect(_ got: [UInt8], _ wanted: [UInt8]) throws {
         guard got == wanted else { throw BudsError.rejected }
     }
 
     /// Accepts an NVKEY-prepare ack. The Max's partner cup answers prepare with status 2, the AB157x with 1; both mean
     /// "ready" (the write status and the read-back are the real guard), so either passes. Verified on the Max 2026-12-26.
-    private func expectPrepared(_ got: [UInt8]) throws {
+    func expectPrepared(_ got: [UInt8]) throws {
         guard got == [1] || got == [2] else { throw BudsError.rejected }
     }
 
     /// Payload of the agent's response to one command.
-    private func response(_ frame: [UInt8]) async throws -> [UInt8] {
+    func response(_ frame: [UInt8], timeout: Duration = .seconds(4)) async throws -> [UInt8] {
         let id = PEQSlots.u16(frame, 4)
-        let msg = try await request(frame, timeout: .seconds(4)) {
+        let msg = try await request(frame, timeout: timeout) {
             if case .other(let p) = $0 { p.id == id && p.type == .response } else { false }
         }
         guard case .other(let p) = msg else { throw BudsError.rejected }
@@ -408,7 +408,7 @@ extension BudsSession {
     }
 
     /// Payload of the partner's answer to a relayed command (indication `0x0D01`: address + inner response frame).
-    private func relay(_ inner: [UInt8], to partner: [UInt8], timeout: Duration = .seconds(4)) async throws -> [UInt8] {
+    func relay(_ inner: [UInt8], to partner: [UInt8], timeout: Duration = .seconds(4)) async throws -> [UInt8] {
         let id = PEQSlots.u16(inner, 4)
         let msg = try await request(RaceFrame.encode(type: .command, id: RaceID.relay, payload: partner + inner),
                                     timeout: timeout) {

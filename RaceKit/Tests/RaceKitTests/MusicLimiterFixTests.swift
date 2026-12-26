@@ -55,13 +55,28 @@ struct MusicLimiterFixTests {
         #expect(MusicLimiterFix.state(.fixed, nil) == .oneCupMissing)
     }
 
-    /// The key is still refused, straight and through the relay, also with the exact fix in it.
-    @Test func writingIsStillRefused() {
+    /// Only the two known values pass, straight and through the relay; the key is never open for anything else.
+    @Test func onlyTheKnownValuesMayBeWritten() throws {
         let key: [UInt8] = [0x06, 0xE1]
-        let write = RaceFrame.encode(type: .command, id: RaceID.nvkeyWrite, payload: key + Self.value)
-        #expect(!OutgoingGuard.check(write).allowed)
-        let relayed = RaceFrame.encode(type: .command, id: RaceID.relay, payload: [5, 7] + write)
-        #expect(!OutgoingGuard.check(relayed).allowed)
+        func allowed(_ value: [UInt8], key: [UInt8] = key) -> [Bool] {
+            let write = RaceFrame.encode(type: .command, id: RaceID.nvkeyWrite, payload: key + value)
+            let relayed = RaceFrame.encode(type: .command, id: RaceID.relay, payload: [5, 7] + write)
+            return [OutgoingGuard.check(write).allowed, OutgoingGuard.check(relayed).allowed]
+        }
+        // Without the test data known: refused.
+        #expect(allowed(Self.value) == [false, false])
+        try MusicLimiterFix.$originals.withValue(Self.known) {
+            let fixed = try #require(MusicLimiterFix.applied(to: Self.value))
+            #expect(allowed(Self.value) == [true, true])
+            #expect(allowed(fixed) == [true, true])
+            for value in [Self.value, fixed] {
+                #expect(allowed(value, key: [0x07, 0xE1]) == [false, false])
+                #expect(allowed(Array(value.dropLast())) == [false, false])
+                var off = value
+                off[0] = 0
+                #expect(allowed(off) == [false, false])
+            }
+        }
     }
 
     /// Against the maintainer's real files, local only: `E106_DIR=<folder> swift test`.
@@ -78,6 +93,140 @@ struct MusicLimiterFixTests {
         #expect(MusicLimiterFix.state(agent: fixed, partner: original) == .mixed)
         for other in ["flat", "flat_old", "flat_v2", "mid", "v2full", "v2off", "byte0_00"] {
             #expect(MusicLimiterFix.cup(try file("E106_WRITE_\(other).txt")) == .unknown)
+        }
+    }
+}
+
+/// Writing the bass fix to simulated headphones, with everything that can go wrong on the way.
+@MainActor
+struct MusicLimiterWriteTests {
+    private static let key = MusicLimiter.nvkey
+    private static let original = MusicLimiterFixTests.value
+    private static let fixed: [UInt8] = {
+        var v = original
+        v.replaceSubrange(MusicLimiterFix.range, with: (0..<4).flatMap { _ in [0, 0, 0, 8] as [UInt8] })
+        return v
+    }()
+
+    private func run(agent: [UInt8] = original, partner: [UInt8]? = original, chip: String = "AB1562E",
+                     _ body: @MainActor (BudsSession, MockBuds) async throws -> Void) async throws {
+        try await MusicLimiterFix.$originals.withValue(MusicLimiterFixTests.known) {
+            let buds = MockBuds()
+            buds.chipName = chip
+            buds.settings = Array(buds.settings.prefix(12))
+            buds.settings[10] = 0x30
+            buds.targets = partner == nil ? [0, 0] : [0, 0, 2, 8, 5, 7, 3, 5]
+            buds.nvkeys[Self.key] = agent
+            buds.partnerNVKeys[Self.key] = partner
+            let s = BudsSession(transport: buds)
+            s.liveEQUnlocked = { true }
+            try await s.refresh()
+            try await body(s, buds)
+        }
+    }
+
+    private func writes(_ buds: MockBuds) -> Int {
+        buds.written.filter { frame in
+            guard let p = try? RaceFrame.decode(frame) else { return false }
+            return p.id == RaceID.nvkeyWrite
+                || p.id == RaceID.relay && (try? RaceFrame.decode(Array(p.payload[2...])))?.id == RaceID.nvkeyWrite
+        }.count
+    }
+
+    @Test func thereAndBack() async throws {
+        try await run { s, buds in
+            var saved: MusicLimiterReading?
+            var steps: [MusicLimiterStep] = []
+            let after = try await s.setMusicLimiter(fixed: true) { saved = $0; #expect(writes(buds) == 0) } progress: { steps.append($0) }
+            #expect(after.state == .fixed && saved?.state == .original)
+            #expect(buds.nvkeys[Self.key] == Self.fixed && buds.partnerNVKeys[Self.key] == Self.fixed)
+            #expect(steps == [.reading, .backedUp, .writing(.other), .readBack(.other), .writing(.connected),
+                              .readBack(.connected), .finished])
+            // Again: nothing to do, nothing written.
+            let n = writes(buds)
+            try await s.setMusicLimiter(fixed: true) { _ in }
+            #expect(writes(buds) == n)
+            let done1 = try await s.setMusicLimiter(fixed: false) { _ in }
+            #expect(done1.state == .original)
+            #expect(buds.nvkeys[Self.key] == Self.original && buds.partnerNVKeys[Self.key] == Self.original)
+        }
+    }
+
+    @Test func repairsOneCup() async throws {
+        for fixed in [true, false] {
+            try await run(agent: Self.original, partner: Self.fixed) { s, buds in
+                let mixed = try await s.readMusicLimiterBothCups()
+                #expect(mixed.state == .mixed)
+                let after = try await s.setMusicLimiter(fixed: fixed) { _ in }
+                #expect(after.state == (fixed ? .fixed : .original))
+                #expect(writes(buds) == 1)
+            }
+        }
+    }
+
+    @Test func writesNothingWhenUnsure() async throws {
+        struct NoSpace: Error {}
+        var unknown = Self.original
+        unknown[300] ^= 1
+        try await run(partner: unknown) { s, buds in
+            await #expect(throws: MusicLimiterError.unknownData) { try await s.setMusicLimiter(fixed: true) { _ in } }
+            #expect(writes(buds) == 0)
+        }
+        try await run(partner: nil) { s, buds in
+            await #expect(throws: MusicLimiterError.cupMissing) { try await s.setMusicLimiter(fixed: true) { _ in } }
+            #expect(writes(buds) == 0)
+        }
+        try await run { s, buds in
+            await #expect(throws: NoSpace.self) { try await s.setMusicLimiter(fixed: true) { _ in throw NoSpace() } }
+            #expect(writes(buds) == 0)
+        }
+        // Another chip, even with the same data.
+        try await run(chip: "AB1571AM_Earbuds") { s, buds in
+            await #expect(throws: (any Error).self) { try await s.setMusicLimiter(fixed: true) { _ in } }
+            #expect(writes(buds) == 0)
+        }
+    }
+
+    @Test func undoesAfterAFailure() async throws {
+        // The second cup took the fix, the connected one refuses it.
+        try await run { s, buds in
+            buds.failWritesTo = Self.key
+            await #expect(throws: MusicLimiterError.undone) { try await s.setMusicLimiter(fixed: true) { _ in } }
+            #expect(buds.nvkeys[Self.key] == Self.original && buds.partnerNVKeys[Self.key] == Self.original)
+        }
+        try await run { s, buds in
+            buds.failPartnerWritesTo = Self.key
+            await #expect(throws: MusicLimiterError.undone) { try await s.setMusicLimiter(fixed: true) { _ in } }
+            #expect(buds.nvkeys[Self.key] == Self.original && buds.partnerNVKeys[Self.key] == Self.original)
+        }
+        // Answered OK, stored something else.
+        try await run { s, buds in
+            buds.garbleWritesTo = Self.key
+            await #expect(throws: MusicLimiterError.undone) { try await s.setMusicLimiter(fixed: true) { _ in } }
+            #expect(buds.nvkeys[Self.key] == Self.original && buds.partnerNVKeys[Self.key] == Self.original)
+        }
+    }
+
+    @Test func brokenLinkCanBeRepaired() async throws {
+        try await run { s, buds in
+            buds.dropAfterWriteTo = Self.key
+            await #expect(throws: MusicLimiterError.unfinished) { try await s.setMusicLimiter(fixed: true) { _ in } }
+            #expect(buds.nvkeys[Self.key] == Self.original && buds.partnerNVKeys[Self.key] == Self.fixed)
+            buds.dropAfterWriteTo = nil
+            buds.isReady = true
+            buds.onReady?()
+            try await s.refresh()
+            let done2 = try await s.setMusicLimiter(fixed: false) { _ in }
+            #expect(done2.state == .original)
+        }
+        // Even data that was cut up can be replaced, but only with the known factory value handed in.
+        var torn = Self.fixed
+        torn.replaceSubrange(500..<960, with: [UInt8](repeating: 0xFF, count: 460))
+        try await run(partner: torn) { s, buds in
+            await #expect(throws: MusicLimiterError.unknownData) { try await s.setMusicLimiter(fixed: false, recovery: torn) { _ in } }
+            #expect(writes(buds) == 0)
+            let done3 = try await s.setMusicLimiter(fixed: false, recovery: Self.original) { _ in }
+            #expect(done3.state == .original)
         }
     }
 }

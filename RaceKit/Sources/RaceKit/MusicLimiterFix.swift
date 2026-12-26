@@ -1,8 +1,9 @@
 import CryptoKit
 import Foundation
 
-/// The Max V3 TB bass fix, as pure data: what is in NVKEY `0xE106` and what it would become. **Nothing here is sent.**
-/// Writing the key needs the maintainer's approval first and its own rule in `OutgoingGuard`, which refuses it today.
+/// The Max V3 TB bass fix, as pure data: what is in NVKEY `0xE106` and what it becomes. `BudsSession.setMusicLimiter`
+/// writes it (approved by the maintainer 2026-12-26: this key, this change and the way back, nothing else);
+/// `OutgoingGuard` lets only the two values through that `cup` recognises.
 ///
 /// The fix raises the limit of the music compressor's stage 0 to full scale: the four levels at `0x44…0x53`, 16 of
 /// 960 bytes. Everything else stays the earbuds' own data. Because the originals are known by checksum, a fixed value
@@ -19,7 +20,8 @@ public enum MusicLimiterFix {
     }
 
     /// Max V3 TB, both cups (H25, read 2026-12-25).
-    static let originals = [
+    /// Task local only so tests can add made-up data; the app has no way to change it.
+    @TaskLocal static var originals = [
         Original(sha256: "0ee120c8ca2bf5b90e4e56f3f28c2f54ee1c049cd4fcbfd10aee6250aec8ec13",
                  limits: [0xCF, 0xAC, 0x7F, 0x04, 0xE9, 0x8F, 0xA4, 0x00, 0x48, 0x88, 0x51, 0x00, 0xCF, 0xAC, 0x7F, 0x04]),
     ]
@@ -117,6 +119,11 @@ public enum MusicLimiterFix {
         case .fixed: restored(value).map { ($0, value) }
         case .unknown: nil
         }
+    }
+
+    /// For `OutgoingGuard`: nil when `0xE106` may be written with this value.
+    static func checkWrite(_ data: [UInt8]) -> String? {
+        cup(data) == .unknown ? "music limiter: neither the known factory value nor the bass fix" : nil
     }
 
     static func checksum(_ value: [UInt8]) -> String {
