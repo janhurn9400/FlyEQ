@@ -115,7 +115,8 @@ final class MockBuds: RaceTransport {
     /// slot saved and playing that is 0x44, as in the tester's report of 2026-12-25.
     private func showOldLayoutGroup() {
         guard let list = nvkeys[0xF234], let groups = PEQSlots.parseGroupList(list)?.count else { return }
-        settings[10] = UInt8((groups - 1) << 4 | (group - 1))
+        // From group 6 on the Max reports index 0 (log of 2026-12-26: 0x50 while 0x0901 answered 6).
+        settings[10] = UInt8((groups - 1) << 4 | (group > 5 ? 0 : group - 1))
     }
 
     func reply(_ payload: [UInt8]) {
@@ -475,6 +476,30 @@ final class DeadLink: RaceTransport {
         #expect(buds.group == 6 && s.eqPresetCount == 3 && s.writeAccess == .experimental)
         try await s.resetOldLayoutSlot(0)
         #expect(buds.group == 5 && s.customSlots?[1].selection == 5 && s.eqSelection == 5)
+    }
+
+    /// The second saved slot plays, but the settings answer names the first preset: `0x0901` decides.
+    @Test func oldLayoutSecondSlotIsShownAsPlaying() async throws {
+        let (s, buds) = try maxSession()
+        try await s.refresh()
+        try await s.saveOldLayoutSlot(0, bands: [PEQBand(frequency: 80, gain: 3, q: 1)])
+        try await s.saveOldLayoutSlot(1, bands: [PEQBand(frequency: 80, gain: 6, q: 1)])
+        #expect(buds.settings[10] == 0x50 && s.settings?.eqPreset == .slEQ)
+        #expect(s.eqSelection == 6 && s.eqPreset == nil && s.eqPresetCount == 3)
+        try await s.selectOldLayoutSlot(0)
+        #expect(s.eqSelection == 5 && s.eqPreset == nil)
+        try await s.selectOldLayoutSlot(1)
+        #expect(s.eqSelection == 6)
+        // Back to the preset the buds claimed all along.
+        try await s.setEQPreset(.slEQ)
+        #expect(buds.group == 1 && s.eqSelection == 1 && s.eqPreset == .slEQ)
+        // Another device picks the slot, then the preset: the next settings read notices both.
+        buds.group = 6
+        try await s.readSettings()
+        #expect(s.eqSelection == 6 && s.eqPreset == nil)
+        buds.group = 1
+        try await s.readSettings()
+        #expect(s.eqPreset == .slEQ)
     }
 
     @Test func unverifiedChipStaysReadOnly() async throws {

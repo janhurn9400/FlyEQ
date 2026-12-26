@@ -203,6 +203,7 @@ extension BudsSession {
             }
             slots.append(CustomSlot(index: i, content: coef == nil ? .empty : .unknown, selection: selection, coef: coef))
         }
+        if let group = try? await readEQSelection() { playingGroup = group }
         customSlots = slots
         return slots
     }
@@ -337,6 +338,7 @@ extension BudsSession {
     private func selectEQ(_ index: Int) async throws {
         _ = try await response(RaceFrame.encode(type: .command, id: RaceID.eqSelect, payload: [0, 0, UInt8(index)]))
         let now = try await readEQSelection()
+        playingGroup = now
         _ = try? await readSettings()
         guard now == index else { throw BudsError.verificationFailed("EQ selection not applied") }
     }

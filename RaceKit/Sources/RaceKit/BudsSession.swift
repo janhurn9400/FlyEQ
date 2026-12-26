@@ -77,8 +77,21 @@ public final class BudsSession {
     public internal(set) var customEQ: [PEQBand]?
     /// The four custom EQ slots stored on the buds, nil until `readSlots()` ran on this connection.
     public internal(set) var customSlots: [CustomSlot]?
-    /// The selected EQ group (1–5 factory presets, 6+ custom slots), from the settings answer.
-    public var eqSelection: Int? { settings?.eqSelection }
+    /// The group `0x0901` last named on the old layout. The settings EQ byte is not enough there: with two slots saved
+    /// and the second one (group 6) playing, the Max V3 TB reports index 0 as if its first preset played (2026-12-26).
+    var playingGroup: Int?
+    /// The selected EQ group (1–5 factory presets, 6+ custom slots), from the settings answer; a saved slot on the old
+    /// layout that the settings answer cannot name comes from `0x0901`.
+    public var eqSelection: Int? {
+        let announced = settings?.eqSelection
+        guard announced == 1, let group = playingGroup, hasOldLayoutSlotSaved,
+              customSlots?.contains(where: { $0.selection == group }) == true else { return announced }
+        return group
+    }
+    /// A custom slot is saved on an old-layout chip, so index 0 in the settings answer may be wrong.
+    var hasOldLayoutSlotSaved: Bool {
+        chip?.isVerified != true && settings?.hasFullFlyccLayout != true && customSlots?.contains { $0.selection != nil } == true
+    }
     /// Chip name and firmware, read once per connection before anything is written.
     public private(set) var chip: ChipInfo?
     /// Set when the chip could not be read; writes stay blocked then as well.
@@ -97,7 +110,7 @@ public final class BudsSession {
     public var noiseControl: NoiseControl? { settings?.noiseControl }
     /// The factory preset playing; nil while a custom slot plays.
     public var eqPreset: EQPreset? {
-        guard let preset = settings?.eqPreset else { return nil }
+        guard let preset = settings?.eqPreset, eqSelection == settings?.eqSelection else { return nil }
         guard chip?.isVerified != true, let n = eqPresetCount else { return preset }
         return Int(preset.rawValue) < n ? preset : nil
     }
@@ -235,6 +248,7 @@ public final class BudsSession {
         let msg = try await request(FlyccCommand.requestSettings()) { if case .settings = $0 { true } else { false } }
         guard case .settings(let s) = msg else { throw BudsError.rejected }
         settings = s
+        if s.eqSelection == 1, hasOldLayoutSlotSaved, let group = try? await readEQSelection() { playingGroup = group }
         return s
     }
 
@@ -402,7 +416,8 @@ public final class BudsSession {
         try await checkWritable()
         let all = Array(EQPreset.allCases.prefix(chip?.isVerified == true ? 5 : eqPresetCount ?? 5))
         guard all.contains(value) else { throw BudsError.rejected }
-        if customEQ != nil, settings?.eqPreset == value {
+        // The same when a saved slot plays that the buds report as this preset.
+        if customEQ != nil || eqSelection != settings?.eqSelection, settings?.eqPreset == value {
             let other = all[(all.firstIndex(of: value)! + 1) % all.count]
             try await setAndVerify(FlyccCommand.set(other), setting: SettingID.eqPreset, label: other.displayName) {
                 $0.eqPreset == other
@@ -647,6 +662,7 @@ public final class BudsSession {
         isSilent = false
         customEQ = nil  // unknown after a reconnect (RAM only); the app re-sends its choice
         customSlots = nil
+        playingGroup = nil
         chip = nil  // other buds may connect next
         deviceInfo = nil
         chipUnknown = false
