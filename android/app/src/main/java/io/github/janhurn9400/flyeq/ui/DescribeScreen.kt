@@ -82,6 +82,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.race.CustomEQ
 import io.github.janhurn9400.flyeq.race.EQMode
+import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.EQTuner
 import io.github.janhurn9400.flyeq.race.suggestedBands
 import io.github.janhurn9400.flyeq.ui.share.PresetTheme
@@ -102,7 +103,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
+fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (String) -> Unit = {}) {
     val list by model.customEQs.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
     val eq = list.firstOrNull { it.id == id }
@@ -156,7 +157,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
             interpreted = input
             wishDE = isGermanWish(input)
             launch { aura.animateTo(1.8f, tween(500)) }
-            val parsed = withContext(Dispatchers.Default) { EQTuner.parse(input) }
+            val parsed = withContext(Dispatchers.Default) { EQTuner.parse(input, model.tunerPresetNames(buds)) }
             intent = parsed
             DescribeHistory.record(context, input, parsed)
             running = false
@@ -175,6 +176,16 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
         }
     }
 
+    // The base named in the wish. On another base than the open EQ's it is a new sound, so it becomes an EQ of its own
+    // instead of replacing the curve the user made.
+    val named = intent?.let { model.namedBase(it, buds) }
+    val usedBase = when (named) {
+        is AppModel.NamedBase.Preset -> named.preset
+        AppModel.NamedBase.Flat -> null
+        else -> eq?.base
+    }
+    val makesNew = !startedFlat && usedBase != eq?.base
+
     // The suggested bands scaled by the strength dial (only the suggestion is scaled, never the existing curve).
     fun scaledAdd(): List<io.github.janhurn9400.flyeq.race.PEQBand>? {
         val raw = intent?.suggestedBands() ?: return null
@@ -185,8 +196,8 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
     fun previewEq(): CustomEQ? {
         val current = eq ?: return null
         val add = scaledAdd() ?: return null
-        val bands = if (startedFlat) add else io.github.janhurn9400.flyeq.race.PEQFit.adding(add, current.bands)
-        return current.copy(bands = bands, mode = EQMode.PARAMETRIC)
+        val bands = if (startedFlat || makesNew) add else io.github.janhurn9400.flyeq.race.PEQFit.adding(add, current.bands)
+        return current.copy(bands = bands, mode = EQMode.PARAMETRIC, base = usedBase)
     }
     fun stopPreview() {
         if (!previewing) return
@@ -217,18 +228,29 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
         }
     }
 
+    fun describeName(): String {
+        val taken = list.filter { startedFlat.not() || it.id != id }.map { it.name }.toSet()
+        if ("Describe your sound" !in taken) return "Describe your sound"
+        var n = 2
+        while ("Describe your sound $n" in taken) n++
+        return "Describe your sound $n"
+    }
+
     fun apply() {
         val current = eq ?: return
         val add = scaledAdd() ?: return   // honours the strength dial
-        val bands = if (startedFlat) add else io.github.janhurn9400.flyeq.race.PEQFit.adding(add, current.bands)
+        val bands = if (startedFlat || makesNew) add else io.github.janhurn9400.flyeq.race.PEQFit.adding(add, current.bands)
         model.endPreview(); previewing = false   // the preview curve is what we're committing; updateCustom owns the send
         haptic(HapticFeedbackConstants.CONFIRM)
+        if (makesNew) {
+            val new = CustomEQ(name = describeName(), bands = bands, mode = EQMode.PARAMETRIC, base = usedBase).copy(described = true)
+            model.addDescribed(new)?.let(onCreated)
+            return
+        }
         // A fresh EQ spoken into being carries the feature's name, so it stands out from a generic "My EQ N".
-        var updated = current.copy(bands = bands, mode = EQMode.PARAMETRIC)
+        var updated = current.copy(bands = bands, mode = EQMode.PARAMETRIC, base = usedBase)
         if (startedFlat) {
-            val taken = list.filter { it.id != current.id }.map { it.name }.toSet()
-            var name = "Describe your sound"
-            if (name in taken) { var n = 2; while ("Describe your sound $n" in taken) n++; name = "Describe your sound $n" }
+            val name = describeName()
             updated = updated.copy(name = name, described = true)
         }
         model.updateCustom(updated)
@@ -267,7 +289,11 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit) {
                     ) {
                         if (showingResult && intent != null) {
                             ResultCard(interpreted, intent!!, wishDE, sweep.value, resultShown,
-                                startedFlat = startedFlat, onEdit = { startOver() }, onApply = { apply() },
+                                startedFlat = startedFlat || makesNew,
+                                base = named?.let {
+                                    baseCopy(it, wishDE, { p -> model.presetName(p, buds) },
+                                        eq?.base?.let { p -> model.presetName(p, buds) } ?: "Flat", eq?.name?.takeIf { makesNew })
+                                }, onEdit = { startOver() }, onApply = { apply() },
                                 previewing = previewing, canPreview = AppModel.canWrite(buds), onPreview = { togglePreview() },
                                 strength = strength, onNudge = { nudge(it) })
                         } else {
@@ -403,7 +429,7 @@ private fun ResultCard(
     interpreted: String, intent: EQTuner.Intent, wishDE: Boolean, sweep: Float, resultShown: Boolean,
     startedFlat: Boolean, onEdit: () -> Unit, onApply: () -> Unit,
     previewing: Boolean = false, canPreview: Boolean = false, onPreview: () -> Unit = {},
-    strength: Double = 1.0, onNudge: (Double) -> Unit = {},
+    strength: Double = 1.0, onNudge: (Double) -> Unit = {}, base: BaseCopy? = null,
 ) {
     // `surface` is transparent in the Aura look, so stand the glass card on the opaque page colour instead.
     val glass = LocalPageColor.current.let { if (it == Color.Unspecified) MaterialTheme.colorScheme.surfaceContainerHigh else it }
@@ -415,6 +441,7 @@ private fun ResultCard(
         Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             LyricWish(interpreted, intent, sweep)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                base?.let { BaseRow(it, resultShown) }
                 intent.edits.forEachIndexed { i, edit -> EditRow(edit, wishDE, i, resultShown) }
                 intent.holds.forEachIndexed { i, hold -> HoldRow(hold, wishDE, intent.edits.size + i, resultShown) }
             }
@@ -484,6 +511,36 @@ private fun LyricWish(interpreted: String, intent: EQTuner.Intent, sweep: Float)
                     translationY = (1f - r) * 8f
                 },
             )
+        }
+    }
+}
+
+/** The base named in the wish, in words. */
+private class BaseCopy(val title: String, val detail: String?, val missing: Boolean)
+
+private fun baseCopy(named: AppModel.NamedBase, de: Boolean, name: (EQPreset) -> String, current: String, kept: String?): BaseCopy {
+    val title = when (named) {
+        is AppModel.NamedBase.Preset -> if (de) "Basis: ${name(named.preset)}" else "Based on ${name(named.preset)}"
+        AppModel.NamedBase.Flat -> if (de) "Basis: Flat" else "Based on Flat"
+        is AppModel.NamedBase.Unavailable -> if (de) "„${named.name}“ gibt es auf deinen Earbuds nicht" else "Your earbuds don't have “${named.name}”"
+    }
+    val missing = named is AppModel.NamedBase.Unavailable
+    val detail = when {
+        missing -> if (de) "Basis bleibt $current" else "The base stays $current"
+        kept != null -> if (de) "Wird ein neuer EQ, „$kept“ bleibt unverändert" else "Becomes a new EQ, “$kept” stays as it is"
+        else -> null
+    }
+    return BaseCopy(title, detail, missing)
+}
+
+@Composable
+private fun BaseRow(base: BaseCopy, shown: Boolean) {
+    RevealRow(0, shown) {
+        Icon(if (base.missing) Icons.Rounded.Info else Icons.Rounded.GraphicEq, null,
+            tint = if (base.missing) AppColor.warn else MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp).padding(top = 2.dp))
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(base.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            base.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }

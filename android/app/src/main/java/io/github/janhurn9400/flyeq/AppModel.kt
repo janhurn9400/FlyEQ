@@ -665,6 +665,36 @@ class AppModel(private val app: Application) {
     }
 
     /** A new flat EQ on top of what plays now (also when an EQ plays from its slot). */
+    /** What a wish names as its base ("mir gefällt Pure Voice, aber …"). */
+    sealed interface NamedBase {
+        data class Preset(val preset: EQPreset) : NamedBase
+        data object Flat : NamedBase
+        /** A preset other earbuds have, not these. */
+        data class Unavailable(val name: String) : NamedBase
+    }
+
+    /** Preset names the tuner listens for: those of the user's earbuds, and known ones of others for an honest answer. */
+    fun tunerPresetNames(s: BudsState): List<String> =
+        (availablePresets(s).map { presetName(it, s) } + EQPreset.entries.map { it.displayName } +
+            CloneModels.all.flatMap { it.presetNames.orEmpty() }).distinctBy { it.lowercase() }
+
+    fun namedBase(intent: io.github.janhurn9400.flyeq.race.EQTuner.Intent, s: BudsState): NamedBase? {
+        val name = intent.base?.takeIf { intent.mode == io.github.janhurn9400.flyeq.race.EQTuner.Mode.BUILD } ?: return null
+        if (io.github.janhurn9400.flyeq.race.EQTuner.isFlat(name)) return NamedBase.Flat
+        availablePresets(s).firstOrNull { presetName(it, s).equals(name, ignoreCase = true) }?.let { return NamedBase.Preset(it) }
+        return if (tunerPresetNames(s).any { it.equals(name, ignoreCase = true) }) NamedBase.Unavailable(name) else null
+    }
+
+    /** Stores an EQ described on another base than the open one's as a new EQ and plays it; the open one stays as it is. */
+    fun addDescribed(eq: CustomEQ): String? {
+        if (!checkRoom()) return null
+        val clean = eq.sanitized
+        setList(_customEQs.value + clean)
+        endPreview()
+        applyCustom(clean.id)
+        return clean.id
+    }
+
     fun newCustom(): String? {
         if (!checkRoom()) return null
         val c = getApplication<Application>()

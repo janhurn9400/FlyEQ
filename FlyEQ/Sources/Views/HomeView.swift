@@ -282,7 +282,8 @@ struct HomeView: View {
             .navigationDestination(isPresented: $showGallery) { GalleryView() }
             .makeRoom($makeRoomForNew) { editing = model.newCustom() }
             .navigationDestination(item: $editing) { id in
-                EQEditorView(id: id)
+                EQEditorView(id: id, onSwitch: { editing = $0 })
+                    .id(id)
                     .zoomed(from: id.uuidString)
             }
         }

@@ -292,17 +292,73 @@ public enum EQTuner {
 
     // MARK: - Parse
 
-    public static func parse(_ input: String) -> Intent {
+    /// Spoken names for "no factory tuning".
+    private static let flatNames: Set = ["flat", "flat eq", "flach", "neutral", "ohne basis", "no base"]
+    public static func isFlat(_ base: String?) -> Bool { base.map { flatNames.contains($0.lowercased()) } ?? false }
+
+    // How a preset name in a wish is meant. Ruled out ("nicht Pure Voice", "statt HiFi") or only compared with
+    // ("mehr Bass als Pure Voice"): not the base, and its words ("Bass" in "Ultra Bass") are no wish either.
+    private static let nameRuledOutBefore = ["nicht ", "kein ", "keine ", "ohne ", "statt ", "anstelle ", "not ", "n't ", "without ", "instead of "]
+    private static let nameRuledOutAfter = [" nicht,", " mag ich nicht", " gefällt mir nicht", " will ich nicht", " passt mir nicht"]
+    private static let nameComparedBefore = [" als", " als bei", " als der", " than", " than with", "gegenüber", "wie bei", "compared to", "verglichen mit"]
+    private static let nameSuffixes = [" als basis", " als grundlage", " as a base", " as the base", " as base", "-preset", " preset", "-eq", " eq"]
+
+    /// Where `name` stands in `text` as words of their own; spaces and hyphens don't matter ("PureVoice", "Hi-Fi").
+    private static func occurrences(of name: String, in text: [Character]) -> [Range<Int>] {
+        let want = name.lowercased().filter { $0 != " " && $0 != "-" }
+        guard let first = want.first else { return [] }
+        let word = Array(want)
+        var out: [Range<Int>] = []
+        for start in text.indices where text[start] == first && (start == 0 || !(text[start - 1].isLetter || text[start - 1].isNumber)) {
+            var i = start, k = 0
+            while i < text.count, k < word.count {
+                if text[i] == word[k] { k += 1 } else if k == 0 || (text[i] != " " && text[i] != "-") { break }
+                i += 1
+            }
+            if k == word.count, i == text.count || !(text[i].isLetter || text[i].isNumber) { out.append(start..<i) }
+        }
+        return out
+    }
+
+    /// Finds the user's preset names in the wish, takes them out of `scan` (their words are no wish) and returns the
+    /// one meant as the base, spelled as in `presets`.
+    private static func takeNamedPreset(_ presets: [String], from scan: inout [Character]) -> String? {
+        var found: (at: Int, name: String)?
+        // Longest first, so a name that contains another one wins.
+        for name in presets.enumerated().sorted(by: { ($1.element.count, $0.offset) < ($0.element.count, $1.offset) }).map(\.element) {
+            for r in occurrences(of: name, in: scan) {
+                let clauseStart = (scan[..<r.lowerBound].lastIndex(of: ",") ?? -1) + 1
+                let before = " " + String(scan[clauseStart..<r.lowerBound])
+                let after = String(scan[r.upperBound...]) + ","
+                let trimmed = String(before.reversed().drop { $0 == " " }.reversed())
+                let isBase = !nameRuledOutBefore.contains { before.contains($0) }
+                    && !nameRuledOutAfter.contains { after.hasPrefix($0) }
+                    && !nameComparedBefore.contains { trimmed.hasSuffix($0) }
+                var end = r.upperBound
+                while let s = nameSuffixes.first(where: { String(scan[end...]).hasPrefix($0) }) { end += s.count }
+                blank(&scan, r.lowerBound, end)
+                if isBase, found == nil || r.lowerBound < found!.at { found = (r.lowerBound, name) }
+            }
+        }
+        return found?.name
+    }
+
+    /// `presets`: the preset names of the user's earbuds. A wish that names one ("mir gefällt Pure Voice, aber …") is
+    /// a `build` on it, with `base` spelled exactly like in the list.
+    public static func parse(_ input: String, presets: [String] = []) -> Intent {
         let chars = Array(input)
         var scan = Array(input.lowercased())
         let spansReliable = scan.count == chars.count
         if !spansReliable { scan = Array(String(chars).lowercased()) }
+        let named = takeNamedPreset(presets, from: &scan)
         let lower = String(scan)
 
-        var mode: Mode = .edit
-        var base: String?
+        var mode: Mode = named == nil ? .edit : .build
+        var base = named
 
-        if let (cue, r) = firstMatch(of: baseCues, in: lower) {
+        if named != nil {
+            // Found by its name; the cue phrases below only guess where a name could be.
+        } else if let (cue, r) = firstMatch(of: baseCues, in: lower) {
             mode = .build
             let cueStart = lower.distance(from: lower.startIndex, to: r.lowerBound)
             let cueEnd = lower.distance(from: lower.startIndex, to: r.upperBound)

@@ -248,17 +248,78 @@ object EQTuner {
 
     // MARK: - Parse
 
-    fun parse(input: String): Intent {
-        val lower = input.lowercase()
-        // Spans only line up when lowercasing kept the length (German text does; a few scripts change it).
-        val spansReliable = lower.length == input.length
-        val scan = lower.toCharArray()
+    /** Spoken names for "no factory tuning". */
+    private val flatNames = setOf("flat", "flat eq", "flach", "neutral", "ohne basis", "no base")
+    fun isFlat(base: String?): Boolean = base != null && base.lowercase() in flatNames
 
-        var mode = Mode.EDIT
-        var base: String? = null
+    // How a preset name in a wish is meant. Ruled out ("nicht Pure Voice", "statt HiFi") or only compared with
+    // ("mehr Bass als Pure Voice"): not the base, and its words ("Bass" in "Ultra Bass") are no wish either.
+    private val nameRuledOutBefore = listOf("nicht ", "kein ", "keine ", "ohne ", "statt ", "anstelle ", "not ", "n't ", "without ", "instead of ")
+    private val nameRuledOutAfter = listOf(" nicht,", " mag ich nicht", " gefällt mir nicht", " will ich nicht", " passt mir nicht")
+    private val nameComparedBefore = listOf(" als", " als bei", " als der", " than", " than with", "gegenüber", "wie bei", "compared to", "verglichen mit")
+    private val nameSuffixes = listOf(" als basis", " als grundlage", " as a base", " as the base", " as base", "-preset", " preset", "-eq", " eq")
+
+    /** Where [name] stands in [text] as words of their own; spaces and hyphens don't matter ("PureVoice", "Hi-Fi"). */
+    private fun occurrences(name: String, text: CharArray): List<IntRange> {
+        val word = name.lowercase().filter { it != ' ' && it != '-' }
+        if (word.isEmpty()) return emptyList()
+        val out = ArrayList<IntRange>()
+        for (start in text.indices) {
+            if (text[start] != word[0] || (start > 0 && text[start - 1].isLetterOrDigit())) continue
+            var i = start
+            var k = 0
+            while (i < text.size && k < word.length) {
+                if (text[i] == word[k]) k++ else if (text[i] != ' ' && text[i] != '-') break
+                i++
+            }
+            if (k == word.length && (i == text.size || !text[i].isLetterOrDigit())) out += start until i
+        }
+        return out
+    }
+
+    /**
+     * Finds the user's preset names in the wish, takes them out of [scan] (their words are no wish) and returns the
+     * one meant as the base, spelled as in [presets].
+     */
+    private fun takeNamedPreset(presets: List<String>, scan: CharArray): String? {
+        var found: Pair<Int, String>? = null
+        // Longest first, so a name that contains another one wins.
+        for (name in presets.sortedByDescending { it.length }) {
+            for (r in occurrences(name, scan)) {
+                val text = String(scan)
+                val before = " " + text.substring(text.lastIndexOf(',', r.first) + 1, r.first)
+                val after = text.substring(r.last + 1) + ","
+                val isBase = nameRuledOutBefore.none { before.contains(it) } &&
+                    nameRuledOutAfter.none { after.startsWith(it) } &&
+                    nameComparedBefore.none { before.trimEnd(' ').endsWith(it) }
+                var end = r.last + 1
+                while (true) end += (nameSuffixes.firstOrNull { text.startsWith(it, end) } ?: break).length
+                blank(scan, r.first, end)
+                if (isBase && (found == null || r.first < found.first)) found = r.first to name
+            }
+        }
+        return found?.second
+    }
+
+    /**
+     * [presets]: the preset names of the user's earbuds. A wish that names one ("mir gefällt Pure Voice, aber …") is
+     * a build on it, with the base spelled exactly like in the list.
+     */
+    fun parse(input: String, presets: List<String> = emptyList()): Intent {
+        val lowered = input.lowercase()
+        // Spans only line up when lowercasing kept the length (German text does; a few scripts change it).
+        val spansReliable = lowered.length == input.length
+        val scan = lowered.toCharArray()
+        val named = takeNamedPreset(presets, scan)
+        val lower = String(scan)
+
+        var mode = if (named == null) Mode.EDIT else Mode.BUILD
+        var base: String? = named
 
         val fm = firstMatch(baseCues, lower)
-        if (fm != null) {
+        if (named != null) {
+            // Found by its name; the cue phrases below only guess where a name could be.
+        } else if (fm != null) {
             val (cue, cueStart) = fm
             mode = Mode.BUILD
             val cueEnd = cueStart + cue.length

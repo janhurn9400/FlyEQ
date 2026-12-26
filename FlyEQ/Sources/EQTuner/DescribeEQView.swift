@@ -20,6 +20,8 @@ struct DescribeEQView: View {
     let id: UUID
     /// On the Mac the view lives in its own window (not a sheet), so closing goes through this instead of `dismiss`.
     var onClose: (() -> Void)? = nil
+    /// A wish on another base became a new EQ: whoever shows the editor switches to it.
+    var onCreated: ((UUID) -> Void)? = nil
 
     @State private var text = ""
     /// The exact text that was interpreted, so the spans line up even if the field is edited afterwards.
@@ -327,6 +329,7 @@ struct DescribeEQView: View {
                     .textRenderer(KaraokeReveal(progress: reduceMotion ? 1 : sweep))
 
                 VStack(alignment: .leading, spacing: 14) {
+                    if let named = model.namedBase(result.intent) { namedBaseRow(named, result) }
                     ForEach(Array(result.intent.edits.enumerated()), id: \.offset) { i, edit in
                         lyricRow(edit, index: i)
                     }
@@ -411,13 +414,27 @@ struct DescribeEQView: View {
                 }
                 .glassButton()
                 Button { apply(r) } label: {
-                    Label(startedFlat ? (wishDE ? "EQ erstellen" : "Create this EQ")
+                    Label(startedFlat || makesNew(r) ? (wishDE ? "EQ erstellen" : "Create this EQ")
                                       : (wishDE ? "Anwenden" : "Apply change"), systemImage: "checkmark").oneLine()
                 }
                 .prominentButton()
+                .disabled(makesNew(r) && !model.canAddEQ)
             }
         }
     }
+
+    /// The base this suggestion plays on: the one named in the wish, else the chosen (or the EQ's own) one.
+    private func usedBase(_ r: TunerResult) -> EQPreset? {
+        switch model.namedBase(r.intent) {
+        case .preset(let p) where !startedFlat: p
+        case .flat where !startedFlat: nil
+        default: base
+        }
+    }
+
+    /// The wish names another base than the open EQ's: that is a new sound, so it becomes an EQ of its own instead of
+    /// replacing the curve the user made.
+    private func makesNew(_ r: TunerResult) -> Bool { !startedFlat && usedBase(r) != eq?.base }
 
     /// The suggested bands scaled by the strength dial (only the suggestion is scaled, never the existing curve), each
     /// clamped to the chip's gain range.
@@ -426,7 +443,7 @@ struct DescribeEQView: View {
             PEQBand(frequency: b.frequency, gain: min(12, max(-12, b.gain * strength)), q: b.q)
         }
         // A full EQ (10 bands) is fitted again, so what is stored is what the preview plays.
-        return startedFlat ? add : PEQFit.adding(add, to: eq?.bands ?? [])
+        return startedFlat || makesNew(r) ? add : PEQFit.adding(add, to: eq?.bands ?? [])
     }
 
     /// The curve the suggestion would produce, without storing it — for the live preview and the apply step.
@@ -435,7 +452,7 @@ struct DescribeEQView: View {
         let bands = scaledBands(r)
         guard !bands.isEmpty, !r.intent.suggestedBands.isEmpty else { return nil }
         current.bands = bands
-        current.base = base
+        current.base = usedBase(r)
         current.mode = .parametric
         return current
     }
@@ -465,11 +482,49 @@ struct DescribeEQView: View {
 
     /// Nothing to apply (a limitation or an unclear wish): one honest line so they can rephrase.
     private func limitationLine(_ r: TunerResult) -> some View {
-        let m = EQTunerCopy.limitation(r.intent.limitation, de: wishDE)
+        var m = EQTunerCopy.limitation(r.intent.limitation, de: wishDE)
+        // Only a base was named: say that it was understood and what is missing.
+        if r.intent.limitation == nil, let named = model.namedBase(r.intent) {
+            let title = baseTitle(named)
+            m = (wishDE ? "\(title). Was soll sich daran ändern?" : "\(title). What should change about it?", "questionmark.circle")
+        }
         return Label(m.text, systemImage: m.icon)
             .font(.app(.subheadline)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .transition(.opacity)
+    }
+
+    private func baseTitle(_ named: AppModel.NamedBase) -> String {
+        switch named {
+        case .preset(let p): wishDE ? "Basis: \(model.presetName(p))" : "Based on \(model.presetName(p))"
+        case .flat: wishDE ? "Basis: Flat" : "Based on Flat"
+        case .unavailable(let name): wishDE ? "„\(name)“ gibt es auf deinen Earbuds nicht" : "Your earbuds don't have “\(name)”"
+        }
+    }
+
+    /// The base named in the wish, above the changes made on it.
+    private func namedBaseRow(_ named: AppModel.NamedBase, _ r: TunerResult) -> some View {
+        let missing = if case .unavailable = named { true } else { false }
+        let current = base.map { model.presetName($0) } ?? "Flat"
+        let detail: String? = if missing {
+            wishDE ? "Basis bleibt \(current)" : "The base stays \(current)"
+        } else if makesNew(r) {
+            model.canAddEQ
+                ? (wishDE ? "Wird ein neuer EQ, „\(eq?.name ?? "")“ bleibt unverändert" : "Becomes a new EQ, “\(eq?.name ?? "")” stays as it is")
+                : (wishDE ? "Kein Platz für einen neuen EQ: lösche zuerst einen" : "No room for a new EQ: delete one first")
+        } else { nil }
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: missing ? "exclamationmark.triangle" : "slider.horizontal.3")
+                .font(.headline).fontWeight(.semibold)
+                .foregroundStyle(missing ? Color.orange : Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(baseTitle(named)).font(.app(.title3, weight: .demiBold))
+                if let detail { Text(detail).font(.app(.caption)).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(LyricLine(shown: resultShown, index: 0, reduce: reduceMotion))
     }
 
     /// One recognised change as a "lyric" line: direction icon + natural phrase, a quiet detail under it.
@@ -589,10 +644,17 @@ struct DescribeEQView: View {
         wishDE = isGermanWish(input)   // explain in the language they typed
         withAnimation(.easeOut(duration: 0.5)) { auraPulse = 1.8 }   // the aura blooms
         Task {
-            let r = await EQTunerService.interpret(input)
+            let r = await EQTunerService.interpret(input, presets: model.tunerPresetNames)
             await MainActor.run {
                 result = r
                 running = false
+                if startedFlat {   // the "Based on" menu shows the named base too
+                    switch model.namedBase(r.intent) {
+                    case .preset(let p): base = p
+                    case .flat: base = nil
+                    default: break
+                    }
+                }
                 TunerHistory.record(text: input, intent: r.intent)   // local-only log for the settings page
                 guard !(r.intent.edits.isEmpty && r.intent.holds.isEmpty) else {
                     resultShown = true
@@ -636,6 +698,16 @@ struct DescribeEQView: View {
         guard var current = eq else { return }
         let bands = scaledBands(r)   // honours the strength dial
         guard !bands.isEmpty else { return }
+        if makesNew(r) {
+            var new = CustomEQ(name: describeName(), bands: bands, mode: .parametric, base: usedBase(r))
+            new.described = true
+            guard let id = model.addDescribed(new) else { return }
+            previewing = false
+            applied += 1
+            onCreated?(id)
+            dismiss()
+            return
+        }
         current.bands = bands
         current.base = base
         current.mode = .parametric

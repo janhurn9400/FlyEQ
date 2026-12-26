@@ -1,5 +1,5 @@
 {
-  "_comment": "Natural-language EQ Tuner: plain-language wish -> structured intent. Shared by RaceKit (EQTunerTests) and android/race. 'mode' build|edit; each edit {target, direction, optional intensity/gentle}. 'baseContains' is a case-insensitive substring of the recognised base name. 'lowConfidence': true means no edit recognised (the UI asks a clarifying question). 'limitation' (spatial|volume|ambiguous), when given, is the reason EQ can't act (soundstage/width, overall loudness) or the word is ambiguous ('blechern'); checked only where given, and the on-device model is not consulted for it. The set of (target,direction) must match exactly; intensity/gentle are checked only where given. Expand this list freely to harden the parser.",
+  "_comment": "Natural-language EQ Tuner: plain-language wish -> structured intent. Shared by RaceKit (EQTunerTests) and android/race. 'mode' build|edit; each edit {target, direction, optional intensity/gentle}. 'presets' (when given) are the preset names of the user's earbuds, then 'base' is the exact result (null: none). 'baseContains' is a case-insensitive substring of the recognised base name. 'lowConfidence': true means no edit recognised (the UI asks a clarifying question). 'limitation' (spatial|volume|ambiguous), when given, is the reason EQ can't act (soundstage/width, overall loudness) or the word is ambiguous ('blechern'); checked only where given, and the on-device model is not consulted for it. The set of (target,direction) must match exactly; intensity/gentle are checked only where given. Expand this list freely to harden the parser.",
   "cases": [
     {
       "text": "zu viel Bass",
@@ -1571,6 +1571,272 @@
     },
     {
       "text": "das laute Schlagzeug, mehr Bass",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "mir gefällt Pure Voice, aber weniger schrill",
+      "presets": [
+        "Z EQ",
+        "Ultra Bass",
+        "Pure Voice"
+      ],
+      "mode": "build",
+      "base": "Pure Voice",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "mir gefällt Ultra Bass aber die Vocals sind zu schrill",
+      "presets": [
+        "Z EQ",
+        "Ultra Bass",
+        "Pure Voice"
+      ],
+      "mode": "build",
+      "base": "Ultra Bass",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "Ultra Bass aber mehr Höhen",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "build",
+      "base": "Ultra Bass",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ]
+    },
+    {
+      "text": "Pure Voice ist mir zu schrill",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "build",
+      "base": "Pure Voice",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "purevoice als Basis mit mehr Bass",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "build",
+      "base": "Pure Voice",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "nimm den z eq und mach die Vocals klarer",
+      "presets": [
+        "Z EQ",
+        "Ultra Bass",
+        "Pure Voice"
+      ],
+      "mode": "build",
+      "base": "Z EQ",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "presence"
+        }
+      ]
+    },
+    {
+      "text": "I like Hi-Fi but the vocals are too harsh",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "build",
+      "base": "HiFi",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "Electric Sound preset, more bass",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "build",
+      "base": "Electric Sound",
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "Pure Voice klingt nicht so schrill, aber mehr Bass",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "build",
+      "base": "Pure Voice",
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        },
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "mehr Bass als bei Pure Voice",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "edit",
+      "base": null,
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "nicht wie Ultra Bass, sondern mehr Höhen",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "edit",
+      "base": null,
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ]
+    },
+    {
+      "text": "Ultra Bass mag ich nicht, mehr Höhen",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "edit",
+      "base": null,
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "air"
+        }
+      ]
+    },
+    {
+      "text": "mehr Bass",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "edit",
+      "base": null,
+      "edits": [
+        {
+          "direction": "boost",
+          "target": "bass"
+        }
+      ]
+    },
+    {
+      "text": "Vocals zu schrill",
+      "presets": [
+        "Z EQ",
+        "Ultra Bass",
+        "Pure Voice"
+      ],
+      "mode": "edit",
+      "base": null,
+      "edits": [
+        {
+          "direction": "reduce",
+          "target": "harsh"
+        }
+      ]
+    },
+    {
+      "text": "Flat als Basis, mehr Bass",
+      "presets": [
+        "SL EQ",
+        "Pure Voice",
+        "Electric Sound",
+        "HiFi",
+        "Ultra Bass"
+      ],
+      "mode": "build",
+      "base": "Flat",
       "edits": [
         {
           "direction": "boost",

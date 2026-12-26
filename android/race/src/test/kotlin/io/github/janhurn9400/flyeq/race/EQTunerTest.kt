@@ -3,6 +3,7 @@ package io.github.janhurn9400.flyeq.race
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -23,7 +24,9 @@ class EQTunerTest {
         assertTrue("fixture count", cases.size >= 60)
         for (c in cases) {
             val text = c.getValue("text").jsonPrimitive.content
-            val intent = EQTuner.parse(text)
+            val presets = (c["presets"] as? JsonArray)?.map { it.jsonPrimitive.content }
+            val intent = EQTuner.parse(text, presets.orEmpty())
+            if (presets != null) assertEquals("base: $text", c.getValue("base").jsonPrimitive.contentOrNull, intent.base)
 
             val expectedMode = (c["mode"] as? JsonPrimitive)?.content ?: "edit"
             assertEquals("mode: $text", expectedMode, intent.mode.id)

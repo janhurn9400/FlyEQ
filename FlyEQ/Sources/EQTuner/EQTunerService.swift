@@ -33,8 +33,8 @@ public enum EQTunerService {
     /// More edits than this from the model means it "panicked" and cut everything — distrust and stay low-confidence.
     private static let maxModelEdits = 2
 
-    public static func interpret(_ text: String) async -> TunerResult {
-        let lex = EQTuner.parse(text)
+    public static func interpret(_ text: String, presets: [String] = []) async -> TunerResult {
+        let lex = EQTuner.parse(text, presets: presets)
         // The lexicon leads: if it is confident, that is the answer. The model never gets to override it.
         if !lex.lowConfidence { return TunerResult(intent: lex, engine: .lexicon) }
 
@@ -46,7 +46,11 @@ public enum EQTunerService {
         if #available(iOS 26, macOS 26, *), EQTunerModel.isAvailable {
             if let m = try? await EQTunerModel.interpret(text),
                !m.lowConfidence, !m.edits.isEmpty, m.edits.count <= maxModelEdits {
-                return TunerResult(intent: m, engine: .onDevice)
+                var intent = m
+                // The base is a name from a list: what the lexicon found counts, the model never picks one.
+                intent.mode = lex.mode
+                intent.base = lex.base
+                return TunerResult(intent: intent, engine: .onDevice)
             }
         }
         #endif

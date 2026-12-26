@@ -133,7 +133,7 @@ struct EQTunerTestView: View {
         result = nil
         applied = false
         Task {
-            let r = await EQTunerService.interpret(input)
+            let r = await EQTunerService.interpret(input, presets: model.tunerPresetNames)
             await MainActor.run {
                 result = r
                 running = false

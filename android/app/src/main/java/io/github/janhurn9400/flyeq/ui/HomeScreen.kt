@@ -195,7 +195,9 @@ private fun Page(
         page == "gallery" -> io.github.janhurn9400.flyeq.ui.share.GalleryScreen(model, onBack = close, onFindSound = { openTask("sound") })
         page.startsWith("settings:") -> SettingsPageScreen(model, SettingsPage.valueOf(page.removePrefix("settings:")), onBack = close,
             onShowLog = { open("log") }, onScanTransfer = { open("scan:transfer") })
-        page.startsWith("describe:") -> DescribeScreen(model, page.removePrefix("describe:"), onBack = close)
+        page.startsWith("describe:") -> DescribeScreen(model, page.removePrefix("describe:"), onBack = close,
+            // A wish on another base became a new EQ: its editor takes the place of the old one's.
+            onCreated = { close(); close(); open("eq:$it") })
         page.startsWith("eq:") || page.startsWith("new:") ->
             EQEditorScreen(model, page.substringAfter(':'), onBack = close, onShare = { open("share:$it") },
                 onFindSound = { openTask("sound") }, onDescribe = { open("describe:$it") })

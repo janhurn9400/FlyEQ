@@ -1310,7 +1310,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         }
         let host = NSHostingController(rootView: DescribeEQView(id: id, onClose: { [weak self] in
             self?.describeWindow?.close()
-        }).environment(model))
+        }, onCreated: { [weak self] in self?.state.editing = $0 }).environment(model))
         host.sizingOptions = [.preferredContentSize]
         let window = NSWindow(contentViewController: host)
         window.title = String(localized: "Describe your sound")

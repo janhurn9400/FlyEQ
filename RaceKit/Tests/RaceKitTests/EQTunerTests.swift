@@ -16,6 +16,8 @@ struct EQTunerTests {
         let text: String
         let mode: String?
         let baseContains: String?
+        let presets: [String]?
+        let base: String?
         let lowConfidence: Bool?
         let limitation: String?
         let edits: [ExpectedEdit]
@@ -31,7 +33,8 @@ struct EQTunerTests {
 
     @Test func everyFixtureSentence() throws {
         for c in try Self.cases() {
-            let intent = EQTuner.parse(c.text)
+            let intent = EQTuner.parse(c.text, presets: c.presets ?? [])
+            if c.presets != nil { #expect(intent.base == c.base, "base for: \(c.text)") }
 
             if let mode = c.mode { #expect(intent.mode.rawValue == mode, "mode for: \(c.text)") }
             if let lc = c.lowConfidence { #expect(intent.lowConfidence == lc, "lowConfidence for: \(c.text)") }

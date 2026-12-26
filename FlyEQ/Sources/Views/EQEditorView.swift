@@ -13,6 +13,8 @@ struct EQEditorView: View {
     #endif
     @Environment(AppModel.self) private var model
     let id: UUID
+    /// "Describe a change" made a new EQ instead: show that one (iPhone; the Mac menu does it itself).
+    var onSwitch: ((UUID) -> Void)? = nil
     @State private var selected = 0
     /// A mode switch that would lose detail and waits for confirmation.
     @State private var pendingMode: EQMode?
@@ -85,7 +87,7 @@ struct EQEditorView: View {
             #endif
             .auraPage()
             #if os(iOS)
-            .sheet(isPresented: $describing) { DescribeEQView(id: id) }
+            .sheet(isPresented: $describing) { DescribeEQView(id: id, onCreated: onSwitch) }
             #endif
             #if os(iOS)
             .sheet(isPresented: $sharing) {

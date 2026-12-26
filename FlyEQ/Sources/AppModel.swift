@@ -677,6 +677,41 @@ final class AppModel {
                            presetName: presetName)
     }
 
+    /// What a wish names as its base ("mir gefällt Pure Voice, aber …").
+    enum NamedBase: Equatable {
+        case preset(EQPreset), flat
+        /// A preset other earbuds have, not these.
+        case unavailable(String)
+    }
+
+    /// Preset names the tuner listens for: those of the user's earbuds, and known ones of others, so naming one of
+    /// them gets an honest answer instead of silence.
+    var tunerPresetNames: [String] {
+        let own = availablePresets.map { presetName($0) }
+        let others = EQPreset.allCases.map(\.displayName) + CloneModels.all.flatMap { $0.presetNames ?? [] }
+        return (own + others).reduce(into: []) { list, name in
+            if !list.contains(where: { $0.lowercased() == name.lowercased() }) { list.append(name) }
+        }
+    }
+
+    func namedBase(_ intent: EQTuner.Intent) -> NamedBase? {
+        guard intent.mode == .build, let name = intent.base else { return nil }
+        if EQTuner.isFlat(name) { return .flat }
+        func same(_ other: String) -> Bool { other.lowercased() == name.lowercased() }
+        if let preset = availablePresets.first(where: { same(presetName($0)) }) { return .preset(preset) }
+        return tunerPresetNames.contains(where: same) ? .unavailable(name) : nil
+    }
+
+    /// Stores an EQ described on another base than the open one's as a new EQ and plays it; the open one stays as it is.
+    func addDescribed(_ eq: CustomEQ) -> UUID? {
+        guard hasProfile, canAddEQ else { return nil }
+        let clean = eq.sanitized
+        customEQs.append(clean)
+        endPreview()
+        applyCustom(clean.id)
+        return clean.id
+    }
+
     /// Plays a Tuner curve live (RAM, `0x0E03`) through the same approved path as any custom EQ — not saved to the
     /// buds or the library. Does nothing unless the buds are writable. `endPreview()` stops it.
     func previewTunerLive(_ eq: CustomEQ) {
