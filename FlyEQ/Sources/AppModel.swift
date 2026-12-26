@@ -358,7 +358,9 @@ final class AppModel {
     var budsSymbol: String { isHeadphones ? "headphones" : "earbuds" }
 
     /// Bumped when the user picks a model, so everything that depends on `myModel` follows at once.
-    var modelChoices = 0
+    var modelChoices = 0 {
+        didSet { if musicLimit == nil { Task { await readMusicLimit() } } }  // picked after connecting
+    }
 
     /// Symbol for a profile: the model its earbuds gave away or the user picked for it, else what its chip allows.
     func symbol(for p: DeviceProfile) -> String {
@@ -1179,7 +1181,7 @@ final class AppModel {
 
     /// Writes a flat curve: the slot counts as free again (the buds cannot delete a slot).
     private func freeSlot(_ index: Int) {
-        guard isReady, pendingSlot == nil else { return }
+        guard canWrite, pendingSlot == nil else { return }
         pendingSlot = index
         Task {
             defer { pendingSlot = nil }
@@ -1322,7 +1324,8 @@ final class AppModel {
     /// `matchSlotsByCurve` for the old layout: compares the stored coefficients instead of the bands.
     private func matchSlotsByCoef() async {
         let hearing = hearingBands
-        let limits: [Double?] = musicLimit.map { [nil, $0] } ?? [nil]
+        // Also the limits before and after the bass fix: another device may have saved the slot on the other side of it.
+        let limits: [Double?] = musicLimit.map { now in [nil, now] + [-5, 0].filter { $0 != now } } ?? [nil]
         let variants = (hearing.isEmpty ? [[]] : [[], hearing]).flatMap { extra in limits.map { (extra, $0) } }
         for eq in customEQs where savedSlot(eq) == nil {
             let open = slots.filter { $0.coef != nil && slotOwner($0) == nil }.compactMap(\.coef)
@@ -1431,7 +1434,7 @@ final class AppModel {
 
     /// Stores the curve the app also sends live (factory base + own bands, fitted) on the buds and activates it.
     func saveToSlot(_ id: UUID, _ index: Int) {
-        guard isReady, let eq = customEQ(id), pendingSlot == nil else { return }
+        guard canWrite, let eq = customEQ(id), pendingSlot == nil else { return }
         let replaced = slots.first { $0.index == index }.flatMap(slotOwner).flatMap { $0.id == id ? nil : $0 }
         pendingSlot = index
         savingEQ = id
@@ -1552,7 +1555,7 @@ final class AppModel {
 
     /// Plays a slot (stored on the buds, stays after a restart).
     private func selectSlot(_ index: Int) {
-        guard isReady, pendingSlot == nil else { return }
+        guard canWrite, pendingSlot == nil else { return }
         pendingSlot = index
         Task {
             defer { pendingSlot = nil }

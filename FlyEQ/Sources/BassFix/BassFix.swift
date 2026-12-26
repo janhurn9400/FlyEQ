@@ -88,12 +88,22 @@ final class BassFix {
         isReading = true
         defer { isReading = false }
         do {
-            reading = try await model.readLimiterData()
-            readFailed = false
+            took(try await model.readLimiterData(), model)
         } catch {
             reading = nil
-            readFailed = true
+            readFailed = model.isReady
         }
+    }
+
+    /// New data from the headphones. Two cups with known data are whole, whatever happened before: only then is a
+    /// broken-off write over. Kept any longer, the mark would offer to "repair" what another tool writes later.
+    private func took(_ value: MusicLimiterReading, _ model: AppModel) {
+        reading = value
+        readFailed = false
+        let store = Self.store(model)
+        guard original != nil, var kept = stored(store), kept.writing else { return }
+        kept.writing = false
+        try? save(kept, store)
     }
 
     // MARK: Writing
@@ -101,38 +111,58 @@ final class BassFix {
     func clearOutcome() { outcome = nil }
 
     func write(fixed: Bool, _ model: AppModel) async {
-        guard !isWriting, model.hasBassLimiter, model.isReady else { return }
+        guard !isWriting, !isReading, model.hasBassLimiter, model.isReady else { return }
         isWriting = true
         outcome = nil
+        // From here nothing new is sent; what is already on its way (a slot, a live curve) has to be through first.
+        for _ in 0..<100 where model.isSendingCommands { try? await Task.sleep(for: .milliseconds(100)) }
+        if model.isSendingCommands || !model.isReady {
+            isWriting = false
+            outcome = .failed(String(localized: "The headphones are busy. Nothing was written. Try again in a moment."))
+            return
+        }
+        await performWrite(fixed: fixed, model)
+        isWriting = false
+        // Also after a failure: a curve that was held back meanwhile goes out now.
+        await model.limiterWritten(turnedOn: outcome == .done(fixed: true))
+    }
+
+    private func performWrite(fixed: Bool, _ model: AppModel) async {
         #if os(iOS)
         // The screen stays on, and a glance at another app does not cut the write off.
         UIApplication.shared.isIdleTimerDisabled = true
-        let task = UIApplication.shared.beginBackgroundTask()
-        #endif
-        defer {
-            isWriting = false
-            #if os(iOS)
-            UIApplication.shared.isIdleTimerDisabled = false
+        // iOS ends an app that keeps such a task past its time, so it is given back then; Bluetooth goes on.
+        var task = UIBackgroundTaskIdentifier.invalid
+        func endTask() {
+            guard task != .invalid else { return }
             UIApplication.shared.endBackgroundTask(task)
-            #endif
+            task = .invalid
         }
+        task = UIApplication.shared.beginBackgroundTask { endTask() }
+        defer {
+            UIApplication.shared.isIdleTimerDisabled = false
+            endTask()
+        }
+        #endif
         let store = Self.store(model)
         let device = model.linkDeviceID
         note(fixed ? "Bass fix: writing to both ear cups" : "Bass fix: going back to the factory value")
         do {
-            reading = try await model.session.setMusicLimiter(fixed: fixed, recovery: recovery(model)) { before in
+            let now = try await model.session.setMusicLimiter(fixed: fixed, recovery: recovery(model)) { before in
                 try self.keepBackup(before, store, device)
             } progress: { self.note($0.logText) }
-            closeBackup(store)
+            took(now, model)
             needsRestart = true
             outcome = .done(fixed: fixed)
-            isWriting = false  // the EQ may go out again
-            await model.limiterChanged(fixed: fixed)
         } catch {
-            if error as? MusicLimiterError != .unfinished { closeBackup(store) }
             note("Failed: \(error)")
             outcome = .failed(Self.message(for: error))
-            reading = try? await model.readLimiterData()
+            do {
+                took(try await model.readLimiterData(), model)
+            } catch {
+                reading = nil
+                readFailed = model.isReady
+            }
         }
     }
 
@@ -146,12 +176,6 @@ final class BassFix {
             kept.device = device
             try save(kept, store)
         }
-    }
-
-    private func closeBackup(_ store: CustomEQStore) {
-        guard var kept = stored(store) else { return }
-        kept.writing = false
-        try? save(kept, store)
     }
 
     private func note(_ text: String) {
@@ -202,12 +226,12 @@ private extension MusicLimiterStep {
 }
 
 extension AppModel {
-    /// The limit on the headphones changed: EQs are levelled for the new one. The fix only helps with headroom, so
-    /// Clean Bass goes on with it (its switch stays free).
-    func limiterChanged(fixed: Bool) async {
-        await readMusicLimit()
-        if fixed { setCleanBass(true) }
-        applyHearing()
+    /// A write to the limiter ended. The headphones use the new limit only after a restart, so EQs keep the level for
+    /// the old one until the next connection reads it (`readMusicLimit`): no jump in volume while music plays.
+    /// The fix only helps with headroom, so Clean Bass goes on with it (its switch stays free).
+    func limiterWritten(turnedOn: Bool) async {
+        if musicLimit == nil { await readMusicLimit() }
+        if turnedOn, !cleanBass { setCleanBass(true) } else { applyHearing() }
     }
 }
 

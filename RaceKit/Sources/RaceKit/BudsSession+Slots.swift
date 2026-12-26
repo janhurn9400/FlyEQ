@@ -322,7 +322,7 @@ extension BudsSession {
     /// Reads the music limiter's key from both cups (read only), for the state of the bass fix and its backup. The 960
     /// bytes take the second cup longer than a slot does.
     public func readMusicLimiterBothCups() async throws -> MusicLimiterReading {
-        let agent = try await readNVKey(MusicLimiter.nvkey)
+        let agent = try await readNVKey(MusicLimiter.nvkey, timeout: .seconds(10))
         guard let partner = try await oldLayoutPartner() else { return MusicLimiterReading(agent: agent, partner: nil) }
         return MusicLimiterReading(agent: agent, partner: try await readNVKey(MusicLimiter.nvkey, via: partner, timeout: .seconds(25)))
     }

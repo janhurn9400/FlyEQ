@@ -10248,6 +10248,36 @@
           }
         }
       }
+    },
+    "The headphones are busy. Nothing was written. Try again in a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kopfhörer sind gerade beschäftigt. Es wurde nichts geschrieben. Versuche es gleich noch mal."
+          }
+        }
+      }
+    },
+    "Start Quietly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leise anfangen"
+          }
+        }
+      }
+    },
+    "After the restart your EQs can play up to 5 dB louder than before.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Neustart können deine EQs bis zu 5 dB lauter spielen als vorher."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

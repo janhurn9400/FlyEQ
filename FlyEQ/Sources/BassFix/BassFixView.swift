@@ -196,8 +196,8 @@ struct BassFixSheet: View {
     /// Too little charge to be sure the write gets through. Without a reading it does not stand in the way.
     private var batteryLow: Bool {
         guard let battery = model.session.battery else { return false }
-        let percent = max(battery.left.percent, battery.right.percent)
-        return percent > 0 && percent < 20
+        // The weaker cup counts; 0 means it reports none.
+        return [battery.left.percent, battery.right.percent].contains { $0 > 0 && $0 < 20 }
     }
 
     var body: some View {
@@ -297,6 +297,9 @@ struct BassFixSheet: View {
         case .done:
             point("checkmark.circle.fill", fixed ? "Bass Fix Written" : "Factory Values Restored",
                   "Both ear cups were read back and match. Now restart the headphones: put them in the case for a moment, then take them out.")
+            if fixed {
+                point("speaker.wave.1", "Start Quietly", "After the restart your EQs can play up to 5 dB louder than before.")
+            }
         case .failed(let why):
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill").font(.title3).foregroundStyle(AppColor.warn).frame(width: 30)
