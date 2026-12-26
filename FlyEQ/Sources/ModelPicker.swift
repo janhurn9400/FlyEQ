@@ -11,6 +11,7 @@ struct ModelPicker: View {
     /// The model the buds give away themselves (`CloneModels.detect`); used while the user has not picked one.
     let detected: CloneModel?
     @AppStorage private var choice: String
+    @Environment(AppModel.self) private var model: AppModel?
 
     init(key: String, candidates: [CloneModel], detected: CloneModel? = nil) {
         self.key = key
@@ -48,6 +49,7 @@ struct ModelPicker: View {
                     Text("I don't know").tag(CloneModels.unknown)
                 }
                 .pickerStyle(.menu)
+                .onChange(of: choice) { model?.modelChoices += 1 }
                 Text(footnote)
                     .font(.app(.caption))
                     .foregroundStyle(.secondary)
@@ -93,6 +95,7 @@ struct ModelQuestion: View {
     private struct Question: View {
         let candidates: [CloneModel]
         let onAnswer: () -> Void
+        @Environment(AppModel.self) private var model
         @AppStorage private var choice: String
 
         init(key: String, candidates: [CloneModel], onAnswer: @escaping () -> Void) {
@@ -104,7 +107,7 @@ struct ModelQuestion: View {
         var body: some View {
             if choice.isEmpty {
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "earbuds")
+                    Image(systemName: model.budsSymbol)
                         .font(.title3)
                         .foregroundStyle(.tint)
                     VStack(alignment: .leading, spacing: 6) {
@@ -132,7 +135,10 @@ struct ModelQuestion: View {
         }
 
         private func answer(_ id: String) {
-            withAnimation(.smooth) { choice = id }
+            withAnimation(.smooth) {
+                choice = id
+                model.modelChoices += 1
+            }
             onAnswer()
         }
     }

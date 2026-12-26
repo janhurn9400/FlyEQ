@@ -24,6 +24,8 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     public let guess: String?
     /// Over-ear headphones (the "Max" replicas): one battery, no case lid.
     public let headphones: Bool
+    /// SF Symbol for this kind of earbuds.
+    public var symbol: String { headphones ? "headphones" : "earbuds" }
     /// What Flycc calls the factory presets on this model, by preset index (the buds only report the index and how many
     /// there are). Nil when unknown; FlyEQ then numbers them.
     public let presetNames: [String]?

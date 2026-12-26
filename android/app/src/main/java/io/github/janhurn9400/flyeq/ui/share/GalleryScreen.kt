@@ -46,9 +46,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.FilterChip
+import io.github.janhurn9400.flyeq.race.CloneModel
 import io.github.janhurn9400.flyeq.race.CloneModels
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -219,7 +219,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                             mineOnly = !mineOnly
                             ui.edit().putBoolean("gallery.mine", mineOnly).apply()
                         }, { Text(stringResource(R.string.gallery_my_earbuds)) },
-                            leadingIcon = { Icon(if (mineOnly) Icons.Rounded.Check else Icons.Rounded.Earbuds, null, Modifier.size(18.dp)) }) }
+                            leadingIcon = { Icon(if (mineOnly) Icons.Rounded.Check else io.github.janhurn9400.flyeq.ui.budsIcon(model), null, Modifier.size(18.dp)) }) }
                     }
                     if (bestMatch && mine == null) item(span = { GridItemSpan(maxLineSpan) }) {
                         FindMySoundHint(onFindSound)
@@ -228,7 +228,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                         io.github.janhurn9400.flyeq.ui.ModelQuestion(model)
                     }
                     if (mineOnly) item(span = { GridItemSpan(maxLineSpan) }) {
-                        MineHint(CloneModels.model(myModel)?.name, stock.isEmpty())
+                        MineHint(CloneModels.model(myModel), stock.isEmpty())
                     }
                     if (s.offline) item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.gallery_offline), style = MaterialTheme.typography.labelMedium,
@@ -311,7 +311,7 @@ private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, mine: Bool
                 // Where it was made: on other earbuds the same curve keeps its character but sounds a little different.
                 val color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Earbuds, null, Modifier.size(14.dp), tint = color)
+                    Icon(io.github.janhurn9400.flyeq.ui.budsIcon(CloneModels.model(entry.preset.origin?.model)), null, Modifier.size(14.dp), tint = color)
                     Text(device, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
                 }
@@ -328,12 +328,12 @@ private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, mine: Bool
  * takes the same model or exactly the same factory tuning.
  */
 @Composable
-private fun MineHint(modelName: String?, noTuning: Boolean) {
+private fun MineHint(mine: CloneModel?, noTuning: Boolean) {
     Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Rounded.Earbuds, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(io.github.janhurn9400.flyeq.ui.budsIcon(mine), null, tint = MaterialTheme.colorScheme.primary)
             Text(when {
-                modelName != null -> stringResource(R.string.gallery_mine_model, modelName)
+                mine != null -> stringResource(R.string.gallery_mine_model, mine.name)
                 noTuning -> stringResource(R.string.gallery_mine_connect)
                 else -> stringResource(R.string.gallery_mine_tuning)
             }, style = MaterialTheme.typography.bodyMedium)

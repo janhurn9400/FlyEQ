@@ -382,6 +382,7 @@ struct MenuAuraPreview: View {
     /// Nil: the standard look, `glow` is then its see-through setting.
     let theme: PresetTheme?
     let glow: Double
+    @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -397,7 +398,7 @@ struct MenuAuraPreview: View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: "earbuds").foregroundStyle(.tint)
+                Image(systemName: model.budsSymbol).foregroundStyle(.tint)
                 Text("Earbuds").fontWeight(.semibold)
                 Spacer()
                 Text("95 %").foregroundStyle(.secondary).monospacedDigit()

@@ -5,13 +5,31 @@ import SwiftUI
 /// user confirms.
 struct ImportView: View {
     @Environment(AppModel.self) private var model
-    let preset: SharedPreset
+    /// As received.
+    let original: SharedPreset
     /// What an EQ text import left out or changed.
     var note: String? = nil
     var onDone: () -> Void
     /// The list is full: pick an EQ to delete, then the preset is added (and played, if `listenAfter`).
     @State private var makeRoom = false
     @State private var listenAfter = false
+    /// Off by default: the EQ comes as it was made, the adapted version is there to try.
+    @State private var adapts = false
+
+    init(preset: SharedPreset, note: String? = nil, onDone: @escaping () -> Void) {
+        original = preset
+        self.note = note
+        self.onDone = onDone
+    }
+
+    /// The EQ carried over to the user's earbuds, nil when that is not possible or not needed.
+    private var adapted: SharedPreset? {
+        guard model.hasProfile, model.otherModel(original) != nil else { return nil }
+        return original.adapted(bands: original.displayBands, toModel: model.myModel, stock: model.stockCurves)
+    }
+
+    /// What is shown and added.
+    private var preset: SharedPreset { adapts ? adapted ?? original : original }
 
     var body: some View {
         content
@@ -50,8 +68,8 @@ struct ImportView: View {
     /// Where it was made and what that means here: the curve adds to a factory tuning, so it sounds as intended only on
     /// the same tuning.
     private var originNote: String? {
-        let device = preset.origin?.device
-        switch preset.tuningMatch(stock: model.stockCurves) {
+        let device = original.origin?.device
+        switch original.tuningMatch(stock: model.stockCurves) {
         case .flat:
             return device.map { String(localized: "Made on \($0).") }
         case .same:
@@ -62,6 +80,53 @@ struct ImportView: View {
             return device.map { String(localized: "Made on \($0). It builds on a factory tuning and may sound different on other earbuds.") }
                 ?? String(localized: "The base is a factory tuning and may sound different on other earbuds.")
         }
+    }
+
+    /// Made on another model: said clearly, with the choice to hear it adapted. Adding it as it is stays one tap away.
+    private func mismatch(_ other: CloneModel) -> some View {
+        let mine = CloneModels.model(id: model.myModel)?.name ?? model.deviceName
+        let adapted = adapted
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(AppColor.warn)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Made for the \(other.name)").font(.app(.subheadline, weight: .demiBold))
+                    Text(warning(other, mine: mine))
+                        .font(.app(.footnote))
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if adapted != nil {
+                Divider()
+                Toggle(isOn: $adapts.animation(.smooth)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Adapt to My Earbuds").font(.app(.subheadline, weight: .demiBold))
+                        Text("Balances the different factory tunings. An estimate: let your ears decide.")
+                            .font(.app(.footnote))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .toggleStyle(.switch)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.warn.opacity(0.12), in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
+    private func warning(_ other: CloneModel, mine: String) -> String {
+        if original.base == SharedPreset.standardPreset.rawValue {
+            // Its curve sits on the standard tuning, and every pair brings its own.
+            return String(localized: "On your \(mine) it keeps its character, but will not sound exactly the same.")
+        }
+        if other.headphones != (CloneModels.model(id: model.myModel)?.headphones == true) {
+            return String(localized: "Headphones and in-ears need very different EQs: on your \(mine) it can sound clearly off.")
+        }
+        return String(localized: "On your \(mine) it may sound different.")
     }
 
     private func stack(_ theme: PresetTheme) -> some View {
@@ -82,7 +147,7 @@ struct ImportView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if !model.hasProfile {
                     Label("Connect your earbuds first, then open it again: FlyEQ keeps EQs per pair of earbuds.",
-                          systemImage: "earbuds")
+                          systemImage: model.budsSymbol)
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(AppColor.warn)
                         .multilineTextAlignment(.center)
@@ -91,6 +156,8 @@ struct ImportView: View {
                     Label("Made for \(preset.chip). It may sound different on your earbuds.", systemImage: "exclamationmark.triangle")
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(AppColor.warn)
+                } else if let other = model.otherModel(original) {
+                    mismatch(other)
                 } else if let note {
                     Label(note, systemImage: "text.badge.checkmark")
                         .font(.app(.footnote))
@@ -98,7 +165,7 @@ struct ImportView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let note = originNote {
-                    Label(note, systemImage: "earbuds")
+                    Label(note, systemImage: CloneModels.model(id: original.origin?.model)?.symbol ?? model.budsSymbol)
                         .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

@@ -8959,6 +8959,106 @@
         }
       }
     },
+    "Made for the %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemacht für %@"
+          }
+        }
+      }
+    },
+    "Adapt to My Earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An meine anpassen"
+          }
+        }
+      }
+    },
+    "Balances the different factory tunings. An estimate: let your ears decide.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleicht die unterschiedlichen Werks-Abstimmungen aus. Eine Schätzung: Lass deine Ohren entscheiden."
+          }
+        }
+      }
+    },
+    "On your %@ it keeps its character, but will not sound exactly the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf %@ bleibt der Charakter erhalten, er klingt aber nicht genau gleich."
+          }
+        }
+      }
+    },
+    "Headphones and in-ears need very different EQs: on your %@ it can sound clearly off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfhörer und In-Ears brauchen sehr unterschiedliche EQs: Auf %@ kann er deutlich daneben klingen."
+          }
+        }
+      }
+    },
+    "On your %@ it may sound different.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf %@ kann er anders klingen."
+          }
+        }
+      }
+    },
+    "Put the ear cushions all the way around your ears so they seal well. A loose fit loses the low pitches.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setz die Ohrpolster rundum auf, damit sie gut abdichten. Sitzen sie locker, gehen die tiefen Töne verloren."
+          }
+        }
+      }
+    },
+    "Open as Window": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Fenster öffnen"
+          }
+        }
+      }
+    },
+    "Open as a window you can move and keep open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Fenster öffnen, das du verschieben und offen lassen kannst"
+          }
+        }
+      }
+    },
+    "Back to the Menu Bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück in die Menüleiste"
+          }
+        }
+      }
+    },
     "Made on %@": {
       "localizations": {
         "de": {

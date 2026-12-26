@@ -39,7 +39,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NoiseAware
@@ -225,7 +224,7 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
                             .clip(MaterialShapes.Cookie9Sided.toShape())
                             .background(if (ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest),
                     )
-                    Icon(Icons.Rounded.Earbuds, null, Modifier.size(26.dp),
+                    Icon(budsIcon(model), null, Modifier.size(26.dp),
                         tint = if (ready) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(Modifier.weight(1f)) {

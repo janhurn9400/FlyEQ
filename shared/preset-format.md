@@ -169,3 +169,11 @@ author from the issue's GitHub account (so it can't be faked), checks every limi
 the mean-free difference over 40 log-spaced points from 30 Hz to 16 kHz. Entries within 1.5 dB are marked "Fits You".
 Without the factory tunings only entries on the same base compare. Implementation: `SoundMatch` in RaceKit and
 `android/race`, vectors in `shared/fixtures/sound-match.json` (`tools/make_sound_match_fixture.py`).
+
+**Made on another model:** when the origin's model differs from the user's (and the tuning is not the same), the import
+preview says so and offers "Adapt to My Earbuds" (off by default). It takes what the EQ changes against the standard
+factory tuning (preset 0) of the earbuds it was made on and puts that on the user's own preset 0, as a 10-band EQ in
+whole dB. Only the broad shape of the factory tunings counts (one octave average): narrow dips tame resonances of one
+housing. It needs the original's factory tuning, which the apps know for the models in `KnownTunings` (from
+`tools/make_known_tunings.py`), and is not offered when the ten bands miss the wanted curve by more than 1.5 dB. An
+estimate: it assumes both factory tunings aim at a similar sound.

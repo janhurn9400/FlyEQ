@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 /// Content of the menu bar window, laid out like a Control Center module.
 struct MenuBarView: View {
     @Environment(AppModel.self) private var model
+    /// In its own window instead of the bubble: as wide as there is room, without the button that got it there.
+    var inWindow = false
     var onEdit: (UUID) -> Void
 
     var body: some View {
@@ -46,7 +48,8 @@ struct MenuBarView: View {
         .animation(.smooth, value: model.newEarbuds)
         .animation(.smooth, value: model.offersUnknownReport)
         .padding(14)
-        .frame(width: 340)
+        .frame(width: inWindow ? nil : MenuPanelState.menuWidth)
+        .frame(maxWidth: inWindow ? 480 : nil)
         .overlay(alignment: .bottom) {
             UndoToast().padding(.bottom, 10).padding(.horizontal, 10)
         }
@@ -87,6 +90,7 @@ struct MenuBarView: View {
     private var actions: some View {
         GlassGroup(spacing: 8) {
             HStack(spacing: 6) {
+                if !inWindow { DetachButton() }
                 Button { model.refresh() } label: { Self.icon("arrow.clockwise", String(localized: "Refresh")) }
                     .glassButton()
                     .buttonBorderShape(.circle)
@@ -102,7 +106,7 @@ struct MenuBarView: View {
     }
 
     /// Header button symbol in a fixed box, so every round button gets the same size whatever the glyph.
-    private static func icon(_ symbol: String, _ label: String) -> some View {
+    fileprivate static func icon(_ symbol: String, _ label: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 13, weight: .semibold))
             .frame(width: 16, height: 16)
@@ -134,6 +138,8 @@ final class MenuPanelState {
     var scanning = false
     /// Height of the menu as laid out.
     var menuHeight: CGFloat = 480
+    /// Height of the import page as laid out (a warning about the model makes it taller).
+    var importHeight = MenuPanelState.importSize.height
     /// Horizontal position of the status item's centre, in panel coordinates.
     var arrowX: CGFloat = MenuPanelState.windowWidth / 2
     /// Horizontal range on screen, in window coordinates (the window may reach past the screen edges).
@@ -147,6 +153,8 @@ final class MenuPanelState {
         var origin: CGPoint
         var arrowX: CGFloat
         var arrowAtBottom: Bool
+        /// The share button, in window coordinates.
+        var button: CGRect
     }
 
     static let menuWidth: CGFloat = 340
@@ -165,9 +173,32 @@ final class MenuPanelState {
     static let swing = Animation.spring(duration: 0.36 * slow, bounce: 0.22)
 
     var bubbleSize: CGSize {
-        if importing != nil { return Self.importSize }
+        if importing != nil { return CGSize(width: Self.importSize.width, height: importHeight) }
         if scanning { return Self.scanSize }
         return editing == nil ? CGSize(width: Self.menuWidth, height: menuHeight) : Self.editorSize
+    }
+
+    /// The page over the menu, nil: the menu itself.
+    var subPage: MenuSubPage.Page? {
+        if let importing { return .importing(importing) }
+        if scanning { return .scanning }
+        return editing.map { .editing($0) }
+    }
+
+    /// Takes over what another state shows (the menu moves between bubble and window).
+    func takeOver(_ other: MenuPanelState) {
+        editing = other.editing
+        importing = other.importing
+        scanning = other.scanning
+        transferScan = other.transferScan
+    }
+
+    func reset() {
+        editing = nil
+        importing = nil
+        scanning = false
+        share = nil
+        shareOpen = false
     }
 
     /// Which page shows; changes drive the bubble morph.
@@ -250,38 +281,22 @@ struct PanelRoot: View {
 
     private func bubble(size: CGSize, full: CGSize, left: CGFloat, arrowInBubble: CGFloat) -> some View {
         ZStack(alignment: .top) {
-            if let preset = state.importing {
-                page(title: String(localized: "Import Preset")) {
-                    withAnimation(MenuPanelState.morph) { state.importing = nil }
-                } content: {
-                    ImportView(preset: preset, note: model.incomingPreset?.note) {
-                        model.incomingPreset = nil
-                        withAnimation(MenuPanelState.morph) { state.importing = nil }
-                    }
-                }
-                .frame(width: MenuPanelState.importSize.width, height: MenuPanelState.importSize.height)
-                .transition(.opacity.animation(.easeOut(duration: 0.22 * MenuPanelState.slow).delay(0.08 * MenuPanelState.slow)))
-            } else if state.scanning {
-                page(title: String(localized: "Scan QR Code")) {
-                    withAnimation(MenuPanelState.morph) { state.scanning = false }
-                } content: {
-                    MacQRScanView { url in
-                        MenuBarController.shared?.handleOpen([url], transfer: state.transferScan)
-                    } onFile: {
-                        if state.transferScan {
-                            MenuBarController.shared?.receiveTransferFile()
-                        } else {
-                            MenuBarController.shared?.importPreset()
-                        }
-                    }
-                }
-                .frame(width: MenuPanelState.scanSize.width, height: MenuPanelState.scanSize.height)
-                .transition(.opacity.animation(.easeOut(duration: 0.22 * MenuPanelState.slow).delay(0.08 * MenuPanelState.slow)))
-            } else if let id = state.editing {
-                editor(id)
+            switch state.subPage {
+            case .importing(let preset):
+                MenuSubPage(page: .importing(preset), state: state)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.importHeight = max($0, MenuPanelState.importSize.height) }
+                    .frame(width: MenuPanelState.importSize.width)
+                    .transition(Self.pageTransition)
+            case .scanning:
+                MenuSubPage(page: .scanning, state: state)
+                    .frame(width: MenuPanelState.scanSize.width, height: MenuPanelState.scanSize.height)
+                    .transition(Self.pageTransition)
+            case .editing(let id):
+                MenuSubPage(page: .editing(id), state: state)
                     .frame(width: MenuPanelState.editorSize.width, height: MenuPanelState.editorSize.height)
-                    .transition(.opacity.animation(.easeOut(duration: 0.22 * MenuPanelState.slow).delay(0.08 * MenuPanelState.slow)))
-            } else {
+                    .transition(Self.pageTransition)
+            case nil:
                 MenuBarView { id in
                     withAnimation(MenuPanelState.morph) { state.editing = id }
                 }
@@ -321,16 +336,34 @@ struct PanelRoot: View {
         .offset(x: left, y: 2)
         .animation(MenuPanelState.morph, value: state.page)
         .animation(MenuPanelState.morph, value: state.menuHeight)
+        .animation(MenuPanelState.morph, value: state.importHeight)
         .animation(MenuPanelState.swing, value: state.isOpen)
     }
+
+    private static let pageTransition = AnyTransition.opacity
+        .animation(.easeOut(duration: 0.22 * MenuPanelState.slow).delay(0.08 * MenuPanelState.slow))
 
     private var auraTheme: PresetTheme? {
         if let p = state.importing { return PresetTheme.at(p.theme) }
         return style == .aura ? AppStyle.auraTheme(index: auraIndex, custom: auraCustom) : nil
     }
+}
 
-    /// A sub page with a round back button and a title, like the editor.
-    private func page<Content: View>(title: String, back: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
+/// A page over the menu (editor, import, camera) with a round back button and a title. The page is passed in, not read
+/// from the state, so it keeps its content while it fades out.
+struct MenuSubPage: View {
+    enum Page: Equatable {
+        case importing(SharedPreset)
+        case scanning
+        case editing(UUID)
+    }
+
+    @Environment(AppModel.self) private var model
+    let page: Page
+    let state: MenuPanelState
+    var inWindow = false
+
+    var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Button("Back", systemImage: "chevron.left", action: back)
@@ -342,33 +375,68 @@ struct PanelRoot: View {
                     .font(.app(.callout, weight: .demiBold))
                     .foregroundStyle(.secondary)
                 Spacer()
+                if !inWindow { DetachButton() }
             }
             .padding(.horizontal, 14)
             .padding(.top, 12)
-            content()
-            Spacer(minLength: 0)
+            content
+            if !isEditor { Spacer(minLength: 0) }
         }
     }
 
-    private func editor(_ id: UUID) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Button("Back", systemImage: "chevron.left") {
-                    withAnimation(MenuPanelState.morph) { state.editing = nil }
-                }
-                .labelStyle(.iconOnly)
-                .glassButton()
-                .buttonBorderShape(.circle)
-                .help("Back to overview")
-                Text("Custom EQ")
-                    .font(.app(.callout, weight: .demiBold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+    private var isEditor: Bool { if case .editing = page { true } else { false } }
+
+    private var title: String {
+        switch page {
+        case .importing: String(localized: "Import Preset")
+        case .scanning: String(localized: "Scan QR Code")
+        case .editing: String(localized: "Custom EQ")
+        }
+    }
+
+    private func back() {
+        withAnimation(MenuPanelState.morph) {
+            switch page {
+            case .importing: state.importing = nil
+            case .scanning: state.scanning = false
+            case .editing: state.editing = nil
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 12)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch page {
+        case .importing(let preset):
+            let view = ImportView(preset: preset, note: model.incomingPreset?.note) {
+                model.incomingPreset = nil
+                withAnimation(MenuPanelState.morph) { state.importing = nil }
+            }
+            if inWindow { ScrollView { view.frame(maxWidth: 480).frame(maxWidth: .infinity) } } else { view }
+        case .scanning:
+            MacQRScanView { url in
+                MenuBarController.shared?.handleOpen([url], transfer: state.transferScan)
+            } onFile: {
+                if state.transferScan {
+                    MenuBarController.shared?.receiveTransferFile()
+                } else {
+                    MenuBarController.shared?.importPreset()
+                }
+            }
+        case .editing(let id):
             EQEditorView(id: id)
         }
+    }
+}
+
+/// Pulls the menu out of the menu bar into a normal window.
+private struct DetachButton: View {
+    var body: some View {
+        Button { MenuBarController.shared?.detach() } label: {
+            MenuBarView.icon("macwindow", String(localized: "Open as Window"))
+        }
+        .glassButton()
+        .buttonBorderShape(.circle)
+        .help("Open as a window you can move and keep open")
     }
 }
 
@@ -387,7 +455,14 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     static private(set) var shared: MenuBarController?
 
     private let model: AppModel
-    private let state = MenuPanelState()
+    /// What the bubble shows, and what the window shows while the menu is detached.
+    private let panelState = MenuPanelState()
+    private let windowState = MenuPanelState()
+    /// The menu as a normal window (`detach`); nil while it is a bubble.
+    private var menuWindow: NSWindow?
+    private var state: MenuPanelState { menuWindow == nil ? panelState : windowState }
+    /// Where the menu is now: for native menus and positions.
+    private var hostWindow: NSWindow { menuWindow ?? panel }
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let panel: MenuPanel
     private var outsideClicks: Any?
@@ -420,7 +495,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         panel.hidesOnDeactivate = false
         panel.delegate = self
         panel.onCancel = { [weak self] in self?.cancel() }
-        let host = NSHostingView(rootView: PanelRoot(state: state).environment(model))
+        let host = NSHostingView(rootView: PanelRoot(state: panelState).environment(model))
         host.sizingOptions = []
         panel.contentView = host
 
@@ -569,16 +644,21 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                     try? await Task.sleep(for: .seconds(1.5))
                     withAnimation(MenuPanelState.morph) { self.state.scanning = true }
                 }
+                // Debug: `-showWindow` pulls the menu out into its window.
+                if args.contains("-showWindow") {
+                    try? await Task.sleep(for: .seconds(1.5))
+                    self.detach()
+                }
             }
         }
         #endif
     }
 
-    /// Earbuds symbol plus the lower bud's battery level while connected; follows the model.
+    /// Earbuds (or headphones) symbol plus the lower bud's battery level while connected; follows the model.
     private func updateLabel() {
         withObservationTracking {
             guard let button = item.button else { return }
-            let image = NSImage(systemSymbolName: "earbuds", accessibilityDescription: "FlyEQ")
+            let image = NSImage(systemSymbolName: model.budsSymbol, accessibilityDescription: "FlyEQ")
             image?.isTemplate = true
             button.image = image
             if let b = model.session.battery, model.isReady {
@@ -595,9 +675,10 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// editor opens and shrinks only after the bubble has finished shrinking. Its top edge stays put.
     private func followSize() {
         withObservationTracking {
-            _ = state.page
-            _ = state.menuHeight
-            _ = state.share
+            _ = panelState.page
+            _ = panelState.menuHeight
+            _ = panelState.importHeight
+            _ = panelState.share
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
@@ -609,20 +690,20 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     private func windowHeight(for bubble: CGSize) -> CGFloat {
         let menu = bubble.height + MenuPanelState.arrowHeight + MenuPanelState.margin + 2
-        guard let share = state.share else { return menu }
+        guard let share = panelState.share else { return menu }
         return max(menu, share.origin.y + ShareBubble.size.height + MenuPanelState.arrowHeight + MenuPanelState.margin)
     }
 
     private func fitWindow(shrinkLater: Bool) {
-        let target = windowHeight(for: state.bubbleSize)
+        let target = windowHeight(for: panelState.bubbleSize)
         if target > panel.frame.height || !shrinkLater {
             setHeight(target)
         } else if target < panel.frame.height {
-            let page = state.page
+            let page = panelState.page
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(0.6 * MenuPanelState.slow))
-                guard let self, self.state.page == page else { return }
-                self.setHeight(self.windowHeight(for: self.state.bubbleSize))
+                guard let self, self.panelState.page == page else { return }
+                self.setHeight(self.windowHeight(for: self.panelState.bubbleSize))
             }
         }
     }
@@ -646,6 +727,11 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
     func open() {
+        if let menuWindow {
+            if menuWindow.isMiniaturized { menuWindow.deminiaturize(nil) }
+            DockPresence.present(menuWindow)
+            return
+        }
         guard let button = item.button, let buttonWindow = button.window else { return }
         closeTask?.cancel()
         let anchor = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
@@ -674,6 +760,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// Closes the bubble; the menu as a window stays open.
     func close() {
         guard state.isOpen else { return }
         model.setVisible(false)
@@ -689,11 +776,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             try? await Task.sleep(for: .seconds(0.2 * MenuPanelState.slow))
             guard let self, !Task.isCancelled else { return }
             self.panel.orderOut(nil)
-            self.state.editing = nil
-            self.state.importing = nil
-            self.state.scanning = false
-            self.state.share = nil
-            self.state.shareOpen = false
+            self.panelState.reset()
             self.fitWindow(shrinkLater: false)
         }
     }
@@ -714,12 +797,96 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
     func windowDidResignKey(_ notification: Notification) {
+        guard notification.object as? NSWindow === panel else { return }
         // Leave it open while one of our own sheets or dialogs has the focus.
         if NSApp.keyWindow?.sheetParent == panel || panel.attachedSheet != nil { return }
         // The camera prompt takes the focus the first time the scanner opens; the page waits for the answer.
         if state.scanning, AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined { return }
         close()
     }
+
+    // MARK: The menu as a window
+
+    /// Pulls the menu out of the menu bar: the same pages in a normal window that can be moved, resized and tiled. It
+    /// opens where the bubble was, later where the user left it; the page shown comes along.
+    func detach() {
+        guard menuWindow == nil else { return open() }
+        let size = panelState.bubbleSize
+        let f = panel.frame
+        let left = min(max(panelState.arrowX - size.width / 2, panelState.usable.lowerBound), panelState.usable.upperBound - size.width)
+        let bubble = NSRect(x: f.minX + left, y: f.maxY - 2 - MenuPanelState.arrowHeight - size.height, width: size.width, height: size.height)
+
+        moveEditor()
+        windowState.takeOver(panelState)
+        close()
+        let host = NSHostingController(rootView: MenuWindowRoot(state: windowState).environment(model))
+        host.sizingOptions = []
+        let window = NSWindow(contentViewController: host)
+        window.title = "FlyEQ"
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.animationBehavior = .documentWindow
+        window.isReleasedWhenClosed = false
+        window.contentMinSize = NSSize(width: 380, height: 420)
+        let pin = NSTitlebarAccessoryViewController()
+        pin.layoutAttribute = .trailing
+        let button = NSHostingView(rootView: AttachButton())
+        button.setFrameSize(button.fittingSize)
+        pin.view = button
+        window.addTitlebarAccessoryViewController(pin)
+        // Never smaller than the window's own minimum, and inside the screen.
+        var frame = bubble
+        frame.size.width = max(frame.width, 400)
+        let visible = (panel.screen ?? NSScreen.main)?.visibleFrame ?? frame
+        frame.size.height = min(max(frame.height + 28, 480), visible.height)
+        frame.origin.y = max(bubble.maxY - frame.height, visible.minY)
+        frame.origin.x = min(frame.minX, visible.maxX - frame.width)
+        window.setFrame(frame, display: false)
+        window.setFrameUsingName(Self.menuWindowName)
+        window.setFrameAutosaveName(Self.menuWindowName)
+        window.delegate = self
+        menuWindow = window
+        model.setVisible(true)
+        DockPresence.present(window)
+    }
+
+    private static let menuWindowName = "FlyEQMenuWindow"
+
+    /// Back into the menu bar, open on the same page.
+    func attach() {
+        guard let window = menuWindow else { return }
+        moveEditor()
+        closeTask?.cancel()
+        panelState.reset()
+        panelState.takeOver(windowState)
+        window.close()  // clears `menuWindow` (windowWillClose)
+        open()
+    }
+
+    /// The editor that disappears must not end the editing: the same one appears in the other place.
+    private func moveEditor() {
+        model.movesEditor = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(0.2 * MenuPanelState.slow + 0.5))
+            guard let self else { return }
+            self.model.movesEditor = false
+        }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = menuWindow, notification.object as? NSWindow === window else { return }
+        menuWindow = nil
+        model.setVisible(false)
+        windowState.reset()
+        // Kept until its pages have seen the reset (an untouched new EQ is dropped when its editor disappears).
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.5))
+            window.contentViewController = nil
+        }
+    }
+
+    func windowDidMiniaturize(_ notification: Notification) { if notification.object as? NSWindow === menuWindow { model.setVisible(false) } }
+    func windowDidDeminiaturize(_ notification: Notification) { if notification.object as? NSWindow === menuWindow { model.setVisible(true) } }
 
     /// Native menu under the "more" button: settings, debug log, quit.
     func showMoreMenu() {
@@ -742,7 +909,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         menu.autoenablesItems = false
         for item in [settings, setup, log, diagnose, unknown, update] { item.target = self }
         menu.items = [settings, setup, .separator(), model.isReady ? diagnose : unknown, log, .separator(), update, quit]
-        guard let view = panel.contentView, let event = NSApp.currentEvent else { return }
+        guard let view = hostWindow.contentView, let event = NSApp.currentEvent else { return }
         menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
     }
 
@@ -801,7 +968,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 host.title = pane.title  // the window takes the selected pane's name, like the system's settings
                 let item = NSTabViewItem(viewController: host)
                 item.label = pane.title
-                item.image = NSImage(systemSymbolName: pane.symbol, accessibilityDescription: pane.title)
+                item.image = NSImage(systemSymbolName: pane == .earbuds ? model.budsSymbol : pane.symbol, accessibilityDescription: pane.title)
                 tabs.addTabViewItem(item)
             }
             let window = NSWindow(contentViewController: tabs)
@@ -812,6 +979,12 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             window.center()
             settingsWindow = window
         }
+        // The model may have been picked since the window was made.
+        if let tabs = settingsWindow?.contentViewController as? NSTabViewController {
+            for (item, pane) in zip(tabs.tabViewItems, BudsSettingsView.Pane.allCases) where pane == .earbuds {
+                item.image = NSImage(systemSymbolName: model.budsSymbol, accessibilityDescription: pane.title)
+            }
+        }
         DockPresence.present(settingsWindow)
     }
 
@@ -820,11 +993,16 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// nil = at the pointer.
     func showShare(_ id: UUID, from button: CGRect? = nil) {
         if !state.isOpen { open() }
-        let f = panel.frame
+        let f = hostWindow.frame
         let rect = button ?? {
             let p = NSEvent.mouseLocation
             return CGRect(x: p.x - f.minX, y: f.maxY - p.y, width: 0, height: 0)
         }()
+        if menuWindow != nil {
+            // The window shows it as a normal popover at the button.
+            state.share = .init(id: id, origin: .zero, arrowX: 0, arrowAtBottom: false, button: rect)
+            return
+        }
         let size = ShareBubble.size
         let full = size.height + MenuPanelState.arrowHeight
         let gap: CGFloat = 4
@@ -834,7 +1012,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         let top = below ? rect.maxY + gap : max(rect.minY - gap - full, 0)
         let left = min(max(rect.midX - size.width / 2, state.usable.lowerBound), state.usable.upperBound - size.width)
         shareCloseTask?.cancel()
-        state.share = .init(id: id, origin: CGPoint(x: left, y: top), arrowX: rect.midX - left, arrowAtBottom: !below)
+        state.share = .init(id: id, origin: CGPoint(x: left, y: top), arrowX: rect.midX - left, arrowAtBottom: !below, button: rect)
         fitWindow(shrinkLater: true)
         // One frame closed first (small, transparent), so it always swings open, also when the window had to grow.
         state.shareOpen = false
@@ -892,7 +1070,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         text.toolTip = String(localized: "Equalizer APO or AutoEQ filters, or an AirReps code, copied to the clipboard.")
         for item in [gallery, scan, file, text] { item.target = self }
         menu.items = [gallery, .separator(), scan, file, text]
-        guard let view = panel.contentView, let event = NSApp.currentEvent else { return }
+        guard let view = hostWindow.contentView, let event = NSApp.currentEvent else { return }
         menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
     }
 

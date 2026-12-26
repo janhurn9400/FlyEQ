@@ -12,7 +12,7 @@ struct BudsStatusButton: View {
 
     private var symbol: String {
         switch state {
-        case .saved: "earbuds"
+        case .saved: model.budsSymbol
         case .outdated: "arrow.triangle.2.circlepath"
         default: model.slotsFull ? "arrow.up.arrow.down" : "arrow.down.to.line"
         }

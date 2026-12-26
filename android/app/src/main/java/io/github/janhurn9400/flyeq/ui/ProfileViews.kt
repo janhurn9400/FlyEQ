@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.AlertDialog
@@ -162,7 +161,7 @@ fun NewEarbudsCard(model: AppModel) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.size(52.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Earbuds, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Icon(budsIcon(n.model), null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 Column(Modifier.weight(1f)) {
                     AnimatedContent(suggested, label = "title") { s ->

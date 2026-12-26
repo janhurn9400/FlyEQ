@@ -298,6 +298,7 @@ final class AppModel {
     /// The model the user picked in the community table (`CloneModels` id), for the chip connected now or, offline,
     /// the only one ever picked.
     var myModel: String? {
+        _ = modelChoices  // the choice lives in UserDefaults, which Observation does not see
         let d = UserDefaults.standard
         if let key = CloneModels.key(chipName: shownChipName) {
             if let id = d.string(forKey: ModelPicker.defaultsKey(key)), CloneModels.model(id: id) != nil { return id }
@@ -337,6 +338,28 @@ final class AppModel {
 
     /// Over-ear headphones (a "Max" model picked in the table): one battery, no case lid.
     var isHeadphones: Bool { CloneModels.model(id: myModel)?.headphones == true }
+
+    /// Symbol for the user's earbuds everywhere in the app: headphones on a Max model.
+    var budsSymbol: String { isHeadphones ? "headphones" : "earbuds" }
+
+    /// Bumped when the user picks a model, so everything that depends on `myModel` follows at once.
+    var modelChoices = 0
+
+    /// Symbol for a profile: the model its earbuds gave away or the user picked for it, else what its chip allows.
+    func symbol(for p: DeviceProfile) -> String {
+        if p.id == currentProfileID { return budsSymbol }
+        let picked = CloneModels.key(chipName: p.chip).flatMap { UserDefaults.standard.string(forKey: "cloneModel.\($0)@\(p.id.uuidString)") }
+        if let m = CloneModels.model(id: picked) ?? CloneModels.model(id: p.detectedModel) { return m.symbol }
+        let candidates = CloneModels.candidates(chipName: p.chip)
+        return !candidates.isEmpty && candidates.allSatisfy(\.headphones) ? "headphones" : "earbuds"
+    }
+
+    /// The model a received EQ was made on, when that is known to be another one than the user's.
+    func otherModel(_ preset: SharedPreset) -> CloneModel? {
+        guard let mine = myModel, let theirs = CloneModels.model(id: preset.origin?.model), theirs.id != mine,
+              !preset.isMade(forModel: mine, stock: stockCurves) else { return nil }
+        return theirs
+    }
 
     /// Which models to ask about, where the model matters (sharing, the gallery's "My Earbuds"): only while the user
     /// has not answered for this chip and the chip fits more than one model.
@@ -602,6 +625,9 @@ final class AppModel {
 
     /// Called when an EQ editor closes. If this EQ was created by "New EQ" and never touched (still a flat basic
     /// curve on its default base), it is removed, so opening "New EQ" and leaving again saves nothing.
+    /// The Mac menu moves between bubble and window: the editor that disappears lives on in the other one.
+    @ObservationIgnored var movesEditor = false
+
     func discardUntouchedDraft(_ id: UUID) {
         guard draftEQs.contains(id) else { return }
         draftEQs.remove(id)

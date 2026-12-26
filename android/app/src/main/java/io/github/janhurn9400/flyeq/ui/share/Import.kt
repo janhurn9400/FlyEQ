@@ -1,7 +1,5 @@
 package io.github.janhurn9400.flyeq.ui.share
 
-import io.github.janhurn9400.flyeq.race.SharedPreset
-import androidx.compose.foundation.layout.offset
 import android.content.Context
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -9,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,21 +15,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Notes
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
-import io.github.janhurn9400.flyeq.ui.ExpressiveMenu
-import io.github.janhurn9400.flyeq.ui.MenuAction
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -39,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -50,21 +50,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.race.CloneModel
+import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.race.PresetLibrary
+import io.github.janhurn9400.flyeq.race.STANDARD_PRESET
+import io.github.janhurn9400.flyeq.race.SharedPreset
+import io.github.janhurn9400.flyeq.race.adaptedTo
 import io.github.janhurn9400.flyeq.race.displayBands
 import io.github.janhurn9400.flyeq.ui.AppColor
+import io.github.janhurn9400.flyeq.ui.ExpressiveMenu
+import io.github.janhurn9400.flyeq.ui.MenuAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -157,7 +166,13 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
     // With the list full: pick an EQ to delete first, the preview stays until then.
     val makeRoom = io.github.janhurn9400.flyeq.ui.rememberMakeRoom(model)
 
-    preset?.let { p ->
+    preset?.let { original ->
+        val stock by model.stockCurves.collectAsStateWithLifecycle()
+        val other = remember(original, stock, buds) { model.otherModel(original) }
+        val adapted = remember(original, stock, buds) { if (other == null) null else original.adaptedTo(model.myModel(), stock) }
+        // Off by default: the EQ comes as it was made, the adapted version is there to try.
+        var adapts by remember(original) { mutableStateOf(false) }
+        val p = if (adapts && adapted != null) adapted else original
         val theme = PresetTheme.at(p.theme)
         val dark = theme.plainDark ?: io.github.janhurn9400.flyeq.ui.isAppDark()
         val primary = if (dark) Color.White else Color(0xFF111118)
@@ -190,10 +205,11 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                             Text(stringResource(R.string.import_other_chip, p.chip), color = AppColor.warn, style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(start = 6.dp))
                         }
+                    } else if (other != null) {
+                        ModelMismatch(original, other, CloneModels.model(model.myModel()), adapted != null, adapts, { adapts = it }, primary, secondary)
                     } else {
                         // Where it was made and what that means here: the curve adds to a factory tuning, so it sounds
                         // as intended only on the same tuning.
-                        val stock by model.stockCurves.collectAsStateWithLifecycle()
                         val device = p.origin?.device
                         val note = when (p.tuningMatch(stock)) {
                             SharedPreset.TuningMatch.FLAT -> device?.let { stringResource(R.string.import_made_on, it) }
@@ -203,7 +219,7 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                                 ?: stringResource(R.string.import_base_note)
                         }
                         if (note != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Earbuds, null, Modifier.size(16.dp), tint = secondary)
+                            Icon(io.github.janhurn9400.flyeq.ui.budsIcon(CloneModels.model(p.origin?.model)), null, Modifier.size(16.dp), tint = secondary)
                             Text(note, color = secondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(start = 6.dp))
                         }
@@ -248,6 +264,40 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
             },
             dismissButton = { TextButton(onClick = model::dismissIncoming) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** Made on another model: said clearly, with the choice to hear it adapted. Adding it as it is stays one tap away. */
+@Composable
+private fun ModelMismatch(preset: SharedPreset, other: CloneModel, mine: CloneModel?, canAdapt: Boolean, adapts: Boolean,
+                          onAdapt: (Boolean) -> Unit, primary: Color, secondary: Color) {
+    val name = mine?.name.orEmpty()
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AppColor.warn.copy(alpha = 0.14f)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Rounded.Warning, null, Modifier.size(20.dp), tint = AppColor.warn)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.import_mismatch_title, other.name), color = primary, style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(when {
+                    // Its curve sits on the standard tuning, and every pair brings its own.
+                    preset.base == STANDARD_PRESET.raw -> R.string.import_mismatch_standard
+                    other.headphones != (mine?.headphones == true) -> R.string.import_mismatch_kind
+                    else -> R.string.import_mismatch_other
+                }, name), color = secondary, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (canAdapt) Row(
+            Modifier.fillMaxWidth().toggleable(adapts, role = Role.Switch, onValueChange = onAdapt),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.import_adapt), color = primary, style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.import_adapt_detail), color = secondary, style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(adapts, null)
+        }
     }
 }
 

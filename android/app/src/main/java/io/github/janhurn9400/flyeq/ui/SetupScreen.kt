@@ -49,7 +49,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Shield
@@ -270,7 +269,7 @@ private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPe
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 460.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Title(stringResource(R.string.setup_earbuds), stringResource(R.string.setup_earbuds_detail))
-        StatusPane(c, buds)
+        StatusPane(model, c, buds)
         val chip = buds.chip
         val newEarbuds by model.newEarbuds.collectAsStateWithLifecycle()
         val offersUnknown by model.offersUnknownReport.collectAsStateWithLifecycle()
@@ -332,7 +331,7 @@ private fun TaskCard(icon: ImageVector, title: String, detail: String, onClick: 
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StatusPane(c: Connection, buds: BudsState) {
+private fun StatusPane(model: AppModel, c: Connection, buds: BudsState) {
     val ready = c is Connection.Ready
     val name = when (c) {
         is Connection.Ready -> c.name
@@ -348,7 +347,7 @@ private fun StatusPane(c: Connection, buds: BudsState) {
         Box(contentAlignment = Alignment.Center) {
             val fill by animateColorAsState(if (ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "fill")
             Box(Modifier.size(52.dp).rotate(if (ready) 0f else angle).clip(MaterialShapes.Cookie9Sided.toShape()).background(fill))
-            Icon(Icons.Rounded.Earbuds, null, Modifier.size(26.dp),
+            Icon(budsIcon(model), null, Modifier.size(26.dp),
                 tint = if (ready) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(Modifier.weight(1f)) {

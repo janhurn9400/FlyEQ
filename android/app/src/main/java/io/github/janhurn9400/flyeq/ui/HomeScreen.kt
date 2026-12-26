@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Terminal
@@ -216,7 +215,7 @@ private fun Page(
                             icon = {
                                 Icon(
                                     when (t) {
-                                        Tab.OVERVIEW -> Icons.Rounded.Earbuds
+                                        Tab.OVERVIEW -> budsIcon(model)
                                         Tab.EQUALIZER -> Icons.Rounded.Equalizer
                                         Tab.SETTINGS -> Icons.Rounded.Settings
                                     },

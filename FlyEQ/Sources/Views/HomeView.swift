@@ -82,7 +82,7 @@ struct HomeView: View {
     private var tabView: some View {
         TabView(selection: Binding(get: { wide && tab == .overview ? .equalizer : tab }, set: { tab = $0 })) {
             if !wide {
-                Tab("Overview", systemImage: "earbuds", value: HomeTab.overview) { overview }
+                Tab("Overview", systemImage: model.budsSymbol, value: HomeTab.overview) { overview }
             }
             Tab("Equalizer", systemImage: "slider.vertical.3", value: HomeTab.equalizer) {
                 if wide { sideBySide { equalizer } } else { equalizer }
@@ -212,7 +212,7 @@ struct HomeView: View {
                         ForEach(model.budsEQs) { eq in customRow(eq) }
                         ForEach(model.unknownSlots) { slot in unknownSlotRow(slot) }
                     } header: {
-                        Label("Custom Equalizer · On the Earbuds", systemImage: "earbuds")
+                        Label("Custom Equalizer · On the Earbuds", systemImage: model.budsSymbol)
                     } footer: {
                         Text("Saved on the earbuds (up to 4): they sound like this without the app and after a restart.")
                     }
@@ -318,7 +318,7 @@ struct HomeView: View {
     private func unknownSlotRow(_ slot: CustomSlot) -> some View {
         HStack {
             Button { model.playSlot(slot.index) } label: {
-                EQRowLabel(title: String(localized: "EQ on the Earbuds · Slot \(slot.index + 1)"), symbol: "earbuds",
+                EQRowLabel(title: String(localized: "EQ on the Earbuds · Slot \(slot.index + 1)"), symbol: model.budsSymbol,
                            selected: model.eqChoice == .slot(slot.index), pending: model.pendingSlot == slot.index)
             }
             .disabled(!model.canWrite || slot.selection == nil)

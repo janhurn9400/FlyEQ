@@ -15,7 +15,6 @@ import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
@@ -335,7 +334,7 @@ private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState,
     }
     Box {
         PresetRow(
-            title = title, icon = Icons.Rounded.Earbuds,
+            title = title, icon = budsIcon(model),
             curve = db, selected = selected, pending = pending, enabled = canUse,
             onClick = { model.playSlot(entry.slot.index) }, onLongClick = { menu = true },
             extra = {
@@ -541,7 +540,7 @@ private fun BudsButton(model: AppModel, eq: CustomEQ, buds: BudsState) {
             ) {
                 Icon(
                     when (state) {
-                        is AppModel.BudsSlotState.Saved -> Icons.Rounded.Earbuds
+                        is AppModel.BudsSlotState.Saved -> budsIcon(model)
                         is AppModel.BudsSlotState.Outdated -> Icons.Rounded.Sync
                         else -> Icons.Rounded.Download
                     },

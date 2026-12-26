@@ -20,7 +20,7 @@ struct ProfileMenu: View {
                             Text(p.name)
                             Text(subtitle(p))
                         } icon: {
-                            Image(systemName: symbol(p))
+                            Image(systemName: model.symbol(for: p))
                         }
                         .tag(Optional(p.id))
                     }
@@ -85,11 +85,6 @@ struct ProfileMenu: View {
             .lineLimit(1)
     }
 
-    private func symbol(_ p: DeviceProfile) -> String {
-        CloneModels.candidates(chipName: p.chip).allSatisfy(\.headphones) && p.chip != nil
-            && !CloneModels.candidates(chipName: p.chip).isEmpty ? "headphones" : "earbuds"
-    }
-
     private func subtitle(_ p: DeviceProfile) -> String {
         if p.id == model.connectedProfileID { return String(localized: "Connected") }
         if let seen = p.lastSeen { return String(localized: "Last connected \(seen.formatted(.relative(presentation: .named)))") }
@@ -143,7 +138,7 @@ struct NewEarbudsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Image(systemName: new.model?.headphones == true ? "headphones" : "earbuds")
+                Image(systemName: new.model?.symbol ?? "earbuds")
                     .font(.system(size: 22, weight: .medium))
                     .foregroundStyle(AppColor.accent)
                     .symbolEffect(.bounce, options: .nonRepeating, value: new)

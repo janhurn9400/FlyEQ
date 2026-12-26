@@ -777,6 +777,13 @@ class AppModel(private val app: Application) {
     /** Over-ear headphones (a "Max" model picked in the table): one battery, no case lid. */
     fun isHeadphones(): Boolean = CloneModels.model(myModel())?.headphones == true
 
+    /** The model a received EQ was made on, when that is known to be another one than the user's. */
+    fun otherModel(preset: SharedPreset): CloneModel? {
+        val mine = myModel() ?: return null
+        val theirs = CloneModels.model(preset.origin?.model) ?: return null
+        return theirs.takeIf { it.id != mine && !preset.isMadeFor(mine, _stockCurves.value) }
+    }
+
     /**
      * Which models to ask about where the model matters (sharing, the gallery's "My earbuds"): only while the user has not
      * answered for this chip and the chip fits more than one model.

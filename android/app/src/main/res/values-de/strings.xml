@@ -675,6 +675,12 @@
     <string name="gallery_mine_model">EQs, die auf %1$s oder auf Earbuds mit denselben Werks-Abstimmungen wie deine gemacht wurden.</string>
     <string name="gallery_mine_connect">Verbinde deine Earbuds einmal, damit FlyEQ ihre Werks-Abstimmung kennt. Wenn du dein Modell unter Einstellungen › Über diese Earbuds wählst, findest du mehr.</string>
     <string name="gallery_mine_tuning">EQs, die auf Earbuds mit denselben Werks-Abstimmungen wie deine gemacht wurden. Wähle dein Modell unter Einstellungen › Über diese Earbuds, um auch EQs vom gleichen Modell zu sehen.</string>
+    <string name="import_mismatch_title">Gemacht für %1$s</string>
+    <string name="import_mismatch_standard">Auf %1$s bleibt der Charakter erhalten, er klingt aber nicht genau gleich.</string>
+    <string name="import_mismatch_kind">Kopfhörer und In-Ears brauchen sehr unterschiedliche EQs: Auf %1$s kann er deutlich daneben klingen.</string>
+    <string name="import_mismatch_other">Auf %1$s kann er anders klingen.</string>
+    <string name="import_adapt">An meine anpassen</string>
+    <string name="import_adapt_detail">Gleicht die unterschiedlichen Werks-Abstimmungen aus. Eine Schätzung: Lass deine Ohren entscheiden.</string>
     <string name="import_made_on">Gemacht auf %1$s.</string>
     <string name="import_same_tuning">Gemacht auf %1$s, Earbuds wie deine: klingt wie gedacht.</string>
     <string name="import_other_tuning">Gemacht auf %1$s, Earbuds mit anderer Abstimmung als deine: gleicher Charakter, nicht ganz derselbe Klang.</string>

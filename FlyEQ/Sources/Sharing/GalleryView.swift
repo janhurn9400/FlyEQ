@@ -72,7 +72,7 @@ struct GalleryView: View {
                     Menu {
                         Picker("Show", selection: $mineOnly.animation(.smooth)) {
                             Label("All Earbuds", systemImage: "square.grid.2x2").tag(false)
-                            Label("My Earbuds", systemImage: "earbuds").tag(true)
+                            Label("My Earbuds", systemImage: model.budsSymbol).tag(true)
                         }
                     } label: {
                         Label("Filter", systemImage: mineOnly ? "line.3.horizontal.decrease.circle.fill"
@@ -188,7 +188,7 @@ struct GalleryView: View {
             String(localized: "EQs made on earbuds with the same factory tunings as yours. Pick your model in Settings to also see EQs from the same model.")
         }
         return HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "earbuds")
+            Image(systemName: model.budsSymbol)
                 .font(.title3)
                 .foregroundStyle(.tint)
             VStack(alignment: .leading, spacing: 8) {
@@ -281,7 +281,7 @@ private struct GalleryTile: View {
             Spacer(minLength: 0)
             if let device = entry.preset.origin?.device {
                 // Where it was made: on other earbuds the same curve keeps its character but sounds a little different.
-                Label(device, systemImage: "earbuds")
+                Label(device, systemImage: CloneModels.model(id: entry.preset.origin?.model)?.symbol ?? "earbuds")
                     .font(.app(.caption, weight: .medium))
                     .foregroundStyle(mine ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     .lineLimit(1)

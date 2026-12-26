@@ -507,7 +507,8 @@ struct EarbudsCheck: View {
 
     private var status: some View {
         HStack(spacing: 14) {
-            Image(systemName: "earbuds")
+            Image(systemName: model.budsSymbol)
+                .contentTransition(.symbolEffect(.replace))
                 .font(.system(size: 26))
                 .foregroundStyle(model.isReady ? AppColor.accent : .secondary)
                 .symbolEffect(.pulse, isActive: !model.isReady)

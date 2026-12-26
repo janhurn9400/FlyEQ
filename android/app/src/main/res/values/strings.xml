@@ -677,6 +677,12 @@
     <string name="gallery_mine_model">EQs made on %1$s or on earbuds with the same factory tunings as yours.</string>
     <string name="gallery_mine_connect">Connect your earbuds once so FlyEQ knows their factory tuning. Picking your model in Settings › About these earbuds finds more.</string>
     <string name="gallery_mine_tuning">EQs made on earbuds with the same factory tunings as yours. Pick your model in Settings › About these earbuds to also see EQs from the same model.</string>
+    <string name="import_mismatch_title">Made for the %1$s</string>
+    <string name="import_mismatch_standard">On your %1$s it keeps its character, but will not sound exactly the same.</string>
+    <string name="import_mismatch_kind">Headphones and in-ears need very different EQs: on your %1$s it can sound clearly off.</string>
+    <string name="import_mismatch_other">On your %1$s it may sound different.</string>
+    <string name="import_adapt">Adapt to my earbuds</string>
+    <string name="import_adapt_detail">Balances the different factory tunings. An estimate: let your ears decide.</string>
     <string name="import_made_on">Made on %1$s.</string>
     <string name="import_same_tuning">Made on %1$s, earbuds like yours: it sounds as intended.</string>
     <string name="import_other_tuning">Made on %1$s, earbuds tuned differently from yours: same character, not quite the same sound.</string>

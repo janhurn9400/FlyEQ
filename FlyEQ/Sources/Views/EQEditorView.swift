@@ -103,6 +103,7 @@ struct EQEditorView: View {
             }
             // Known earbuds that connect meanwhile are offered, not switched to under the editor.
             .onDisappear {
+                guard !model.movesEditor else { return }
                 model.isEditing = false
                 model.discardUntouchedDraft(id)
             }

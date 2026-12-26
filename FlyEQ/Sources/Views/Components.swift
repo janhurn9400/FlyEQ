@@ -12,7 +12,8 @@ struct StatusHeader: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "earbuds")
+            Image(systemName: model.budsSymbol)
+                .contentTransition(.symbolEffect(.replace))
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(model.isReady ? AppColor.accent : .secondary)
                 .symbolEffect(.pulse, isActive: !model.isReady)
@@ -306,7 +307,7 @@ struct EQPresetList: View {
     private var customList: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !model.budsEQs.isEmpty || !model.unknownSlots.isEmpty {
-                Label("On the Earbuds", systemImage: "earbuds")
+                Label("On the Earbuds", systemImage: model.budsSymbol)
                     .font(.app(.caption, weight: .demiBold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
@@ -351,7 +352,7 @@ struct EQPresetList: View {
 
     /// A slot holding a curve this device does not know (saved from another device or app): play it, or take it in.
     private func unknownSlotRow(_ slot: CustomSlot) -> some View {
-        EQMenuRow(title: String(localized: "EQ on the Earbuds · Slot \(slot.index + 1)"), symbol: "earbuds",
+        EQMenuRow(title: String(localized: "EQ on the Earbuds · Slot \(slot.index + 1)"), symbol: model.budsSymbol,
                   selected: model.eqChoice == .slot(slot.index),
                   applyEnabled: model.canWrite && slot.selection != nil,
                   onEdit: adoptAction(slot)) { model.playSlot(slot.index) }
