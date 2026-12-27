@@ -61,7 +61,7 @@ import java.util.Date
 import kotlin.math.roundToInt
 
 /** What the battery log says, computed off the main thread (the analysis walks every sample). */
-class BatterySummary(h: BatteryHistory, battery: Battery?, noise: NoiseControl?) {
+class BatterySummary(h: BatteryHistory, battery: Battery?, noise: NoiseControl?, headphones: Boolean) {
     var remaining: Double? = null
     /** The remaining time is for the current noise mode (false: across all modes, not enough in this one yet). */
     var modeSpecific = false
@@ -74,10 +74,11 @@ class BatterySummary(h: BatteryHistory, battery: Battery?, noise: NoiseControl?)
     val measuredPercent: Int
 
     init {
+        val sides = sides(headphones)
         val left = battery?.left?.takeIf { !it.charging }?.percent
         val right = battery?.right?.takeIf { !it.charging }?.percent
         for ((side, level) in listOf(BatteryHistory.Side.LEFT to left, BatteryHistory.Side.RIGHT to right)) {
-            if (level == null || level <= 0) continue
+            if (side !in sides || level == null || level <= 0) continue
             val r = h.rate(side, noise?.raw) ?: continue
             val t = level * r.minutesPerPercent * 60
             if (remaining == null || t < remaining!!) {
@@ -86,14 +87,19 @@ class BatterySummary(h: BatteryHistory, battery: Battery?, noise: NoiseControl?)
                 modeSpecific = r.modeSpecific
             }
         }
-        for (side in listOf(BatteryHistory.Side.LEFT, BatteryHistory.Side.RIGHT)) {
+        for (side in sides) {
             fullCharge[side] = h.fullCharge(side)
             health[side] = h.healthChange(side)
             weekly[side] = h.weeklyFullCharge(side)
         }
-        for (side in BatteryHistory.Side.entries) cycles[side] = h.chargeCycles(side)
-        measuredPercent = maxOf(h.drains(BatteryHistory.Side.LEFT).sumOf { it.percent },
-            h.drains(BatteryHistory.Side.RIGHT).sumOf { it.percent })
+        for (side in if (headphones) sides else BatteryHistory.Side.entries) cycles[side] = h.chargeCycles(side)
+        measuredPercent = sides.maxOf { side -> h.drains(side).sumOf { it.percent } }
+    }
+
+    companion object {
+        /** Over-ear headphones have one battery, reported in the right slot (see `BatteryRow`). */
+        fun sides(headphones: Boolean) =
+            if (headphones) listOf(BatteryHistory.Side.RIGHT) else listOf(BatteryHistory.Side.LEFT, BatteryHistory.Side.RIGHT)
     }
 
     /** A noticeably weaker side: the shorter full charge is at least 15 % below the longer one. */
@@ -113,8 +119,10 @@ private fun rememberSummary(model: AppModel): BatterySummary? {
     val buds by model.buds.collectAsStateWithLifecycle()
     val battery = buds.battery
     val noise = buds.noiseControl
-    val summary by produceState<BatterySummary?>(null, history, battery, noise) {
-        value = withContext(Dispatchers.Default) { BatterySummary(history, battery, noise) }
+    val picked by model.cloneModels.collectAsStateWithLifecycle()
+    val headphones = remember(picked, buds.chip, buds.deviceInfo, history) { model.isHeadphones() }
+    val summary by produceState<BatterySummary?>(null, history, battery, noise, headphones) {
+        value = withContext(Dispatchers.Default) { BatterySummary(history, battery, noise, headphones) }
     }
     return summary
 }
@@ -160,6 +168,8 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
     val history by model.batteryLog.history.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
     val summary = rememberSummary(model)
+    val headphones = model.isHeadphones()
+    val sides = BatterySummary.sides(headphones)
     var range by rememberSaveable { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -176,7 +186,7 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
                         val remaining = summary?.remaining
                         if (remaining != null) {
                             Text(batteryDuration(remaining), style = MaterialTheme.typography.headlineMedium)
-                            val runsOut = stringResource(if (summary.limitingSide == BatteryHistory.Side.LEFT)
+                            val runsOut = stringResource(if (headphones) R.string.battery_runs_out else if (summary.limitingSide == BatteryHistory.Side.LEFT)
                                 R.string.battery_left_runs_out else R.string.battery_right_runs_out)
                             val noise = buds.noiseControl
                             Text(
@@ -209,8 +219,8 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
                             Text(stringResource(R.string.battery_no_readings), color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(vertical = 40.dp).align(Alignment.CenterHorizontally))
                         } else {
-                            LevelChart(points, since, now)
-                            Legend(listOf(stringResource(R.string.battery_left) to MaterialTheme.colorScheme.primary,
+                            LevelChart(points, since, now, headphones)
+                            if (!headphones) Legend(listOf(stringResource(R.string.battery_left) to MaterialTheme.colorScheme.primary,
                                 stringResource(R.string.battery_right) to rightColor,
                                 stringResource(R.string.battery_case) to MaterialTheme.colorScheme.outline))
                         }
@@ -222,7 +232,7 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
             item {
                 Section(stringResource(R.string.battery_full_charge)) {
                     Column {
-                        for (side in listOf(BatteryHistory.Side.LEFT, BatteryHistory.Side.RIGHT)) {
+                        for (side in sides) {
                             val hours = summary?.fullCharge?.get(side)
                             val health = summary?.health?.get(side)
                             ListItem(
@@ -246,12 +256,13 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
                                     Text(hours?.let { batteryDuration(it * 3600) } ?: stringResource(R.string.battery_not_yet),
                                         style = MaterialTheme.typography.bodyLarge)
                                 },
-                            ) { Text(stringResource(if (side == BatteryHistory.Side.LEFT) R.string.battery_left else R.string.battery_right)) }
+                            ) { Text(stringResource(if (headphones) R.string.battery_headphones
+                                else if (side == BatteryHistory.Side.LEFT) R.string.battery_left else R.string.battery_right)) }
                         }
                         val weekly = summary?.weekly.orEmpty()
                         if (weekly.values.any { it.size >= 2 }) {
                             WeeklyChart(weekly[BatteryHistory.Side.LEFT].orEmpty(), weekly[BatteryHistory.Side.RIGHT].orEmpty(),
-                                Modifier.padding(16.dp))
+                                headphones, Modifier.padding(16.dp))
                         }
                         summary?.imbalance?.let { (weaker, by) ->
                             val p = (by * 100).roundToInt()
@@ -267,8 +278,8 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
             item {
                 Section(stringResource(R.string.battery_cycles)) {
                     Column {
-                        for (side in BatteryHistory.Side.entries) {
-                            val name = stringResource(when (side) {
+                        for (side in if (headphones) sides else BatteryHistory.Side.entries) {
+                            val name = stringResource(if (headphones) R.string.battery_headphones else when (side) {
                                 BatteryHistory.Side.LEFT -> R.string.battery_left
                                 BatteryHistory.Side.RIGHT -> R.string.battery_right
                                 BatteryHistory.Side.CASE -> R.string.battery_case
@@ -323,7 +334,7 @@ private fun Legend(items: List<Pair<String, Color>>) {
 
 /** Left, right and case over the chosen range; a gap in the log breaks the line. */
 @Composable
-private fun LevelChart(points: List<BatterySample>, since: Double, now: Double) {
+private fun LevelChart(points: List<BatterySample>, since: Double, now: Double, headphones: Boolean) {
     val left = MaterialTheme.colorScheme.primary
     val case = MaterialTheme.colorScheme.outline
     val grid = MaterialTheme.colorScheme.outlineVariant
@@ -332,7 +343,8 @@ private fun LevelChart(points: List<BatterySample>, since: Double, now: Double) 
         fun x(t: Double) = ((t - since) / span * size.width).toFloat()
         fun y(level: Int) = size.height * (1 - level / 100f)
         for (l in listOf(0, 50, 100)) drawLine(grid, Offset(0f, y(l)), Offset(size.width, y(l)), 1.dp.toPx())
-        for ((side, color) in listOf(BatteryHistory.Side.CASE to case, BatteryHistory.Side.RIGHT to rightColor, BatteryHistory.Side.LEFT to left)) {
+        for ((side, color) in if (headphones) listOf(BatteryHistory.Side.RIGHT to left)
+            else listOf(BatteryHistory.Side.CASE to case, BatteryHistory.Side.RIGHT to rightColor, BatteryHistory.Side.LEFT to left)) {
             val path = Path()
             var last: Double? = null
             for (p in points) {
@@ -352,7 +364,7 @@ private fun LevelChart(points: List<BatterySample>, since: Double, now: Double) 
 
 /** A full charge per measured week: a falling line is a battery that holds less. */
 @Composable
-private fun WeeklyChart(left: List<BatteryHistory.Week>, right: List<BatteryHistory.Week>, modifier: Modifier) {
+private fun WeeklyChart(left: List<BatteryHistory.Week>, right: List<BatteryHistory.Week>, headphones: Boolean, modifier: Modifier) {
     val leftColor = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -364,7 +376,7 @@ private fun WeeklyChart(left: List<BatteryHistory.Week>, right: List<BatteryHist
             fun x(t: Double) = ((t - t0) / (t1 - t0) * size.width).toFloat()
             fun y(h: Double) = (size.height * (1 - h / top)).toFloat()
             drawLine(grid, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-            for ((weeks, color) in listOf(right to rightColor, left to leftColor)) {
+            for ((weeks, color) in listOf(right to if (headphones) leftColor else rightColor, left to leftColor)) {
                 val path = Path()
                 weeks.forEachIndexed { i, w -> if (i == 0) path.moveTo(x(w.time), y(w.hours)) else path.lineTo(x(w.time), y(w.hours)) }
                 drawPath(path, color, style = Stroke(2.dp.toPx()))
@@ -372,6 +384,6 @@ private fun WeeklyChart(left: List<BatteryHistory.Week>, right: List<BatteryHist
             }
         }
         Spacer(Modifier.height(2.dp))
-        Legend(listOf(stringResource(R.string.battery_left) to leftColor, stringResource(R.string.battery_right) to rightColor))
+        if (!headphones) Legend(listOf(stringResource(R.string.battery_left) to leftColor, stringResource(R.string.battery_right) to rightColor))
     }
 }

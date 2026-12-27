@@ -107,11 +107,14 @@ data class CustomEQ(
         return copy(tone = t, bands = ToneEQ.bands(t))
     }
 
-    /** Back to 0 dB: basic stays basic, everything else becomes ten flat bands. */
+    /** Back to 0 dB. The user's own parametric bands stay (frequency, Q, type, on/off), only their gain goes. */
     fun reset(): CustomEQ = copy(
         tone = listOf(0.0, 0.0, 0.0),
-        bands = if (mode == EQMode.BASIC) ToneEQ.bands(listOf(0.0, 0.0, 0.0)) else GraphicEQ.bands(emptyList()),
-        mode = if (mode == EQMode.PARAMETRIC) EQMode.GRAPHIC else mode,
+        bands = when (mode) {
+            EQMode.BASIC -> ToneEQ.bands(listOf(0.0, 0.0, 0.0))
+            EQMode.GRAPHIC -> GraphicEQ.bands(emptyList())
+            EQMode.PARAMETRIC -> bands.map { it.copy(gain = 0.0) }
+        },
     )
 
     companion object {

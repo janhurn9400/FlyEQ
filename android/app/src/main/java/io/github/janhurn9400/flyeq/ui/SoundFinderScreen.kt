@@ -137,7 +137,7 @@ class SoundFinderRunner(private val model: AppModel) {
     val hadInconsistency get() = search.checks.contains(false)
 
     fun start() {
-        if (phase != Phase.INTRO) return
+        if (phase != Phase.INTRO || model.isBusyWithEarbuds()) return
         previous = model.choice(model.buds.value)
         phase = Phase.RUNNING
         play(Side.A)
@@ -240,8 +240,9 @@ class SoundFinderRunner(private val model: AppModel) {
 
     /** Cancel or discard: what played before. */
     fun cancel() {
+        if (phase == Phase.INTRO) return // nothing played yet, a preview elsewhere goes on
         model.endPreview()
-        if (phase != Phase.INTRO) model.restore(previous)
+        model.restore(previous)
     }
 
     private fun trims(a: List<Double>, b: List<Double>): Pair<Double, Double> =
@@ -358,7 +359,8 @@ private fun Intro(model: AppModel, finder: SoundFinderRunner) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val curves by model.stockCurves.collectAsStateWithLifecycle()
     var playing by remember { mutableStateOf(model.isMusicPlaying()) }
-    LaunchedEffect(Unit) { while (true) { playing = model.isMusicPlaying(); delay(500) } }
+    var busy by remember { mutableStateOf(model.isBusyWithEarbuds()) }
+    LaunchedEffect(Unit) { while (true) { playing = model.isMusicPlaying(); busy = model.isBusyWithEarbuds(); delay(500) } }
     val usable = model.canUseHearing(buds) && curves[finder.base] != null
     val hearing by model.hearing.collectAsStateWithLifecycle()
 
@@ -372,6 +374,7 @@ private fun Intro(model: AppModel, finder: SoundFinderRunner) {
     if (hearing?.enabled == true) Bullet(stringResource(R.string.sound_finder_bullet_hearing))
     if (!AppModel.canWrite(buds)) Check(false, stringResource(R.string.hearing_check_connect))
     else if (!usable) Check(false, stringResource(R.string.hearing_check_chip))
+    else if (busy) Check(false, stringResource(R.string.earbuds_busy))
     Check(playing, stringResource(if (playing) R.string.sound_finder_music_ok else R.string.sound_finder_music))
     AnimatedVisibility(!playing) {
         MusicAppButton { app, onClick ->
@@ -383,7 +386,7 @@ private fun Intro(model: AppModel, finder: SoundFinderRunner) {
         }
     }
     // The page's main action: full width and taller, like the start of a test on iOS.
-    Button(onClick = finder::start, enabled = usable, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+    Button(onClick = finder::start, enabled = usable && !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Icon(Icons.Rounded.PlayArrow, null)
         Text(stringResource(R.string.hearing_start), Modifier.padding(start = 8.dp))
     }

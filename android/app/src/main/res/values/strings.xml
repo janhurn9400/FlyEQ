@@ -494,6 +494,7 @@
     <string name="hearing_bullet_tap">Tap as soon as you hear a tone, even a very faint one. Each pitch comes back a few times, from quiet to louder: that makes the result exact. Sometimes nothing plays: then don\'t tap.</string>
     <string name="hearing_bullet_time">About 5 minutes: right ear first, then left.</string>
     <string name="hearing_bullet_medical">Not a medical test. It compares how well you hear different pitches, not how well you hear overall.</string>
+    <string name="earbuds_busy">The earbuds are playing another test or preview. Close it first.</string>
     <string name="hearing_check_connect">Connect the earbuds first.</string>
     <string name="hearing_check_chip">Only for earbuds whose factory tunings FlyEQ knows (AB157x).</string>
     <string name="hearing_check_output">Choose the earbuds as the audio output</string>
@@ -625,6 +626,7 @@
     <string name="battery_time_left">Time left</string>
     <string name="battery_learning">Still learning</string>
     <string name="battery_learning_detail">FlyEQ estimates the time left once it has seen your earbuds use about %1$d %% while you listen (so far %2$d %%). Listen with FlyEQ connected; the app may stay in the background.</string>
+    <string name="battery_runs_out">the battery runs out</string>
     <string name="battery_left_runs_out">the left earbud runs out</string>
     <string name="battery_right_runs_out">the right earbud runs out</string>
     <string name="battery_until_mode">Listening with %1$s, until %2$s.</string>

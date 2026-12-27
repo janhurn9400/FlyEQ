@@ -209,8 +209,12 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
         is Connection.Reconnecting -> c.name
         else -> stringResource(R.string.earbuds)
     }
-    val offline = c is Connection.Ready && !shows && (newEarbuds != null || profileName != null)
-    val status = if (offline || (profileName != null && c !is Connection.Ready && c !is Connection.Connecting)) offlineStatus(model) else statusText(c, buds)
+    // Earbuds that answer nothing are not recognised either, but the hint says what to do.
+    val connectedID by model.connectedProfileID.collectAsStateWithLifecycle()
+    // Linked, but still reading which earbuds these are.
+    val resolving = c is Connection.Ready && !buds.isSilent && newEarbuds == null && connectedID == null
+    val offline = c is Connection.Ready && !shows && !resolving && !buds.isSilent && (newEarbuds != null || profileName != null)
+    val status = if (resolving) stringResource(R.string.status_connecting) else if (offline || (profileName != null && c !is Connection.Ready && c !is Connection.Connecting)) offlineStatus(model) else statusText(c, buds)
     val spin = rememberInfiniteTransition(label = "spin")
     val angle by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "angle")
     val settle by animateFloatAsState(if (ready) 0f else 1f, MaterialTheme.motionScheme.slowSpatialSpec(), label = "settle")
@@ -247,7 +251,8 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
                     LoadingIndicator(Modifier.size(40.dp))
                 }
             }
-            if (!offline) Hint(model, c, buds, onRequestPermission)
+            val connected by model.connectedBuds.collectAsStateWithLifecycle()
+            if (!offline && !resolving) Hint(model, c, connected, onRequestPermission)
         }
     }
 }

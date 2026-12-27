@@ -80,6 +80,8 @@ class FunctionTest(private val model: AppModel) {
 
     private var backup: DeviceSettings? = null
     private var backupCustom: String? = null
+    /** What played, also when it came from a slot on the earbuds. */
+    private var backupChoice: AppModel.Choice? = null
     private var wrote = false
     /** The EQ group step switched with `0x0900`; the settings byte may not show it, so the preset is set again. */
     private var switchedGroup = false
@@ -140,6 +142,7 @@ class FunctionTest(private val model: AppModel) {
             // Save the state before the first change (read, then write, then read back).
             backup = runCatching { session.readSettings() }.getOrNull()
             backupCustom = model.activeCustomID.value
+            backupChoice = model.choice(state)
         }
         set(Outcome.RUNNING, null)
         when (val k = step.kind) {
@@ -207,6 +210,8 @@ class FunctionTest(private val model: AppModel) {
         val custom = backupCustom
         if (custom != null) {
             model.applyCustom(custom)
+        } else if (backupChoice != null && backupChoice !is AppModel.Choice.Preset) {
+            if (model.choice(state) != backupChoice) model.restore(backupChoice) // it played from its slot
         } else {
             b?.eqPreset?.let { p ->
                 if (switchedGroup || state.customEQ != null || state.eqPreset != p) runCatching { session.setEQPreset(p) }.onFailure { ok = false }

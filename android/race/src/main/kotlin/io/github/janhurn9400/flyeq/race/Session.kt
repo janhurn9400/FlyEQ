@@ -110,6 +110,11 @@ data class BudsState(
     val transparencyGain: Int? = null,
     /** The last `0x2100/09` info answer (payload from `09`): byte 1 is Flycc's project id ([CloneModels.detect]). */
     val deviceInfo: ByteArray? = null,
+    /** [battery] and [settings] were read on this connection. They stay over a short disconnect, so they can be older. */
+    val batteryCurrent: Boolean = false,
+    val settingsCurrent: Boolean = false,
+    /** Set by the app for a profile looked at offline: how many factory presets its earbuds have. */
+    val offlinePresetCount: Int? = null,
 ) {
     val noiseControl: NoiseControl? get() = settings?.noiseControl
     /** Whether this chip has the transparency level (firmware traced: AB1571 only). */
@@ -180,6 +185,12 @@ class BudsSession(
     private var chipTask: Deferred<Unit>? = null
     /** Any packet arrived since the link became ready. */
     private var heardOnThisLink = false
+    /**
+     * Counts connections. Work that outlives its connection compares it before it stores or reports anything: other
+     * earbuds may be connected by then.
+     */
+    private var linkCount = 0
+    private var lastChipName: String? = null
 
     /** NVKEY answers do not name their key, so NVKEY reads run one after another (never two in flight). */
     private val nvkeyLock = Mutex()
@@ -214,7 +225,7 @@ class BudsSession(
         batteryTask?.let { return it.await() }
         val task = scope.async {
             val info = request(FlyccCommand.requestInfo()) { it is FlyccMessage.Info } as FlyccMessage.Info
-            FlyccMessage.batteryFromInfo(info.data)?.let { b -> _state.update { it.copy(battery = b) } }
+            FlyccMessage.batteryFromInfo(info.data)?.let { b -> _state.update { it.copy(battery = b, batteryCurrent = true) } }
             Unit
         }
         batteryTask = task
@@ -223,7 +234,7 @@ class BudsSession(
 
     suspend fun readSettings(): DeviceSettings {
         val msg = request(FlyccCommand.requestSettings()) { it is FlyccMessage.Settings } as FlyccMessage.Settings
-        _state.update { it.copy(settings = msg.settings) }
+        _state.update { it.copy(settings = msg.settings, settingsCurrent = true) }
         return msg.settings
     }
 
@@ -301,10 +312,15 @@ class BudsSession(
 
     /** Reads chip name and firmware (both read only). A failure leaves the session read only. */
     private suspend fun readChip() {
+        val link = linkCount
+        fun sameLink() = link == linkCount && _state.value.isReady
         try {
             val name = ChipInfo.text(readNVKey(ChipInfo.NAME_KEY)) ?: throw BudsError.Rejected
             val firmware = runCatching { ChipInfo.text(readNVKey(ChipInfo.FIRMWARE_KEY)) }.getOrNull()
+            if (!sameLink()) throw BudsError.NotConnected
             val info = ChipInfo(name, firmware)
+            if (name != lastChipName) dropReadingsOfOtherEarbuds()
+            lastChipName = name
             _state.update { it.copy(chip = info, chipUnknown = false) }
             append(LogEntry.Direction.INFO, "Chip ${info.name}, Firmware ${info.firmware ?: "?"}" +
                 if (info.isVerified) "" else " (not verified)")
@@ -314,9 +330,20 @@ class BudsSession(
         } catch (e: BudsError.NotConnected) {
             throw e
         } catch (_: Exception) {
+            if (!sameLink()) return
+            dropReadingsOfOtherEarbuds()
+            lastChipName = null
             _state.update { it.copy(chipUnknown = true) }
             append(LogEntry.Direction.INFO, "Chip not readable, read only")
         }
+    }
+
+    /**
+     * Settings and battery stay over a short disconnect (the same earbuds come back). With other earbuds they must go:
+     * the old settings would decide what may be sent to the new ones.
+     */
+    private fun dropReadingsOfOtherEarbuds() = _state.update {
+        it.copy(settings = it.settings.takeIf { _ -> it.settingsCurrent }, battery = it.battery.takeIf { _ -> it.batteryCurrent })
     }
 
     /** Writes go to a verified chip, or experimentally to another chip whose settings have the Flycc layout. */
@@ -327,8 +354,8 @@ class BudsSession(
         if (s.chip == null && !s.chipUnknown) throw BudsError.Timeout // no answer; not a verdict on the chip
         val chip = s.chip ?: throw BudsError.UnverifiedChip("unknown")
         if (chip.isVerified) return
-        if (s.settings == null) runCatching { readSettings() }
-        if (_state.value.settings?.looksLikeFlycc != true) throw BudsError.UnverifiedChip(chip.shortName)
+        if (s.settings == null || !s.settingsCurrent) runCatching { readSettings() }
+        if (_state.value.let { !it.settingsCurrent || it.settings?.looksLikeFlycc != true }) throw BudsError.UnverifiedChip(chip.shortName)
     }
 
     /** Sets noise control and verifies it by reading the settings back. */
@@ -779,9 +806,10 @@ class BudsSession(
                     if (_state.value.isSilent) {
                         _state.update { it.copy(isSilent = false) }
                         append(LogEntry.Direction.INFO, "The earbuds answer again")
+                        val link = linkCount
                         scope.launch {
                             runCatching { refresh() }
-                            if (_state.value.isReady) onConnected?.invoke()
+                            if (_state.value.isReady && link == linkCount) onConnected?.invoke()
                         }
                     }
                     val p = item.packet
@@ -811,8 +839,8 @@ class BudsSession(
 
     private fun apply(msg: FlyccMessage) {
         when (msg) {
-            is FlyccMessage.BatteryMsg -> _state.update { it.copy(battery = msg.battery) }
-            is FlyccMessage.Settings -> _state.update { it.copy(settings = msg.settings) }
+            is FlyccMessage.BatteryMsg -> _state.update { it.copy(battery = msg.battery, batteryCurrent = true) }
+            is FlyccMessage.Settings -> _state.update { it.copy(settings = msg.settings, settingsCurrent = true) }
             is FlyccMessage.Info -> _state.update { if (it.deviceInfo?.contentEquals(msg.data) == true) it else it.copy(deviceInfo = msg.data) }
             // Pushed when changed on the bud itself; re-read to keep the whole state consistent.
             is FlyccMessage.NoiseControlChanged -> scope.launch { runCatching { readSettings() } }
@@ -822,14 +850,31 @@ class BudsSession(
         }
     }
 
-    private fun linkReady() {
-        _state.update { it.copy(isReady = true, isSilent = false) }
+    /** Everything that belongs to one connection. */
+    private fun resetLink(ready: Boolean) {
+        // Custom curve unknown after a reconnect (RAM only), other buds may connect next.
+        _state.update {
+            it.copy(isReady = ready, isSilent = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false,
+                deviceInfo = null, buildInfo = null, audioLink = null, transparencyGain = null,
+                batteryCurrent = false, settingsCurrent = false)
+        }
+        buildInfoRead = false
         heardOnThisLink = false
+        chipTask = null
+        refreshTask = null
+        batteryTask = null
+    }
+
+    private fun linkReady() {
+        linkCount += 1
+        val link = linkCount
+        resetLink(ready = true)
         stream.reset()
         append(LogEntry.Direction.INFO, "Connected")
         scope.launch {
             // Right after connecting the buds sometimes miss the first request; try the initial read a few times.
             for (attempt in 0 until 3) {
+                if (link != linkCount) return@launch // connected anew meanwhile: that connection does it
                 try {
                     refresh()
                     break
@@ -840,7 +885,7 @@ class BudsSession(
                     delay(600)
                 }
             }
-            if (!_state.value.isReady) return@launch
+            if (!_state.value.isReady || link != linkCount) return@launch
             if (!heardOnThisLink) {
                 _state.update { it.copy(isSilent = true) }
                 append(LogEntry.Direction.INFO, "The earbuds do not answer")
@@ -862,12 +907,7 @@ class BudsSession(
     }
 
     private fun linkLost() {
-        // Custom curve unknown after a reconnect (RAM only), other buds may connect next.
-        _state.update {
-            it.copy(isReady = false, isSilent = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false, deviceInfo = null,
-                buildInfo = null, audioLink = null, transparencyGain = null)
-        }
-        buildInfoRead = false
+        resetLink(ready = false)
         keepAlive?.cancel()
         append(LogEntry.Direction.INFO, "Disconnected")
         for (w in waiters.toList()) w.result.completeExceptionally(BudsError.NotConnected)

@@ -492,6 +492,7 @@
     <string name="hearing_bullet_tap">Tippe, sobald du einen Ton hörst, auch einen ganz leisen. Jede Tonhöhe kommt ein paarmal, von leise nach lauter: so wird das Ergebnis genau. Manchmal kommt nichts: dann nicht tippen.</string>
     <string name="hearing_bullet_time">Etwa 5 Minuten: zuerst das rechte Ohr, dann das linke.</string>
     <string name="hearing_bullet_medical">Kein medizinischer Test. Er vergleicht, wie gut du verschiedene Tonhöhen hörst, nicht wie gut du insgesamt hörst.</string>
+    <string name="earbuds_busy">Auf den Ohrhörern läuft gerade ein anderer Test oder eine Vorschau. Schließ das zuerst.</string>
     <string name="hearing_check_connect">Verbinde zuerst die Earbuds.</string>
     <string name="hearing_check_chip">Nur für Earbuds, deren Werks-Abstimmungen FlyEQ kennt (AB157x).</string>
     <string name="hearing_check_output">Wähle die Earbuds als Audioausgabe</string>
@@ -623,6 +624,7 @@
     <string name="battery_time_left">Restzeit</string>
     <string name="battery_learning">Lernt noch</string>
     <string name="battery_learning_detail">FlyEQ schätzt die Restzeit, sobald es gesehen hat, wie deine Ohrhörer beim Hören etwa %1$d %% verbrauchen (bisher %2$d %%). Hör einfach mit verbundenem FlyEQ, die App darf im Hintergrund bleiben.</string>
+    <string name="battery_runs_out">der Akku leer ist</string>
     <string name="battery_left_runs_out">der linke Ohrhörer leer ist</string>
     <string name="battery_right_runs_out">der rechte Ohrhörer leer ist</string>
     <string name="battery_until_mode">Mit %1$s, bis %2$s.</string>

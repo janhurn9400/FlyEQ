@@ -144,6 +144,9 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
 
     private var tapped = false
     private var job: Job? = null
+    private var stopJob: Job? = null
+    /** The profile this test belongs to: its result never goes into another one. */
+    private val profile = model.currentProfileID.value
     private var previousEQ: AppModel.Choice? = null
     private var previousNoise: NoiseControl? = null
     private var previousVolume: Int? = null
@@ -169,7 +172,8 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
         }
 
     fun start() {
-        if (phase != Phase.INTRO) return
+        if (phase != Phase.INTRO || model.isBusyWithEarbuds()) return
+        stopJob?.cancel() // the last test's stream is needed again
         val buds = model.buds.value
         previousEQ = model.choice(buds)
         previousNoise = buds.noiseControl
@@ -192,11 +196,11 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
 
     var strength: Double
         get() = model.hearing.value?.strength ?: HearingProfile.DEFAULT_STRENGTH
-        set(v) { model.hearing.value?.let { model.setHearing(it.copy(strength = v)) } }
+        set(v) { if (ownsProfile) model.hearing.value?.let { model.setHearing(it.copy(strength = v)) } }
 
     var enabled: Boolean
         get() = model.hearing.value?.enabled ?: false
-        set(v) { model.hearing.value?.let { model.setHearing(it.copy(enabled = v)) } }
+        set(v) { if (ownsProfile) model.hearing.value?.let { model.setHearing(it.copy(enabled = v)) } }
 
     /** Cancel or Discard: everything as before this screen opened. */
     fun cancel() {
@@ -206,13 +210,15 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
             restoreSurroundings()
             stopCarrierAfterRestore()
         } else stopCarrier()
-        if (model.hearing.value != previousHearing) model.setHearing(previousHearing)
+        if (ownsProfile && model.hearing.value != previousHearing) model.setHearing(previousHearing)
     }
+
+    private val ownsProfile get() = model.currentProfileID.value == profile
 
     /** Keep / Done / Remove. */
     fun close(remove: Boolean = false) {
         finished = true
-        if (remove) model.setHearing(null)
+        if (remove && ownsProfile) model.setHearing(null)
     }
 
     fun retake() {
@@ -227,13 +233,16 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     private fun restoreSurroundings() {
         model.hearingSuspended = false
         model.restore(previousEQ)
-        // Outlives this screen (the back gesture disposes its scope).
-        previousNoise?.let { n -> if (n != model.buds.value.noiseControl) model.setNoiseLater(n) }
+        // Outlives this screen (the back gesture disposes its scope). Compared only then: a test cancelled while getting
+        // ready may still be switching noise cancellation on.
+        previousNoise?.let(model::setNoiseLater)
         previousVolume?.let { audio.setStreamVolume(AudioManager.STREAM_MUSIC, it, 0) }
         previousVolume = null
     }
 
     private companion object {
+        /** Closing the audio stream outlives the screen; its own scope may be gone by then. */
+        val cleanup = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
         /** The 1 kHz retest may differ this much (dB) before the result counts as uncertain. */
         const val RETEST_TOLERANCE = 10.0
         /** Taps at silence over the whole test from which the result counts as uncertain. */
@@ -313,7 +322,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
 
     /** Closes the audio stream only once the EQ is back, so the restore lands while the stream still runs. */
     private fun stopCarrierAfterRestore() {
-        scope.launch {
+        stopJob = cleanup.launch {
             delay(300)
             waitForCommands()
             delay(1000)
@@ -330,7 +339,11 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
             currentCoroutineContext().ensureActive()
             tapped = false
             val level = search.currentLevel
-            playTone(HearingProfile.frequencies[index], level, e)
+            if (!playTone(HearingProfile.frequencies[index], level, e)) {
+                // No sound came out (a call, the output changed): never count that as "not heard".
+                if (hold == Hold.NONE) hold = Hold.USER
+                continue
+            }
             // Time to react, the Bluetooth delay included, and a pause of random length so the next tone is not
             // predictable. A tap anywhere in it belongs to this tone: near the threshold people often notice only
             // the last pulse, and a late tap must not count for the next, louder step.
@@ -413,7 +426,9 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
         scope.launch { delay(2500); falseTap = false }
     }
 
-    private suspend fun playTone(frequency: Double, level: Double?, ear: Ear) = withContext(Dispatchers.Default) {
+    /** Plays one step; false when nothing could be heard. [level] null = silence of the same length. */
+    private suspend fun playTone(frequency: Double, level: Double?, ear: Ear): Boolean = withContext(Dispatchers.Default) {
+        if (audio.mode != AudioManager.MODE_NORMAL) return@withContext false // ringing or in a call
         val rate = 48000
         val pulse = 0.225; val gap = 0.15; val ramp = 0.025
         val duration = 3 * pulse + 2 * gap
@@ -431,19 +446,24 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
                 data[i * 2 + channel] = (amplitude * env * sin(2 * PI * frequency * t)).toFloat()
             }
         }
-        val track = AudioTrack.Builder()
+        val track = runCatching { AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate)
                 .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
             .setBufferSizeInBytes(data.size * 4)
             .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
+            .build() }.getOrNull() ?: return@withContext false
         try {
-            track.write(data, 0, data.size, AudioTrack.WRITE_BLOCKING)
+            if (track.write(data, 0, data.size, AudioTrack.WRITE_BLOCKING) != data.size) return@withContext false
             track.play()
             delay((duration * 1000).toLong() + 80)
+            // A stream the system took away stands still.
+            val played = track.playbackHeadPosition >= frames / 2
             track.stop()
+            played && audio.mode == AudioManager.MODE_NORMAL
+        } catch (_: IllegalStateException) {
+            false
         } finally {
             track.release()
         }
@@ -565,7 +585,8 @@ fun HearingTestScreen(model: AppModel, adjust: Boolean, sheet: SheetClose = Shee
 private fun Intro(model: AppModel, test: HearingTestRunner) {
     var bluetooth by remember { mutableStateOf(test.bluetoothOutput) }
     val buds by model.buds.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { while (true) { bluetooth = test.bluetoothOutput; delay(400) } }
+    var busy by remember { mutableStateOf(model.isBusyWithEarbuds()) }
+    LaunchedEffect(Unit) { while (true) { bluetooth = test.bluetoothOutput; busy = model.isBusyWithEarbuds(); delay(400) } }
     val canWrite = model.canUseHearing(buds)
 
     Icon(Icons.Rounded.Hearing, null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
@@ -579,10 +600,11 @@ private fun Intro(model: AppModel, test: HearingTestRunner) {
     Bullet(stringResource(R.string.hearing_bullet_medical))
     if (!AppModel.canWrite(buds)) Check(false, stringResource(R.string.hearing_check_connect))
     else if (!canWrite) Check(false, stringResource(R.string.hearing_check_chip))
+    else if (busy) Check(false, stringResource(R.string.earbuds_busy))
     Check(bluetooth, stringResource(if (bluetooth) R.string.hearing_check_output_ok else R.string.hearing_check_output))
     Check(true, stringResource(R.string.hearing_check_volume))
     // The page's main action: full width and taller, like the start of a test on iOS.
-    Button(onClick = test::start, enabled = canWrite && bluetooth, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+    Button(onClick = test::start, enabled = canWrite && bluetooth && !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Icon(Icons.Rounded.PlayArrow, null)
         Text(stringResource(R.string.hearing_start), Modifier.padding(start = 8.dp))
     }

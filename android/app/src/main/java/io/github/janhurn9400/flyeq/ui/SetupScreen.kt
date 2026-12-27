@@ -136,6 +136,7 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
     val look = LocalAppLook.current
     val connection by model.connection.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
+    val connected by model.connectedBuds.collectAsStateWithLifecycle()
 
     // The optional last step (hearing test, Find my sound): only with connected earbuds that can use them.
     val personalize = connection is Connection.Ready && model.canUseHearing(buds)
@@ -179,7 +180,7 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
                             when (s) {
                                 Step.WELCOME -> Welcome(introPlayed)
                                 Step.LOOK -> Look()
-                                Step.EARBUDS -> Earbuds(model, connection, buds, onRequestPermission)
+                                Step.EARBUDS -> Earbuds(model, connection, connected, onRequestPermission)
                                 Step.PERSONALIZE -> Personalize(onDone)
                             }
                         }

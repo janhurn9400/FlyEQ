@@ -201,11 +201,11 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
     }
     fun stopPreview() {
         if (!previewing) return
-        model.endPreview(); model.restore(model.choice(buds)); previewing = false
+        model.stopPreview(); previewing = false
     }
     fun togglePreview() {
         if (previewing) stopPreview()
-        else previewEq()?.let { model.previewTunerLive(it); previewing = true }   // approved 0x0E03 live path
+        else previewEq()?.let { if (!model.isBusyWithEarbuds()) previewing = model.previewTunerLive(it) }   // approved 0x0E03 live path
     }
     // Dials the whole suggestion gentler (× 0.8) or stronger (× 1.25); re-sends the live preview if one is running.
     fun nudge(factor: Double) {
@@ -215,9 +215,8 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
 
     // Leaving without applying puts the previous sound back.
     val previewingNow = rememberUpdatedState(previewing)
-    val budsNow = rememberUpdatedState(buds)
     DisposableEffect(Unit) {
-        onDispose { if (previewingNow.value) { model.endPreview(); model.restore(model.choice(budsNow.value)) } }
+        onDispose { if (previewingNow.value) model.stopPreview() }
     }
 
     fun startOver() {
@@ -240,7 +239,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
         val current = eq ?: return
         val add = scaledAdd() ?: return   // honours the strength dial
         val bands = if (startedFlat || makesNew) add else io.github.janhurn9400.flyeq.race.PEQFit.adding(add, current.bands)
-        model.endPreview(); previewing = false   // the preview curve is what we're committing; updateCustom owns the send
+        val before = model.endPreview(); previewing = false   // the preview curve is what we're committing; updateCustom owns the send
         haptic(HapticFeedbackConstants.CONFIRM)
         if (makesNew) {
             val new = CustomEQ(name = describeName(), bands = bands, mode = EQMode.PARAMETRIC, base = usedBase).copy(described = true)
@@ -254,6 +253,8 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
             updated = updated.copy(name = name, described = true)
         }
         model.updateCustom(updated)
+        // It played from its slot, which the preview covered: the changed EQ plays live now.
+        if (before == AppModel.Choice.Custom(current.id)) model.applyCustom(current.id)
         onBack()
     }
 

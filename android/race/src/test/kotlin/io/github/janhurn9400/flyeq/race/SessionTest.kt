@@ -132,6 +132,60 @@ class SessionTest {
         assertEquals(NoiseControl.OFF, s.state.value.noiseControl)
     }
 
+    /** A link that breaks while the chip is being read says nothing about the chip: the next connection reads it anew. */
+    @Test fun brokenLinkDuringChipReadDoesNotLockTheNextConnection() = runTest {
+        for (cut in listOf(10L, 30L, 50L)) { // before the name, between name and firmware, during the firmware
+            val (s, buds) = make()
+            advanceTimeBy(cut)
+            buds.disconnect()
+            runCurrent()
+            advanceTimeBy(200)
+            assertEquals(null, s.state.value.chip)
+            assertFalse(s.state.value.chipUnknown)
+            buds.chipName = "AB1562E_Headset"
+            buds.reconnect()
+            advanceTimeBy(3_000)
+            assertEquals("AB1562E_Headset", s.state.value.chip?.name)
+            assertFalse(s.state.value.chipUnknown)
+        }
+    }
+
+    /** Dropped and back within the first read: the app hears "connected" once. */
+    @Test fun quickReconnectReportsConnectedOnce() = runTest {
+        val (s, buds) = make()
+        var connected = 0
+        s.onConnected = { connected++ }
+        advanceTimeBy(10)
+        buds.disconnect()
+        buds.reconnect()
+        advanceTimeBy(5_000)
+        assertEquals(1, connected)
+        assertTrue(s.state.value.chip != null)
+    }
+
+    /** Other earbuds must not be judged (or shown) by the settings of the ones before. */
+    @Test fun otherEarbudsDoNotInheritSettings() = runTest {
+        val (s, buds) = make()
+        advanceTimeBy(2_000)
+        assertTrue(s.state.value.settingsCurrent && s.state.value.batteryCurrent)
+        buds.disconnect()
+        runCurrent()
+        assertTrue(s.state.value.settings != null) // the same pair usually comes right back
+        assertFalse(s.state.value.settingsCurrent)
+        buds.chipName = "AB1562E_Headset"
+        buds.settings = bytesOf(0x0A)
+        buds.info = bytesOf(0x09)
+        buds.reconnect()
+        advanceTimeBy(5_000)
+        assertEquals("AB1562E_Headset", s.state.value.chip?.name)
+        assertEquals(null, s.state.value.battery)
+        assertEquals(WriteAccess.READ_ONLY, s.state.value.writeAccess)
+        try {
+            s.setNoiseControl(NoiseControl.ANC)
+            fail()
+        } catch (_: BudsError) {}
+    }
+
     @Test fun disconnectFailsPendingRequestsAndForgetsChip() = runTest {
         val (s, buds) = make()
         s.refresh()

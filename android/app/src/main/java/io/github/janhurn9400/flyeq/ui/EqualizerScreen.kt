@@ -516,7 +516,10 @@ internal fun MiniCurve(response: List<Double>, color: Color, centered: Boolean, 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BudsButton(model: AppModel, eq: CustomEQ, buds: BudsState) {
-    val state = model.budsState(eq, buds)
+    // Read here: the row's own values stay the same while it is written, so it would not be drawn again (no spinner).
+    val saving by model.savingEQ.collectAsStateWithLifecycle()
+    val pendingSlot by model.pendingSlot.collectAsStateWithLifecycle()
+    val state = model.budsState(eq, buds).also { saving; pendingSlot }
     val tooltip = rememberTooltipState(isPersistent = true)
     val scope = rememberCoroutineScope()
     val text = when (state) {

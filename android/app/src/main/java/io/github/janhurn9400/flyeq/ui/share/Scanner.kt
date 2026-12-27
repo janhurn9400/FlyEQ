@@ -103,6 +103,7 @@ private fun CameraScanner(onFound: (String) -> Unit) {
     val found by rememberUpdatedState(onFound)
     var request by remember { mutableStateOf<SurfaceRequest?>(null) }
     val done = remember { AtomicBoolean(false) }
+    val closed = remember { AtomicBoolean(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
 
     LaunchedEffect(Unit) {
@@ -124,6 +125,7 @@ private fun CameraScanner(onFound: (String) -> Unit) {
                 val link = QRReader.decode(PlanarYUVLuminanceSource(data, stride, it.height, 0, 0, it.width, it.height, false))
                 if (link != null && done.compareAndSet(false, true)) {
                     ContextCompat.getMainExecutor(context).execute {
+                        if (closed.get()) return@execute // left just now: no preview over the next page
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         found(link)
                     }
@@ -135,6 +137,7 @@ private fun CameraScanner(onFound: (String) -> Unit) {
     }
     DisposableEffect(Unit) {
         onDispose {
+            closed.set(true)
             runCatching { ProcessCameraProvider.getInstance(context).get().unbindAll() }
             executor.shutdown()
         }

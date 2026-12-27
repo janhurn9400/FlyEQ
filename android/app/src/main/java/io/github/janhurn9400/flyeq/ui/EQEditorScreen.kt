@@ -430,7 +430,10 @@ private fun GraphicEditor(model: AppModel, eq: CustomEQ) {
 private fun ParametricEditor(model: AppModel, eq: CustomEQ) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     if (selected >= eq.bands.size) selected = eq.bands.lastIndex
-    fun update(i: Int, b: PEQBand) = model.updateCustom(eq.copy(bands = eq.bands.toMutableList().also { it[i] = b.clamped }))
+    fun update(i: Int, b: PEQBand) {
+        if (i !in eq.bands.indices) return // removed while it was still being dragged
+        model.updateCustom(eq.copy(bands = eq.bands.toMutableList().also { it[i] = b.clamped }))
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         EditorCard {

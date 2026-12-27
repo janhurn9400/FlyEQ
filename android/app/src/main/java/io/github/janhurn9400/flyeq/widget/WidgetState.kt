@@ -128,7 +128,7 @@ object WidgetState {
         val model = context.applicationContext.let { (it as io.github.janhurn9400.flyeq.FlyEQApp).model }
         val now = of(model)
         // Without a connection keep the last known battery and noise mode (shown as not connected).
-        val shown = if (now.connected) now else load(context).let { old ->
+        val shown = if (now.connected || model.connectedProfileID.value != null) now else load(context).let { old ->
             now.copy(left = old.left, right = old.right, case = old.case, noise = old.noise)
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY, shown.json()).apply()

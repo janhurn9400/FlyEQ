@@ -60,9 +60,11 @@ import java.util.Date
 internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, onFindSound: () -> Unit = {}) {
     val buds by model.buds.collectAsStateWithLifecycle()
     var comparing by remember { mutableStateOf(false) }
+    /** The comparison was used, so its preview has to end (also when "Your sound" is the side playing last). */
+    var compared by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    val currentComparing by rememberUpdatedState(comparing)
-    DisposableEffect(eq.id) { onDispose { if (currentComparing) model.compareFound(eq.id, null) } }
+    val currentCompared by rememberUpdatedState(compared)
+    DisposableEffect(eq.id) { onDispose { if (currentCompared) model.compareFound(eq.id, null) } }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
@@ -97,7 +99,7 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, on
             listOf(false to R.string.sound_finder_yours, true to R.string.sound_finder_factory).forEachIndexed { i, (factory, label) ->
                 FilledTonalToggleButton(
                     checked = comparing == factory,
-                    onCheckedChange = { comparing = factory; model.compareFound(eq.id, factory) },
+                    onCheckedChange = { comparing = factory; compared = true; model.compareFound(eq.id, factory) },
                     enabled = AppModel.canWrite(buds),
                     shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
                     contentPadding = PaddingValues(horizontal = 8.dp),
@@ -109,7 +111,10 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, on
         if (remember(found, hearing) { model.tuningChanged(found) }) {
             FoundNote(Icons.Rounded.Hearing, stringResource(if (found.tuning?.isEmpty() == true) R.string.found_tuning_added else R.string.found_tuning_changed))
             // A full list is handled on the result (pick an EQ to make room), so the search is never lost.
-            OutlinedButton(onClick = onFindSound, enabled = model.canUseHearing(buds)) {
+            OutlinedButton(onClick = {
+                if (compared) { comparing = false; compared = false; model.compareFound(eq.id, null) }
+                onFindSound()
+            }, enabled = model.canUseHearing(buds)) {
                 Text(stringResource(R.string.found_find_again))
             }
         }
@@ -119,6 +124,7 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, on
             FoundNote(Icons.Rounded.Edit, stringResource(R.string.found_adjusted))
             OutlinedButton(onClick = {
                 comparing = false
+                compared = false
                 model.compareFound(eq.id, null)
                 model.updateCustom(eq.copy(base = found.base, mode = found.mode, tone = if (found.axes == 1) found.tone else eq.tone, bands = found.bands))
             }) {

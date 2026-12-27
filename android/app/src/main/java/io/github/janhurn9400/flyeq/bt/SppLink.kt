@@ -28,6 +28,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,6 +75,8 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     private val adapter: BluetoothAdapter? = context.getSystemService(BluetoothManager::class.java)?.adapter
     private var listener: RaceTransport.Listener? = null
     @Volatile private var socket: BluetoothSocket? = null
+    /** Opened but not the link yet: closing it ends a connection attempt that hangs, or one [stop] no longer wants. */
+    @Volatile private var connecting: BluetoothSocket? = null
     /** Address of the buds on the RACE channel right now (memory only; for the HR check). */
     @Volatile var connectedAddress: String? = null
     /** SDP cache of the connected buds (null when the system has none). */
@@ -156,6 +160,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
         headset?.let { adapter?.closeProfileProxy(BluetoothProfile.HEADSET, it) }
         a2dp = null
         headset = null
+        connectedAddress = null
         _state.value = State.Idle
         // The read loop was cancelled with the rest and cannot report the loss itself.
         if (wasOpen) listener?.onDisconnect()
@@ -187,7 +192,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
             for (device in candidates) {
                 val name = displayName(device)
                 _state.value = State.Connecting(name)
-                val s = withContext(Dispatchers.IO) { open(device) }
+                val s = open(device)
                 if (s != null) { connected = device to s; break }
             }
             if (connected == null) {
@@ -201,6 +206,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
             val (device, s) = connected
             val name = displayName(device)
             socket = s
+            connecting = null
             connectedAddress = device.address
             connectedUuids = device.uuids?.map { it.uuid.toString() }
             _state.value = State.Ready(name)
@@ -214,18 +220,38 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
         }
     }
 
-    private fun open(device: BluetoothDevice): BluetoothSocket? {
+    /** Connects, or gives up after [CONNECT_TIMEOUT]: the system's own attempt can hang without ever failing. */
+    private suspend fun open(device: BluetoothDevice): BluetoothSocket? = coroutineScope {
+        val watchdog = launch {
+            delay(CONNECT_TIMEOUT)
+            connecting?.let { runCatching { it.close() } }
+        }
+        try {
+            withContext(Dispatchers.IO) {
+                val s = connect(device)
+                // Stopped while connecting: the result would be thrown away and the channel stay taken.
+                if (s != null && !isActive) runCatching { s.close() }
+                s
+            }
+        } finally {
+            watchdog.cancel()
+        }
+    }
+
+    private fun connect(device: BluetoothDevice): BluetoothSocket? {
         // No cancelDiscovery(): it needs BLUETOOTH_SCAN, and FlyEQ never scans.
         val s = try {
             device.createRfcommSocketToServiceRecord(AIROHA_SPP)
         } catch (_: Exception) {
             return null
         }
+        connecting = s
         return try {
             s.connect() // blocks until connected or refused (SDP has no Airoha service, channel busy, out of range)
             s
         } catch (_: Exception) { // IOException, or SecurityException if a permission is missing: never crash
             runCatching { s.close() }
+            if (connecting === s) connecting = null
             null
         }
     }
@@ -250,6 +276,8 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
     private fun closeSocket() {
         socket?.let { runCatching { it.close() } }
         socket = null
+        connecting?.let { runCatching { it.close() } }
+        connecting = null
     }
 
     /**
@@ -493,6 +521,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
 
     companion object {
         private const val TAG = "FlyEQ.spp"
+        private const val CONNECT_TIMEOUT = 15_000L
         private fun ByteArray.hex() = joinToString(" ") { "%02X".format(it) }
         val AIROHA_SPP: UUID = UUID.fromString("00000000-0000-0000-0099-AABBCCDDEEFF")
     }
