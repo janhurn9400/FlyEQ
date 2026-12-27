@@ -12,8 +12,8 @@ struct BESReadSection: View {
     @State private var rows: [(String, String)] = []
     @State private var errorText: String?
     #if BES_WRITE_TEST
-    /// Set once the custom EQ could be read: only then is the write-back test offered.
-    @State private var readable: BESWriteBackTest.Target?
+    /// Set once the custom EQ could be read: only then is the bass test offered.
+    @State private var readable: BESBassTestView.Target?
     #endif
 
     /// The section appears only once a BES device is in the report. Prefer the one that actually exposes the BES
@@ -54,7 +54,7 @@ struct BESReadSection: View {
                     LabeledContent(row.0, value: row.1).font(.app(.footnote))
                 }
                 #if BES_WRITE_TEST
-                if let readable, !running { BESWriteBackTest(probe: probe, target: readable) }
+                if let readable, !running { BESBassTestView(probe: probe, target: readable) }
                 #endif
             }
             .padding(12)

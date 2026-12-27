@@ -10409,72 +10409,12 @@
         }
       }
     },
-    "The Same": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gleich"
-          }
-        }
-      }
-    },
-    "Different": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anders"
-          }
-        }
-      }
-    },
     "Not Sure": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nicht sicher"
-          }
-        }
-      }
-    },
-    "EQ write test": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EQ-Schreibtest"
-          }
-        }
-      }
-    },
-    "Write": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schreiben"
-          }
-        }
-      }
-    },
-    "Reads the EQ, saves a copy and writes exactly the same values back. Play music while it runs: nothing should change.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liest den EQ, sichert eine Kopie und schreibt genau dieselben Werte zurück. Lass dabei Musik laufen: Es sollte sich nichts ändern."
-          }
-        }
-      }
-    },
-    "How does the music sound now?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wie klingt die Musik jetzt?"
           }
         }
       }
@@ -10489,82 +10429,192 @@
         }
       }
     },
-    "Write the EQ back unchanged?": {
+    "Bass Went Away and Came Back": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "EQ unverändert zurückschreiben?"
+            "value": "Bass war weg und kam wieder"
           }
         }
       }
     },
-    "This is the first time FlyEQ writes to earbuds with this chip. It sends the command the HBluetooth app uses when you pick an EQ, with the values your earbuds have now. It has not been tried before, so a risk remains. Keep the earbuds connected until it is done.": {
+    "Bass Went Away and Stayed Away": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "FlyEQ schreibt zum ersten Mal auf Earbuds mit diesem Chip. Es sendet den Befehl, den die HBluetooth-App beim Auswählen eines EQs nutzt, mit den Werten, die deine Earbuds gerade haben. Das wurde noch nie ausprobiert, ein Restrisiko bleibt also. Lass die Earbuds verbunden, bis der Test fertig ist."
+            "value": "Bass war weg und blieb weg"
           }
         }
       }
     },
-    "The earbuds could not be reached. Nothing was written.": {
+    "I Heard No Change": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Earbuds waren nicht erreichbar. Es wurde nichts geschrieben."
+            "value": "Ich habe keinen Unterschied gehört"
           }
         }
       }
     },
-    "Nothing was written: the EQ could not be read twice in the same way.": {
+    "EQ bass test": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es wurde nichts geschrieben: Der EQ ließ sich nicht zweimal gleich lesen."
+            "value": "EQ-Bass-Test"
           }
         }
       }
     },
-    "Written. The earbuds report the same EQ as before.": {
+    "Restore EQ": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschrieben. Die Earbuds melden denselben EQ wie vorher."
+            "value": "EQ wiederherstellen"
           }
         }
       }
     },
-    "Written, but the earbuds now report a different EQ. Put them in the case for a moment and send the report.": {
+    "What did you hear?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschrieben, aber die Earbuds melden jetzt einen anderen EQ. Leg sie kurz ins Case und schick den Bericht."
+            "value": "Was hast du gehört?"
           }
         }
       }
     },
-    "Written, but the EQ could not be read afterwards. Put the earbuds in the case for a moment and send the report.": {
+    "Lower the bass for a moment?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschrieben, aber der EQ ließ sich danach nicht lesen. Leg die Earbuds kurz ins Case und schick den Bericht."
+            "value": "Bass kurz absenken?"
           }
         }
       }
     },
-    "The earbuds refused the command. Their EQ is as before.": {
+    "Saves the EQ, lowers the bass for about 10 seconds and then puts the saved EQ back. Play music with clear bass while it runs.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Earbuds haben den Befehl abgelehnt. Ihr EQ ist wie vorher."
+            "value": "Sichert den EQ, senkt den Bass für etwa 10 Sekunden ab und stellt den gesicherten EQ dann wieder her. Lass dabei Musik mit deutlichem Bass laufen."
+          }
+        }
+      }
+    },
+    "FlyEQ lowers 60 and 100 Hz to −11 dB and puts your EQ back after about 10 seconds. Writing the EQ unchanged already worked on earbuds with this chip, but these are the first changed values, so a small risk remains. Keep FlyEQ open and the earbuds in your ears until it is done.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ senkt 60 und 100 Hz auf −11 dB ab und stellt deinen EQ nach etwa 10 Sekunden wieder her. Den EQ unverändert zu schreiben hat auf Earbuds mit diesem Chip schon geklappt, das hier sind aber die ersten geänderten Werte, ein kleines Risiko bleibt also. Lass FlyEQ offen und die Earbuds im Ohr, bis der Test fertig ist."
+          }
+        }
+      }
+    },
+    "Reading and saving the EQ …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ wird gelesen und gesichert …"
+          }
+        }
+      }
+    },
+    "The bass should be low now. Listen!": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bass sollte jetzt leise sein. Hör hin!"
+          }
+        }
+      }
+    },
+    "Putting your EQ back …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein EQ wird wiederhergestellt …"
+          }
+        }
+      }
+    },
+    "Your EQ is not back yet. Connect the earbuds and tap Restore EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein EQ ist noch nicht wiederhergestellt. Verbinde die Earbuds und tippe auf „EQ wiederherstellen“."
+          }
+        }
+      }
+    },
+    "Nothing was written: the EQ could not be read reliably or does not fit the test.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurde nichts geschrieben: Der EQ ließ sich nicht zuverlässig lesen oder passt nicht zum Test."
+          }
+        }
+      }
+    },
+    "Done. The earbuds took the change, and your EQ is back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig. Die Earbuds haben die Änderung übernommen, und dein EQ ist wieder da."
+          }
+        }
+      }
+    },
+    "Your EQ is back. The earbuds did not report the lower bass as sent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein EQ ist wieder da. Die Earbuds haben den abgesenkten Bass nicht so gemeldet, wie er gesendet wurde."
+          }
+        }
+      }
+    },
+    "The earbuds now hold a different EQ. FlyEQ left it as it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf den Earbuds ist jetzt ein anderer EQ. FlyEQ hat ihn nicht verändert."
+          }
+        }
+      }
+    },
+    "The earbuds could not be reached.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Earbuds waren nicht erreichbar."
+          }
+        }
+      }
+    },
+    "That did not work. Put the earbuds in the case for a moment, connect them again and tap Restore EQ. Picking your EQ in the HBluetooth app works too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Leg die Earbuds kurz ins Case, verbinde sie wieder und tippe auf „EQ wiederherstellen“. Du kannst deinen EQ auch in der HBluetooth-App auswählen."
           }
         }
       }

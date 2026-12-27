@@ -358,20 +358,72 @@ public enum BES {
     public enum Guard {
         public static func check(_ frame: [UInt8]) -> Bool { Read.allCases.contains { $0.frame == frame } }
 
-        /// The one approved write (2026-12-27, for the write-back test alone): the custom EQ exactly as `reply`, just
-        /// read from these earbuds, holds it. Any other value, length or command is refused.
+        /// Approved 2026-12-27: the custom EQ exactly as `reply`, read from these earbuds, holds it.
         public static func checkWriteBack(_ frame: [UInt8], of reply: [UInt8]) -> Bool {
-            guard let allowed = writeBackFrame(of: reply) else { return false }
-            return frame == allowed
+            writeBackFrame(of: reply).map { $0 == frame } ?? false
+        }
+
+        /// Approved 2026-12-27 for the bass test alone: the same EQ with only 60 and 100 Hz lowered to -11 dB.
+        public static func checkBassTest(_ frame: [UInt8], of reply: [UInt8]) -> Bool {
+            bassTestFrame(of: reply).map { $0 == frame } ?? false
         }
     }
 
-    /// Writes the custom EQ back unchanged: `33 01 15 <payload length u16 BE> <payload>`, the payload copied byte for
-    /// byte from a valid `customEq` reply. HBluetooth sends the same command whenever an EQ is picked
+    /// Writes the custom EQ back unchanged. HBluetooth sends the same command whenever an EQ is picked
     /// (`setsCustomEqualizationWithArray:HasData:`). There is no way to pass in values of our own.
     static func writeBackFrame(of reply: [UInt8]) -> [UInt8]? {
+        customEQPayload(reply).flatMap(setEQFrame)
+    }
+
+    static let bassTestFrequencies: [Float] = [60, 100]
+    static let bassTestGain: Float = -11
+
+    /// The EQ of `reply` with 60 and 100 Hz at -11 dB. Nil unless both bands are there once, are of the known type and
+    /// sit higher than that, so this can only ever lower.
+    static func bassTestFrame(of reply: [UInt8]) -> [UInt8]? { loweredPayload(of: reply).flatMap(setEQFrame) }
+
+    /// The reply earbuds give when they took over the bass test exactly.
+    static func loweredReply(of reply: [UInt8]) -> [UInt8]? {
+        guard let payload = loweredPayload(of: reply) else { return nil }
+        let framed = Array(reply[..<9]) + payload
+        return framed + [crc8Maxim(framed)]
+    }
+
+    /// Both are custom EQs that match in everything except the gain of the two test bands.
+    static func differsOnlyInTestBands(_ a: [UInt8], _ b: [UInt8]) -> Bool {
+        guard let x = customEQPayload(a), let y = customEQPayload(b), x.count == y.count else { return false }
+        let free = Set(testGainOffsets(b).flatMap { $0..<($0 + 4) })
+        return x.indices.allSatisfy { free.contains($0) || x[$0] == y[$0] }
+    }
+
+    private static func loweredPayload(of reply: [UInt8]) -> [UInt8]? {
+        guard var payload = customEQPayload(reply), let eq = parseEQ(reply) else { return nil }
+        let offsets = testGainOffsets(reply)
+        guard offsets.count == bassTestFrequencies.count,
+              bassTestFrequencies.allSatisfy({ f in
+                  let hits = eq.bands.filter { $0.frequency == f }
+                  return hits.count == 1 && hits[0].type == 1 && hits[0].gain > bassTestGain
+              }) else { return nil }
+        for at in offsets {
+            for i in 0..<4 { payload[at + i] = UInt8(truncatingIfNeeded: bassTestGain.bitPattern >> (8 * UInt32(i))) }
+        }
+        return payload
+    }
+
+    /// Where the gains of the test bands sit in the payload.
+    private static func testGainOffsets(_ reply: [UInt8]) -> [Int] {
+        guard let eq = parseEQ(reply) else { return [] }
+        return eq.bands.indices.filter { bassTestFrequencies.contains(eq.bands[$0].frequency) }.map { 12 + 16 * $0 + 4 }
+    }
+
+    /// The payload of a valid `customEq` reply, byte for byte.
+    private static func customEQPayload(_ reply: [UInt8]) -> [UInt8]? {
         guard let eq = parseEQ(reply), reply[3] == 0x32, !eq.bands.isEmpty else { return nil }
-        let payload = Array(reply[9..<(reply.count - 1)])
+        return Array(reply[9..<(reply.count - 1)])
+    }
+
+    /// `33 01 15 <payload length u16 BE> <payload>`, framed with its checksum. Only for the two frames above.
+    private static func setEQFrame(_ payload: [UInt8]) -> [UInt8]? {
         let body: [UInt8] = [0x33, 0x01, 0x15, UInt8(payload.count >> 8), UInt8(payload.count & 0xFF)] + payload
         guard body.count + 1 <= 0xFF else { return nil }
         let framed = frame(body: body)

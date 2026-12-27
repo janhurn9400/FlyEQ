@@ -16,8 +16,8 @@ import Foundation
 /// It uses its own central (the audio link stays as it is), discovers the service, subscribes to the RX notify
 /// characteristic, writes **only** the getter frames from `BES.Read` — each one checked against `BES.Guard` first —
 /// collects the raw reply, and disconnects. Approved by the maintainer 2026-12-20 (docs/protocol.md → "BES2600
-/// earbuds"), answered by real earbuds 2026-12-26. The only write is `writeBackEQ`: the custom EQ just read,
-/// unchanged. Nothing goes out that the guard does not allow.
+/// earbuds"), answered by real earbuds 2026-12-26. The only writes are those of `BESBassTest`. Nothing
+/// goes out that the guard does not allow.
 @MainActor
 public final class BESReadProbe: NSObject {
     public enum ProbeError: Error, Sendable, Equatable {
@@ -194,59 +194,40 @@ public final class BESReadProbe: NSObject {
 
     /// Puts a frame on the wire and collects the reply. Callers check the guard first.
     private func exchange(_ frame: [UInt8]) async -> [UInt8]? {
+        writeAccepted = nil
         guard let p = current, let tx, p.state == .connected else { return nil }
         let type: CBCharacteristicWriteType = tx.properties.contains(.write) ? .withResponse : .withoutResponse
         replyBuffer = []
-        writeAccepted = nil
         _ = await wait(seconds: 3) { p.writeValue(Data(frame), for: tx, type: type) }
         return replyBuffer.isEmpty ? nil : replyBuffer
     }
 
-    // MARK: Write-back test
+    // MARK: Bass test
 
-    /// What the write-back test saw. Replies are raw.
-    public struct WriteBack: Sendable {
-        public enum Outcome: Sendable, Equatable {
-            case notSent        // the EQ could not be read twice the same: nothing was written
-            case refused        // Bluetooth refused the write, and the EQ is as before
-            case unchanged      // written, and it reads back identically
-            case changed        // written, but something else reads back
-            case noReadBack     // written, but the EQ could not be read afterwards
+    /// One connection for the whole test, see `BESBassTest.run`.
+    public func bassTest(name: String? = nil, identifiers: [UUID] = [], hold: Duration = .seconds(10),
+                         backUp: @MainActor ([UInt8]) -> Bool,
+                         lowered: @MainActor () -> Void) async throws(ProbeError) -> BESBassTest.Report {
+        try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> BESBassTest.Report in
+            var report = await self.wiredTest.run(hold: hold, backUp: backUp, lowered: lowered)
+            report.deviceName = self.current?.name
+            return report
         }
-
-        public let deviceName: String?
-        public let outcome: Outcome
-        public let before: [UInt8]?
-        public let sent: [UInt8]?
-        /// Whether the Bluetooth write was acknowledged (nil = no word).
-        public let accepted: Bool?
-        public let answer: [UInt8]?
-        public let after: [UInt8]?
     }
 
-    /// Approved 2026-12-27 for this test alone: reads the custom EQ twice, hands it to `backUp`, writes exactly the
-    /// same bytes back once and reads again. Never retries the write and never sends any other value.
-    public func writeBackEQ(name: String? = nil, identifiers: [UUID] = [],
-                            backUp: @MainActor ([UInt8]) -> Bool) async throws(ProbeError) -> WriteBack {
-        try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> WriteBack in
-            let device = self.current?.name
-            let first = try await self.ask(.customEq)
-            let second = try await self.ask(.customEq)
-            guard let before = first, before == second, let frame = BES.writeBackFrame(of: before), backUp(before) else {
-                return WriteBack(deviceName: device, outcome: .notSent, before: first, sent: nil, accepted: nil,
-                                 answer: nil, after: second)
-            }
-            guard BES.Guard.checkWriteBack(frame, of: before) else { throw .blocked }
-            let answer = await self.exchange(frame)
-            let accepted = self.writeAccepted
-            try? await Task.sleep(for: .seconds(1))
-            var after = try await self.ask(.customEq)
-            if after.flatMap(BES.parseEQ) == nil { after = try await self.ask(.customEq) }
-            let outcome: WriteBack.Outcome = after.flatMap(BES.parseEQ) == nil ? .noReadBack
-                : after != before ? .changed : accepted == false ? .refused : .unchanged
-            return WriteBack(deviceName: device, outcome: outcome, before: before, sent: frame, accepted: accepted,
-                             answer: answer, after: after)
+    /// Puts the backup of an interrupted bass test back, on a new connection.
+    public func restoreEQ(name: String? = nil, identifiers: [UUID] = [],
+                          to backup: [UInt8]) async throws(ProbeError) -> BESBassTest.Restore {
+        try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> BESBassTest.Restore in
+            await self.wiredTest.restore(to: backup)
         }
+    }
+
+    private var wiredTest: BESBassTest {
+        BESBassTest(send: { frame in
+            let bytes = await self.exchange(frame)
+            return .init(bytes: bytes, accepted: self.writeAccepted)
+        }, pause: { try? await Task.sleep(for: $0) })
     }
 
     /// Runs `start` and waits until a callback calls `finish`, or the time runs out (returns false).
