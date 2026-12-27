@@ -124,6 +124,7 @@ struct BESReadsTests {
             #expect(!BES.Guard.checkBassTest(other + [BES.crc8Maxim(other)], of: reply))
         }
         let lowered = try #require(BES.loweredReply(of: reply))
+        #expect(lowered == Self.bytes(f["bassTestReply"] as! String))   // what the real earbuds reported
         let was = try #require(BES.parseEQ(reply)), now = try #require(BES.parseEQ(lowered))
         #expect(now.bands.map(\.gain) == [-11, -11] + was.bands.dropFirst(2).map(\.gain))
         #expect(BES.differsOnlyInTestBands(lowered, reply))
