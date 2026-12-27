@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""WRITE TEST, Max V3 TB only: turn the iOS connection pop-up off (setting 3 = 1) and on again (setting 3 = 0).
+
+The command is the ordinary Flycc settings write `0x2100 / 0F 03 00 00 <value>` (docs/protocol.md, "Connection
+pop-up"), approved by the user on 2026-12-28 for this test only. This file has its own, narrower allowlist:
+reading, and these two frames. Nothing else can leave it, and `race_cli.py` and the apps still refuse setting 3.
+
+    tools/.venv/bin/python tools/popup_test.py check     # read only
+    tools/.venv/bin/python tools/popup_test.py test      # off, look at the iPhone, on again
+    tools/.venv/bin/python tools/popup_test.py restore   # on again, if "test" was interrupted
+
+Quit FlyEQ and Flycc first (Mac and iPhone): the control channel is exclusive.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import struct
+import sys
+from argparse import Namespace
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import race_cli as rc  # noqa: E402
+from parse_pklg import decode_race, hexs  # noqa: E402
+
+SETTING_POPUP = 0x03
+ON, OFF = 0, 1
+MAX_PROJECT, MAX_CHIP, FLAG_POPUP = 0x81, 0x05, 0x10   # info answer: bytes 1, 5 and flags2 (byte 7) bit 4
+KEY_POPUP = 0xFB03
+# Turning the pop-up on also stores 1 here if it holds something else (firmware 0x2804A918). The test only starts
+# when it is 1 already, so that switching back leaves everything as it was.
+KEY_SIDE = 0xFC04
+STATE = rc.ROOT / "captures" / "popup-test-state.json"
+
+
+class Stop(Exception):
+    """The test ends here, with a message for the user."""
+
+
+def build_popup(value: int) -> bytes:
+    if value not in (ON, OFF):
+        raise ValueError(f"invalid pop-up value {value}")
+    return rc.encode(rc.CMD, rc.ID_VENDOR, bytes([rc.SUB_SET, SETTING_POPUP, 0, 0, value]))
+
+
+def _is_nvkey_read(frame: bytes) -> bool:
+    return any(frame == rc.request_nvkey(key) for key in (KEY_POPUP, KEY_SIDE))
+
+
+def check_frame(frame: bytes) -> bool:
+    """Everything this test may send."""
+    return frame in (rc.request_info(), rc.request_settings(), build_popup(ON), build_popup(OFF)) \
+        or _is_nvkey_read(frame)
+
+
+class PopupSession(rc.Session):
+    async def send(self, frame: bytes) -> None:
+        if not check_frame(frame):
+            raise RuntimeError(f"Blocked: {hexs(frame)}")
+        no_resp = "write-without-response" in self.tx.properties
+        await self.client.write_gatt_char(self.tx, frame, response=not no_resp)
+        self.log("TX", f"CMD  {rc.describe(decode_race(frame))[0]}", frame)
+
+
+def is_max(info: bytes) -> bool:
+    return len(info) > 7 and info[1] == MAX_PROJECT and info[5] == MAX_CHIP
+
+
+async def nvkey(s, key: int) -> bytes:
+    rsp = await s.request(rc.request_nvkey(key), lambda p: p.cmd_id == rc.ID_NVKEY_READ and p.rtype == rc.RSP)
+    d = bytes(rsp.payload)
+    n = struct.unpack_from("<H", d)[0] if len(d) >= 2 else 0
+    return d[2:2 + n]
+
+
+async def read_state(s) -> dict:
+    """Model check, then everything the test compares. Read only."""
+    info = await s.read_info()
+    if not is_max(info):
+        raise Stop(f"These are not Max V3 TB headphones (info {hexs(info)}). Nothing was changed.")
+    settings = await s.read_settings()
+    return {"offered": bool(info[7] & FLAG_POPUP), "settings": settings.hex(),
+            "popup": settings[SETTING_POPUP] if len(settings) > SETTING_POPUP else None,
+            "popup_key": (await nvkey(s, KEY_POPUP)).hex(), "side_key": (await nvkey(s, KEY_SIDE)).hex()}
+
+
+def why_not(state: dict) -> str | None:
+    """Reason not to start the write test, None if everything is as expected."""
+    if not state["offered"]:
+        return "The headphones do not offer the pop-up switch."
+    if state["popup"] != ON:
+        return f"The pop-up setting reads {state['popup']}, expected {ON} (on)."
+    if state["side_key"] != "01":
+        return f"0x{KEY_SIDE:04X} reads '{state['side_key']}', expected 01: switching back on would change it."
+    return None
+
+
+async def set_popup(s, value: int, settle: float = 1.0) -> tuple[bool, bytes]:
+    """Write and read back. A missing answer is no error by itself: only the value read back counts."""
+    try:
+        rsp = await s.request(build_popup(value), lambda p: p.cmd_id == rc.ID_VENDOR and p.rtype == rc.RSP
+                              and p.payload[:2] == bytes([rc.SUB_SET, SETTING_POPUP]))
+        s.log("INFO", f"Answer: {hexs(bytes(rsp.payload))}")
+    except asyncio.TimeoutError:
+        s.log("WARN", "No answer to the write, reading back.")
+    await s.wait(settle)
+    after = await s.read_settings()
+    return len(after) > SETTING_POPUP and after[SETTING_POPUP] == value, after
+
+
+async def switch_off(s, before: dict, settle: float = 1.0) -> None:
+    ok, after = await set_popup(s, OFF, settle)
+    s.log("INFO", f"Changed settings: {rc._fmt_diff(rc.settings_diff(bytes.fromhex(before['settings']), after))}")
+    if not ok:
+        raise Stop("The headphones did not take over 'off'. Run 'restore' to be safe.")
+
+
+async def switch_on(s, before: dict, settle: float = 1.0) -> dict:
+    ok, _ = await set_popup(s, ON, settle)
+    if not ok:
+        raise Stop("The pop-up does not read 'on' yet. Run 'restore' again.")
+    after = await read_state(s)
+    diff = rc.settings_diff(bytes.fromhex(before["settings"]), bytes.fromhex(after["settings"]))
+    s.log("INFO", f"Compared with the start: {rc._fmt_diff(diff)}")
+    if after["side_key"] != before["side_key"]:
+        raise Stop(f"0x{KEY_SIDE:04X} changed: {before['side_key']} -> {after['side_key']}.")
+    return after
+
+
+def show(state: dict) -> None:
+    names = {ON: "on", OFF: "off"}
+    print(f"\nPop-up: {names.get(state['popup'], state['popup'])}   (setting 3 = {state['popup']}, "
+          f"0x{KEY_POPUP:04X} = {state['popup_key'] or '-'}, 0x{KEY_SIDE:04X} = {state['side_key'] or '-'})")
+
+
+async def find_max(log) -> str | None:
+    """Address of the connected Max; other connected earbuds are only asked for their info."""
+    devices = list(await rc.connected_race_devices())
+    for d in devices:
+        try:
+            async with PopupSession(Namespace(address=d.address, timeout=15), log) as s:
+                if is_max(await s.read_info()):
+                    return d.address
+        except Exception as e:  # noqa: BLE001
+            log("WARN", f"{d.name or d.address}: {type(e).__name__}: {e}")
+    raise Stop("No Max V3 TB found. Connect them to this Mac, quit FlyEQ and Flycc, then try again.")
+
+
+async def session(log) -> PopupSession:
+    return PopupSession(Namespace(address=await find_max(log), timeout=15), log)
+
+
+async def ask(text: str) -> str:
+    return (await asyncio.to_thread(input, text)).strip().lower()
+
+
+async def run_check(log) -> None:
+    async with await session(log) as s:
+        state = await read_state(s)
+    show(state)
+    why = why_not(state)
+    print(f"Write test possible: {'yes' if why is None else 'no. ' + why}")
+
+
+async def run_restore(log) -> None:
+    if not STATE.exists():
+        raise Stop("No interrupted test found, nothing to restore.")
+    before = json.loads(STATE.read_text())
+    async with await session(log) as s:
+        after = await switch_on(s, before)
+    STATE.rename(STATE.with_name(f"popup-test-{datetime.now():%Y%m%d-%H%M%S}.json"))
+    show(after)
+    print("Done: the pop-up is on again, as before the test.")
+
+
+async def run_test(log) -> None:
+    if STATE.exists():
+        raise Stop("An earlier test was not finished. Run 'restore' first.")
+    async with await session(log) as s:
+        before = await read_state(s)
+        show(before)
+        if why := why_not(before):
+            raise Stop(f"{why} Nothing was changed.")
+        print(f"\nWill send {hexs(build_popup(OFF))} (pop-up off).")
+        if await ask("Continue? [y/N] ") not in ("y", "yes", "j", "ja"):
+            raise Stop("Cancelled, nothing was changed.")
+        STATE.write_text(json.dumps(before, indent=1) + "\n")
+        await switch_off(s, before)
+    print("\nThe pop-up is OFF now. Do on the iPhone what normally makes it appear, and see whether it stays away.\n"
+          "Then connect the headphones to this Mac again.")
+    while True:
+        await ask("Press Return to switch the pop-up back on … ")
+        try:
+            await run_restore(log)
+            return
+        except Exception as e:  # noqa: BLE001
+            print(f"\nNot restored yet: {e}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("cmd", choices=["check", "test", "restore"])
+    args = ap.parse_args(argv)
+    log = rc._open_log(Namespace(log=None))
+    try:
+        asyncio.run({"check": run_check, "test": run_test, "restore": run_restore}[args.cmd](log))
+        return 0
+    except (KeyboardInterrupt, EOFError):
+        print("\nStopped.")
+    except Exception as e:  # noqa: BLE001
+        print(f"\n{e if isinstance(e, Stop) else f'{type(e).__name__}: {e}'}")
+    finally:
+        log.close()
+    if STATE.exists():
+        print("The pop-up may still be off. Switch it back on with: tools/.venv/bin/python tools/popup_test.py restore")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

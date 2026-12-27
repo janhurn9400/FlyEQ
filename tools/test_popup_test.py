@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Tests for popup_test.py with simulated headphones (no Bluetooth needed). Run: python3 tools/test_popup_test.py"""
+
+import asyncio
+import os
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import popup_test as pt  # noqa: E402
+import race_cli as rc  # noqa: E402
+from parse_pklg import decode_race  # noqa: E402
+
+# Read answers of a tester's Max V3 TB (AB1562E, 2026-12-11).
+INFO = "0981af636305005c004f5e0000"
+SETTINGS = "0a010000020102020101300001010101014b4b000100010100020005ffff01"
+
+
+class FakeMax:
+    """Stands in for PopupSession: answers like the headphones, goes through the same allowlist."""
+
+    def __init__(self, info=INFO, side=1, answers=True, takes=True):
+        self.info, self.answers, self.takes = bytearray.fromhex(info), answers, takes
+        self.settings = bytearray.fromhex(SETTINGS)
+        self.keys = {pt.KEY_SIDE: bytes([side])}
+        self.sent, self.log = [], lambda *a, **k: None
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        pass
+
+    async def wait(self, _):
+        pass
+
+    async def request(self, frame, pred, timeout=3.0):
+        assert pt.check_frame(frame), frame.hex()
+        self.sent.append(frame)
+        q = decode_race(frame)
+        d = bytes(q.payload)
+        if q.cmd_id == rc.ID_NVKEY_READ:
+            key = struct.unpack_from("<H", d)[0]
+            value = bytes([self.settings[3]]) if key == pt.KEY_POPUP else self.keys[key]
+            out = struct.pack("<H", len(value)) + value
+        elif d[0] == rc.SUB_INFO:
+            out = bytes(self.info)
+        elif d[0] == rc.SUB_SETTINGS:
+            out = bytes(self.settings)
+        else:
+            if self.takes:
+                self.settings[d[1]] = d[4]
+            if not self.answers:
+                raise asyncio.TimeoutError
+            out = bytes([rc.SUB_SET, d[1], 1, 0, 0])
+        p = decode_race(rc.encode(rc.RSP, q.cmd_id, out))
+        assert pred(p)
+        return p
+
+    read_info = rc.Session.read_info
+    read_settings = rc.Session.read_settings
+
+    @property
+    def writes(self):
+        return [f for f in self.sent if decode_race(f).payload[:1] == bytes([rc.SUB_SET])]
+
+
+class TestPopup(unittest.TestCase):
+    def run_cmd(self, fake, cmd="test", inputs=("y", "")):
+        async def session(_log):
+            return fake
+        with mock.patch.object(pt, "session", session), mock.patch("builtins.input", side_effect=list(inputs)), \
+                mock.patch.object(rc, "_open_log", lambda _: mock.MagicMock()), mock.patch("builtins.print"):
+            return pt.main([cmd])
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.state = Path(self.dir.name) / "popup-test-state.json"
+        patch = mock.patch.object(pt, "STATE", self.state)
+        patch.start()
+        self.addCleanup(self.dir.cleanup)
+        self.addCleanup(patch.stop)
+
+    def test_frames_and_allowlist(self):
+        self.assertEqual(pt.build_popup(pt.OFF).hex(), "055a070000210f03000001")
+        self.assertEqual(pt.build_popup(pt.ON).hex(), "055a070000210f03000000")
+        self.assertRaises(ValueError, pt.build_popup, 2)
+        blocked = [rc.build_set(0x0B, 1), rc.request_nvkey(0xE106),
+                   rc.encode(rc.CMD, rc.ID_VENDOR, bytes([rc.SUB_SET, 0x1B, 0, 0, 1])),
+                   rc.encode(rc.CMD, rc.ID_VENDOR, b"\x08popoffxxxxxx"),
+                   rc.encode(rc.CMD, rc.ID_NVKEY_WRITE, b"\x03\xfb\x01")]
+        for frame in blocked:
+            self.assertFalse(pt.check_frame(frame), frame.hex())
+        self.assertFalse(rc.check_outgoing(pt.build_popup(pt.OFF))[0])  # still blocked everywhere else
+
+    def test_off_and_on_again(self):
+        for answers in (True, False):
+            fake = FakeMax(answers=answers)
+            self.assertEqual(self.run_cmd(fake), 0)
+            self.assertEqual(fake.writes, [pt.build_popup(pt.OFF), pt.build_popup(pt.ON)])
+            self.assertEqual(fake.settings, bytearray.fromhex(SETTINGS))
+            self.assertFalse(self.state.exists())
+
+    def test_nothing_written_when_unexpected(self):
+        already_off = FakeMax()
+        already_off.settings[3] = 1
+        other = FakeMax(info=INFO.replace("0981", "0945"))
+        no_switch = FakeMax(info=INFO.replace("5c", "4c"))
+        for fake in (already_off, other, no_switch, FakeMax(side=0)):
+            self.assertEqual(self.run_cmd(fake), 1)
+            self.assertEqual(fake.writes, [])
+            self.assertFalse(self.state.exists())
+        declined = FakeMax()
+        self.assertEqual(self.run_cmd(declined, inputs=("n",)), 1)
+        self.assertEqual(declined.writes, [])
+
+    def test_check_only_reads(self):
+        fake = FakeMax()
+        self.assertEqual(self.run_cmd(fake, "check"), 0)
+        self.assertEqual(fake.writes, [])
+
+    def test_interrupted_then_restore(self):
+        fake = FakeMax()
+        self.assertEqual(self.run_cmd(fake, inputs=("y", KeyboardInterrupt)), 1)
+        self.assertTrue(self.state.exists())
+        self.assertEqual(self.run_cmd(fake), 1)  # no second test before restoring
+        self.assertEqual(len(fake.writes), 1)
+        self.assertEqual(self.run_cmd(fake, "restore"), 0)
+        self.assertEqual(fake.settings[3], pt.ON)
+        self.assertFalse(self.state.exists())
+        self.assertEqual(self.run_cmd(fake, "restore"), 1)  # nothing left to restore
+        self.assertEqual(len(fake.writes), 2)
+
+    def test_value_not_taken_over(self):
+        fake = FakeMax(takes=False)
+        self.assertEqual(self.run_cmd(fake), 1)
+        self.assertEqual(len(fake.writes), 1)
+        self.assertTrue(self.state.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
