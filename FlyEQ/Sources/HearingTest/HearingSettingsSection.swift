@@ -47,19 +47,23 @@ struct HearingSettingsSection: View {
                 .disabled(!model.canUseHearing)
                 .zoomSource("sound.settings")
             #if os(iOS)
-            // "Describe your sound" belongs with Sound, not the app's own settings: it tunes the EQ from a wish.
+            // Only the history and intro of "Describe your sound"; describing itself starts in an EQ's editor.
             NavigationLink {
                 Form { DescribeTunerSection() }
                     .formStyle(.grouped)
                     .auraPage()
-                    .navigationTitle("Describe Your Sound")
+                    .navigationTitle("Your Descriptions")
                     .navigationBarTitleDisplayMode(.inline)
-            } label: { row("Describe Your Sound …", "wand.and.stars") }
+            } label: { row("Your Descriptions", "clock.arrow.circlepath") }
             #endif
         } header: {
             Text("Sound")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
+                if !model.canUseHearing {
+                    Text(model.isReady ? "These earbuds can't play the hearing test or Find My Sound yet."
+                                       : "Connect your earbuds for the hearing test and Find My Sound.")
+                }
                 Text(model.hearing == nil
                      ? "A short test finds the pitches you hear less well. FlyEQ then works a boost for them into every EQ."
                      : "Worked into every EQ automatically. EQs on the earbuds take it along when you save or update them.")

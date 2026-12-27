@@ -5261,32 +5261,12 @@
         }
       }
     },
-    "On the Mac: FlyEQ Settings › Receive EQs, then hold the code up to the camera.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Am Mac: FlyEQ-Einstellungen › EQs empfangen › QR-Code scannen, und den Code vor die Kamera halten."
-          }
-        }
-      }
-    },
     "On the earbuds it sounds like this without the app and after a restart. Otherwise it stays under “Only in the App”; you can move it to the earbuds at any time with the icon next to it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Auf den Buds klingt er auch ohne App und nach einem Neustart so. Sonst bleibt er unter „Nur in der App“; du kannst ihn jederzeit über das Symbol daneben auf die Buds holen."
-          }
-        }
-      }
-    },
-    "On the iPhone: FlyEQ › Settings › Receive EQs › Scan QR Code.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Am iPhone: FlyEQ › Einstellungen › EQs empfangen › QR-Code scannen."
           }
         }
       }
@@ -10855,6 +10835,926 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wie klingt es?"
+          }
+        }
+      }
+    },
+    "About FlyEQ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über FlyEQ"
+          }
+        }
+      }
+    },
+    "Connect your earbuds to change these settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde deine Earbuds, um diese Einstellungen zu ändern."
+          }
+        }
+      }
+    },
+    "FlyEQ can’t change the EQ of these earbuds yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ kann den EQ dieser Earbuds noch nicht ändern."
+          }
+        }
+      }
+    },
+    "%@ is not connected. Connect it to play an EQ; you can edit your own EQs any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist nicht verbunden. Zum Abspielen eines EQs verbinden; eigene EQs kannst du jederzeit bearbeiten."
+          }
+        }
+      }
+    },
+    "These earbuds can't play the hearing test or Find My Sound yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hörtest und „Meinen Klang finden“ gehen mit diesen Earbuds noch nicht."
+          }
+        }
+      }
+    },
+    "Connect your earbuds for the hearing test and Find My Sound.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für den Hörtest und „Meinen Klang finden“ müssen deine Earbuds verbunden sein."
+          }
+        }
+      }
+    },
+    "To describe a sound, open one of your EQs and tap “Describe your sound”. The history is kept only on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um einen Klang zu beschreiben, öffne einen deiner EQs und tippe auf „Klang beschreiben“. Der Verlauf bleibt nur auf diesem Gerät."
+          }
+        }
+      }
+    },
+    "On the Mac: FlyEQ Settings › App › Receive EQs, then hold the code up to the camera.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Mac: FlyEQ-Einstellungen › App › EQs empfangen, dann den Code vor die Kamera halten."
+          }
+        }
+      }
+    },
+    "On the iPhone: FlyEQ › Settings › Transfer to Another Device › Receive EQs › Scan QR Code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am iPhone: FlyEQ › Einstellungen › Auf anderes Gerät übertragen › EQs empfangen › QR-Code scannen."
+          }
+        }
+      }
+    },
+    "Also on the earbuds: it stays there while they are not connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch auf den Earbuds: bleibt dort, solange sie nicht verbunden sind"
+          }
+        }
+      }
+    },
+    "EQ Tuner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ-Tuner"
+          }
+        }
+      }
+    },
+    "BES earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BES-Earbuds"
+          }
+        }
+      }
+    },
+    "No connected earbuds with a BES service were found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurden keine verbundenen Earbuds mit BES-Dienst gefunden."
+          }
+        }
+      }
+    },
+    "FlyEQ connects to these earbuds briefly and sends five read commands (battery, noise mode, EQ). Nothing is changed on the earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ verbindet sich kurz mit diesen Earbuds und sendet fünf Lesebefehle (Akku, Geräuschmodus, EQ). An den Earbuds wird nichts verändert."
+          }
+        }
+      }
+    },
+    "Range": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum"
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit"
+          }
+        }
+      }
+    },
+    "Level": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladestand"
+          }
+        }
+      }
+    },
+    "Stretch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitt"
+          }
+        }
+      }
+    },
+    "Earbud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohrhörer"
+          }
+        }
+      }
+    },
+    "Week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woche"
+          }
+        }
+      }
+    },
+    "Hours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stunden"
+          }
+        }
+      }
+    },
+    "For earbuds without the Airoha channel — a Huilian or a Bluetrum chip (Pro 3 SE / XiaoBai). FlyEQ can't tell those apart from the serial port alone, so it tries both read protocols, identifies the chip from what answers, and writes nothing. The Bluetrum part is ported from AirReps Studio and not yet tested on these earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Earbuds ohne Airoha-Kanal, also mit Huilian- oder Bluetrum-Chip (Pro 3 SE / XiaoBai). An der seriellen Schnittstelle allein kann FlyEQ sie nicht unterscheiden. Es probiert deshalb beide Leseprotokolle, erkennt den Chip an der Antwort und schreibt nichts. Der Bluetrum-Teil stammt aus AirReps Studio und ist mit diesen Earbuds noch nicht getestet."
+          }
+        }
+      }
+    },
+    "No connected device offers a serial port without the Airoha channel. The earbuds need to be connected to this Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein verbundenes Gerät bietet eine serielle Schnittstelle ohne Airoha-Kanal. Die Earbuds müssen mit diesem Mac verbunden sein."
+          }
+        }
+      }
+    },
+    "More than one pair is connected. Each is read on its own — match a result to the earbuds by the name above it, not to whichever pair you meant to test.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist mehr als ein Paar verbunden. Jedes wird einzeln gelesen. Zu welchem Paar ein Ergebnis gehört, zeigt der Name darüber."
+          }
+        }
+      }
+    },
+    "Bluetrum (XiaoBai) answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetrum (XiaoBai) hat geantwortet"
+          }
+        }
+      }
+    },
+    "Huilian answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huilian hat geantwortet"
+          }
+        }
+      }
+    },
+    "Neither protocol answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keines der beiden Protokolle hat geantwortet"
+          }
+        }
+      }
+    },
+    "AirPods emulation found — the chip is identified when you read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPods-Emulation gefunden. Der Chip wird beim Lesen erkannt"
+          }
+        }
+      }
+    },
+    "FlyEQ opens the serial port of these earbuds briefly and sends only read commands, for both chip families until one answers. Nothing is changed on the earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ öffnet kurz die serielle Schnittstelle dieser Earbuds und sendet nur Lesebefehle, für beide Chipfamilien, bis eine antwortet. An den Earbuds wird nichts verändert."
+          }
+        }
+      }
+    },
+    "Change the noise mode?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräuschmodus ändern?"
+          }
+        }
+      }
+    },
+    "HR build detected (BullSuper app). FlyEQ shows its status and can set the noise mode (experimental).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HR-Build erkannt (BullSuper-App). FlyEQ zeigt den Status und kann den Geräuschmodus ändern (experimentell)."
+          }
+        }
+      }
+    },
+    "Noise control test (this writes to the earbuds)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test der Geräuschkontrolle (schreibt auf die Earbuds)"
+          }
+        }
+      }
+    },
+    "Sends AT+CE and changes the live noise mode, then reads it back. Listen after each — does it switch?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendet AT+CE, ändert den aktuellen Geräuschmodus und liest ihn zurück. Hör nach jedem Schritt hin: Schaltet er um?"
+          }
+        }
+      }
+    },
+    "Set %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ einschalten"
+          }
+        }
+      }
+    },
+    "sent · read-back: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gesendet · zurückgelesen: %@"
+          }
+        }
+      }
+    },
+    "sent · no read-back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gesendet · nichts zurückgelesen"
+          }
+        }
+      }
+    },
+    "FlyEQ sends the approved HR noise write (AT+CE=%lld, %@). It changes the live noise mode on the earbuds; nothing is stored permanently.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ sendet den freigegebenen HR-Geräuschbefehl (AT+CE=%lld, %@). Er ändert den aktuellen Geräuschmodus der Earbuds. Dauerhaft gespeichert wird nichts."
+          }
+        }
+      }
+    },
+    "Sends the approved noise-control command and changes the live mode (RAM only, no reboot). Listen after each — does the mode switch? There is no way to read the mode back, so set it to your preferred mode at the end.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendet den freigegebenen Befehl und ändert den aktuellen Modus (nur im RAM, ohne Neustart). Hör nach jedem Schritt hin: Schaltet er um? Der Modus lässt sich nicht zurücklesen, stell ihn am Ende also wieder so ein, wie du ihn magst."
+          }
+        }
+      }
+    },
+    "sent · ACK OK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gesendet · bestätigt"
+          }
+        }
+      }
+    },
+    "sent · ACK error %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gesendet · Fehler %lld"
+          }
+        }
+      }
+    },
+    "sent · no ACK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gesendet · keine Bestätigung"
+          }
+        }
+      }
+    },
+    "FlyEQ sends the approved ANC write for %@. It changes the live noise mode on the earbuds; nothing is stored permanently.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ sendet den freigegebenen ANC-Befehl für %@. Er ändert den aktuellen Geräuschmodus der Earbuds. Dauerhaft gespeichert wird nichts."
+          }
+        }
+      }
+    },
+    "Sends the approved noise-control command and changes the live mode. The app verifies the buds with an anti-clone handshake; FlyEQ sends that frame blind (no decoding). Listen after each — does it switch? The read-back shows what the buds report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendet den freigegebenen Befehl und ändert den aktuellen Modus. Die Hersteller-App prüft die Earbuds mit einem Kopierschutz-Handshake. FlyEQ sendet dieses Paket, ohne es auszuwerten. Hör nach jedem Schritt hin: Schaltet er um? Zurückgelesen wird, was die Earbuds melden."
+          }
+        }
+      }
+    },
+    "FlyEQ sends the approved noise write for %@. It changes the live noise mode on the earbuds; nothing is stored permanently.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ sendet den freigegebenen Geräuschbefehl für %@. Er ändert den aktuellen Geräuschmodus der Earbuds. Dauerhaft gespeichert wird nichts."
+          }
+        }
+      }
+    },
+    "Built from your description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus deiner Beschreibung erstellt"
+          }
+        }
+      }
+    },
+    "Listening…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hört zu …"
+          }
+        }
+      }
+    },
+    "Create it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellen"
+          }
+        }
+      }
+    },
+    "Tune it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassen"
+          }
+        }
+      }
+    },
+    "Describe your sound.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibe deinen Klang."
+          }
+        }
+      }
+    },
+    "Describe a change.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibe eine Änderung."
+          }
+        }
+      }
+    },
+    "Say it in your own words — no sliders, no numbers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sag es in deinen eigenen Worten, ohne Regler und Zahlen."
+          }
+        }
+      }
+    },
+    "FlyEQ turns it into a precise EQ, live on your earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ macht daraus einen genauen EQ, live auf deinen Earbuds."
+          }
+        }
+      }
+    },
+    "English or German — however it comes to mind.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Deutsch oder Englisch, wie es dir gerade einfällt."
+          }
+        }
+      }
+    },
+    "Say what you want — we'll tune it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sag, was du willst. FlyEQ stellt es ein."
+          }
+        }
+      }
+    },
+    "Say what to change — in plain words.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sag einfach, was anders klingen soll."
+          }
+        }
+      }
+    },
+    "Based on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basis"
+          }
+        }
+      }
+    },
+    "No base (Flat)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Basis (Flat)"
+          }
+        }
+      }
+    },
+    "No base": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Basis"
+          }
+        }
+      }
+    },
+    "Describe your sound %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang beschreiben %lld"
+          }
+        }
+      }
+    },
+    "Just start typing…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreib einfach los …"
+          }
+        }
+      }
+    },
+    "Describe your sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang beschreiben"
+          }
+        }
+      }
+    },
+    "Describe a change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung beschreiben"
+          }
+        }
+      }
+    },
+    "Say what you want — we'll tune it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sag, was du willst. FlyEQ stellt es ein"
+          }
+        }
+      }
+    },
+    "Change it in plain words": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In eigenen Worten ändern"
+          }
+        }
+      }
+    },
+    "Cancel the function test?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktionstest abbrechen?"
+          }
+        }
+      }
+    },
+    "Your answers so far are lost. FlyEQ sets the earbuds back as they were.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine bisherigen Antworten gehen verloren. FlyEQ stellt die Earbuds wieder so ein, wie sie waren."
+          }
+        }
+      }
+    },
+    "%lld EQs on the earbuds still have the previous Personal Tuning. Without FlyEQ they play it that way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld EQs auf den Earbuds haben noch die vorherige persönliche Abstimmung. Ohne FlyEQ spielen sie so."
+          }
+        }
+      }
+    },
+    "Read test over Bluetooth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesetest über Bluetooth"
+          }
+        }
+      }
+    },
+    "For earbuds without the Airoha channel, e.g. with a Huilian chip (StarFun app). FlyEQ asks for model, firmware, battery and noise control mode, nothing else, and writes nothing. On iPhone this goes over a Bluetooth channel that isn't confirmed for these earbuds yet, so they may simply not answer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Earbuds ohne Airoha-Kanal, z. B. mit Huilian-Chip (StarFun-App). FlyEQ fragt Modell, Firmware, Akku und Geräuschkontrolle ab, sonst nichts, und schreibt nichts. Am iPhone läuft das über einen Bluetooth-Kanal, der für diese Earbuds noch nicht bestätigt ist. Es kann also sein, dass sie nicht antworten."
+          }
+        }
+      }
+    },
+    "Huilian earbuds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huilian-Earbuds"
+          }
+        }
+      }
+    },
+    "No connected earbuds with a matching Bluetooth service were found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurden keine verbundenen Earbuds mit passendem Bluetooth-Dienst gefunden."
+          }
+        }
+      }
+    },
+    "Bluetooth is not available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth ist nicht verfügbar."
+          }
+        }
+      }
+    },
+    "FlyEQ connects to these earbuds briefly and sends four read commands (model, firmware, battery, noise control). Nothing is changed on the earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ verbindet sich kurz mit diesen Earbuds und sendet vier Lesebefehle (Modell, Firmware, Akku, Geräuschkontrolle). An den Earbuds wird nichts verändert."
+          }
+        }
+      }
+    },
+    "Saving EQs onto the earbuds is still being verified for this model; every change is read back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Speichern von EQs auf den Earbuds wird für dieses Modell noch geprüft. Jede Änderung wird zurückgelesen."
+          }
+        }
+      }
+    },
+    "Show the intro every time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einführung jedes Mal zeigen"
+          }
+        }
+      }
+    },
+    "Introduction": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einführung"
+          }
+        }
+      }
+    },
+    "The short welcome the first time you describe a sound. Turn this on to enjoy it on every open.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die kurze Begrüßung beim ersten Beschreiben. Schalte das ein, um sie jedes Mal zu sehen."
+          }
+        }
+      }
+    },
+    "Nothing yet — the sounds you describe will show up here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts. Hier erscheint, was du beschreibst."
+          }
+        }
+      }
+    },
+    "Keep a history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf speichern"
+          }
+        }
+      }
+    },
+    "Clear History": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf löschen"
+          }
+        }
+      }
+    },
+    "Your Descriptions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Beschreibungen"
+          }
+        }
+      }
+    },
+    "Share the ones we couldn't read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verstandene teilen"
+          }
+        }
+      }
+    },
+    "These are wishes FlyEQ didn't understand. Sharing them helps improve the word list — nothing is ever sent automatically.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Wünsche hat FlyEQ nicht verstanden. Wenn du sie teilst, hilft das, die Wortliste zu verbessern. Automatisch gesendet wird nie etwas."
+          }
+        }
+      }
+    },
+    "Not understood": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verstanden"
+          }
+        }
+      }
+    },
+    "These have a Bluetrum chip, not Airoha. They can only be reached over a serial port, which the iPhone doesn't allow — so FlyEQ can't talk to them here. On a Mac or on Android there's a read test. Your report still helps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Earbuds haben einen Bluetrum-Chip, keinen von Airoha. Sie sind nur über eine serielle Schnittstelle erreichbar, die das iPhone nicht erlaubt. FlyEQ kann hier also nicht mit ihnen sprechen. Am Mac und auf Android gibt es einen Lesetest. Dein Bericht hilft trotzdem."
+          }
+        }
+      }
+    },
+    "These have a Bluetrum chip, not Airoha. They talk over a serial port instead. FlyEQ can't control them yet, but there's a read test below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Earbuds haben einen Bluetrum-Chip, keinen von Airoha. Sie sprechen über eine serielle Schnittstelle. FlyEQ kann sie noch nicht steuern, aber unten gibt es einen Lesetest."
+          }
+        }
+      }
+    },
+    "What answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was geantwortet hat"
+          }
+        }
+      }
+    },
+    "More than one pair is connected. Each result belongs to the earbuds named above it — not necessarily the pair you mean to report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist mehr als ein Paar verbunden. Jedes Ergebnis gehört zu den Earbuds, deren Name darüber steht, nicht unbedingt zu dem Paar, das du melden willst."
+          }
+        }
+      }
+    },
+    "%@, confirmed by read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, durch Lesen bestätigt"
+          }
+        }
+      }
+    },
+    "Answered a read (chip not identified)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat geantwortet (Chip nicht erkannt)"
+          }
+        }
+      }
+    },
+    "%@ — guessed from the Bluetooth fingerprint, no read answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, vermutet anhand der Bluetooth-Merkmale, keine Antwort beim Lesen"
+          }
+        }
+      }
+    },
+    "No read answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Antwort beim Lesen"
           }
         }
       }

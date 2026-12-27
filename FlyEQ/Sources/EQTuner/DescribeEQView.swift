@@ -128,6 +128,8 @@ struct DescribeEQView: View {
         .frame(width: 520, height: 660)
         #endif
         .background { auraBackground }
+        // Mac: another profile was chosen in the menu, this EQ is not in it.
+        .onChange(of: model.currentProfileID) { close() }
         .onDisappear { stopPreview() }   // leaving without applying restores the sound that was playing
         .onAppear {
             if let eq {
@@ -280,7 +282,7 @@ struct DescribeEQView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Done") { dismiss() }.glassButton()
+            Button("Done") { close() }.glassButton()
         }
         .padding(.horizontal, 20)
         .padding(.top, 18)
@@ -705,7 +707,7 @@ struct DescribeEQView: View {
             previewing = false
             applied += 1
             onCreated?(id)
-            dismiss()
+            close()
             return
         }
         current.bands = bands
@@ -721,7 +723,7 @@ struct DescribeEQView: View {
         }
         applied += 1                  // success tap
         model.updateCustom(current)   // stores and, while active, sends live via the approved 0x0E03 path
-        dismiss()
+        close()
     }
 
     /// "Describe your sound", numbered if the user already made one, never clashing with another EQ.

@@ -125,9 +125,9 @@ struct TransferSendView: View {
 
     private var scanHint: String {
         #if os(iOS)
-        String(localized: "On the Mac: FlyEQ Settings › Receive EQs, then hold the code up to the camera.")
+        String(localized: "On the Mac: FlyEQ Settings › App › Receive EQs, then hold the code up to the camera.")
         #else
-        String(localized: "On the iPhone: FlyEQ › Settings › Receive EQs › Scan QR Code.")
+        String(localized: "On the iPhone: FlyEQ › Settings › Transfer to Another Device › Receive EQs › Scan QR Code.")
         #endif
     }
 

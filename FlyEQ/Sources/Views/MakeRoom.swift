@@ -68,7 +68,8 @@ struct MakeRoomView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(eq.name).font(.app(.body)).lineLimit(1)
                     if playing || onBuds {
-                        Text(playing ? String(localized: "Playing now") : String(localized: "On the earbuds: its slot is freed"))
+                        Text(playing ? String(localized: "Playing now") : model.canUseSlots ? String(localized: "On the earbuds: its slot is freed")
+                             : String(localized: "Also on the earbuds: it stays there while they are not connected"))
                             .font(.app(.caption))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -89,6 +90,30 @@ struct MakeRoomView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
+
+#if os(macOS)
+/// "New EQ" in the Mac menu with the list full: a page over the bubble, a sheet in the menu's own window (that one
+/// scrolls, so a page over its top could be out of sight).
+struct MakeRoomInMenu: ViewModifier {
+    @Binding var isPresented: Bool
+    let inWindow: Bool
+    let save: () -> Void
+
+    func body(content: Content) -> some View {
+        if inWindow {
+            content.sheet(isPresented: $isPresented) {
+                MakeRoomView { isPresented = false } onSave: {
+                    isPresented = false
+                    save()
+                }
+                .frame(width: 400, height: 460)
+            }
+        } else {
+            content.makeRoom($isPresented, save: save)
+        }
+    }
+}
+#endif
 
 extension View {
     /// Shows `MakeRoomView` while `isPresented`; `save` runs after the chosen EQ is deleted. A sheet on iOS; on the

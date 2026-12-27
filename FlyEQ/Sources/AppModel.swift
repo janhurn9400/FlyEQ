@@ -442,6 +442,20 @@ final class AppModel {
         }
     }
 
+    /// Why no EQ can be chosen right now (greyed-out rows say why); nil while one can, or for the moment of connecting.
+    var eqLockedReason: String? {
+        guard !canWrite, !bassFix.isWriting else { return nil }
+        if isReady { return String(localized: "FlyEQ can’t change the EQ of these earbuds yet.") }
+        if !viewsOtherThanConnected {
+            switch linkState {
+            case .connecting: return nil
+            case .ready where !session.isSilent: return nil
+            default: break
+            }
+        }
+        return String(localized: "\(deviceName) is not connected. Connect it to play an EQ; you can edit your own EQs any time.")
+    }
+
     func setNoise(_ value: NoiseControl) {
         guard isReady, pendingNoise == nil, value != session.noiseControl else { return }
         pendingNoise = value

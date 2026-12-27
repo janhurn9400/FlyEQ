@@ -74,16 +74,6 @@ struct DescribeTunerSection: View {
     var body: some View {
         Group {
             Section {
-                Toggle(isOn: $alwaysIntro) {
-                    Label("Show the intro every time", systemImage: "sparkles")
-                }
-            } header: {
-                Text("Introduction")
-            } footer: {
-                Text("The short welcome the first time you describe a sound. Turn this on to enjoy it on every open.")
-            }
-
-            Section {
                 Toggle(isOn: $keepHistory) {
                     Label("Keep a history", systemImage: "clock.arrow.circlepath")
                 }
@@ -104,7 +94,7 @@ struct DescribeTunerSection: View {
             } header: {
                 Text("Your Descriptions")
             } footer: {
-                Text("Kept only on this device.")
+                Text("To describe a sound, open one of your EQs and tap “Describe your sound”. The history is kept only on this device.")
             }
 
             if keepHistory, !notUnderstood.isEmpty {
@@ -115,6 +105,16 @@ struct DescribeTunerSection: View {
                 } footer: {
                     Text("These are wishes FlyEQ didn't understand. Sharing them helps improve the word list — nothing is ever sent automatically.")
                 }
+            }
+
+            Section {
+                Toggle(isOn: $alwaysIntro) {
+                    Label("Show the intro every time", systemImage: "sparkles")
+                }
+            } header: {
+                Text("Introduction")
+            } footer: {
+                Text("The short welcome the first time you describe a sound. Turn this on to enjoy it on every open.")
             }
         }
         .onAppear { entries = TunerHistory.all() }

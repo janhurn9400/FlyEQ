@@ -126,13 +126,6 @@ struct HomeView: View {
             BudsSettingsView()
                 .readableWidth()
                 .columnTitleMargin()
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        NavigationLink { LogView() } label: {
-                            Label("Debug-Log", systemImage: "list.bullet.rectangle")
-                        }
-                    }
-                }
         }
     }
 
@@ -195,7 +188,7 @@ struct HomeView: View {
                 } else if model.newEarbuds != nil {
                     Section { ProfileBanner().padding(.vertical, 4) }.auraRows()
                 } else {
-                Section("Stock Equalizer") {
+                Section {
                     ForEach(model.availablePresets) { preset in
                         Button { model.setEQ(preset) } label: {
                             EQRowLabel(title: model.presetName(preset), symbol: preset.symbol,
@@ -204,6 +197,10 @@ struct HomeView: View {
                         }
                         .disabled(!model.canWrite)
                     }
+                } header: {
+                    Text("Stock Equalizer")
+                } footer: {
+                    if let reason = model.eqLockedReason { Text(reason) }
                 }
                 .auraRows()
 

@@ -231,6 +231,14 @@ struct OtherProfileNote: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        if model.newEarbuds != nil {
+            ProfileBanner().padding(.vertical, 4)  // the connected earbuds have no profile yet: add them here
+        } else {
+            note
+        }
+    }
+
+    private var note: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("The settings of \(model.deviceName) show when they are connected. Their EQs can be edited now.")
                 .font(.app(.subheadline))

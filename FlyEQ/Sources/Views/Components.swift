@@ -324,8 +324,8 @@ struct EQPresetList: View {
                 .padding(.bottom, 3)
                 .help(String(localized: "To try out: not saved on the earbuds, they play only while FlyEQ is connected."))
             ForEach(model.appOnlyEQs) { eq in customRow(eq) }
+            // Not disabled when the list is full: it asks which EQ makes room, like on the iPhone.
             EQMenuRow(title: String(localized: "New EQ …"), symbol: "plus", selected: false, action: onNew)
-                .disabled(!model.canAddEQ)
             if let onFind {
                 EQMenuRow(title: String(localized: "Find My Sound …"), symbol: "music.note.list", selected: false, action: onFind)
                     // A full list is handled on the result (pick an EQ to make room), so the search is never lost.

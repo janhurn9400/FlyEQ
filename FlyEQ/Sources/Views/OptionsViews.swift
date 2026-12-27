@@ -260,21 +260,31 @@ struct BudsSettingsView: View {
             // own settings each one level down, so the page fits on a screen.
             HearingSettingsSection()
                 .auraRows()
-            // Another profile shown while other earbuds are connected: their settings would be the wrong ones.
-            if model.viewsOtherThanConnected {
-                Section("Earbuds") { OtherProfileNote() }.auraRows()
-            } else {
-            Section("Earbuds") {
-                page("Noise Control", symbol: "waveform") { noiseSection }
-                page("Playback", symbol: "play.fill") { playbackSection }
-                page("Controls", symbol: "hand.tap.fill") { controlsSection }
-                if model.optionShown(.headTracking) { page("Spatial audio", symbol: "move.3d") { spatialSection } }
-                if !model.extraReadings.isEmpty {
-                    page("More from the Earbuds", symbol: "list.bullet.rectangle") { ExtraSettingsSections() }
+            Section {
+                // Another profile shown while other earbuds are connected: their settings would be the wrong ones.
+                if model.viewsOtherThanConnected {
+                    OtherProfileNote()
+                } else {
+                    page("Noise Control", symbol: "waveform") { noiseSection }
+                    page("Playback", symbol: "play.fill") {
+                        playbackSection
+                        if model.optionShown(.headTracking) { spatialSection }
+                    }
+                    page("Controls", symbol: "hand.tap.fill") { controlsSection }
+                    if !model.extraReadings.isEmpty {
+                        page("More from the Earbuds", symbol: "list.bullet.rectangle") { ExtraSettingsSections() }
+                    }
+                }
+                page("About These Earbuds", symbol: "info.circle") { infoSection }
+            } header: {
+                Text("Earbuds")
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if !model.isReady, !model.viewsOtherThanConnected { offlineNote }
+                    lockNote
                 }
             }
             .auraRows()
-            }
             Section("App") {
                 page("Appearance", symbol: "paintpalette.fill") { AppearanceSection() }
                 page("Transfer to Another Device", symbol: "arrow.left.arrow.right") { TransferSection() }
@@ -286,14 +296,7 @@ struct BudsSettingsView: View {
                 }
             }
             .auraRows()
-            if !model.viewsOtherThanConnected {
-            Section {
-                page("About These Earbuds", symbol: "info.circle") { infoSection }
-            } footer: {
-                lockNote
-            }
-            .auraRows()
-            }
+            appInfoSection
             #else
             if pane == nil || pane == .sound {
                 HearingSettingsSection()
@@ -305,6 +308,7 @@ struct BudsSettingsView: View {
             if pane == nil || pane == .earbuds, model.viewsOtherThanConnected {
                 Section { OtherProfileNote() }
             } else if pane == nil || pane == .earbuds {
+                if !model.isReady { Section { offlineNote } }
                 playbackSection
                 noiseSection
                 controlsSection
@@ -322,6 +326,7 @@ struct BudsSettingsView: View {
             }
             if pane == nil || pane == .about {
                 infoSection
+                appInfoSection
             }
             #endif
         }
@@ -337,20 +342,28 @@ struct BudsSettingsView: View {
     }
 
     private var playbackSection: some View {
-        Section("Playback") {
+        Section {
             OptionToggle(option: .wearDetection)
             OptionToggle(option: .gameMode)
+        } header: {
+            #if os(macOS)
+            Text("Playback")  // on the iPhone the page is named that already
+            #endif
         }
         .auraRows()
     }
 
     private var noiseSection: some View {
-        Section("Microphones and noise cancellation") {
+        Section {
             OptionPicker(option: .ancFilter)
             TransparencyLevelSlider()
             OptionToggle(option: .conversationAwareness)
             OptionToggle(option: .windNoise)
             OptionPicker(option: .windSensitivity)
+        } header: {
+            #if os(macOS)
+            Text("Microphones and noise cancellation")
+            #endif
         }
         .auraRows()
     }
@@ -362,7 +375,9 @@ struct BudsSettingsView: View {
             PressTimingPickers()
             OptionPicker(option: .endCall)
         } header: {
+            #if os(macOS)
             Text("Controls")
+            #endif
         } footer: {
             if !model.isHeadphones {
                 Text("Applies to pressing the stem. What a press does is set in your device's Bluetooth settings.")
@@ -381,9 +396,10 @@ struct BudsSettingsView: View {
     private var infoSection: some View {
         Section {
             LabeledContent("Device", value: model.deviceName)
-            LabeledContent("Chip", value: model.session.chip?.name ?? "–")
-            LabeledContent("Firmware", value: model.session.chip?.firmware ?? "–")
-            if let build = model.session.buildInfo, !build.summary.isEmpty {
+            // Not connected (or other earbuds are): what the profile remembers.
+            LabeledContent("Chip", value: model.shownChipName ?? "–")
+            LabeledContent("Firmware", value: (model.isReady ? model.session.chip?.firmware : model.currentProfile?.firmware) ?? "–")
+            if model.isReady, let build = model.session.buildInfo, !build.summary.isEmpty {
                 LabeledContent("Firmware build", value: build.summary)
                     .help(build.sdk)
             }
@@ -394,7 +410,6 @@ struct BudsSettingsView: View {
                 LabeledContent("Connection", value: kind)
             }
             LabeledContent("Access", value: accessText)
-            LabeledContent("App version", value: Self.appVersion)
             // Always offered: besides the diagnostics report, the gallery's "My Earbuds" filter goes by the model.
             if model.isReady, let key = CloneModels.key(chipName: model.session.chip?.name) {
                 ModelPicker(key: key, candidates: CloneModels.candidates(chipName: model.session.chip?.name),
@@ -412,22 +427,41 @@ struct BudsSettingsView: View {
                 HRCheckRow()
             }
             #endif
-            #if os(iOS)
-            // The first-launch setup with its intro, again (the Mac has "Setup …" in the menu). Nothing is reset.
-            Button {
-                UserDefaults.standard.set(false, forKey: SetupView.doneKey)
-            } label: {
-                Label("Show setup again", systemImage: "sparkles")
-            }
-            #endif
         } header: {
-            Text("Info")
+            #if os(macOS)
+            Text("About These Earbuds")
+            #endif
         } footer: {
             #if os(macOS)
             lockNote
             #endif
         }
         .auraRows()
+    }
+
+    /// The app itself, apart from the earbuds: always there, whichever profile is shown.
+    private var appInfoSection: some View {
+        Section("About FlyEQ") {
+            LabeledContent("App version", value: Self.appVersion)
+            #if os(iOS)
+            // The first-launch setup with its intro, again (the Mac has "Setup …" in the menu). Nothing is reset.
+            Button {
+                UserDefaults.standard.set(false, forKey: SetupView.doneKey)
+            } label: {
+                SettingsIconLabel(title: "Show setup again", symbol: "sparkles")
+            }
+            NavigationLink { LogView() } label: {
+                SettingsIconLabel(title: "Debug-Log", symbol: "list.bullet.rectangle")
+            }
+            #endif
+        }
+        .auraRows()
+    }
+
+    private var offlineNote: some View {
+        Text("Connect your earbuds to change these settings.")
+            .font(.app(.footnote))
+            .foregroundStyle(.secondary)
     }
 
     @ViewBuilder private var lockNote: some View {

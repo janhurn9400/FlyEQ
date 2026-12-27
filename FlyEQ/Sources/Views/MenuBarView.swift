@@ -11,6 +11,16 @@ struct MenuBarView: View {
     /// In its own window instead of the bubble: as wide as there is room, without the button that got it there.
     var inWindow = false
     var onEdit: (UUID) -> Void
+    /// "New EQ" with the list full: pick an EQ to delete first.
+    @State private var makeRoomForNew = false
+
+    private func newEQ() {
+        if model.canAddEQ {
+            if let id = model.newCustom() { onEdit(id) }
+        } else {
+            makeRoomForNew = true
+        }
+    }
 
     var body: some View {
         VStack(spacing: 14) {
@@ -35,7 +45,7 @@ struct MenuBarView: View {
                     EQPresetList()
                 }
                 module(String(localized: "Custom Equalizer")) {
-                    EQPresetList(onEdit: onEdit, onNew: { if let id = model.newCustom() { onEdit(id) } },
+                    EQPresetList(onEdit: onEdit, onNew: newEQ,
                                  onFind: { MenuBarController.shared?.showSoundFinder() },
                                  onImport: { MenuBarController.shared?.showImportMenu() },
                                  onGallery: { MenuBarController.shared?.showGallery() }, custom: true)
@@ -50,6 +60,7 @@ struct MenuBarView: View {
         .padding(14)
         .frame(width: inWindow ? nil : MenuPanelState.menuWidth)
         .frame(maxWidth: inWindow ? 480 : nil)
+        .modifier(MakeRoomInMenu(isPresented: $makeRoomForNew, inWindow: inWindow, save: newEQ))
         .overlay(alignment: .bottom) {
             UndoToast().padding(.bottom, 10).padding(.horizontal, 10)
         }
@@ -475,6 +486,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var batteryWindow: NSWindow?
     private var galleryWindow: NSWindow?
     private var describeWindow: NSWindow?
+    /// The EQ `describeWindow` was opened for.
+    private var describedEQ: UUID?
     private var closeTask: Task<Void, Never>?
     private var shareCloseTask: Task<Void, Never>?
     private var lastClose = Date.distantPast
@@ -1308,9 +1321,13 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     func showDescribe(_ id: UUID) {
         close()
         if let describeWindow, describeWindow.isVisible {
-            DockPresence.present(describeWindow)
-            return
+            if describedEQ == id {
+                DockPresence.present(describeWindow)
+                return
+            }
+            describeWindow.close()  // open for another EQ: it would go on changing that one
         }
+        describedEQ = id
         let host = NSHostingController(rootView: DescribeEQView(id: id, onClose: { [weak self] in
             self?.describeWindow?.close()
         }, onCreated: { [weak self] in self?.state.editing = $0 }).environment(model))
