@@ -1,6 +1,6 @@
 # Max V3 TB: the "weird bass", analysed
 
-Why loud 808s sound blurred on the Max V3 TB, how we found the cause, and what helps. As of 2026-12-26.
+Why loud 808s sound blurred on the Max V3 TB, how we found the cause, and what helps. As of 2026-12-27.
 
 ## Summary
 
@@ -127,6 +127,56 @@ That is digital clipping before the volume stage, not the driver giving up.
 `flat` puts the limit above full scale, where nothing can be reproduced: whatever goes over simply clips. At 0 dB the
 limiter still catches it. `mid0` also changes less, 16 bytes instead of 41. `mid` (-2 dB) was built but never written.
 
+### 8. Do other Max clones have the same problem? (2026-12-27)
+Calculated from the firmware, not heard. "Over the limit" is for bass that is at full scale in the song, first preset:
+
+| Airoha Max | Bass peak of the factory EQ | Over the -5 dB limit |
+|---|---|---|
+| Max V3 TB (H25) | +7.1 dB | about 12 dB |
+| H23 (another Max variant) | +8.3 dB | about 13 dB |
+| Max V3P | +11.8 dB | about 17 dB |
+| Max V2 | +12.3 dB | about 17 dB |
+
+There are also Max clones with **Bestechnic (BES)** chips. Their maker's app downloads its firmware from a public list with
+18 Max files. We read two of them (`hts274_2600ihc_max_sm_cg` V0017, `hts274_v3_2700yp_max` V0008), nothing was flashed:
+
+| BES Max | Bass peak of the factory EQs (30-100 Hz) | Mids, average (300 Hz-3 kHz) |
+|---|---|---|
+| BES2600IHC, 2 curves | -3.5 to -0.2 dB | -6.5 to -2.2 dB |
+| BES2700YP, 3 curves | -1.2 to +2.0 dB | -9.1 to -4.7 dB |
+
+- **They keep the EQ near full scale instead of far above it,** the same idea as Clean Bass. The peak is at about 30 Hz;
+  at 100 Hz the curves cut 7 to 16 dB. How that sounds depends on the driver, so it does not prove cleaner bass.
+- **No music limiter found.** The `limiter` strings belong to the head tracking: in the BES2700YP code its input is the
+  head angle. A stage without a name, or one inside the chip, cannot be ruled out.
+- **The digital volume stops at -7 or -8 dB** at the top step for music. The Max V3 TB probably goes up to 0 dB.
+- **The analog amplifier stays at one fixed value** at every volume step (code read on the BES2700YP; the volume tables
+  of the BES2600IHC are identical).
+
+Not covered: the "KingKong" Max (KKX app). Its app points to a Bluetrum chip, and we found no firmware for it.
+
+## Is there another lever? (2026-12-27)
+
+| Lever | Verdict |
+|---|---|
+| Limit in `0xE106` (Bass Fix) | works by ear. At 0 dB it is at full scale, higher only clips |
+| Level of the EQ (Clean Bass) | works by ear, costs loudness |
+| Attack and release of the limiter | might make the pumping less obvious; the fields are not safely decoded, untested |
+| Make-up gain (`0xE106` `0x70`) and volume table (`0xE010`) | no gain: at full volume they would clip, below it the normal volume control does the same |
+| Analog amplifier | probably found, use not proven, see below |
+
+**Analog amplifier.** `0xE020`-`0xE027` sit next to the digital volume tables `0xE010`-`0xE017` and match them in size, so
+they are probably the analog gain per volume step. No public source confirms it. Every entry is 8, in all ten Airoha
+firmwares compared, which looks like a platform default. The code we can read loads the digital tables but never these;
+the chip's ROM may read them, or they are unused. What 8 means in dB, and whether it is the maximum, is unknown.
+
+It would not stop the ducking, because the limiter sits before it; it could only win back loudness lost to headroom.
+Against that stand sudden loudness, stress on the drivers, and ANC, which may share the amplifier. **Do not write these
+keys.** FlyEQ's guards do not allow it.
+
+A safer idea for more loudness: let Clean Bass lower only the deep bass that hits the limit instead of the whole curve.
+Not built.
+
 ## Headroom
 
 An EQ needs headroom so that its loudest bass stays under the limit. FlyEQ's **Clean Bass** does that when an EQ is sent:
@@ -166,8 +216,11 @@ The EQ tuned by ear for `mid0`, **Clean Punch Final** (flat base, Q 1.4):
 - Which of the two stages handles the low band, and what do `0x48` and `0x4C` do?
 - A blind comparison at equal loudness, and a measurement at the ear cup.
 - What does raising the limit mean for the drivers over months?
+- Does anything read `0xE020`-`0xE027`, and what does 8 stand for?
+- Do the other Airoha Max models duck audibly? The numbers say so, nobody has listened for it.
 
 ## Sources
 Own analysis of the stock firmware packages and of the maintainer's own headphones (read only), plus listening tests.
+BES firmware: the public update list of the HBluetooth / Phoenix Nirvana maker, read only.
 [AirReps Studio](https://github.com/airpodsreplicas/airreps-studio) was used for the first NVKEY writes. Commands and approved writes:
 [protocol.md](protocol.md).
