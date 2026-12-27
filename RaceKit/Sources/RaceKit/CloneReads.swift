@@ -354,6 +354,15 @@ public enum BES {
         return reply.last == crc8Maxim(reply.dropLast())
     }
 
+    /// Masks or unmasks a frame (`BESChannel`).
+    static func masked(_ frame: [UInt8], key: UInt8) -> [UInt8] { frame.map { $0 ^ key } }
+
+    /// Whether `frame` answers `command`: the same command with `02`. The battery comes as `21 01`, asked for or not.
+    static func isReply(_ frame: [UInt8], to command: [UInt8]) -> Bool {
+        guard frame.count > 4, command.count > 4 else { return false }
+        return command == Read.battery.frame ? frame[3] == 0x21 : frame[3] == command[3] && frame[4] == 0x02
+    }
+
     /// Read-only allowlist: exactly the five getter frames, nothing else.
     public enum Guard {
         public static func check(_ frame: [UInt8]) -> Bool { Read.allCases.contains { $0.frame == frame } }

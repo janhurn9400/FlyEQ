@@ -1591,6 +1591,16 @@
         }
       }
     },
+    "This can take a minute. Leave FlyEQ open.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das kann eine Minute dauern. Lass FlyEQ offen."
+          }
+        }
+      }
+    },
     "This is a GraphicEQ curve. FlyEQ imports parametric filters: in AutoEQ, take the “ParametricEQ” file.": {
       "localizations": {
         "de": {
@@ -10419,12 +10429,12 @@
         }
       }
     },
-    "For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Try it with the HBluetooth app closed first. If there is no answer, open HBluetooth and tap Read again.": {
+    "For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Close the HBluetooth app completely first, it can scramble the connection. If there is no answer, put the earbuds in the case for a moment, connect them again and tap Read again.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für BES2600-Ohrhörer (HBluetooth-App). FlyEQ fragt Akku, Geräuschmodus und EQ ab, sonst nichts, und schreibt nichts. Probier es zuerst mit geschlossener HBluetooth-App. Kommt keine Antwort, öffne HBluetooth und tipp nochmal auf „Lesen“."
+            "value": "Für BES2600-Ohrhörer (HBluetooth-App). FlyEQ fragt Akku, Geräuschmodus und EQ ab, sonst nichts, und schreibt nichts. Schließ vorher die HBluetooth-App ganz, sie kann die Verbindung verschleiern. Kommt keine Antwort, leg die Ohrhörer kurz ins Case, verbinde sie wieder und tipp nochmal auf „Lesen“."
           }
         }
       }

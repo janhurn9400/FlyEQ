@@ -25,6 +25,7 @@ final class BESEQTestModel {
     let probe: UnknownDevicesProbe
     let target: BESEQTestTarget
     @ObservationIgnored private var signal: AsyncStream<Void>.Continuation?
+    @ObservationIgnored private var maskKey: UInt8
     @ObservationIgnored private var wantsRestore = false
     @ObservationIgnored private var force = false
     @ObservationIgnored private var beforeRestart: [UInt8]?
@@ -39,6 +40,7 @@ final class BESEQTestModel {
     init(probe: UnknownDevicesProbe, target: BESEQTestTarget) {
         self.probe = probe
         self.target = target
+        maskKey = target.maskKey
     }
 
     // MARK: Actions
@@ -50,9 +52,10 @@ final class BESEQTestModel {
         self.signal = signal
         keepAwake(true)
         Task {
+            let link = BESReadProbe(masksCommands: true, maskKey: maskKey)
             do {
-                try await BESReadProbe().eqTest(name: target.searchName, identifiers: target.identifiers,
-                                                stored: Self.stored(), store: Self.store) { test in
+                try await link.eqTest(name: target.searchName, identifiers: target.identifiers,
+                                      stored: Self.stored(), store: Self.store) { test in
                     await self.run(test, stream)
                 }
             } catch {
@@ -60,6 +63,9 @@ final class BESEQTestModel {
                 say(String(localized: "The earbuds could not be reached."), warning: true)
                 if restart == .checking { restart = .waiting }
             }
+            maskKey = link.maskKey
+            file(BESReadSection.connectionNotes(key: maskKey, received: link.received.suffix(12))
+                .reduce(into: [:]) { $0["EQ test " + $1.key.lowercased()] = $1.value })
             self.signal = nil
             phase = .closed
             busy = false
@@ -265,6 +271,8 @@ struct BESEQTestTarget {
     let searchName: String?
     let identifiers: [UUID]
     let answers: [String: String]
+    /// The key the read test found (0 = not masked).
+    let maskKey: UInt8
 }
 
 struct BESEQTestView: View {

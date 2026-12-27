@@ -301,6 +301,130 @@ struct BESReadsTests {
         #expect(await buds.connect().open() == .unsupported && buds.stored == nil)
     }
 
+    /// Simulated earbuds behind a `BESChannel`: they answer only commands masked with their key.
+    @MainActor final class MaskedBuds {
+        var key: UInt8
+        var sent: [[UInt8]] = []
+        var pushAfter: Int?                  // reports the battery by itself after this many commands
+        var chunk = 100
+        weak var channel: BESChannel?
+        static let push = BESReadsTests.bytes("A500092101000003595D5069")
+
+        init(key: UInt8) { self.key = key }
+
+        func open(key known: UInt8 = 0, masks: Bool = true) -> BESChannel {
+            let c = BESChannel(key: known, masksCommands: masks, replyTime: .milliseconds(30), listenTime: .milliseconds(150)) { [self] in
+                receive($0)
+            }
+            channel = c
+            return c
+        }
+
+        func say(_ frame: [UInt8]) {
+            let raw = BES.masked(frame, key: key)
+            for i in stride(from: 0, to: raw.count, by: chunk) { channel?.receive(Array(raw[i..<min(i + chunk, raw.count)])) }
+        }
+
+        func receive(_ raw: [UInt8]) {
+            sent.append(raw)
+            let frame = BES.masked(raw, key: key)
+            if frame[0] == 0xA5 {
+                if frame[3] == 0x32 { say(try! BESReadsTests.customEQ()) }
+                if frame[3] == 0x33 { say(BESReadsTests.bytes("A50007330215000000FB")) }
+            }
+            if sent.count == pushAfter { say(Self.push) }
+        }
+    }
+
+    @MainActor @Test func channelFindsTheKeyAndMasksCommands() async throws {
+        let get = BES.Read.customEq.frame, eq = try Self.customEQ(), set = try #require(BES.writeBackFrame(of: eq))
+        // The two odd replies of the reports, unmasked.
+        for (raw, key, levels) in [("EB4E476F4F4E4E4D2A2A2AA9", 0x4E, [100, 100, 100]), ("8A2F260E2E2F2F2C76727F46", 0x2F, [89, 93, 80])] {
+            let c = BESChannel(masksCommands: true) { _ in }
+            c.receive(Self.bytes(raw))
+            #expect(Int(c.key) == key)
+            let b = try #require(BES.parseBattery(BES.masked(Self.bytes(raw), key: c.key)))
+            #expect([b.left.percent, b.right.percent, b.case.percent] == levels)
+        }
+
+        // Not masked: one command, as before. The reply comes in pieces.
+        var buds = MaskedBuds(key: 0)
+        var c = buds.open()
+        #expect(await c.exchange(set) == nil && buds.sent.isEmpty)      // no write before a getter was answered
+        #expect(await c.exchange(get) == eq && buds.sent == [get] && c.key == 0)
+        #expect(await c.exchange(set) != nil && buds.sent.last == set)
+
+        // Masked: the battery report gives the key away, then everything goes out masked.
+        for after in [1, 2] {
+            buds = MaskedBuds(key: 0x2F); buds.pushAfter = after
+            c = buds.open()
+            if after == 2 { #expect(await c.exchange(BES.Read.noiseState.frame) == nil) }
+            #expect(await c.exchange(get) == eq && c.key == 0x2F)
+            #expect(await c.exchange(set) != nil && buds.sent.last == BES.masked(set, key: 0x2F))
+        }
+
+        // The key turns up only while listening.
+        buds = MaskedBuds(key: 0x4E)
+        c = buds.open()
+        let late = buds
+        Task { try? await Task.sleep(for: .milliseconds(100)); late.say(MaskedBuds.push) }
+        #expect(await c.exchange(get) == eq && c.key == 0x4E)
+
+        // A key from the connection before: still right, or no longer needed.
+        buds = MaskedBuds(key: 0x2F)
+        c = buds.open(key: 0x2F)
+        #expect(await c.exchange(get) == eq && buds.sent.count == 1)
+        buds = MaskedBuds(key: 0)
+        c = buds.open(key: 0x2F)
+        #expect(await c.exchange(get) == eq && c.key == 0)
+        #expect(await c.exchange(set) != nil && buds.sent.last == set)
+
+        // Never a word from the earbuds: given up, no write.
+        buds = MaskedBuds(key: 0x11)
+        c = buds.open()
+        #expect(await c.exchange(get) == nil)
+        #expect(await c.exchange(set) == nil && buds.sent == [get])
+        // Without the approval nothing goes out masked, whatever came in.
+        buds = MaskedBuds(key: 0x2F); buds.pushAfter = 1
+        c = buds.open(key: 0x2F, masks: false)
+        #expect(await c.exchange(get) == nil && c.key == 0x2F)
+        #expect(await c.exchange(get) == nil && buds.sent == [get, get])
+        // A closed connection ends the waiting.
+        c.close()
+        #expect(await c.exchange(get) == nil && buds.sent.count == 2)
+    }
+
+    @MainActor @Test func channelIgnoresOtherMessages() async throws {
+        let c = BESChannel(masksCommands: true) { _ in }
+        // HBluetooth's opening exchange, a broken checksum, too short a frame: no key from any of them.
+        for raw in ["48534312", "58494F4E4733", "A500092101000003595D5068", "A50001", "A5000100", "A5"] {
+            c.receive(Self.bytes(raw))
+            #expect(c.key == 0, "\(raw)")
+        }
+        #expect(c.received.count == 6)
+        #expect(BES.isReply(try Self.customEQ(), to: BES.Read.customEq.frame) && !BES.isReply(MaskedBuds.push, to: BES.Read.customEq.frame))
+        #expect(BES.isReply(MaskedBuds.push, to: BES.Read.battery.frame))
+        // A masked command never looks like a frame to earbuds with another key.
+        for a in UInt8.min...255 where a != 0x2F {
+            #expect(BES.masked(BES.masked(BES.Read.customEq.frame, key: 0x2F), key: a)[0] != 0xA5)
+        }
+    }
+
+    /// The whole EQ test over a masked connection.
+    @MainActor @Test func eqTestRunsMasked() async throws {
+        let original = try Self.customEQ(), buds = Buds(original), key: UInt8 = 0x2F
+        var channel: BESChannel!
+        channel = BESChannel(key: key, masksCommands: true) { raw in
+            #expect(raw[0] == 0xA5 ^ key)
+            Task { if let answer = await buds.receive(BES.masked(raw, key: key)).bytes { channel.receive(BES.masked(answer, key: key)) } }
+        }
+        let test = BESEQTest(stored: nil, store: { buds.stored = $0; return true },
+                             send: { .init(bytes: await channel.exchange($0), accepted: true) })
+        #expect(await test.open() == .original)
+        #expect(await test.apply(Self.changes([-6, -6])) == .applied(share: 1) && buds.eq != original)
+        #expect(await test.restore() == .restored && buds.eq == original)
+    }
+
     @Test func detectionSpotsTheBESService() {
         let services = [GATTService(uuid: UnknownDevice.normalizedUUID(BES.serviceUUID), primary: true, characteristics: [])]
         #expect(UnknownDevice.gattGuess(services: services) == "bes")

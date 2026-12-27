@@ -34,7 +34,7 @@ struct BESReadSection: View {
         if let device {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Read test over Bluetooth").font(.app(.headline, weight: .demiBold))
-                Text("For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Try it with the HBluetooth app closed first. If there is no answer, open HBluetooth and tap Read again.")
+                Text("For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Close the HBluetooth app completely first, it can scramble the connection. If there is no answer, put the earbuds in the case for a moment, connect them again and tap Read again.")
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -46,6 +46,9 @@ struct BESReadSection: View {
                     } else {
                         Button("Read") { asking = true }.glassButton()
                     }
+                }
+                if running {
+                    Text("This can take a minute. Leave FlyEQ open.").font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 if let errorText {
                     Text(errorText).font(.app(.footnote)).foregroundStyle(.orange)
@@ -77,7 +80,12 @@ struct BESReadSection: View {
         #endif
         defer { running = false }
         do {
-            let result = try await BESReadProbe().read(name: device.name, identifiers: candidateIdentifiers)
+            #if BES_WRITE_TEST
+            let reader = BESReadProbe(masksCommands: true)
+            #else
+            let reader = BESReadProbe()
+            #endif
+            let result = try await reader.read(name: device.name, identifiers: candidateIdentifiers)
             var map: [String: String] = [:]
             for answer in result.answers {
                 let frameHex = answer.read.frame.map { String(format: "%02X", $0) }.joined(separator: " ")
@@ -92,12 +100,14 @@ struct BESReadSection: View {
                 map[key] = hex + crcNote
                 rows.append((answer.read.label, (Self.describe(answer.read, bytes) ?? hex) + crcNote))
             }
+            map.merge(Self.connectionNotes(key: result.maskKey, received: reader.received)) { $1 }
             // An answer at all is the strongest hint these really are BES buds that speak this protocol.
             probe.attachProbe(name: result.deviceName ?? device.name, guess: "bes", probe: map)
             #if BES_WRITE_TEST
             let custom = result.answers.first { $0.read == .customEq }?.bytes
             readable = custom.flatMap(BES.parseEQ) == nil ? nil : BESEQTestTarget(
-                name: result.deviceName ?? device.name, searchName: device.name, identifiers: candidateIdentifiers, answers: map)
+                name: result.deviceName ?? device.name, searchName: device.name, identifiers: candidateIdentifiers, answers: map,
+                maskKey: result.maskKey)
             #endif
         } catch BESReadProbe.ProbeError.notFound {
             errorText = String(localized: "No connected earbuds with a BES service were found.")
@@ -108,6 +118,12 @@ struct BESReadSection: View {
         } catch {
             errorText = String(localized: "Bluetooth is not available.")
         }
+    }
+
+    /// For the report: whether the connection was masked (`BESChannel`) and the raw bytes behind it.
+    static func connectionNotes(key: UInt8, received: [[UInt8]]) -> [String: String] {
+        ["Connection masked": key == 0 ? "no key seen" : String(format: "yes, key %02X", key),
+         "Received": received.map { $0.map { String(format: "%02X", $0) }.joined(separator: " ") }.joined(separator: " | ")]
     }
 
     /// Decodes the raw reply where we can; otherwise the caller shows the hex. Battery and EQ.

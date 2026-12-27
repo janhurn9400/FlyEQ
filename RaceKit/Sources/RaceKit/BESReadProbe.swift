@@ -38,6 +38,8 @@ public final class BESReadProbe: NSObject {
     public struct Result: Sendable {
         public let deviceName: String?
         public let answers: [Answer]
+        /// The key the connection was masked with (0 = not masked), see `BESChannel`.
+        public let maskKey: UInt8
         public var gotAnyAnswer: Bool { answers.contains { $0.bytes != nil } }
     }
 
@@ -45,7 +47,12 @@ public final class BESReadProbe: NSObject {
     private var current: CBPeripheral?
     private var tx: CBCharacteristic?
     private var rx: CBCharacteristic?
-    private var replyBuffer: [UInt8] = []
+    private var channel: BESChannel?        // the open connection
+    /// Test builds only: commands may go out masked (`BESChannel`).
+    private let masksCommands: Bool
+    public private(set) var maskKey: UInt8              // carried from one connection to the next
+    /// Everything the earbuds sent on the last connection, as it came over the air, and the key. For the report.
+    public private(set) var received: [[UInt8]] = []
     private var writeAccepted: Bool?        // the Bluetooth acknowledgement of the last write
 
     private var waiter: CheckedContinuation<Bool, Never>?
@@ -60,7 +67,11 @@ public final class BESReadProbe: NSObject {
     private var wantName: String?           // expected device name, to pick the right one out of a broad scan
     private var nameHit: CBPeripheral?      // a name match, used if nothing advertises the BES service in time
 
-    override public init() { super.init() }
+    public init(masksCommands: Bool = false, maskKey: UInt8 = 0) {
+        self.masksCommands = masksCommands
+        self.maskKey = maskKey
+        super.init()
+    }
 
     private static let service = CBUUID(string: BES.serviceUUID)
     private static let txUUID = CBUUID(string: BES.txUUID)
@@ -78,11 +89,19 @@ public final class BESReadProbe: NSObject {
                      _ reads: [BES.Read] = BES.Read.allCases) async throws(ProbeError) -> Result {
         try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> Result in
             var answers: [Answer] = []
+            let keyBefore = self.maskKey
             for read in reads {
                 let reply = try await self.ask(read)
                 answers.append(Answer(read: read, bytes: reply, crcOK: reply.map(BES.replyCRCValid)))
             }
-            return Result(deviceName: self.current?.name, answers: answers)
+            // The key turned up on the way: ask again for what was missed.
+            if self.masksCommands, let key = self.channel?.key, key != keyBefore {
+                for (i, answer) in answers.enumerated() where answer.bytes == nil {
+                    let reply = try await self.ask(answer.read)
+                    answers[i] = Answer(read: answer.read, bytes: reply, crcOK: reply.map(BES.replyCRCValid))
+                }
+            }
+            return Result(deviceName: self.current?.name, answers: answers, maskKey: self.channel?.key ?? 0)
         }
     }
 
@@ -161,6 +180,8 @@ public final class BESReadProbe: NSObject {
         tx = nil; rx = nil
         defer {
             if let rx { p.setNotifyValue(false, for: rx) }
+            if let channel { maskKey = channel.key; received = channel.received }
+            channel = nil
             current = nil
             discovered = nil
             central.cancelPeripheralConnection(p)
@@ -177,7 +198,9 @@ public final class BESReadProbe: NSObject {
         let chars = service.characteristics ?? []
         tx = chars.first { $0.uuid == Self.txUUID }
         rx = chars.first { $0.uuid == Self.rxUUID }
-        guard tx != nil, let rx else { return nil }
+        guard let tx, let rx else { return nil }
+        let type: CBCharacteristicWriteType = tx.properties.contains(.write) ? .withResponse : .withoutResponse
+        channel = BESChannel(key: maskKey, masksCommands: masksCommands) { p.writeValue(Data($0), for: tx, type: type) }
 
         _ = await wait(seconds: 5) { p.setNotifyValue(true, for: rx) }
 
@@ -195,11 +218,8 @@ public final class BESReadProbe: NSObject {
     /// Puts a frame on the wire and collects the reply. Callers check the guard first.
     private func exchange(_ frame: [UInt8]) async -> [UInt8]? {
         writeAccepted = nil
-        guard let p = current, let tx, p.state == .connected else { return nil }
-        let type: CBCharacteristicWriteType = tx.properties.contains(.write) ? .withResponse : .withoutResponse
-        replyBuffer = []
-        _ = await wait(seconds: 3) { p.writeValue(Data(frame), for: tx, type: type) }
-        return replyBuffer.isEmpty ? nil : replyBuffer
+        guard let channel, current?.state == .connected else { return nil }
+        return await channel.exchange(frame)
     }
 
     // MARK: EQ test
@@ -273,6 +293,7 @@ extension BESReadProbe: @preconcurrency CBCentralManagerDelegate {
     public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
                                error: Error?) {
         guard peripheral === current else { return }
+        channel?.close()
         finish(false)
     }
 }
@@ -303,11 +324,6 @@ extension BESReadProbe: @preconcurrency CBPeripheralDelegate {
     public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard peripheral === current, characteristic.uuid == Self.rxUUID,
               let value = characteristic.value, error == nil else { return }
-        replyBuffer.append(contentsOf: value)
-        // Finish as soon as one full A5-framed reply has arrived, including the trailing CRC byte
-        // (total = A5 00 len = 3 + body + 1 CRC = 3 + length byte at offset 2).
-        if replyBuffer.count >= 3, replyBuffer[0] == 0xA5, replyBuffer.count >= 3 + Int(replyBuffer[2]) {
-            finish(true)
-        }
+        channel?.receive([UInt8](value))
     }
 }
