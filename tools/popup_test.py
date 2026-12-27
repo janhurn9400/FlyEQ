@@ -20,6 +20,7 @@ import asyncio
 import json
 import struct
 import sys
+import time
 from argparse import Namespace
 from datetime import datetime
 from pathlib import Path
@@ -186,25 +187,31 @@ def signal_model(manufacturer: dict[int, bytes]) -> str | None:
 
 
 async def run_signal(log, seconds: float = 60) -> None:
-    """Listen for pop-up signals and show each kind once per device. Connects to nothing, sends nothing to the buds."""
+    """Listen for pop-up signals: each different one once, then how often and how long it came. Connects to nothing,
+    sends nothing to the buds."""
     from bleak import BleakScanner
 
-    seen: dict[tuple, int] = {}
+    seen: dict[tuple[str, bytes], list[float]] = {}   # (model, data) -> [count, first, last]
+    start = time.monotonic()
 
-    def found(device, adv) -> None:
+    def found(_device, adv) -> None:
         model = signal_model(adv.manufacturer_data or {})
         if model is None:
             return
-        d = bytes(adv.manufacturer_data[APPLE])
-        key = (device.address, model, d[1])
-        seen[key] = seen.get(key, 0) + 1
-        if seen[key] == 1:
+        d, now = bytes(adv.manufacturer_data[APPLE]), time.monotonic() - start
+        entry = seen.setdefault((model, d), [0, now, now])
+        entry[0] += 1
+        entry[2] = now
+        if entry[0] == 1:
             log("RX", f"Pop-up signal: {model}, {adv.rssi} dBm", d)
 
-    print(f"Listening for {seconds:.0f} s. Put the headphones into the case, wait 10 s, take them out.")
+    print(f"Listening for {seconds:.0f} s. Take the earbuds or headphones out of the case.")
     async with BleakScanner(detection_callback=found):
         await asyncio.sleep(seconds)
-    hits = sum(n for (_, model, _), n in seen.items() if model == "MAX")
+    print()
+    for (model, d), (count, first, last) in sorted(seen.items(), key=lambda e: e[1][1]):
+        log("INFO", f"{first:5.1f} s to {last:5.1f} s, {count:.0f} times: {model}", d)
+    hits = sum(int(e[0]) for (model, _), e in seen.items() if model == "MAX")
     print(f"\nPop-up signal with the Max model: {f'yes, received {hits} times' if hits else 'not received'}")
 
 

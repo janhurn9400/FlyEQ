@@ -195,7 +195,10 @@ class TestPopup(unittest.TestCase):
         log = mock.Mock()
         with mock.patch.dict(sys.modules, bleak=mock.Mock(BleakScanner=Scanner)), mock.patch("builtins.print") as out:
             asyncio.run(pt.run_signal(log, 0))
-        self.assertEqual(log.call_count, 2)
+        lines = [c.args[1] for c in log.call_args_list]
+        self.assertEqual(len(lines), 4)  # two different signals, then one summary line each
+        self.assertIn("2 times: MAX", lines[2])
+        self.assertIn("1 times: short signal, Pro 2", lines[3])
         self.assertIn("yes, received 2 times", out.call_args[0][0])
 
 
