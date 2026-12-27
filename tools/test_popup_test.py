@@ -26,7 +26,7 @@ class FakeMax:
     def __init__(self, info=INFO, side=1, answers=True, takes=True):
         self.info, self.answers, self.takes = bytearray.fromhex(info), answers, takes
         self.settings = bytearray.fromhex(SETTINGS)
-        self.keys = {pt.KEY_SIDE: bytes([side])}
+        self.keys = {pt.KEY_SIDE: bytes([side]), pt.KEY_HOLD: b"\x00"}
         self.sent, self.log = [], lambda *a, **k: None
 
     async def __aenter__(self):
@@ -121,6 +121,7 @@ class TestPopup(unittest.TestCase):
     def test_check_only_reads(self):
         fake = FakeMax()
         self.assertEqual(self.run_cmd(fake, "check"), 0)
+        self.assertIn(rc.request_nvkey(pt.KEY_HOLD), fake.sent)
         self.assertEqual(fake.writes, [])
 
     def test_interrupted_then_restore(self):

@@ -35,6 +35,8 @@ KEY_POPUP = 0xFB03
 # Turning the pop-up on also stores 1 here if it holds something else (firmware 0x2804A918). The test only starts
 # when it is 1 already, so that switching back leaves everything as it was.
 KEY_SIDE = 0xFC04
+# Not 0 = the headphones hold the pop-up signal back (firmware 0x28052828; probably "in the case"). Read only.
+KEY_HOLD = 0xFB1B
 STATE = rc.ROOT / "captures" / "popup-test-state.json"
 
 
@@ -49,7 +51,7 @@ def build_popup(value: int) -> bytes:
 
 
 def _is_nvkey_read(frame: bytes) -> bool:
-    return any(frame == rc.request_nvkey(key) for key in (KEY_POPUP, KEY_SIDE))
+    return any(frame == rc.request_nvkey(key) for key in (KEY_POPUP, KEY_SIDE, KEY_HOLD))
 
 
 def check_frame(frame: bytes) -> bool:
@@ -212,7 +214,9 @@ async def ask(text: str) -> str:
 async def run_check(log) -> None:
     async with await session(log) as s:
         state = await read_state(s)
+        hold = (await nvkey(s, KEY_HOLD)).hex()
     show(state)
+    print(f"Pop-up signal held back: {({'00': 'no', '01': 'yes'}).get(hold, 'unknown')}   (0x{KEY_HOLD:04X} = {hold or '-'})")
     why = why_not(state)
     print(f"Write test possible: {'yes' if why is None else 'no. ' + why}")
 
