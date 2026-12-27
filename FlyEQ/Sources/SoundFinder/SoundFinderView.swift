@@ -159,6 +159,8 @@ struct SoundFinderView: View {
     @ViewBuilder private var checks: some View {
         if !model.canWrite {
             status(false, String(localized: "Connect the earbuds first."))
+        } else if model.isBusyWithEarbuds {
+            status(false, String(localized: "The earbuds are playing another test or preview. Close it first."))
         } else if !finder.canStart {
             status(false, String(localized: "Only for earbuds whose factory tunings FlyEQ knows (AB157x)."))
         }

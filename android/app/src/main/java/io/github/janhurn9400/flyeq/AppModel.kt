@@ -575,7 +575,6 @@ class AppModel(private val app: Application) {
     /** "Find my sound" plays its variants live; sent again when audio starts, instead of the active EQ. */
     private var preview: Pair<CustomEQ, Double>? = null
     private var sendJob: Job? = null
-    private var lastFit: List<PEQBand>? = null
 
     fun customEQ(id: String): CustomEQ? = _customEQs.value.firstOrNull { it.id == id }
 
@@ -1209,9 +1208,9 @@ class AppModel(private val app: Application) {
      * and the master gain that keeps it at the factory tuning's level.
      */
     /** [trim]: extra master gain (≤ 0), so two A/B variants play equally loud. */
-    private fun curveToSend(user: List<PEQBand>, base: StockCurve?, warm: List<PEQBand>?, trim: Double = 0.0): Pair<List<PEQBand>, Double> {
+    private fun curveToSend(user: List<PEQBand>, base: StockCurve?, trim: Double = 0.0): Pair<List<PEQBand>, Double> {
         val b = when {
-            base != null -> PEQFit.tuned(base, user, warm)
+            base != null -> PEQFit.tuned(base, user)
             user.size in 1..AirohaPEQ.MAX_BANDS && user.all { it.isPlainPeaking } -> user
             // More than 10 bands, shelves or switched-off bands: the library takes only peaking bands, so fit.
             else -> PEQFit.fit(PEQFit.targetDB(null, user), AirohaPEQ.MAX_BANDS)
@@ -1236,10 +1235,8 @@ class AppModel(private val app: Application) {
                     _error.value = getApplication<Application>().getString(
                         if (buds.value.allowsCustomEQ) R.string.error_stock_pending else R.string.error_stock_unknown)
                 }
-                val warm = lastFit
                 val extra = hearingBands()
-                val (bands, master) = withContext(Dispatchers.Default) { curveToSend(next.bands + extra, base, warm, trim) }
-                if (base != null) lastFit = bands
+                val (bands, master) = withContext(Dispatchers.Default) { curveToSend(next.bands + extra, base, trim) }
                 try {
                     try {
                         session.setCustomEQ(bands, master)
@@ -1363,7 +1360,7 @@ class AppModel(private val app: Application) {
             if (eq.base != null && curve == null) continue
             for (extra in variants) {
                 val stored = withContext(Dispatchers.Default) {
-                    PEQSlots.decodeUI(PEQSlots.uiData(curveToSend(eq.bands + extra, curve, null).first))
+                    PEQSlots.decodeUI(PEQSlots.uiData(curveToSend(eq.bands + extra, curve).first))
                 } ?: continue
                 if (stored !in open || slots.any { slotOwner(it) != null && it.content == CustomSlotContent.Bands(stored) }) continue
                 if (customEQ(eq.id)?.let { savedSlot(it, buds.value) } != null) break
@@ -1505,7 +1502,7 @@ class AppModel(private val app: Application) {
     private suspend fun storeInSlot(eq: CustomEQ, index: Int, select: Boolean) {
         val base = eq.base?.let { _stockCurves.value[it] }
         val hearing = hearingBands()
-        val (fitted, master) = withContext(Dispatchers.Default) { curveToSend(eq.bands + hearing, base, null) }
+        val (fitted, master) = withContext(Dispatchers.Default) { curveToSend(eq.bands + hearing, base) }
         // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
         val stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) ?: throw BudsError.Rejected
         session.saveSlot(index, stored, master, select)
@@ -1917,7 +1914,6 @@ class AppModel(private val app: Application) {
         store = CustomEQStore(app, isDemo, id ?: "none")
         prefs = profileStore.stockPrefs(id)
         queuedCurve = null
-        lastFit = null
         _customEQs.value = store.load()
         _activeCustomID.value = store.activeID?.takeIf { a -> _customEQs.value.any { it.id == a } }
         _hearing.value = store.hearing

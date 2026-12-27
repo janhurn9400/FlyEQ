@@ -104,6 +104,8 @@ struct EQEditorView: View {
                 model.isEditing = true
                 if model.activeCustomID != id { model.applyCustom(id) }
             }
+            // Fewer bands than before (undo, "Describe a change"): the selection stays on one that exists.
+            .onChange(of: eq.bands.count) { _, n in selected = min(selected, max(n - 1, 0)) }
             // Known earbuds that connect meanwhile are offered, not switched to under the editor.
             .onDisappear {
                 guard !model.movesEditor else { return }
@@ -114,6 +116,7 @@ struct EQEditorView: View {
                                 isPresented: Binding(get: { pendingMode != nil }, set: { if !$0 { pendingMode = nil } }),
                                 titleVisibility: .visible) {
                 Button("Switch") {
+                    selected = 0
                     if let target = pendingMode { model.updateCustom(eq.withMode(target)) }
                     pendingMode = nil
                 }
@@ -400,7 +403,7 @@ struct EQEditorView: View {
         HStack(spacing: 10) {
             TextField("Name", text: Binding(
                 get: { eq.name },
-                set: { var c = eq; c.name = $0; model.updateCustom(c) }))
+                set: { model.renameCustom(id, to: String($0.prefix(SharedPreset.maxNameLength))) }))
                 .font(.app(.title3, weight: .demiBold))
                 .textFieldStyle(.plain)
             Spacer()
@@ -462,6 +465,7 @@ struct EQEditorView: View {
                 .disabled(eq.bands.count >= AirohaPEQ.maxBands)
                 Button("Remove band", systemImage: "minus") {
                     var c = eq
+                    guard c.bands.indices.contains(selected) else { return }
                     c.bands.remove(at: selected)
                     model.updateCustom(c)
                     selected = max(0, selected - 1)
@@ -474,7 +478,7 @@ struct EQEditorView: View {
 
             Button("All to 0 dB", systemImage: "arrow.counterclockwise") {
                 var c = eq
-                c.bands = c.bands.map { PEQBand(frequency: $0.frequency, gain: 0, q: $0.q) }
+                for i in c.bands.indices { c.bands[i].gain = 0 }  // type and on/off stay
                 model.updateCustom(c)
             }
             .labelStyle(.iconOnly)
@@ -522,6 +526,7 @@ struct EQEditorView: View {
                 .disabled(eq.bands.count >= AirohaPEQ.maxBands)
                 Button("Remove band", systemImage: "minus") {
                     var c = eq
+                    guard c.bands.indices.contains(selected) else { return }
                     c.bands.remove(at: selected)
                     model.updateCustom(c)
                     selected = max(0, selected - 1)
@@ -529,7 +534,7 @@ struct EQEditorView: View {
                 .disabled(eq.bands.count <= 1)
                 Button("All to 0 dB", systemImage: "arrow.counterclockwise") {
                     var c = eq
-                    c.bands = c.bands.map { PEQBand(frequency: $0.frequency, gain: 0, q: $0.q) }
+                    for i in c.bands.indices { c.bands[i].gain = 0 }  // type and on/off stay
                     model.updateCustom(c)
                 }
                 }

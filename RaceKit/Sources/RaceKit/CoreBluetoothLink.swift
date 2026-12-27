@@ -42,6 +42,10 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
     private var rx: CBCharacteristic?
     private var wanted = false
     private var reconnectTask: Task<Void, Never>?
+    /// Ends an attempt that never completes: CoreBluetooth's own connect has no time limit, so earbuds that are gone
+    /// (or a pair the system restored while another one is in use) would block every other connection.
+    private var watchdog: Task<Void, Never>?
+    static let connectLimit: TimeInterval = 15
     /// iOS: lets the system keep the link while the app is suspended or was terminated, and hand it back on relaunch
     /// (e.g. when a widget button wakes the app), so no new search and connect is needed.
     private let restoreIdentifier: String?
@@ -168,7 +172,25 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
         peripheral = p
         p.delegate = self
         state = .connecting(p.name ?? "Earbuds")
+        watch()
         central?.connect(p)
+    }
+
+    private func watch() {
+        watchdog?.cancel()
+        watchdog = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.connectLimit))
+            guard !Task.isCancelled, let self, !self.isReady, let p = self.peripheral else { return }
+            self.central?.cancelPeripheralConnection(p)
+            self.linkLost()  // its late callbacks are ignored, the retry asks the system again
+        }
+    }
+
+    private func becomeReady(_ p: CBPeripheral) {
+        guard !isReady else { return }
+        watchdog?.cancel()
+        state = .ready(p.name ?? "Earbuds")
+        onReady?()
     }
 
     /// Takes over a peripheral the system restored: a connected one only needs its (cached) services and the
@@ -180,6 +202,7 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
         peripheral = p
         p.delegate = self
         state = .connecting(p.name ?? "Earbuds")
+        watch()
         if let service = p.services?.first(where: { $0.uuid == Self.serviceUUID }), service.characteristics != nil {
             self.peripheral(p, didDiscoverCharacteristicsFor: service, error: nil)
         } else {
@@ -188,6 +211,7 @@ public final class CoreBluetoothLink: NSObject, RaceTransport {
     }
 
     private func reset() {
+        watchdog?.cancel()
         peripheral = nil
         tx = nil
         rx = nil
@@ -259,6 +283,7 @@ extension CoreBluetoothLink: @preconcurrency CBCentralManagerDelegate {
 
 extension CoreBluetoothLink: @preconcurrency CBPeripheralDelegate {
     public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        guard peripheral === self.peripheral else { return }
         guard let service = peripheral.services?.first(where: { $0.uuid == Self.serviceUUID }) else {
             central?.cancelPeripheralConnection(peripheral)
             return
@@ -267,6 +292,7 @@ extension CoreBluetoothLink: @preconcurrency CBPeripheralDelegate {
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        guard peripheral === self.peripheral else { return }
         let chars = service.characteristics ?? []
         tx = chars.first { $0.uuid == Self.txUUID }
             ?? chars.first { $0.properties.contains(.writeWithoutResponse) || $0.properties.contains(.write) }
@@ -277,8 +303,7 @@ extension CoreBluetoothLink: @preconcurrency CBPeripheralDelegate {
         }
         if rx.isNotifying {
             // Restored link: notifications are still on, so there may be no further callback.
-            state = .ready(peripheral.name ?? "Earbuds")
-            onReady?()
+            becomeReady(peripheral)
         } else {
             peripheral.setNotifyValue(true, for: rx)
         }
@@ -286,9 +311,13 @@ extension CoreBluetoothLink: @preconcurrency CBPeripheralDelegate {
 
     public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
                            error: Error?) {
-        guard characteristic.uuid == rx?.uuid, characteristic.isNotifying, error == nil else { return }
-        state = .ready(peripheral.name ?? "Earbuds")
-        onReady?()
+        guard peripheral === self.peripheral, characteristic.uuid == rx?.uuid else { return }
+        guard characteristic.isNotifying, error == nil else {
+            // Nothing would ever arrive on this link: drop it, the disconnect starts the next attempt.
+            if !isReady { central?.cancelPeripheralConnection(peripheral) }
+            return
+        }
+        becomeReady(peripheral)
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -296,7 +325,7 @@ extension CoreBluetoothLink: @preconcurrency CBPeripheralDelegate {
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard characteristic.uuid == rx?.uuid, let value = characteristic.value else { return }
+        guard peripheral === self.peripheral, characteristic.uuid == rx?.uuid, let value = characteristic.value else { return }
         onData?([UInt8](value))
     }
 }

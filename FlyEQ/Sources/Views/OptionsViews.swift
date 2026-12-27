@@ -10,11 +10,11 @@ struct OptionToggle: View {
     var showsDetail = true
 
     private var isOn: Binding<Bool> {
-        Binding(get: { model.session.settings?.isOn(option) ?? false },
+        Binding(get: { model.settings?.isOn(option) ?? false },
                 set: { on in if let v = on ? option.onValue : option.offValue { model.setOption(option, v) } })
     }
 
-    private var disabled: Bool { !model.optionWritable(option) || model.session.settings?.isOn(option) == nil }
+    private var disabled: Bool { !model.optionWritable(option) || model.settings?.isOn(option) == nil }
 
     var body: some View {
         if model.optionShown(option) { row }
@@ -48,7 +48,7 @@ struct OptionPicker: View {
     var showsDetail = true
 
     private var selection: Binding<UInt8?> {
-        Binding(get: { model.session.settings?.value(option) },
+        Binding(get: { model.settings?.value(option) },
                 set: { if let v = $0 { model.setOption(option, v) } })
     }
 
@@ -90,7 +90,7 @@ struct PressSensitivitySlider: View {
     let option: BudsOption
     @State private var dragging: Double?
 
-    private var stored: Double? { model.session.settings?.value(option).map(Double.init) }
+    private var stored: Double? { model.settings?.value(option).map(Double.init) }
 
     var body: some View {
         if model.optionShown(option) { row }
@@ -131,7 +131,7 @@ struct PressTimingPickers: View {
     private static let speeds = ["Standard", "Slower", "Slowest"]
     private static let holds = ["Standard", "Shorter", "Shortest"]
 
-    private var raw: UInt8? { model.session.settings?.value(option) }
+    private var raw: UInt8? { model.settings?.value(option) }
 
     var body: some View {
         if model.optionShown(BudsOption.pressTiming) { row }
@@ -195,12 +195,12 @@ struct NoiseOptions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if model.session.noiseControl == .anc {
+            if model.noiseControl == .anc {
                 OptionPicker(option: .ancFilter, showsDetail: false)
             }
             OptionToggle(option: .conversationAwareness, showsDetail: false)
         }
-        .animation(.smooth, value: model.session.noiseControl)
+        .animation(.smooth, value: model.noiseControl)
     }
 }
 

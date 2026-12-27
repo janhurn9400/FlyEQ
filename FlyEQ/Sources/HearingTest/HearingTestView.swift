@@ -150,7 +150,7 @@ struct HearingTestView: View {
     }
 
     private var canStart: Bool {
-        test.model.canUseHearing && SystemVolume.isBluetoothOutput && (SystemVolume.canSet || SystemVolume.isOnTarget)
+        test.model.canUseHearing && !test.model.isBusyWithEarbuds && SystemVolume.isBluetoothOutput && (SystemVolume.canSet || SystemVolume.isOnTarget)
     }
 
     @ViewBuilder private var checks: some View {
@@ -158,6 +158,8 @@ struct HearingTestView: View {
             status(false, String(localized: "Connect the earbuds first."))
         } else if !test.model.canUseHearing {
             status(false, String(localized: "Only for earbuds whose factory tunings FlyEQ knows (AB157x)."))
+        } else if test.model.isBusyWithEarbuds {
+            status(false, String(localized: "The earbuds are playing another test or preview. Close it first."))
         }
         status(SystemVolume.isBluetoothOutput, SystemVolume.isBluetoothOutput
                ? String(localized: "Sound goes to the earbuds")
@@ -475,7 +477,11 @@ struct HearLens<Label: View>: View {
             #else
             .simultaneousGesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in if !mouseDown { mouseDown = true; touchCounted = true; press() } }
-                .onEnded { _ in mouseDown = false })
+                .onEnded { _ in
+                    mouseDown = false
+                    // Released outside the button, its action never comes: the next press of the space bar counts.
+                    Task { touchCounted = false }
+                })
             #endif
         }
         .frame(width: Self.size, height: Self.size)

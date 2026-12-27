@@ -140,11 +140,12 @@ object PEQFit {
     /** 20 Hz … 20 kHz, log spaced. */
     val grid: DoubleArray = DoubleArray(96) { 20 * 1000.0.pow(it / 95.0) }
 
-    /** Factory tuning plus the user's bands, as at most [maxBands] peaking bands. Several starts, best fit wins. */
-    fun tuned(base: StockCurve, user: List<PEQBand>, warmStart: List<PEQBand>? = null, maxBands: Int = AirohaPEQ.MAX_BANDS): List<PEQBand> {
+    /** Factory tuning plus the user's bands, as at most [maxBands] peaking bands. Two starts, the best fit wins,
+     * unless the master gain cannot reach its level ([levelMiss]) and the other one is nearly as close. Depends on
+     * nothing but [base] and [user]: the same EQ always plays the same, live and from a slot. */
+    fun tuned(base: StockCurve, user: List<PEQBand>, maxBands: Int = AirohaPEQ.MAX_BANDS): List<PEQBand> {
         val target = targetDB(base, user)
         val starts = mutableListOf<List<PEQBand>?>(null)
-        if (warmStart != null && warmStart.size == maxBands) starts += warmStart
         val stock = base.peakingEstimate.take(maxBands).toMutableList()
         if (stock.isNotEmpty()) {
             // Free bands start flat, spread over the octaves the stock stages leave out.
@@ -155,9 +156,18 @@ object PEQFit {
             }
             starts += stock
         }
-        return starts.map { fit(target, maxBands, it, if (it == null) 60 else 120) }
-            .minBy { rmsError(it, target) }
+        val fits = starts.map { start ->
+            val bands = fit(target, maxBands, start, if (start == null) 60 else 120)
+            bands to rmsError(bands, target)
+        }
+        val best = fits.minBy { it.second }
+        if (levelMiss(best.first, target) <= 0.5) return best.first
+        return (fits.firstOrNull { it.second < best.second + 0.4 && levelMiss(it.first, target) <= 0.5 } ?: best).first
     }
+
+    /** How far (dB) [bands] stay from the level of [targetDB] with the best master gain the library allows. */
+    internal fun levelMiss(bands: List<PEQBand>, targetDB: DoubleArray): Double =
+        kotlin.math.abs(levelExcess(bands, targetDB) + levelMatchedMaster(bands, targetDB))
 
     /**
      * The user's [bands] with [added] ones on top, as at most [maxBands] bands: what "Describe a change" stores. While
@@ -197,15 +207,19 @@ object PEQFit {
      * custom EQ sounds louder than its base (the library picks about +2 dB, the presets sit at −4…0 dB).
      */
     fun levelMatchedMaster(bands: List<PEQBand>, targetDB: DoubleArray): Double {
+        val master = roundHalfAway(-levelExcess(bands, targetDB) * 100) / 100
+        return master.coerceIn(AirohaPEQ.MASTER_MIN, AirohaPEQ.MASTER_MAX)
+    }
+
+    /** How much louder (dB) than [targetDB] the bands play at a master gain of 0 dB. */
+    private fun levelExcess(bands: List<PEQBand>, targetDB: DoubleArray): Double {
         if (targetDB.size != grid.size) return 0.0
         val payload = runCatching { AirohaPEQ.realtimePayload(bands, 0.0) }.getOrNull() ?: return 0.0
         val sent = StockCurve.parse(payload.copyOfRange(1, payload.size)) ?: return 0.0
         val sentDB = sent.responseDB(grid)
         // Compare where the ear is most sensitive to level: 100 Hz … 10 kHz.
         val diffs = grid.indices.filter { grid[it] in 100.0..10000.0 }.map { sentDB[it] - targetDB[it] }
-        val excess = diffs.sum() / maxOf(diffs.size, 1)
-        val master = roundHalfAway(-excess * 100) / 100
-        return master.coerceIn(AirohaPEQ.MASTER_MIN, AirohaPEQ.MASTER_MAX)
+        return diffs.sum() / maxOf(diffs.size, 1)
     }
 
     /** Best fit of [target] (dB on [grid], any constant offset ignored) with [n] peaking filters. */

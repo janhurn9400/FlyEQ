@@ -35,7 +35,7 @@ final class SoundFinder {
         base = model.hearingTestBase
     }
 
-    var canStart: Bool { model.canUseHearing && model.stockCurves[base] != nil }
+    var canStart: Bool { model.canUseHearing && model.stockCurves[base] != nil && !model.isBusyWithEarbuds }
     var canAnswer: Bool { heard.count == 2 }
     /// The blind final check is playing: found sound against factory tuning.
     var isFinal: Bool { confirmation.map { !$0.isFinished } ?? false }
@@ -61,7 +61,7 @@ final class SoundFinder {
     // MARK: Flow
 
     func start() {
-        guard phase == .intro else { return }
+        guard phase == .intro, canStart else { return }
         previousEQ = model.eqChoice
         phase = .running
         play(.a)
@@ -207,8 +207,9 @@ final class SoundFinder {
 
     /// Cancel or Discard: what played before.
     func cancel() {
+        guard phase != .intro else { return }  // nothing played yet, a preview elsewhere goes on
         model.endPreview()
-        if phase != .intro { model.restore(previousEQ) }
+        model.restore(previousEQ)
     }
 
     /// Extra master gain for each tone setting so both play at the level of the quieter one.

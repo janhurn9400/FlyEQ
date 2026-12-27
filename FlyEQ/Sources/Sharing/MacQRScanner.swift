@@ -14,15 +14,18 @@ final class MacQRScanner {
     let session = AVCaptureSession()
     private let reader = FrameReader()
     var onFound: ((URL) -> Void)?
+    /// The page is on screen. The permission prompt can be answered after it was closed: no camera then.
+    private var wanted = false
 
     func start() {
+        wanted = true
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             configure()
         case .notDetermined:
             Task {
                 let granted = await AVCaptureDevice.requestAccess(for: .video)
-                if granted { configure() } else { status = .denied }
+                if granted { if wanted { configure() } } else { status = .denied }
             }
         default:
             status = .denied
@@ -30,6 +33,11 @@ final class MacQRScanner {
     }
 
     func stop() {
+        wanted = false
+        halt()
+    }
+
+    private func halt() {
         let session = session
         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
     }
@@ -52,8 +60,11 @@ final class MacQRScanner {
             Task { @MainActor in
                 guard let self, self.status == .running else { return }
                 self.status = .starting
-                self.stop()
+                self.halt()
                 self.onFound?(url)
+                // Still here: the code could not be used (the error says why). Look for the next one.
+                try? await Task.sleep(for: .seconds(2))
+                if self.wanted, self.status == .starting { self.configure() }
             }
         }
         status = .running

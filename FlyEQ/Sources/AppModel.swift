@@ -56,9 +56,10 @@ final class AppModel {
     @ObservationIgnored private var queuedCurve: LiveCurve?
     /// "Find my sound" plays its variants live; sent again when audio starts, instead of the active EQ.
     @ObservationIgnored private(set) var preview: LiveCurve?
+    /// What played when the preview began. A slot is no longer reported as playing once a live curve lies over it.
+    @ObservationIgnored private var beforePreview: EQChoice?
     /// Factory tuning per preset, read from the buds (NVKEY, read only) and cached.
     private(set) var stockCurves: [EQPreset: StockCurve] { didSet { store.saveStock(stockCurves) } }
-    @ObservationIgnored private var lastFit: [PEQBand]?
     /// Hearing compensation from the hearing test, laid over every EQ while enabled (see `HearingCompensation`).
     var hearing: HearingCompensation? {
         didSet {
@@ -78,8 +79,10 @@ final class AppModel {
     private(set) var musicLimit: Double?
     /// The Max V3 TB bass fix: reading, writing and undoing the raised limit (`BassFix`).
     @ObservationIgnored let bassFix = BassFix()
-    /// The hearing test itself plays without the compensation.
-    @ObservationIgnored var hearingSuspended = false
+    /// The hearing test runs: it plays the factory tuning without the compensation, and no EQ can be chosen.
+    var hearingSuspended = false { didSet { if !hearingSuspended { hearingTestPreset = nil } } }
+    /// The factory tuning the hearing test plays live, sent again when the earbuds reconnect or their audio restarts.
+    @ObservationIgnored private var hearingTestPreset: EQPreset?
     /// Audio starting somewhere: the live curve is sent again (`resendLiveCurve`).
     @ObservationIgnored private var playback: PlaybackWatcher?
     @ObservationIgnored private var resendTask: Task<Void, Never>?
@@ -174,7 +177,6 @@ final class AppModel {
         defer { loadingProfile = false }
         store = CustomEQStore(profile: currentProfileID ?? ProfileStore.unassigned)
         queuedCurve = nil
-        lastFit = nil
         customEQs = store.load()
         activeCustomID = store.activeID.flatMap { id in customEQs.contains { $0.id == id } ? id : nil }
         liveOverSelection = activeCustomID == nil ? nil : store.activeOverSelection
@@ -236,6 +238,18 @@ final class AppModel {
     /// Connected, and the earbuds shown are the connected ones (not another profile, not new earbuds before "Add").
     var isReady: Bool { session.isReady && transport.isReady && showsConnectedEarbuds }
 
+    /// The profile whose earbuds the session's readings (battery, settings) come from.
+    private var readingsProfile: UUID?
+
+    /// The session's readings belong to the earbuds shown. They stay over a short disconnect, but are never shown for
+    /// another profile.
+    private var showsReadings: Bool {
+        isReady || (!viewsOtherThanConnected && readingsProfile != nil && readingsProfile == currentProfileID)
+    }
+    var battery: Battery? { showsReadings ? session.battery : nil }
+    var settings: DeviceSettings? { showsReadings ? session.settings : nil }
+    var noiseControl: NoiseControl? { settings?.noiseControl }
+
     /// How the buds are connected: GATT (Bluetooth LE service) or, on the Mac, classic RFCOMM; nil when not connected.
     var connectionKind: String? {
         guard isReady, link != nil else { return nil }
@@ -248,6 +262,9 @@ final class AppModel {
     /// Connected, and the chip is verified or speaks the Flycc channel (experimental). Everything else is read only.
     /// Not while the bass fix writes: nothing else goes out then.
     var canWrite: Bool { isReady && session.writeAccess != .readOnly && !bassFix.isWriting }
+
+    /// An EQ can be chosen. Not during the hearing test, which measures through the factory tuning.
+    var canPickEQ: Bool { canWrite && !hearingSuspended }
 
     /// The factory presets the connected buds have: all five on verified chips, else as many as their settings
     /// announce (the Max V3 TB has 3).
@@ -363,7 +380,10 @@ final class AppModel {
 
     /// Bumped when the user picks a model, so everything that depends on `myModel` follows at once.
     var modelChoices = 0 {
-        didSet { if musicLimit == nil { Task { await readMusicLimit() } } }  // picked after connecting
+        didSet {
+            modelMayHaveChanged()
+            if musicLimit == nil { Task { await readMusicLimit() } }  // picked after connecting
+        }
     }
 
     /// Symbol for a profile: the model its earbuds gave away or the user picked for it, else what its chip allows.
@@ -457,7 +477,7 @@ final class AppModel {
     }
 
     func setNoise(_ value: NoiseControl) {
-        guard isReady, pendingNoise == nil, value != session.noiseControl else { return }
+        guard canWrite, pendingNoise == nil, value != session.noiseControl else { return }
         pendingNoise = value
         Task {
             defer { pendingNoise = nil }
@@ -483,7 +503,7 @@ final class AppModel {
     private var queuedTransparency: Int?
 
     func setTransparencyGain(_ centi: Int) {
-        guard isReady, transparencyLevelActive else { return }
+        guard canWrite, transparencyLevelActive else { return }
         if pendingTransparency != nil {
             // The slider stays usable while one level is written: the latest pick follows right after.
             queuedTransparency = centi
@@ -536,14 +556,14 @@ final class AppModel {
         let now = modelHasLiveEQ
         guard now != lastLiveEQ else { return }
         lastLiveEQ = now
-        if now, isReady { Task { await readStockCurves() } }
+        if now { startProfileSession() }  // factory tunings, slots, limiter: everything the model unlocks
     }
 
     /// Further settings that are shown but cannot be changed yet.
     var unapprovedOptions: [BudsOption] { BudsOption.allCases.filter { !OutgoingGuard.isApproved($0) } }
 
     func setOption(_ option: BudsOption, _ value: UInt8) {
-        guard isReady, pendingOption == nil, session.settings?.value(option) != value else { return }
+        guard canWrite, pendingOption == nil, session.settings?.value(option) != value else { return }
         pendingOption = option
         Task {
             defer { pendingOption = nil }
@@ -556,25 +576,32 @@ final class AppModel {
         }
     }
 
-    func setEQ(_ value: EQPreset) {
+    /// `forTest`: the hearing test's own switch; nothing else changes the EQ while it runs.
+    func setEQ(_ value: EQPreset, forTest: Bool = false) {
         // Same preset again only when the compensation has to be added or removed.
         let compensated = session.customEQ != nil
-        guard canWrite, pendingEQ == nil, value != session.eqPreset || activeCustomID != nil || activeSlot != nil
+        guard canWrite, forTest || !hearingSuspended, pendingEQ == nil, value != session.eqPreset || activeCustomID != nil || activeSlot != nil
                 || compensated != !hearingBands.isEmpty else { return }
         pendingEQ = value
+        let profile = currentProfileID
         Task {
             defer { pendingEQ = nil }
             do {
+                // A slot being written selects its own EQ at the end: the preset comes after it.
+                for _ in 0..<200 where pendingSlot != nil { try await Task.sleep(for: .milliseconds(100)) }
                 // A custom curve still on its way would land after the preset and override it: drop the queued one
                 // and let the one in flight finish first.
                 queuedCurve = nil
                 await sendLoop?.value
                 try await session.setEQPreset(value)
+                guard currentProfileID == profile else { return }
                 activeCustomID = nil
                 errorMessage = nil
                 sendCompensatedPreset(value)
             } catch {
                 errorMessage = Self.message(for: error)
+                // The EQ that played was deleted: nothing to go back to.
+                if let id = activeCustomID, customEQ(id) == nil { activeCustomID = nil }
             }
         }
     }
@@ -586,6 +613,9 @@ final class AppModel {
         case custom(UUID)
         /// A custom slot on the buds that no EQ in the app matches (saved by another app).
         case slot(Int)
+
+        /// An own EQ or a slot, not a factory preset.
+        var isOwn: Bool { if case .preset = self { false } else { true } }
     }
 
     /// What the EQ list shows as selected.
@@ -607,7 +637,7 @@ final class AppModel {
     /// slot), else the preset the buds report. Nil (flat) when it plays without a base, or on chips whose factory
     /// tunings the app cannot read (no live EQ there), where a base could not be sent anyway.
     var currentBase: EQPreset? {
-        if session.chip != nil, !session.allowsCustomEQ { return nil }
+        if isReady, session.chip != nil, !session.allowsCustomEQ { return nil }
         switch eqChoice {
         case .preset(let p): return p
         case .custom(let id): return customEQ(id)?.base
@@ -618,7 +648,9 @@ final class AppModel {
 
     /// Makes a custom curve the active EQ and sends it.
     func applyCustom(_ id: UUID) {
-        guard let eq = customEQ(id), pendingEQ == nil else { return }
+        guard let eq = customEQ(id), !hearingSuspended else { return }
+        // Chosen while a preset switch is still running: right after it, or the preset would win.
+        if pendingEQ != nil { return whenIdle { $0.applyCustom(id) } }
         if case .saved(let slot) = budsState(eq), canUseSlots {
             // Stored on the buds (with the current hearing compensation): just switch there, nothing is written.
             // An outdated slot is sent live instead, so what plays is always current.
@@ -626,6 +658,7 @@ final class AppModel {
             return
         }
         activeCustomID = id
+        pickedDuringSlot = true
         send(eq)
     }
 
@@ -638,6 +671,8 @@ final class AppModel {
         // Also when it plays from its slot: edits are heard live (the slot is updated with the buds icon).
         if activeCustomID == clean.id || (activeCustomID == nil && eqChoice == .custom(clean.id)) {
             activeCustomID = clean.id
+            guard !hearingSuspended else { return }  // plays when the test is over
+            pickedDuringSlot = true
             send(clean)
         }
     }
@@ -684,6 +719,16 @@ final class AppModel {
         deleteCustom(id, undoable: false)
     }
 
+    /// Before another profile is shown: new EQs nobody touched do not stay behind in this one.
+    func discardUntouchedDrafts() {
+        for id in draftEQs {
+            customEQs.removeAll { $0.id == id && $0.mode == .basic && $0.bands.allSatisfy { $0.gain == 0 } }
+            if let active = activeCustomID, customEQ(active) == nil { activeCustomID = nil }
+        }
+        draftEQs = []
+        playedBeforeDraft = [:]
+    }
+
     // MARK: Hearing test
 
     /// The base the hearing test plays through: the factory tuning that plays now (so the test hears what the
@@ -700,7 +745,8 @@ final class AppModel {
     /// switch on the buds: switching while their audio stream starts hung the firmware (AB1571AM, Mac and Android,
     /// 2026-12-06). Falls back to the preset switch when the factory curve is unknown.
     func playForHearingTest(_ preset: EQPreset) {
-        guard stockCurves[preset] != nil else { setEQ(preset); return }
+        guard stockCurves[preset] != nil else { setEQ(preset, forTest: true); return }
+        hearingTestPreset = preset
         send(CustomEQ(name: "", bands: [], mode: .graphic, base: preset))
     }
 
@@ -838,14 +884,22 @@ final class AppModel {
     /// preset before it is added (`ImportView`).
     func previewTunerLive(_ eq: CustomEQ) {
         guard canWrite else { return }
+        if preview == nil { beforePreview = eqChoice }
         preview = (eq, 0, true)
         send(eq)
+    }
+
+    /// Ends such a preview and plays what played before it (or what was chosen meanwhile).
+    func stopPreview() {
+        let before = beforePreview
+        endPreview()
+        restore(eqChoice ?? before)
     }
 
     /// Result page of a found EQ: plays the EQ `id` or its factory tuning, both at the level of the quieter one.
     /// `nil` ends the comparison and plays the EQ as usual.
     func compareFound(_ id: UUID, factory: Bool?) {
-        guard let eq = customEQ(id) else { return }
+        guard let eq = customEQ(id) else { return endPreview() }  // deleted meanwhile
         guard let factory else {
             endPreview()
             applyCustom(id)
@@ -861,7 +915,10 @@ final class AppModel {
     }
 
     /// The A/B test is over; what plays next is up to the caller (`restore` or `applyCustom`).
-    func endPreview() { preview = nil }
+    func endPreview() {
+        preview = nil
+        beforePreview = nil
+    }
 
     /// Stores the result of "Find my sound" (`SoundAxes`) as a graphic EQ on `base` and plays it.
     @discardableResult
@@ -921,7 +978,8 @@ final class AppModel {
 
     /// Sends what plays now again, with or without the hearing compensation (it was switched or changed).
     func applyHearing() {
-        guard canWrite, pendingEQ == nil else { return }
+        guard canWrite, pendingEQ == nil, !hearingSuspended else { return }
+        if preview != nil { return resendLiveCurve() }  // the comparison goes on, now with the changed tuning
         if let id = activeCustomID {
             applyCustom(id)
         } else if let slot = activeSlot {
@@ -998,7 +1056,7 @@ final class AppModel {
 
     /// Settings the buds report that FlyEQ shows but cannot change (read only, `ExtraSetting`).
     var extraReadings: [ExtraReading] {
-        guard let raw = session.settings?.raw else { return [] }
+        guard let raw = settings?.raw else { return [] }
         return ExtraSetting.read(settings: raw, info: session.deviceInfo)
     }
 
@@ -1151,9 +1209,11 @@ final class AppModel {
             : tuning != nil ? String(localized: "\(added.count) EQs and Personal Tuning added") : String(localized: "\(added.count) EQs added")
         offerUndo(title) { [weak self] in
             guard let self else { return }
-            if let active = self.activeCustomID, added.contains(active) { self.activeCustomID = nil }
+            // One of them plays: back to its factory tuning, like after deleting it.
+            let playing = self.customEQs.first { added.contains($0.id) && self.eqChoice == .custom($0.id) }
             self.customEQs.removeAll { added.contains($0.id) }
-            if tuning != nil { self.hearing = before }
+            if let playing { self.leaveDeleted(playing) }
+            if tuning != nil { self.whenIdle { $0.hearing = before } }
         }
     }
 
@@ -1191,25 +1251,39 @@ final class AppModel {
         let playing = eqChoice == .custom(id)
         let slot = canUseSlots ? savedSlot(eq) : nil
         customEQs.remove(at: index)
-        if playing, canWrite {
-            setEQ(eq.base ?? session.eqPreset ?? .slEQ)
-        } else if activeCustomID == id {
-            activeCustomID = nil  // not connected: the live curve was RAM only
-        }
+        if playing { leaveDeleted(eq) }
+        let profile = currentProfileID
         let commit: @MainActor () -> Void = { [weak self] in
-            guard let self, let slot, self.canUseSlots,
+            guard let self, let slot, self.currentProfileID == profile, self.canUseSlots,
                   // still holding the deleted EQ's curve (not replaced meanwhile)
                   let now = self.slots.first(where: { $0.index == slot.index }),
                   now.content == slot.content, now.coef == slot.coef,
                   self.slotOwner(slot) == nil else { return }
             self.freeSlot(slot.index)
         }
-        guard undoable else { return commit() }
+        guard undoable else { return whenIdle { _ in commit() } }
         offerUndo(String(localized: "“\(eq.name)” deleted"), undo: { [weak self] in
             guard let self, !self.customEQs.contains(where: { $0.id == id }) else { return }
             self.customEQs.insert(eq, at: min(index, self.customEQs.count))
-            if playing { self.applyCustom(id) }
+            // Not under the switch to the factory tuning that deleting started: it would be ignored.
+            if playing { self.whenIdle { $0.applyCustom(id) } }
         }, commit: commit)
+    }
+
+    /// The EQ that plays was deleted: its factory tuning plays instead.
+    private func leaveDeleted(_ eq: CustomEQ) {
+        if canWrite { setEQ(eq.base ?? session.eqPreset ?? .slEQ) }
+        // Not connected (the live curve was RAM only), or the earbuds are busy with something else.
+        if pendingEQ == nil, activeCustomID == eq.id { activeCustomID = nil }
+    }
+
+    /// Runs `action` once no preset switch or slot write is on its way (at once when there is none).
+    private func whenIdle(_ action: @escaping @MainActor (AppModel) -> Void) {
+        guard pendingEQ != nil || pendingSlot != nil else { return action(self) }
+        Task {
+            for _ in 0..<200 where pendingEQ != nil || pendingSlot != nil { try? await Task.sleep(for: .milliseconds(100)) }
+            action(self)
+        }
     }
 
     /// Writes a flat curve: the slot counts as free again (the buds cannot delete a slot).
@@ -1242,15 +1316,21 @@ final class AppModel {
     /// What connecting does once the earbuds' profile is shown: factory tunings, the active EQ, slots, tuning.
     func startProfileSession() {
         guard isReady else { return }
+        readingsProfile = currentProfileID
         lastLiveEQ = modelHasLiveEQ
         Task {
             // First on the old layout: its settings count saved slots as presets until the slots are known.
             if usesOldLayoutSlots { _ = try? await session.readOldLayoutSlots() }
             await readMusicLimit()
             await readStockCurves()
-            if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) { send(eq) }
+            if hearingSuspended || preview != nil {
+                resendLiveCurve()  // reconnected during a test or comparison: that goes on, not the own EQ
+            } else if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) {
+                send(eq)
+            }
             await readSlots()
-            if activeCustomID == nil, !hearingBands.isEmpty { applyHearing() }
+            // Personal Tuning over a preset, or a slot that is outdated (then its EQ plays live).
+            if activeCustomID == nil, preview == nil { applyHearing() }
             await session.readTransparencyGain()
             rememberCapabilities()
         }
@@ -1279,7 +1359,22 @@ final class AppModel {
     }
 
     var slotChoice: SlotChoice?
-    private(set) var pendingSlot: Int?
+    private(set) var pendingSlot: Int? {
+        didSet {
+            guard pendingSlot == nil, resendAfterSlot else { return }
+            resendAfterSlot = false
+            resendLiveCurve()
+        }
+    }
+    /// A live curve was held back because a slot was being written.
+    @ObservationIgnored private var resendAfterSlot = false
+    /// The user chose or edited an EQ since the slot write began: that one plays afterwards, not the slot.
+    @ObservationIgnored private var pickedDuringSlot = false
+
+    /// A slot was selected: it plays, unless the user chose something else meanwhile.
+    private func slotPlays() {
+        if pickedDuringSlot, activeCustomID != nil { liveOverSelection = session.eqSelection } else { activeCustomID = nil }
+    }
     @ObservationIgnored private var savingEQ: UUID?
 
     /// The four custom slots, empty until read (AB157x by curve, the old layout by the coefficients).
@@ -1294,6 +1389,7 @@ final class AppModel {
 
     var canUseSlots: Bool {
         canWrite && (session.chip?.isVerified == true || usesOldLayoutSlots) && !slots.isEmpty && pendingSlot == nil
+            && !hearingSuspended
     }
 
     /// The slot the buds play from (selected and not overridden by a live curve).
@@ -1367,7 +1463,7 @@ final class AppModel {
             if eq.base != nil && curve == nil { continue }
             for (extra, limit) in variants {
                 let coef = await Task.detached(priority: .utility) {
-                    let (bands, master) = Self.curveToSend(eq, base: curve, extra: extra, warmStart: nil, limit: limit)
+                    let (bands, master) = Self.curveToSend(eq, base: curve, extra: extra, limit: limit)
                     return try? OldLayoutSlots.coefficientData(bands, masterGain: master)
                 }.value
                 guard let coef, open.contains(coef), let i = customEQs.firstIndex(where: { $0.id == eq.id }) else { continue }
@@ -1400,7 +1496,7 @@ final class AppModel {
             if eq.base != nil && curve == nil { continue }
             for extra in variants {
                 let stored = await Task.detached(priority: .utility) {
-                    PEQSlots.decodeUI(PEQSlots.uiData(Self.curveToSend(eq, base: curve, extra: extra, warmStart: nil).bands))
+                    PEQSlots.decodeUI(PEQSlots.uiData(Self.curveToSend(eq, base: curve, extra: extra).bands))
                 }.value
                 guard let stored, open.contains(stored), slots.allSatisfy({ slotOwner($0) == nil || $0.content != .bands(stored) }),
                       customEQ(eq.id).map({ savedSlot($0) == nil }) == true,
@@ -1467,9 +1563,10 @@ final class AppModel {
 
     /// Stores the curve the app also sends live (factory base + own bands, fitted) on the buds and activates it.
     func saveToSlot(_ id: UUID, _ index: Int) {
-        guard canWrite, let eq = customEQ(id), pendingSlot == nil else { return }
+        guard canWrite, let eq = customEQ(id), pendingSlot == nil, pendingEQ == nil, !hearingSuspended else { return }
         let replaced = slots.first { $0.index == index }.flatMap(slotOwner).flatMap { $0.id == id ? nil : $0 }
         pendingSlot = index
+        pickedDuringSlot = false
         savingEQ = id
         Task {
             defer { pendingSlot = nil; savingEQ = nil }
@@ -1477,11 +1574,11 @@ final class AppModel {
                 queuedCurve = nil
                 await sendLoop?.value
                 try await storeInSlot(eq, index, select: true)
-                activeCustomID = nil
+                slotPlays()
                 errorMessage = nil
                 if let replaced {
                     offerUndo(String(localized: "“\(replaced.name)” replaced on the earbuds")) { [weak self] in
-                        self?.saveToSlot(replaced.id, index)
+                        self?.whenIdle { $0.saveToSlot(replaced.id, index) }
                     }
                 }
             } catch {
@@ -1493,11 +1590,16 @@ final class AppModel {
     /// Writes `eq` to slot `index` as it sounds now (factory base, own bands and, while it is on, the hearing
     /// compensation baked in, so the slot plays it without the app) and records what the slot holds.
     private func storeInSlot(_ eq: CustomEQ, _ index: Int, select: Bool) async throws {
+        // Never without the factory tuning it builds on: the slot would hold something else than what is shown. (A base
+        // these earbuds do not have plays as the own curve alone, live as well.)
+        if let preset = eq.base, stockCurves[preset] == nil, availablePresets.contains(preset) {
+            stockCurves[preset] = try await session.readStockCurve(preset)
+        }
         let base = eq.base.flatMap { stockCurves[$0] }
         let hearing = hearingBands
         let limit = headroomLimit
         let (fitted, master) = await Task.detached(priority: .userInitiated) {
-            Self.curveToSend(eq, base: base, extra: hearing, warmStart: nil, limit: limit)
+            Self.curveToSend(eq, base: base, extra: hearing, limit: limit)
         }.value
         if usesOldLayoutSlots {
             // This layout keeps only coefficients: remember those to recognise the slot.
@@ -1544,12 +1646,13 @@ final class AppModel {
     /// stays: a slot that was playing is selected again afterwards.
     func updateSlotsForTuning() {
         let todo = slotsWithOldTuning
-        guard isReady, let first = todo.first, pendingSlot == nil else { return }
+        guard canWrite, let first = todo.first, pendingSlot == nil, pendingEQ == nil else { return }
         let playing: Int? = switch eqChoice {
         case .custom(let id): todo.first { $0.eq.id == id }?.index
         default: nil
         }
         pendingSlot = first.index
+        pickedDuringSlot = false
         Task {
             defer { pendingSlot = nil; savingEQ = nil }
             do {
@@ -1563,7 +1666,7 @@ final class AppModel {
                 // Writing goes back to the selection the buds had, without the live curve: play on as before.
                 if let playing {
                     try await sessionSelectSlot(playing)
-                    activeCustomID = nil
+                    slotPlays()
                 } else if let id = activeCustomID, let eq = customEQ(id) {
                     send(eq)
                 } else {
@@ -1588,15 +1691,16 @@ final class AppModel {
 
     /// Plays a slot (stored on the buds, stays after a restart).
     private func selectSlot(_ index: Int) {
-        guard canWrite, pendingSlot == nil else { return }
+        guard canWrite, pendingSlot == nil, pendingEQ == nil, !hearingSuspended else { return }
         pendingSlot = index
+        pickedDuringSlot = false
         Task {
             defer { pendingSlot = nil }
             do {
                 queuedCurve = nil
                 await sendLoop?.value
                 try await sessionSelectSlot(index)
-                activeCustomID = nil
+                slotPlays()
                 errorMessage = nil
             } catch {
                 errorMessage = Self.message(for: error)
@@ -1632,12 +1736,11 @@ final class AppModel {
     /// `trim`: extra master gain (≤ 0), so two A/B variants play equally loud.
     /// `limit`: the music limiter to stay below (Clean Bass); the master gain goes down as far as that needs.
     nonisolated private static func curveToSend(_ eq: CustomEQ, base: StockCurve?, extra: [PEQBand],
-                                                warmStart: [PEQBand]?, trim: Double = 0,
-                                                limit: Double? = nil) -> (bands: [PEQBand], master: Double) {
+                                                trim: Double = 0, limit: Double? = nil) -> (bands: [PEQBand], master: Double) {
         let user = eq.bands + extra
         let bands: [PEQBand]
         if let base {
-            bands = PEQFit.tuned(base: base, user: user, warmStart: warmStart)
+            bands = PEQFit.tuned(base: base, user: user)
         } else if (1...AirohaPEQ.maxBands).contains(user.count), user.allSatisfy(\.isPlainPeaking) {
             bands = user
         } else {
@@ -1671,13 +1774,15 @@ final class AppModel {
 
     /// Sends the live curve that should play now again; nothing when a preset or a current slot plays as stored.
     private func resendLiveCurve() {
-        guard canWrite, !hearingSuspended, pendingEQ == nil, pendingSlot == nil else { return }
-        if let preview {
+        guard canWrite, pendingEQ == nil, pendingSlot == nil else { return }
+        if hearingSuspended {
+            if let hearingTestPreset { playForHearingTest(hearingTestPreset) }
+        } else if let preview {
             send(preview)
         } else if keepActiveCustom(), let id = activeCustomID, let eq = customEQ(id) {
             send(eq)
         } else if let slot = activeSlot {
-            if let owner = slotOwner(slot), budsState(owner) != .saved(slot.index) { send(owner) }
+            if let owner = slotOwner(slot), budsState(owner) != .saved(slot.index) { applyCustom(owner.id) }
         } else if let preset = session.eqPreset {
             sendCompensatedPreset(preset)
         }
@@ -1689,6 +1794,8 @@ final class AppModel {
     private func send(_ curve: LiveCurve) {
         // re-sent by connected(); chips whose EQ format is unknown (Max V3 TB) get presets only, like read-only ones.
         guard canWrite, session.allowsCustomEQ else { return }
+        // Not between the steps of a slot write: sent right after it (`resendLiveCurve`).
+        guard pendingSlot == nil else { resendAfterSlot = true; return }
         queuedCurve = curve
         guard sendLoop == nil else { return }
         isSendingCustom = true
@@ -1701,13 +1808,11 @@ final class AppModel {
                         ? String(localized: "The factory tuning has not been read yet. Only your curve is sent.")
                         : String(localized: "The factory tunings of these earbuds are unknown. Only your curve is sent (like “Flat”).")
                 }
-                let warm = lastFit
                 let extra = hearingBands
                 let limit = ownHeadroom ? headroomLimit : nil
                 let (bands, master) = await Task.detached(priority: .userInitiated) {
-                    Self.curveToSend(next, base: base, extra: extra, warmStart: warm, trim: trim, limit: limit)
+                    Self.curveToSend(next, base: base, extra: extra, trim: trim, limit: limit)
                 }.value
-                if base != nil { lastFit = bands }
                 do {
                     do {
                         try await session.setCustomEQ(bands, masterGain: master)

@@ -49,6 +49,7 @@ final class HearingTest {
     private let tone = HearingTonePlayer()
     private var tapped = false
     private var task: Task<Void, Never>?
+    private var stopTask: Task<Void, Never>?
     private var previousEQ: AppModel.EQChoice?
     private var previousNoise: NoiseControl?
     private var previousVolume: Float?
@@ -71,7 +72,8 @@ final class HearingTest {
     // MARK: Flow
 
     func start() {
-        guard phase == .intro else { return }
+        guard phase == .intro, !model.isBusyWithEarbuds else { return }
+        stopTask?.cancel()  // the last test's stream is needed again
         previousEQ = model.eqChoice
         previousNoise = model.session.noiseControl
         // Factory tuning without own changes or compensation, and quiet surroundings: set up in `prepare()`, one
@@ -124,9 +126,14 @@ final class HearingTest {
     private func restoreSurroundings() {
         model.hearingSuspended = false
         model.restore(previousEQ)
-        if let previousNoise, previousNoise != model.session.noiseControl {
-            // The EQ command goes first; noise control after it so the two do not overlap.
-            Task { try? await Task.sleep(for: .milliseconds(600)); model.setNoise(previousNoise) }
+        if let previousNoise {
+            // The EQ command goes first; noise control after it so the two do not overlap. Compared only then: a
+            // test cancelled while getting ready may still be switching noise cancellation on.
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                await waitForCommands()
+                model.setNoise(previousNoise)
+            }
         }
         if let previousVolume { SystemVolume.set(previousVolume) }
         previousVolume = nil
@@ -165,10 +172,11 @@ final class HearingTest {
 
     /// Closes the audio stream only once the EQ is back, so the restore lands while the stream still runs.
     private func stopToneAfterRestore() {
-        Task {
+        stopTask = Task {
             try? await Task.sleep(for: .milliseconds(300))
             await waitForCommands()
             try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
             tone.stop()
         }
     }
@@ -189,7 +197,12 @@ final class HearingTest {
             await waitWhileHeld()
             if Task.isCancelled { return nil }
             tapped = false
-            await tone.play(frequency: HearingProfile.frequencies[index], level: step.level, ear: e)
+            guard await tone.play(frequency: HearingProfile.frequencies[index], level: step.level, ear: e) else {
+                // No sound came out (another app took the audio, the output changed): never count that as "not heard".
+                if Task.isCancelled { return nil }
+                if hold == .none { hold = .user }
+                continue
+            }
             // Time to react, the Bluetooth delay included, and a pause of random length so the next tone is not
             // predictable. A tap anywhere in it belongs to this tone: near the threshold people often notice only
             // the last pulse, and a late tap must not count for the next, louder step.

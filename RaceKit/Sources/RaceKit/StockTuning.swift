@@ -122,14 +122,13 @@ public enum PEQFit {
     public static let grid: [Double] = (0..<96).map { 20 * pow(1000, Double($0) / 95) }
 
     /// Factory tuning plus the user's bands, as at most `maxBands` peaking bands.
-    /// `warmStart` (e.g. the previous result) makes live slider updates converge faster.
-    /// Tries several starts (the previous result, the factory stages read back as bands, an even spread) and keeps
-    /// the closest fit: from the factory stages an unchanged custom EQ matches its preset within about 0.2 dB.
-    public static func tuned(base: StockCurve, user: [PEQBand], warmStart: [PEQBand]? = nil,
-                             maxBands: Int = AirohaPEQ.maxBands) -> [PEQBand] {
+    /// Tries two starts (an even spread, the factory stages read back as bands) and keeps the closest fit: from the
+    /// factory stages an unchanged custom EQ matches its preset within about 0.2 dB. A fit whose level the master gain
+    /// cannot reach gives way to the other one when that is nearly as close (`levelMiss`).
+    /// Depends on nothing but `base` and `user`: the same EQ always plays the same, live and from a slot.
+    public static func tuned(base: StockCurve, user: [PEQBand], maxBands: Int = AirohaPEQ.maxBands) -> [PEQBand] {
         let target = targetDB(base: base, user: user)
         var starts: [[PEQBand]?] = [nil]
-        if let warmStart, warmStart.count == maxBands { starts.append(warmStart) }
         var stock = Array(base.peakingEstimate.prefix(maxBands))
         if !stock.isEmpty {
             // Free bands start flat, spread over the octaves the stock stages leave out.
@@ -140,8 +139,18 @@ public enum PEQFit {
             }
             starts.append(stock)
         }
-        return starts.map { fit(target: target, bands: maxBands, start: $0, iterations: $0 == nil ? 60 : 120) }
-            .min { rmsError($0, target: target) < rmsError($1, target: target) }!
+        let fits = starts.map { start in
+            let bands = fit(target: target, bands: maxBands, start: start, iterations: start == nil ? 60 : 120)
+            return (bands: bands, error: rmsError(bands, target: target))
+        }
+        let best = fits.min { $0.error < $1.error }!
+        guard levelMiss(best.bands, targetDB: target) > 0.5 else { return best.bands }
+        return fits.first { $0.error < best.error + 0.4 && levelMiss($0.bands, targetDB: target) <= 0.5 }?.bands ?? best.bands
+    }
+
+    /// How far (dB) `bands` stay from the level of `targetDB` with the best master gain the library allows.
+    static func levelMiss(_ bands: [PEQBand], targetDB: [Double]) -> Double {
+        abs(levelExcess(bands, targetDB: targetDB) + levelMatchedMaster(bands, targetDB: targetDB))
     }
 
     /// The user's `bands` with `added` ones on top, as at most `maxBands` bands: what "Describe a change" stores. While
@@ -188,15 +197,19 @@ public enum PEQFit {
     /// master gain ≤ 0 linearly, so one measurement at 0 dB is enough. Raising the level above the library's own
     /// choice is not possible (master gain ≤ 0).
     public static func levelMatchedMaster(_ bands: [PEQBand], targetDB: [Double]) -> Double {
+        let master = (-levelExcess(bands, targetDB: targetDB) * 100).rounded() / 100
+        return min(AirohaPEQ.masterRange.upperBound, max(AirohaPEQ.masterRange.lowerBound, master))
+    }
+
+    /// How much louder (dB) than `targetDB` the bands play at a master gain of 0 dB.
+    private static func levelExcess(_ bands: [PEQBand], targetDB: [Double]) -> Double {
         guard targetDB.count == grid.count, let payload = try? AirohaPEQ.realtimePayload(bands, masterGain: 0),
               let sent = StockCurve(nvkeyValue: Array(payload.dropFirst())) else { return 0 }
         // Compare where the ear is most sensitive to level: 100 Hz … 10 kHz.
         let diffs = zip(grid, zip(sent.responseDB(at: grid), targetDB)).compactMap { f, pair in
             (100...10000).contains(f) ? pair.0 - pair.1 : nil
         }
-        let excess = diffs.reduce(0, +) / Double(max(diffs.count, 1))
-        let master = (-excess * 100).rounded() / 100
-        return min(AirohaPEQ.masterRange.upperBound, max(AirohaPEQ.masterRange.lowerBound, master))
+        return diffs.reduce(0, +) / Double(max(diffs.count, 1))
     }
 
     /// Best fit of `target` (dB on `grid`, any constant offset ignored) with `bands` peaking filters.

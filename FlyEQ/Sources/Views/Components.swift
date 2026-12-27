@@ -190,7 +190,7 @@ struct BatteryGauge: View {
 struct NoiseControlPicker: View {
     @Environment(AppModel.self) private var model
 
-    private var current: NoiseControl? { model.pendingNoise ?? model.session.noiseControl }
+    private var current: NoiseControl? { model.pendingNoise ?? model.noiseControl }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -202,7 +202,7 @@ struct NoiseControlPicker: View {
                 .transaction { $0.animation = nil }
         }
         .disabled(!model.canWrite)
-        .sensoryFeedback(.selection, trigger: model.session.noiseControl)
+        .sensoryFeedback(.selection, trigger: model.noiseControl)
     }
 
     #if os(macOS)
@@ -298,7 +298,7 @@ struct EQPresetList: View {
                 EQMenuRow(title: model.presetName(preset), symbol: preset.symbol,
                           selected: model.eqChoice == .preset(preset),
                           curve: model.stockCurves[preset]?.responseDB(at: PEQFit.grid), centered: true) { model.setEQ(preset) }
-                    .disabled(!model.canWrite)
+                    .disabled(!model.canPickEQ)
             }
         }
         .sensoryFeedback(.selection, trigger: model.eqChoice)
@@ -354,7 +354,7 @@ struct EQPresetList: View {
     private func unknownSlotRow(_ slot: CustomSlot) -> some View {
         EQMenuRow(title: String(localized: "EQ on the Earbuds · Slot \(slot.index + 1)"), symbol: model.budsSymbol,
                   selected: model.eqChoice == .slot(slot.index),
-                  applyEnabled: model.canWrite && slot.selection != nil,
+                  applyEnabled: model.canPickEQ && slot.selection != nil,
                   onEdit: adoptAction(slot)) { model.playSlot(slot.index) }
             .help(String(localized: "Saved on the earbuds from another device or app. The pencil takes it into FlyEQ as your own EQ."))
             .contextMenu {
@@ -379,7 +379,7 @@ struct EQPresetList: View {
                   selected: model.eqChoice == .custom(eq.id), tinted: eq.rowTinted,
                   curve: AirohaPEQ.responseDB(eq.bands, at: PEQFit.grid),
                   budsStatus: AnyView(BudsStatusButton(eq: eq)),
-                  applyEnabled: model.canWrite,
+                  applyEnabled: model.canPickEQ,
                   onEdit: { onEdit(eq.id) },
                   onShare: share(eq.id),
                   onDelete: { withAnimation(.smooth) { model.deleteCustom(eq.id) } }) { model.applyCustom(eq.id) }

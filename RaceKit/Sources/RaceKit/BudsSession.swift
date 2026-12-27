@@ -66,10 +66,15 @@ public struct LogEntry: Identifiable, Sendable {
 @Observable
 public final class BudsSession {
     public private(set) var isReady = false
-    public private(set) var battery: Battery? { didSet { if let battery { onBattery?(battery) } } }
+    public private(set) var battery: Battery? {
+        didSet {
+            batteryLink = link
+            if let battery { onBattery?(battery) }
+        }
+    }
     /// Called with every battery reading (status push or info answer), for the battery log.
     @ObservationIgnored public var onBattery: ((Battery) -> Void)?
-    public private(set) var settings: DeviceSettings?
+    public private(set) var settings: DeviceSettings? { didSet { settingsLink = link } }
     /// The last `0x2100/09` info answer (payload from `09`): byte 1 is Flycc's project id (`CloneModels.detect`).
     public private(set) var deviceInfo: [UInt8]?
     public private(set) var log: [LogEntry] = []
@@ -141,6 +146,13 @@ public final class BudsSession {
     @ObservationIgnored private var keepAlive: Task<Void, Never>?
     /// Any packet arrived since the link became ready.
     @ObservationIgnored private var heardOnThisLink = false
+    /// Counts connections. Work that outlives its connection compares it before it stores or reports anything: other
+    /// earbuds may be connected by then.
+    @ObservationIgnored private var link = 0
+    /// The connections `settings` and `battery` were read on, and the chip of the last earbuds.
+    @ObservationIgnored private var settingsLink = 0
+    @ObservationIgnored private var batteryLink = 0
+    @ObservationIgnored private var lastChipName: String?
     @ObservationIgnored private var batteryTask: Task<Void, Error>?
     @ObservationIgnored private var refreshTask: Task<Void, Error>?
     @ObservationIgnored private var chipTask: Task<Void, Never>?
@@ -167,7 +179,7 @@ public final class BudsSession {
         if let running = refreshTask { return try await running.value }
         let task = Task { try await self.performRefresh() }
         refreshTask = task
-        defer { refreshTask = nil }
+        defer { if refreshTask == task { refreshTask = nil } }
         try await task.value
     }
 
@@ -246,7 +258,7 @@ public final class BudsSession {
             if case .info(let d) = info, let b = FlyccMessage.battery(fromInfo: d) { self.battery = b }
         }
         batteryTask = task
-        defer { batteryTask = nil }
+        defer { if batteryTask == task { batteryTask = nil } }
         try await task.value
     }
 
@@ -266,25 +278,42 @@ public final class BudsSession {
         let task = Task { await self.readChip() }
         chipTask = task
         await task.value
-        chipTask = nil
+        if chipTask == task { chipTask = nil }
     }
 
     /// Reads chip name and firmware (both read only). A failure leaves the session read only.
     private func readChip() async {
+        let link = link
         do {
             guard let name = ChipInfo.text(try await readNVKey(ChipInfo.nameKey)) else { throw BudsError.rejected }
             var info = ChipInfo(name: name)
             if let f = try? await readNVKey(ChipInfo.firmwareKey) { info.firmware = ChipInfo.text(f) }
+            guard link == self.link, isReady else { throw BudsError.notConnected }
+            if name != lastChipName { dropReadingsOfOtherEarbuds() }
+            lastChipName = name
             chip = info
             chipUnknown = false
             append(.info, "Chip \(info.name), Firmware \(info.firmware ?? "?")\(info.isVerified ? "" : " (not verified)")", [])
         } catch BudsError.timeout {
             // No answer (yet): leave it open, the next refresh or write asks again.
             append(.info, "Chip not read yet (no answer)", [])
+        } catch BudsError.notConnected {
+            // The link broke meanwhile: that says nothing about the chip, the next connection reads it anew.
+            append(.info, "Chip not read (connection lost)", [])
         } catch {
+            guard link == self.link, isReady else { return }
+            dropReadingsOfOtherEarbuds()
+            lastChipName = nil
             chipUnknown = true
             append(.info, "Chip not readable, read only", [])
         }
+    }
+
+    /// Settings and battery stay over a short disconnect (the same earbuds come back). With other earbuds they must go:
+    /// the old settings would decide what may be sent to the new ones.
+    private func dropReadingsOfOtherEarbuds() {
+        if settingsLink != link { settings = nil }
+        if batteryLink != link { battery = nil }
     }
 
     /// How far this session may write: verified chip, another chip that speaks the Flycc channel
@@ -317,8 +346,8 @@ public final class BudsSession {
         if chip == nil, !chipUnknown { throw BudsError.timeout }  // buds did not answer; not a verdict on the chip
         guard let chip else { throw BudsError.unverifiedChip("unknown") }
         if chip.isVerified { return }
-        if settings == nil { _ = try? await readSettings() }
-        guard settings?.looksLikeFlycc == true else { throw BudsError.unverifiedChip(chip.shortName) }
+        if settings == nil || settingsLink != link { _ = try? await readSettings() }
+        guard settingsLink == link, settings?.looksLikeFlycc == true else { throw BudsError.unverifiedChip(chip.shortName) }
     }
 
     // MARK: - Diagnostics (read only)
@@ -581,9 +610,10 @@ public final class BudsSession {
                 if isSilent {
                     isSilent = false
                     append(.info, "The earbuds answer again", [])
+                    let link = link
                     Task {
                         try? await self.refresh()
-                        guard self.isReady else { return }
+                        guard self.isReady, link == self.link else { return }
                         self.onConnected?()
                     }
                 }
@@ -625,16 +655,37 @@ public final class BudsSession {
         }
     }
 
-    private func linkReady() {
-        isReady = true
+    /// Everything that belongs to one connection.
+    private func resetLink() {
         isSilent = false
         heardOnThisLink = false
+        customEQ = nil  // unknown after a reconnect (RAM only); the app re-sends its choice
+        customSlots = nil
+        playingGroup = nil
+        chip = nil  // other buds may connect next
+        chipUnknown = false
+        deviceInfo = nil
+        buildInfo = nil
+        buildInfoRead = false
+        audioLink = nil
+        transparencyGain = nil
+        chipTask = nil
+        refreshTask = nil
+        batteryTask = nil
+    }
+
+    private func linkReady() {
+        link += 1
+        let link = link
+        resetLink()
+        isReady = true
         stream.reset()
         append(.info, "Connected", [])
         Task {
             // Right after connecting the buds sometimes miss the first request; try the initial read a few times
             // before the app starts sending (it re-sends the active custom EQ on `onConnected`).
             for attempt in 0..<3 {
+                guard link == self.link else { return }  // connected anew meanwhile: that connection does it
                 do {
                     try await refresh()
                     break
@@ -645,7 +696,7 @@ public final class BudsSession {
                     try? await Task.sleep(for: .milliseconds(600))
                 }
             }
-            guard isReady else { return }
+            guard isReady, link == self.link else { return }
             guard heardOnThisLink else {
                 // Not a single packet: the keep-alive below keeps asking, `receive` picks it up from there.
                 isSilent = true
@@ -670,17 +721,7 @@ public final class BudsSession {
 
     private func linkLost() {
         isReady = false
-        isSilent = false
-        customEQ = nil  // unknown after a reconnect (RAM only); the app re-sends its choice
-        customSlots = nil
-        playingGroup = nil
-        chip = nil  // other buds may connect next
-        deviceInfo = nil
-        chipUnknown = false
-        buildInfo = nil
-        buildInfoRead = false
-        audioLink = nil
-        transparencyGain = nil
+        resetLink()
         keepAlive?.cancel()
         append(.info, "Disconnected", [])
         for w in waiters { w.cont.resume(throwing: BudsError.notConnected) }

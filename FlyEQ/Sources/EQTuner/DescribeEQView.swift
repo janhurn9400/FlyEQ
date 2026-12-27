@@ -468,7 +468,7 @@ struct DescribeEQView: View {
     private func togglePreview(_ r: TunerResult) {
         if previewing {
             stopPreview()
-        } else if let p = previewEQ(r) {
+        } else if let p = previewEQ(r), !model.isBusyWithEarbuds {  // not over a running test
             model.previewTunerLive(p)   // approved 0x0E03 live path, RAM only
             previewing = true
         }
@@ -477,8 +477,7 @@ struct DescribeEQView: View {
     /// Stops a running preview and plays again whatever was active before it.
     private func stopPreview() {
         guard previewing else { return }
-        model.endPreview()
-        model.restore(model.eqChoice)
+        model.stopPreview()
         previewing = false
     }
 

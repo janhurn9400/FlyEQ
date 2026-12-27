@@ -56,8 +56,23 @@ import Testing
         #expect(PEQFit.rmsError(bands, target: target) < 0.8)
         let frame = try FlyccCommand.realtimePEQ(bands)
         #expect(OutgoingGuard.check(frame).allowed)
-        // warm start converges to the same quality
-        let again = PEQFit.tuned(base: base, user: user, warmStart: bands)
-        #expect(PEQFit.rmsError(again, target: target) < 0.8)
     }
+
+    /// The closest fit of these EQs needs a master gain below the library's −12 dB and played up to 5 dB too loud.
+    @Test func levelStaysReachable() {
+        for (preset, gains) in Self.loudFits {
+            let user = zip(PEQSlots.flatBands, gains).map { PEQBand(frequency: $0.frequency, gain: $1, q: 1.4) }
+            let base = Self.curve(preset), target = PEQFit.targetDB(base: base, user: user)
+            let bands = PEQFit.tuned(base: base, user: user)
+            #expect(PEQFit.levelMiss(bands, targetDB: target) <= 0.5)
+            #expect(PEQFit.rmsError(bands, target: target) < 0.9)
+        }
+    }
+
+    static let loudFits: [(Int, [Double])] = [
+        (2, [1, -3, -6, 4, 3, 5, -3, -4, -6, 5]),
+        (1, [3, -1, -6, 3, 3, -3, -4, -1, -6, 1]),
+        (1, [2, 4, -3, 5, 4, 3, -1, 1, 4, 5]),
+        (2, [-2, 2, -3, -4, -6, -5, -4, -2, -2, 0]),
+    ]
 }

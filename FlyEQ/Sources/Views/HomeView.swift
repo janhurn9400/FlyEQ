@@ -143,7 +143,7 @@ struct HomeView: View {
                     }
                 } else if model.newEarbuds == nil, !model.viewsOtherThanConnected {
                     Section("Battery") {
-                        BatteryRow(battery: model.session.battery, headphones: model.isHeadphones)
+                        BatteryRow(battery: model.battery, headphones: model.isHeadphones)
                             .padding(.vertical, 6)
                         NavigationLink { BatteryView() } label: { BatteryRemainingLabel() }
                     }
@@ -153,7 +153,7 @@ struct HomeView: View {
                             .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
                             // The separator would start where the centred mode name starts.
                             .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                        if model.session.noiseControl == .anc {
+                        if model.noiseControl == .anc {
                             OptionPicker(option: .ancFilter, showsDetail: false)
                         }
                         OptionToggle(option: .conversationAwareness, showsDetail: false)

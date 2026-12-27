@@ -44,8 +44,9 @@ struct PresetImportMenu: ViewModifier {
     }
 
     private func readQR(from item: PhotosPickerItem) async {
-        guard let data = try? await item.loadTransferable(type: Data.self) else { return }
-        let links = await Task.detached { QRReader.links(in: data) }.value
+        // A photo that cannot be loaded (still in iCloud, no network) holds no code either: say so, don't stay silent.
+        let data = try? await item.loadTransferable(type: Data.self)
+        let links = await Task.detached { data.map(QRReader.links(in:)) ?? [] }.value
         if let url = links.first {
             // Let the photo picker finish leaving first: a sheet presented during its exit can be laid out
             // without the safe area (the header then slides under the Duo's camera).

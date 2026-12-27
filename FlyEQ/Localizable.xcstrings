@@ -11758,6 +11758,26 @@
           }
         }
       }
+    },
+    "the battery runs out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "der Akku leer ist"
+          }
+        }
+      }
+    },
+    "The earbuds are playing another test or preview. Close it first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf den Ohrhörern läuft gerade ein anderer Test oder eine Vorschau. Schließ das zuerst."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -53,10 +53,26 @@ class StockTuningTest {
         val target = PEQFit.targetDB(base, user)
         assertTrue(PEQFit.rmsError(bands, target) < 0.8)
         assertTrue(OutgoingGuard.check(FlyccCommand.realtimePEQ(bands)).allowed)
-        val again = PEQFit.tuned(base, user, warmStart = bands)
-        assertTrue(PEQFit.rmsError(again, target) < 0.8)
         val master = PEQFit.levelMatchedMaster(bands, target)
         assertTrue(master in AirohaPEQ.MASTER_MIN..AirohaPEQ.MASTER_MAX)
+    }
+
+    /** The closest fit of these EQs needs a master gain below the library's −12 dB and played up to 5 dB too loud. */
+    @Test fun levelStaysReachable() {
+        val cases = listOf(
+            2 to listOf(1.0, -3.0, -6.0, 4.0, 3.0, 5.0, -3.0, -4.0, -6.0, 5.0),
+            1 to listOf(3.0, -1.0, -6.0, 3.0, 3.0, -3.0, -4.0, -1.0, -6.0, 1.0),
+            1 to listOf(2.0, 4.0, -3.0, 5.0, 4.0, 3.0, -1.0, 1.0, 4.0, 5.0),
+            2 to listOf(-2.0, 2.0, -3.0, -4.0, -6.0, -5.0, -4.0, -2.0, -2.0, 0.0),
+        )
+        for ((preset, gains) in cases) {
+            val user = PEQSlots.flatBands.mapIndexed { i, b -> PEQBand(b.frequency, gains[i], 1.4) }
+            val base = curve(preset)
+            val target = PEQFit.targetDB(base, user)
+            val bands = PEQFit.tuned(base, user)
+            assertTrue(PEQFit.levelMiss(bands, target) <= 0.5)
+            assertTrue(PEQFit.rmsError(bands, target) < 0.9)
+        }
     }
 
     /** An unchanged custom EQ plays like its preset: shape and level within 0.5 dB (docs/protocol.md, "Custom EQ level"). */

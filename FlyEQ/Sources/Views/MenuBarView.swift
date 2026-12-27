@@ -76,7 +76,7 @@ struct MenuBarView: View {
     /// Battery, noise control and switches: only for the earbuds connected now.
     @ViewBuilder private var deviceModules: some View {
         module {
-            BatteryRow(battery: model.session.battery, headphones: model.isHeadphones)
+            BatteryRow(battery: model.battery, headphones: model.isHeadphones)
             Divider()
             Button { MenuBarController.shared?.showBattery() } label: {
                 HStack {
@@ -1214,12 +1214,18 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         DockPresence.present(setupWindow)
     }
 
+    /// Brings a window that is still open to the front, also out of the Dock (a minimised one is not "visible": a
+    /// second hearing test would start next to it).
+    private func reopen(_ window: NSWindow?) -> Bool {
+        guard let window, window.isVisible || window.isMiniaturized else { return false }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        DockPresence.present(window)
+        return true
+    }
+
     func showHearingTest(adjust: Bool = false, sample: Bool = false) {
         close()
-        if let hearingWindow, hearingWindow.isVisible {
-            DockPresence.present(hearingWindow)
-            return
-        }
+        if reopen(hearingWindow) { return }
         let test = HearingTest(model: model, adjust: adjust)
         #if DEBUG
         if sample { test.showSample() }
@@ -1245,10 +1251,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// The preset gallery in its own window; a chosen preset opens as the import page in the menu bubble.
     @objc func showGallery() {
         close()
-        if let galleryWindow, galleryWindow.isVisible {
-            DockPresence.present(galleryWindow)
-            return
-        }
+        if reopen(galleryWindow) { return }
         let view = NavigationStack {
             GalleryView { [weak self] preset in self?.importFromGallery(preset) }
         }
@@ -1278,10 +1281,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// The battery page (time left, history, full charge, cycles) in its own window.
     func showBattery() {
         close()
-        if let batteryWindow, batteryWindow.isVisible {
-            DockPresence.present(batteryWindow)
-            return
-        }
+        if reopen(batteryWindow) { return }
         let host = NSHostingController(rootView: BatteryView().formStyle(.grouped).frame(width: 460, height: 640).environment(model))
         let window = NSWindow(contentViewController: host)
         window.title = String(localized: "Battery")
@@ -1295,10 +1295,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     func showSoundFinder() {
         close()
-        if let soundFinderWindow, soundFinderWindow.isVisible {
-            DockPresence.present(soundFinderWindow)
-            return
-        }
+        if reopen(soundFinderWindow) { return }
         let host = NSHostingController(rootView: SoundFinderView(finder: SoundFinder.make(model)) { [weak self] in
             self?.soundFinderWindow?.close()
         }.environment(model))
@@ -1320,11 +1317,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// "Describe your sound" in its own window (not a sheet in the menu bubble, which would dim the panel behind it grey).
     func showDescribe(_ id: UUID) {
         close()
-        if let describeWindow, describeWindow.isVisible {
-            if describedEQ == id {
-                DockPresence.present(describeWindow)
-                return
-            }
+        if let describeWindow, describeWindow.isVisible || describeWindow.isMiniaturized {
+            if describedEQ == id, reopen(describeWindow) { return }
             describeWindow.close()  // open for another EQ: it would go on changing that one
         }
         describedEQ = id

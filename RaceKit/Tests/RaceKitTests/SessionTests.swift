@@ -266,6 +266,68 @@ final class DeadLink: RaceTransport {
         #expect(s.battery?.caseLevel.charging == true)
     }
 
+    /// A link that breaks while the chip is being read says nothing about the chip: the next connection reads it anew.
+    @Test func brokenLinkDuringChipReadDoesNotLockTheNextConnection() async throws {
+        for key in [ChipInfo.nameKey, ChipInfo.firmwareKey] {
+            let buds = MockBuds()
+            buds.isReady = false
+            buds.nvkeyDelays[key] = .milliseconds(150)
+            let (s, _) = makeSession(buds)
+            s.requestTimeout = .seconds(1)
+            buds.isReady = true
+            buds.onReady?()
+            try await Task.sleep(for: .milliseconds(60))
+            #expect(s.chip == nil)
+            buds.isReady = false
+            buds.onDisconnect?()
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(s.chip == nil)
+            #expect(!s.chipUnknown)
+            buds.nvkeyDelays = [:]
+            buds.chipName = "AB1562E_Headset"
+            buds.isReady = true
+            buds.onReady?()
+            for _ in 0..<100 where s.chip == nil { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(s.chip?.name == "AB1562E_Headset")
+            #expect(!s.chipUnknown)
+        }
+    }
+
+    /// Dropped and back within the first read: the app hears "connected" once.
+    @Test func quickReconnectReportsConnectedOnce() async throws {
+        let buds = MockBuds()
+        buds.isReady = false
+        buds.nvkeyDelays[ChipInfo.nameKey] = .milliseconds(80)
+        let (s, _) = makeSession(buds)
+        var connected = 0
+        s.onConnected = { connected += 1 }
+        buds.onReady?()
+        try await Task.sleep(for: .milliseconds(20))
+        buds.onDisconnect?()
+        buds.onReady?()
+        for _ in 0..<100 where connected == 0 { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(300))  // a second report would come now
+        #expect(connected == 1)
+        #expect(s.chip != nil)
+    }
+
+    /// Other earbuds must not be judged (or shown) by the settings of the ones before.
+    @Test func otherEarbudsDoNotInheritSettings() async throws {
+        let (s, buds) = makeSession()
+        try await s.refresh()
+        #expect(s.settings != nil)
+        buds.onDisconnect?()
+        #expect(s.settings != nil)  // the same pair usually comes right back
+        buds.chipName = "AB1562E_Headset"
+        buds.settings = []
+        buds.onReady?()
+        for _ in 0..<100 where s.chip == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(s.chip?.name == "AB1562E_Headset")
+        #expect(s.settings == nil)
+        #expect(s.writeAccess == .readOnly)
+        await #expect(throws: BudsError.self) { try await s.setNoiseControl(.anc) }
+    }
+
     @Test func notConnectedFailsFast() async {
         let dead = BudsSession(transport: DeadLink())
         await #expect(throws: BudsError.notConnected) { try await dead.readSettings() }

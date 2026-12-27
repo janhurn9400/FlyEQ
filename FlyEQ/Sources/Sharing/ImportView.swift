@@ -83,8 +83,7 @@ struct ImportView: View {
     private func stopListening() {
         guard listening else { return }
         listening = false
-        model.endPreview()
-        model.restore(model.eqChoice)
+        model.stopPreview()
     }
 
     /// Where it was made and what that means here: the curve adds to a factory tuning, so it sounds as intended only on

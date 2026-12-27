@@ -16,12 +16,14 @@ struct BatterySummary {
     var firstSample: Date?
     var measuredPercent = 0
 
-    init(_ h: BatteryHistory, battery: Battery?, noise: NoiseControl?) {
+    init(_ h: BatteryHistory, battery: Battery?, noise: NoiseControl?, headphones: Bool) {
         let n = noise?.rawValue
         let left = battery?.left.charging == false ? battery?.left.percent : nil
+        // Over-ear headphones have one battery, reported in the right slot (see `BatteryRow`).
+        let sides: [BatteryHistory.Side] = headphones ? [.right] : [.left, .right]
         let right = battery?.right.charging == false ? battery?.right.percent : nil
         var best: (Double, BatteryHistory.Side, Bool)?
-        for (side, level) in [(BatteryHistory.Side.left, left), (.right, right)] {
+        for (side, level) in [(BatteryHistory.Side.left, left), (.right, right)] where sides.contains(side) {
             guard let level, level > 0, let r = h.rate(side, noise: n) else { continue }
             let t = Double(level) * r.minutesPerPercent * 60
             if best == nil || t < best!.0 { best = (t, side, r.modeSpecific) }
@@ -29,14 +31,14 @@ struct BatterySummary {
         remaining = best?.0
         limitingSide = best?.1
         modeSpecific = best?.2 ?? false
-        for side in [BatteryHistory.Side.left, .right] {
+        for side in sides {
             fullCharge[side] = h.fullCharge(side)
             health[side] = h.healthChange(side)
             weekly[side] = h.weeklyFullCharge(side)
         }
-        for side in BatteryHistory.Side.allCases { cycles[side] = h.chargeCycles(side) }
+        for side in headphones ? sides : BatteryHistory.Side.allCases { cycles[side] = h.chargeCycles(side) }
         firstSample = h.samples.first?.date
-        measuredPercent = max(h.drains(.left).reduce(0) { $0 + $1.percent }, h.drains(.right).reduce(0) { $0 + $1.percent })
+        measuredPercent = sides.map { h.drains($0).reduce(0) { $0 + $1.percent } }.max() ?? 0
     }
 
     /// A noticeably weaker side: the shorter full charge is this much below the longer one.
@@ -69,7 +71,7 @@ struct BatteryRemainingLabel: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let summary = BatterySummary(model.batteryLog.history, battery: model.session.battery, noise: model.session.noiseControl)
+        let summary = BatterySummary(model.batteryLog.history, battery: model.battery, noise: model.noiseControl, headphones: model.isHeadphones)
         Label {
             if let remaining = summary.remaining {
                 Text("About \(BatteryFormat.duration(remaining)) left")
@@ -127,8 +129,9 @@ struct BatteryView: View {
         .formStyle(.grouped)
         .auraPage()
         .navigationTitle("Battery")
-        .task(id: history.samples.count) { update() }
-        .onChange(of: model.session.noiseControl) { update() }
+        .task(id: Shown(profile: model.currentProfileID, samples: history.samples.count, headphones: model.isHeadphones,
+                        battery: model.battery)) { update() }
+        .onChange(of: model.noiseControl) { update() }
         .confirmationDialog("Delete the battery history of these earbuds?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { model.batteryLog.clear(); update() }
         } message: {
@@ -136,8 +139,22 @@ struct BatteryView: View {
         }
     }
 
+    /// What the summary depends on: another profile can have just as many samples.
+    private struct Shown: Equatable {
+        let profile: UUID?
+        let samples: Int
+        let headphones: Bool
+        let battery: Battery?
+    }
+
+    /// The batteries these have: one in headphones, else left and right.
+    private var sides: [BatteryHistory.Side] { model.isHeadphones ? [.right] : [.left, .right] }
+    private func name(_ side: BatteryHistory.Side) -> String {
+        model.isHeadphones ? String(localized: "Headphones") : BatteryFormat.side(side)
+    }
+
     private func update() {
-        summary = BatterySummary(history, battery: model.session.battery, noise: model.session.noiseControl)
+        summary = BatterySummary(history, battery: model.battery, noise: model.noiseControl, headphones: model.isHeadphones)
     }
 
     // MARK: Sections
@@ -170,9 +187,9 @@ struct BatteryView: View {
 
     private func remainingDetail(_ s: BatterySummary) -> String {
         // Whole clauses per side: other languages inflect "left" and "right".
-        let runsOut = s.limitingSide == .left
+        let runsOut = model.isHeadphones ? String(localized: "the battery runs out") : s.limitingSide == .left
             ? String(localized: "the left earbud runs out") : String(localized: "the right earbud runs out")
-        if s.modeSpecific, let noise = model.session.noiseControl {
+        if s.modeSpecific, let noise = model.noiseControl {
             return String(localized: "Listening with \(L(noise.displayName)), until \(runsOut).")
         }
         return String(localized: "Until \(runsOut). Estimated across all noise modes until there is enough data for the current one.")
@@ -204,7 +221,7 @@ struct BatteryView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 160)
             } else {
-                LevelChart(points: points, since: Date.now.addingTimeInterval(-range.seconds))
+                LevelChart(points: points, since: Date.now.addingTimeInterval(-range.seconds), headphones: model.isHeadphones)
                     .frame(height: 190)
                     .padding(.vertical, 4)
             }
@@ -216,7 +233,7 @@ struct BatteryView: View {
 
     @ViewBuilder private var healthSection: some View {
         Section {
-            ForEach([BatteryHistory.Side.left, .right], id: \.self) { side in
+            ForEach(sides, id: \.self) { side in
                 LabeledContent {
                     if let hours = summary?.fullCharge[side] {
                         Text(BatteryFormat.hours(hours)).monospacedDigit()
@@ -224,14 +241,14 @@ struct BatteryView: View {
                         Text("Not yet").foregroundStyle(.secondary)
                     }
                 } label: {
-                    Text(BatteryFormat.side(side))
+                    Text(name(side))
                     if let change = summary?.health[side], let first = summary?.weekly[side]?.first {
                         Text(healthText(change, since: first.time))
                     }
                 }
             }
             if let weekly = summary?.weekly, weekly.values.contains(where: { $0.count >= 2 }) {
-                HealthChart(weekly: weekly)
+                HealthChart(weekly: weekly, headphones: model.isHeadphones)
                     .frame(height: 150)
                     .padding(.vertical, 4)
             }
@@ -263,8 +280,8 @@ struct BatteryView: View {
 
     private var cyclesSection: some View {
         Section {
-            ForEach(BatteryHistory.Side.allCases, id: \.self) { side in
-                LabeledContent(BatteryFormat.side(side)) {
+            ForEach(model.isHeadphones ? sides : BatteryHistory.Side.allCases, id: \.self) { side in
+                LabeledContent(name(side)) {
                     Text((summary?.cycles[side] ?? 0).formatted(.number.precision(.fractionLength(1))))
                         .monospacedDigit()
                 }
@@ -280,11 +297,17 @@ struct BatteryView: View {
     }
 }
 
-/// Left, right and case over time.
+private enum BatteryColor {
+    /// Left, right, case.
+    static let all = [AppColor.accent, Color(red: 0.62, green: 0.42, blue: 0.95), Color.secondary]
+}
+
+/// Left, right and case over time (headphones: their one battery).
 private struct LevelChart: View {
     let points: [BatterySample]
     /// The start of the chosen range: the time axis always spans the whole range up to now.
     let since: Date
+    let headphones: Bool
 
     var body: some View {
         Chart {
@@ -301,11 +324,9 @@ private struct LevelChart: View {
         .chartXScale(domain: since...Date.now)
         .chartYScale(domain: 0...100)
         .chartYAxis { AxisMarks(values: [0, 50, 100]) { value in AxisGridLine(); AxisValueLabel { Text("\(value.as(Int.self) ?? 0) %") } } }
-        .chartForegroundStyleScale([
-            BatteryFormat.side(.left): AppColor.accent,
-            BatteryFormat.side(.right): Color(red: 0.62, green: 0.42, blue: 0.95),
-            BatteryFormat.side(.case): Color.secondary,
-        ])
+        .chartForegroundStyleScale(domain: headphones ? [BatteryFormat.side(.right)] : BatteryHistory.Side.allCases.map(BatteryFormat.side),
+                                   range: headphones ? [AppColor.accent] : BatteryColor.all)
+        .chartLegend(headphones ? .hidden : .visible)
         .chartLegend(position: .bottom)
     }
 
@@ -315,7 +336,7 @@ private struct LevelChart: View {
     /// joining two sessions with a slope.
     private var series: [Series] {
         var out: [Series] = []
-        for side in [BatteryHistory.Side.left, .right, .case] {
+        for side in headphones ? [BatteryHistory.Side.right] : [.left, .right, .case] {
             var part: [(time: Double, level: Int)] = []
             var index = 0
             func flush() {
@@ -339,10 +360,11 @@ private struct LevelChart: View {
 /// A full charge per week, both sides.
 private struct HealthChart: View {
     let weekly: [BatteryHistory.Side: [(time: Double, hours: Double)]]
+    let headphones: Bool
 
     var body: some View {
         Chart {
-            ForEach([BatteryHistory.Side.left, .right], id: \.self) { side in
+            ForEach(headphones ? [BatteryHistory.Side.right] : [.left, .right], id: \.self) { side in
                 ForEach(weekly[side] ?? [], id: \.time) { w in
                     LineMark(x: .value("Week", Date(timeIntervalSince1970: w.time)), y: .value("Hours", w.hours),
                              series: .value("Earbud", BatteryFormat.side(side)))
@@ -353,10 +375,9 @@ private struct HealthChart: View {
         }
         .chartYScale(domain: .automatic(includesZero: true))
         .chartYAxis { AxisMarks { value in AxisGridLine(); AxisValueLabel { Text("\((value.as(Double.self) ?? 0).formatted(.number.precision(.fractionLength(0)))) h") } } }
-        .chartForegroundStyleScale([
-            BatteryFormat.side(.left): AppColor.accent,
-            BatteryFormat.side(.right): Color(red: 0.62, green: 0.42, blue: 0.95),
-        ])
+        .chartForegroundStyleScale(domain: (headphones ? [BatteryHistory.Side.right] : [.left, .right]).map(BatteryFormat.side),
+                                   range: headphones ? [AppColor.accent] : Array(BatteryColor.all.prefix(2)))
+        .chartLegend(headphones ? .hidden : .visible)
         .chartLegend(position: .bottom)
     }
 }

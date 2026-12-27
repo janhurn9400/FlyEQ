@@ -8,6 +8,8 @@ struct FoundSoundPage: View {
     let eq: CustomEQ
     let found: FoundSound
     @State private var comparing = false
+    /// The comparison was used, so its preview has to end (also when "Your sound" is the side playing last).
+    @State private var compared = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -39,6 +41,7 @@ struct FoundSoundPage: View {
 
             Picker("Compare", selection: Binding(get: { comparing }, set: { factory in
                 comparing = factory
+                compared = true
                 model.compareFound(eq.id, factory: factory)
             })) {
                 Text("Your sound").tag(false)
@@ -69,7 +72,7 @@ struct FoundSoundPage: View {
                 }
             }
         }
-        .onDisappear { if comparing { model.compareFound(eq.id, factory: nil) } }
+        .onDisappear { if compared { model.compareFound(eq.id, factory: nil) } }
     }
 
     private var hero: some View {
@@ -96,6 +99,7 @@ struct FoundSoundPage: View {
         if found.axes == 1 { c.tone = found.tone }
         c.bands = found.bands
         comparing = false
+        compared = false
         model.compareFound(eq.id, factory: nil)
         withAnimation(.smooth) { model.updateCustom(c) }
     }

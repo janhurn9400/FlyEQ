@@ -32,7 +32,7 @@ final class HearingTonePlayer {
         guard format == nil else { return }
         let rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
         let f = AVAudioFormat(standardFormatWithSampleRate: rate > 0 ? rate : 48000, channels: 2)!
-        engine.attach(player)
+        if player.engine == nil { engine.attach(player) }
         engine.connect(player, to: engine.mainMixerNode, format: f)
         engine.prepare()
         try engine.start()
@@ -41,21 +41,54 @@ final class HearingTonePlayer {
     }
 
     func stop() {
+        format = nil
+        guard player.engine != nil else { return }  // never started
         player.stop()
         engine.stop()
-        format = nil
         engine.detach(player)
     }
 
-    /// Plays one step and returns when it has been played. `level` nil = silence of the same length.
-    func play(frequency: Double, level: Double?, ear: HearingEar) async {
-        guard let format, engine.isRunning,
+    /// The system stops the engine on an interruption or a change of the output: start it again.
+    private func resume() -> Bool {
+        if engine.isRunning { return true }
+        player.stop()  // drops what was still waiting
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
+        do { try engine.start() } catch { return false }
+        player.play()
+        return engine.isRunning
+    }
+
+    /// Plays one step and returns when it has been played; false when nothing could be heard. `level` nil = silence of
+    /// the same length.
+    func play(frequency: Double, level: Double?, ear: HearingEar) async -> Bool {
+        guard let format, resume(),
               let buffer = Self.buffer(format: format, frequency: frequency, level: level, ear: ear) else {
             try? await Task.sleep(for: .seconds(Self.duration))
-            return
+            return false
         }
+        let end = End()
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in c.resume() }
+            end.continuation = c
+            player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in
+                Task { @MainActor in end.reached() }
+            }
+            // An engine stopped by the system may never report the end.
+            Task {
+                try? await Task.sleep(for: .seconds(Self.duration + 3))
+                end.reached()
+            }
+        }
+        return engine.isRunning
+    }
+
+    /// The end of a step, reported once.
+    @MainActor private final class End {
+        var continuation: CheckedContinuation<Void, Never>?
+        func reached() {
+            continuation?.resume()
+            continuation = nil
         }
     }
 

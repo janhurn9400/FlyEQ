@@ -206,6 +206,7 @@ extension AppModel {
         }
         switchOffer = nil
         let wasShown = currentProfileID == id
+        if !wasShown { discardUntouchedDrafts() }  // its editor closes with the switch
         currentProfileID = id
         if !wasShown { loadProfileData() }
         // Back on the connected earbuds: read what they play and their slots again.
