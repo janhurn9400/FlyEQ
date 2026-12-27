@@ -95,6 +95,7 @@ struct BESReadsTests {
         let reply = Self.bytes(f["custom"] as! String)
         let frame = try #require(BES.writeBackFrame(of: reply))
         #expect(frame == Self.bytes(f["writeBack"] as! String))
+        #expect(BES.replyCRCValid(Self.bytes(f["writeBackAnswer"] as! String)))   // the real answer to it
         #expect(BES.replyCRCValid(frame) && Int(frame[2]) == frame.count - 3)
         #expect(Array(frame[8..<(frame.count - 1)]) == Array(reply[9..<(reply.count - 1)]))
         #expect(BES.Guard.checkWriteBack(frame, of: reply))
