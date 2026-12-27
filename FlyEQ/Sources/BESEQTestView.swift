@@ -32,6 +32,9 @@ final class BESEQTestModel {
     @ObservationIgnored private var taken = 0
     @ObservationIgnored private var writes = 0     // on earlier connections
     @ObservationIgnored private var slowest = Duration.zero
+    /// The maker's EQ before the first change, and whether this connection already compared it.
+    @ObservationIgnored private var normalBefore: [UInt8]?
+    @ObservationIgnored private var normalCompared = false
 
     init(probe: UnknownDevicesProbe, target: BESEQTestTarget) {
         self.probe = probe
@@ -108,6 +111,13 @@ final class BESEQTestModel {
         pending = Self.stored() != nil
         foreign = opened == .otherEQ
         if restart == .checking { judgeRestart(test) }
+        normalCompared = false
+        if opened == .original, normalBefore == nil {
+            normalBefore = await test.normalEQ()
+            file(["EQ test normal EQ before": normalBefore.map(Self.hex) ?? "no answer"])
+        } else if opened == .changed {
+            await compareNormal(test, "after reconnecting")
+        }
         switch opened {
         case .original, .changed: say(String(localized: "Connected. Move a slider and listen."))
         case .otherEQ:
@@ -158,7 +168,19 @@ final class BESEQTestModel {
             say(String(localized: "The connection was lost. Connect again, your saved EQ is kept."), warning: true)
             return false
         }
+        if case .applied = result, pending, !normalCompared { await compareNormal(test, "while changed") }
         return true
+    }
+
+    /// The maker's EQ has a place of its own and must not follow our changes.
+    private func compareNormal(_ test: BESEQTest, _ moment: String) async {
+        let now = await test.normalEQ()
+        normalCompared = now != nil
+        let same = now == nil || normalBefore == nil ? "unknown" : now == normalBefore ? "yes" : "no"
+        file(["EQ test normal EQ \(moment)": now.map(Self.hex) ?? "no answer", "EQ test normal EQ unchanged \(moment)": same])
+        if same == "no" {
+            say(String(localized: "The normal EQ of the earbuds changed too. Please tap Restore EQ and send the report."), warning: true)
+        }
     }
 
     private func putBack(_ test: BESEQTest) async -> Bool {

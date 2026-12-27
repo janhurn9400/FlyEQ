@@ -192,7 +192,12 @@ struct BESReadsTests {
         var stored: BESEQTest.Backup?
         var canStore = true
 
-        init(_ eq: [UInt8]) { self.eq = eq }
+        let normal: [UInt8]
+
+        init(_ eq: [UInt8]) {
+            self.eq = eq
+            normal = BESReadsTests.bytes((try! BESReadsTests.fixture()["eq"] as! [String: Any])["normal"] as! String)
+        }
 
         /// A new connection.
         func connect() -> BESEQTest {
@@ -204,6 +209,7 @@ struct BESReadsTests {
         func receive(_ frame: [UInt8]) async -> BESEQTest.Reply {
             if gone { return .init(bytes: nil, accepted: nil) }
             if frame == BES.Read.customEq.frame { return .init(bytes: eq, accepted: true) }
+            if frame == BES.Read.normalEq.frame { return .init(bytes: normal, accepted: true) }
             #expect(frame[3] == 0x33 && stored != nil)   // never a write without a backup
             writes += 1
             if goneAfterWrite == writes { gone = true }
@@ -223,6 +229,7 @@ struct BESReadsTests {
         #expect(await test.apply(bass) == .applied(share: 1) && buds.eq != original)
         #expect(await test.apply(bass) == .applied(share: 1) && buds.writes == 1)   // nothing new, nothing sent
         let first = buds.eq
+        #expect(await test.normalEQ() == buds.normal && test.current == first)   // reads the other EQ, forgets nothing
         #expect(await test.apply(treble) == .applied(share: 1) && buds.eq != first)
         test.close()
         #expect(buds.stored?.original == original)   // still changed: the backup stays

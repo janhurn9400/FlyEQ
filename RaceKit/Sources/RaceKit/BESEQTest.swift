@@ -132,12 +132,15 @@ public final class BESEQTest {
         return now
     }
 
-    /// The custom EQ reply, asked for a second time when the first answer is no valid EQ.
-    private func readEQ() async -> [UInt8]? {
-        let frame = BES.Read.customEq.frame
+    /// The maker's EQ (`normalEq`), which FlyEQ has no command to change: read to show that it stays as it was.
+    public func normalEQ() async -> [UInt8]? { await readEQ(.normalEq, id: 0x31) }
+
+    /// The EQ reply, asked for a second time when the first answer is no valid EQ.
+    private func readEQ(_ read: BES.Read = .customEq, id: UInt8 = 0x32) async -> [UInt8]? {
+        let frame = read.frame
         guard BES.Guard.check(frame) else { return nil }
         for _ in 0..<2 {
-            if let bytes = await send(frame).bytes, BES.parseEQ(bytes) != nil, bytes[3] == 0x32 { return bytes }
+            if let bytes = await send(frame).bytes, BES.parseEQ(bytes) != nil, bytes[3] == id { return bytes }
         }
         return nil
     }
