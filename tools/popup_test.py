@@ -186,6 +186,18 @@ def signal_model(manufacturer: dict[int, bytes]) -> str | None:
     return model
 
 
+def report_repeats(scanner) -> bool:
+    """macOS merges repeated signals of a device unless asked not to, and bleak has no option for it: start the same
+    scan again with that wish. False if this bleak version looks different inside (counts are too low then)."""
+    try:
+        from CoreBluetooth import CBCentralManagerScanOptionAllowDuplicatesKey as key
+
+        scanner._backend._manager.central_manager.scanForPeripheralsWithServices_options_(None, {key: True})
+        return True
+    except (ImportError, AttributeError):
+        return False
+
+
 async def run_signal(log, seconds: float = 60) -> None:
     """Listen for pop-up signals: each different one once, then how often and how long it came. Connects to nothing,
     sends nothing to the buds."""
@@ -206,7 +218,9 @@ async def run_signal(log, seconds: float = 60) -> None:
             log("RX", f"Pop-up signal: {model}, {adv.rssi} dBm", d)
 
     print(f"Listening for {seconds:.0f} s. Take the earbuds or headphones out of the case.")
-    async with BleakScanner(detection_callback=found):
+    async with BleakScanner(detection_callback=found) as scanner:
+        if not report_repeats(scanner):
+            log("WARN", "macOS merges repeated signals: the counts and times below are too low.")
         await asyncio.sleep(seconds)
     print()
     for (model, d), (count, first, last) in sorted(seen.items(), key=lambda e: e[1][1]):

@@ -193,7 +193,8 @@ class TestPopup(unittest.TestCase):
             async def __aexit__(self, *exc):
                 pass
         log = mock.Mock()
-        with mock.patch.dict(sys.modules, bleak=mock.Mock(BleakScanner=Scanner)), mock.patch("builtins.print") as out:
+        with mock.patch.dict(sys.modules, bleak=mock.Mock(BleakScanner=Scanner)), mock.patch("builtins.print") as out, \
+                mock.patch.object(pt, "report_repeats", lambda _: True):
             asyncio.run(pt.run_signal(log, 0))
         lines = [c.args[1] for c in log.call_args_list]
         self.assertEqual(len(lines), 4)  # two different signals, then one summary line each
