@@ -23,6 +23,8 @@ struct HearingTestView: View {
         } onDismiss: {
             if test.phase == .intro { test.cancel() }
         }
+        // Mac: another profile was chosen in the menu. A result shown here is already kept in its own profile.
+        .onChange(of: test.model.currentProfileID) { onClose() }
         .presentationBackground { SheetPageBackground() }
         .animation(.smooth, value: test.phase)
         .animation(.smooth, value: test.hold)

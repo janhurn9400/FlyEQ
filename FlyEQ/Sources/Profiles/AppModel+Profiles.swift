@@ -52,7 +52,12 @@ extension AppModel {
     var hasNoEarbuds: Bool { profiles.isEmpty && newEarbuds == nil && !(session.isReady && transport.isReady) }
 
     /// Chip of the earbuds shown: read from them when connected, else what their profile remembers.
-    var shownChipName: String? { isReady ? session.chip?.name : currentProfile?.chip ?? session.chip?.name }
+    var shownChipName: String? {
+        if isReady { return session.chip?.name }
+        // Never the chip of other earbuds connected while this profile is looked at.
+        if viewsOtherThanConnected, let currentProfile { return currentProfile.chip }
+        return currentProfile?.chip ?? session.chip?.name
+    }
 
     // MARK: Connecting
 
@@ -181,13 +186,24 @@ extension AppModel {
         return (2...99).lazy.map { "\(base) (\($0))" }.first { !taken.contains($0) } ?? base
     }
 
-    /// Something is being written to or played on the earbuds for the profile shown (a slot write, Find My Sound):
-    /// the profile cannot be switched until it is done, so its result lands in the right profile.
-    var isBusyWithEarbuds: Bool { pendingSlot != nil || preview != nil }
+    /// Something is being written to or played on the earbuds for the profile shown (a slot write, a preview, the
+    /// hearing test): the profile cannot be switched until it is done, so its result lands in the right profile.
+    var isBusyWithEarbuds: Bool { pendingSlot != nil || preview != nil || hearingSuspended }
 
     /// Shows another profile. Nothing is sent: its earbuds get their EQ when they connect.
     func switchProfile(_ id: UUID) {
         guard profiles.contains(where: { $0.id == id }), !isBusyWithEarbuds || id == currentProfileID else { return }
+        if id != currentProfileID, undoOffer != nil {
+            // The undo ends with the switch. Freeing a deleted EQ's slot comes first, while its earbuds are shown.
+            dismissUndo()
+            if isBusyWithEarbuds {
+                Task {
+                    for _ in 0..<100 where isBusyWithEarbuds { try? await Task.sleep(for: .milliseconds(100)) }
+                    switchProfile(id)
+                }
+                return
+            }
+        }
         switchOffer = nil
         let wasShown = currentProfileID == id
         currentProfileID = id
@@ -210,7 +226,8 @@ extension AppModel {
 
     /// Deletes a profile with its EQs and tuning; shows another one (or none) afterwards.
     func deleteProfile(_ id: UUID) {
-        guard canDeleteProfile(id) else { return }
+        // While a test or preview runs the shown profile stays: nothing could be shown in its place.
+        guard canDeleteProfile(id), currentProfileID != id || !isBusyWithEarbuds else { return }
         profiles.removeAll { $0.id == id }
         profileStore.removeData(of: id)
         batteryLog.remove(device: "profile:\(id.uuidString)")
@@ -222,6 +239,7 @@ extension AppModel {
         if let next = connectedProfileID ?? profiles.first?.id {
             switchProfile(next)
         } else {
+            dismissUndo()
             currentProfileID = nil
             loadProfileData()
         }

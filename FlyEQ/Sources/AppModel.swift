@@ -109,6 +109,8 @@ final class AppModel {
     /// EQs made by `newCustom` that the user has not touched yet. A draft is discarded when its editor closes
     /// untouched, so merely opening "New EQ" and leaving never saves an empty one.
     @ObservationIgnored private var draftEQs: Set<UUID> = []
+    /// What played before a draft was made; it plays again when the draft is discarded.
+    @ObservationIgnored private var playedBeforeDraft: [UUID: EQChoice] = [:]
     /// Set while another profile's data is put in place: nothing is sent or re-matched meanwhile.
     @ObservationIgnored var loadingProfile = false
 
@@ -289,7 +291,9 @@ final class AppModel {
     func presetName(_ preset: EQPreset) -> String {
         let i = Int(preset.rawValue)
         if let names = CloneModels.model(id: myModel)?.presetNames, i < names.count { return names[i] }
-        return session.chip?.isVerified == true ? preset.displayName : String(localized: "Preset \(i + 1)")
+        // The chip of the earbuds shown, not of other ones connected meanwhile.
+        let verified = shownChipName.map { ChipInfo(name: $0).isVerified } ?? false
+        return verified ? preset.displayName : String(localized: "Preset \(i + 1)")
     }
 
     /// Mac: the answer to the HR check (`AT+CB` over classic SPP, `HRCheckRow`), without serial numbers.
@@ -392,7 +396,7 @@ final class AppModel {
     /// the owner's name), and the fingerprint of the factory tuning it builds on. Nil before the buds were read.
     func presetOrigin(base: EQPreset?) -> SharedPreset.Origin? {
         let model = CloneModels.model(id: myModel)
-        guard let device = model?.name ?? CloneModels.key(chipName: session.chip?.name) else { return nil }
+        guard let device = model?.name ?? CloneModels.key(chipName: shownChipName) else { return nil }
         return SharedPreset.Origin(device: device, model: model?.id, tuning: base.flatMap { stockCurves[$0]?.fingerprint })
     }
 
@@ -635,6 +639,7 @@ final class AppModel {
         while customEQs.contains(where: { $0.name == String(localized: "My EQ \(n)") }) { n += 1 }
         // Same starting point as what plays now (also when an EQ plays from its slot).
         let eq = CustomEQ.new(named: String(localized: "My EQ \(n)"), base: currentBase)
+        playedBeforeDraft = eqChoice.map { [eq.id: $0] } ?? [:]
         customEQs.append(eq)
         draftEQs.insert(eq.id)   // not kept unless the user actually changes something
         return eq.id
@@ -648,8 +653,20 @@ final class AppModel {
     func discardUntouchedDraft(_ id: UUID) {
         guard draftEQs.contains(id) else { return }
         draftEQs.remove(id)
+        let before = playedBeforeDraft.removeValue(forKey: id)
         guard let eq = customEQ(id), eq.mode == .basic, eq.found == nil,
               eq.bands.allSatisfy({ $0.gain == 0 }) else { return }
+        // The draft played while it was open: back to the own EQ (or slot) from before, not to its factory tuning.
+        if eqChoice == .custom(id), let before {
+            switch before {
+            case .custom(let old) where customEQ(old) == nil: break  // deleted meanwhile
+            case .slot where !canWrite, .preset: break
+            case .custom, .slot:
+                customEQs.removeAll { $0.id == id }
+                activeCustomID = nil
+                return restore(before)
+            }
+        }
         deleteCustom(id, undoable: false)
     }
 
@@ -803,7 +820,8 @@ final class AppModel {
     }
 
     /// Plays a Tuner curve live (RAM, `0x0E03`) through the same approved path as any custom EQ — not saved to the
-    /// buds or the library. Does nothing unless the buds are writable. `endPreview()` stops it.
+    /// buds or the library. Does nothing unless the buds are writable. `endPreview()` stops it. Also plays a received
+    /// preset before it is added (`ImportView`).
     func previewTunerLive(_ eq: CustomEQ) {
         guard canWrite else { return }
         preview = (eq, 0, true)
@@ -957,6 +975,7 @@ final class AppModel {
         offer.undo()
     }
 
+    /// Also before another profile is shown: an undo belongs to the EQs it was offered for.
     func dismissUndo() {
         guard let offer = undoOffer else { return }
         undoOffer = nil

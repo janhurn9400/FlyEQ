@@ -6785,6 +6785,16 @@
         }
       }
     },
+    "Stop Listening": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppen"
+          }
+        }
+      }
+    },
     "Stop Find My Sound?": {
       "localizations": {
         "de": {

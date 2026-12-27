@@ -54,12 +54,15 @@ final class HearingTest {
     private var previousVolume: Float?
     /// The compensation before this window opened: Discard goes back to it.
     private let previousHearing: HearingCompensation?
+    /// The profile this test belongs to: its result never goes into another one.
+    private let profile: UUID?
     private let base: EQPreset
 
     init(model: AppModel, adjust: Bool = false) {
         self.model = model
         base = model.hearingTestBase
         previousHearing = model.hearing
+        profile = model.currentProfileID
         if adjust, model.hearing != nil { phase = .result }
     }
 
@@ -104,11 +107,13 @@ final class HearingTest {
         } else {
             tone.stop()
         }
-        if model.hearing != previousHearing { model.hearing = previousHearing }
+        if model.currentProfileID == profile, model.hearing != previousHearing { model.hearing = previousHearing }
     }
 
     /// Remove the compensation altogether.
-    func remove() { model.hearing = nil }
+    func remove() {
+        if model.currentProfileID == profile { model.hearing = nil }
+    }
 
     /// Take the test again (from an existing result).
     func retake() {

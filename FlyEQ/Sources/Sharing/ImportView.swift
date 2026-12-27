@@ -10,9 +10,10 @@ struct ImportView: View {
     /// What an EQ text import left out or changed.
     var note: String? = nil
     var onDone: () -> Void
-    /// The list is full: pick an EQ to delete, then the preset is added (and played, if `listenAfter`).
+    /// The list is full: pick an EQ to delete, then the preset is added.
     @State private var makeRoom = false
-    @State private var listenAfter = false
+    /// The preset plays on the earbuds, live only and not in the list yet.
+    @State private var listening = false
     /// Off by default: the EQ comes as it was made, the adapted version is there to try.
     @State private var adapts = false
 
@@ -33,7 +34,11 @@ struct ImportView: View {
 
     var body: some View {
         content
-            .makeRoom($makeRoom) { add(listen: listenAfter) }
+            .makeRoom($makeRoom) { add() }
+            // Closed without adding: what played before plays again.
+            .onDisappear { stopListening() }
+            .onChange(of: original) { stopListening() }
+            .onChange(of: adapts) { if listening { model.previewTunerLive(CustomEQ(preset)) } }
     }
 
     @ViewBuilder private var content: some View {
@@ -52,17 +57,34 @@ struct ImportView: View {
         #endif
     }
 
-    /// Add, or Listen (live only: asked about the buds when its editor closes or later). With the list full, asks
-    /// first which EQ makes room.
-    private func add(listen: Bool) {
+    /// Adds it to the list; one being listened to goes on playing. With the list full, asks first which EQ makes room.
+    private func add() {
         guard model.hasProfile else { return }
         guard model.canAddEQ else {
-            listenAfter = listen
             makeRoom = true
             return
         }
-        if let id = model.importPreset(preset), listen { model.applyCustom(id) }
+        if let id = model.importPreset(preset), listening {
+            listening = false
+            model.endPreview()
+            model.applyCustom(id)
+        }
         onDone()
+    }
+
+    /// Plays the preset live (RAM only), or what played before again. Nothing is stored.
+    private func toggleListening() {
+        if listening { return stopListening() }
+        guard !model.isBusyWithEarbuds else { return }  // Find My Sound or a hearing test is playing
+        model.previewTunerLive(CustomEQ(preset))
+        listening = true
+    }
+
+    private func stopListening() {
+        guard listening else { return }
+        listening = false
+        model.endPreview()
+        model.restore(model.eqChoice)
     }
 
     /// Where it was made and what that means here: the curve adds to a factory tuning, so it sounds as intended only on
@@ -183,23 +205,26 @@ struct ImportView: View {
                     }
                     .glassButton()
                     Button {
-                        add(listen: false)
+                        toggleListening()
                     } label: {
-                        Text("Add").frame(maxWidth: .infinity)
-                    }
-                    .glassButton()
-                    .disabled(!model.hasProfile)
-                    Button {
-                        add(listen: true)
-                    } label: {
-                        Label("Listen", systemImage: "play.fill")
-                            .foregroundStyle(.white)
+                        Label(listening ? String(localized: "Stop Listening") : String(localized: "Listen"),
+                              systemImage: listening ? "stop.fill" : "play.fill")
+                            .contentTransition(.symbolEffect(.replace))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity)
                     }
+                    .glassButton()
+                    .disabled(!listening && !model.canUseHearing)
+                    Button {
+                        add()
+                    } label: {
+                        Text("Add")
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                    }
                     .prominentButton()
-                    .disabled(!model.canWrite)
+                    .disabled(!model.hasProfile)
                 }
                 .controlSize(.large)
                 .font(.app(.body, weight: .demiBold))

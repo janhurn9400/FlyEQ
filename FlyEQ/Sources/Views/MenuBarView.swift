@@ -1039,6 +1039,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     /// Links and `.flyeq` files opened from Finder, Safari, Messages …: shown as a page in the bubble.
     func handleOpen(_ urls: [URL], transfer: Bool = false) {
+        // One left from before must not show up when this one can't be read. (Pasted text is already in the model.)
+        if !urls.isEmpty { model.incomingPreset = nil }
         for url in urls { model.open(url, transfer: transfer) }
         if model.incomingLibrary != nil {
             withAnimation(MenuPanelState.morph) { state.scanning = false }
@@ -1135,6 +1137,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     @objc private func importFromMenu() { importPreset() }
 
     @objc private func pasteEQText() {
+        model.incomingPreset = nil
         model.pasteEQText()
         handleOpen([])
     }

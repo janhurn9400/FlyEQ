@@ -20,6 +20,8 @@ struct SoundFinderView: View {
         } onDismiss: {
             finder.cancel()
         }
+        // Mac: another profile was chosen in the menu (only possible at the start); its factory tuning is another one.
+        .onChange(of: finder.model.currentProfileID) { onClose() }
         .presentationBackground { SheetPageBackground() }
         .animation(.spring(duration: 0.5, bounce: 0.25), value: finder.phase)
         #if os(macOS)
