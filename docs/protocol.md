@@ -945,6 +945,8 @@ These are getters only. The allowlist `BES.Guard` (RaceKit `CloneReads.swift`, v
 
 **Detection in FlyEQ (without sending):** the GATT survey sees the BES service → `UnknownDevice.gattGuess` returns `"bes"`, which keeps the report's issue gate open (BES is not a foreign chip). The unknown-earbuds report then offers "Read test over Bluetooth" (`BESReadSection`) on the user's tap and confirmation.
 
+**Does HBluetooth have to be open?** Open question. The tester could only read with the app open (2026-12-24), but that was before FlyEQ connected by the known identifier and sent the checksum, either of which may have been the real cause. Every successful EQ read and write so far was made with the app open as instructed. An open HBluetooth can also get in the way: in one log its connection seemed to mask the replies (XOR), which FlyEQ rejects by the checksum. The next test runs with it closed first.
+
 **Not supported for control yet:** apart from the EQ test, nothing is written to BES buds.
 
 ## Bluetrum earbuds (Pro 3 SE / XiaoBai), no RACE (research 2026-12-20)

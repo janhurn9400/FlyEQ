@@ -34,7 +34,7 @@ struct BESReadSection: View {
         if let device {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Read test over Bluetooth").font(.app(.headline, weight: .demiBold))
-                Text("For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Keep the HBluetooth app open while reading — the earbuds' control channel is only active then. So far one pair has answered all of it, so yours may stay silent.")
+                Text("For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Try it with the HBluetooth app closed first. If there is no answer, open HBluetooth and tap Read again.")
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

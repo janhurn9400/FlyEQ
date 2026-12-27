@@ -10419,12 +10419,12 @@
         }
       }
     },
-    "For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Keep the HBluetooth app open while reading — the earbuds' control channel is only active then. So far one pair has answered all of it, so yours may stay silent.": {
+    "For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Try it with the HBluetooth app closed first. If there is no answer, open HBluetooth and tap Read again.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für BES2600-Earbuds (HBluetooth-App). FlyEQ fragt Akku, Geräuschmodus und EQ ab, sonst nichts, und schreibt nichts. Lass die HBluetooth-App dabei offen, nur dann ist der Steuerkanal der Earbuds aktiv. Bisher hat ein Paar auf alles geantwortet, deine bleiben also vielleicht stumm."
+            "value": "Für BES2600-Ohrhörer (HBluetooth-App). FlyEQ fragt Akku, Geräuschmodus und EQ ab, sonst nichts, und schreibt nichts. Probier es zuerst mit geschlossener HBluetooth-App. Kommt keine Antwort, öffne HBluetooth und tipp nochmal auf „Lesen“."
           }
         }
       }
