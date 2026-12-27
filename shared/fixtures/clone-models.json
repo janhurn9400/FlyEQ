@@ -1,5 +1,5 @@
 {
-  "source": "airpodsreplicas.com (/useful-apps, /introduction/features), as of 2026-12-05. Community information, not checked by FlyEQ. firmwareProjects: third number of the firmware version (NVKEY 0xFC06, e.g. V310.1.705.59 -> 705), deviceProjects: byte 1 of the 0x2100/09 info answer (0x81 = H25 Max); both from AirReps Studio (src/util.ts resolveModel, src/lib/fota.ts, src/lib/yfy.ts, MIT), 2026-12-13.",
+  "source": "airpodsreplicas.com (/useful-apps, /introduction/features), as of 2026-12-05. Community information, not checked by FlyEQ. firmwareProjects: third number of the firmware version (NVKEY 0xFC06, e.g. V310.1.705.59 -> 705), deviceProjects: byte 1 of the 0x2100/09 info answer (0x81 = H25 Max); both from AirReps Studio (src/util.ts resolveModel, src/lib/fota.ts, src/lib/yfy.ts, MIT), 2026-12-13. firmwareMajor: first number of the firmware version, needed when the project number is shared (152.6.230.x = Max, 130.6.230.x = small earbuds; airohaProject.ts), 2026-12-28.",
   "features": {
     "eq": "EQ presets",
     "customEQ": "Save a custom EQ on the buds",
@@ -73,10 +73,11 @@
       "builder": "TigerBuilder",
       "chips": [
         "AB1562AE",
-        "AB1562E"
+        "AB1562E",
+        "AB1562F"
       ],
       "app": "FlyCC",
-      "firmwareProjects": [505],
+      "firmwareProjects": [505, 52],
       "features": [
         "eq",
         "customEQ",
@@ -156,6 +157,7 @@
         "AB1562E"
       ],
       "app": "FlyCC",
+      "firmwareProjects": [82],
       "features": [
         "eq",
         "touch"
@@ -202,6 +204,7 @@
       ],
       "app": "FlyCC",
       "firmwareProjects": [230],
+      "firmwareMajor": 152,
       "features": []
     },
     {

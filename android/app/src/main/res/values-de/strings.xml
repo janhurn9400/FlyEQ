@@ -775,6 +775,7 @@
     <string name="eq_text_paste">EQ-Text einfügen</string>
     <string name="eq_text_empty">Die Zwischenablage ist leer. Kopiere zuerst den EQ-Text (Equalizer APO, AutoEQ oder einen AirReps-Code).</string>
     <string name="eq_text_from_code">Aus einem AirReps-Code, auf der flachen Basis.</string>
+    <string name="eq_text_from_code_factory">Aus einem AirReps-Code, auf der Werksabstimmung SL EQ.</string>
     <string name="eq_text_from_filters">Aus EQ-Filtern, auf der flachen Basis.</string>
     <string name="eq_text_preamp">FlyEQ gleicht die Lautstärke selbst an, der Preamp wird nicht gebraucht.</string>
     <string name="eq_text_graphic">Das ist eine GraphicEQ-Kurve. FlyEQ importiert parametrische Filter: Nimm bei AutoEQ die Datei „ParametricEQ“.</string>

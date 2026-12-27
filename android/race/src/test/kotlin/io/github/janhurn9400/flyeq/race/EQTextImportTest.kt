@@ -36,7 +36,7 @@ class EQTextImportTest {
                 val r = EQTextImport.parse(text, name)
                 assertEquals(label, e.getValue("source").jsonPrimitive.content, r.source.id)
                 assertEquals(label, e.getValue("name").jsonPrimitive.content, r.preset.name)
-                assertNull(label, r.preset.base)
+                assertEquals(label, e["base"]?.jsonPrimitive?.int, r.preset.base)
                 val pre = e["preamp"]
                 assertEquals(label, if (pre == null || pre is JsonNull) null else pre.jsonPrimitive.doubleOrNull, r.preamp)
                 assertEquals(label, e.getValue("dropped").jsonPrimitive.int, r.dropped)

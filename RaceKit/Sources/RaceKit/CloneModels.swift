@@ -41,6 +41,9 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     /// Third number of the firmware version (NVKEY `0xFC06`, "V310.1.705.59" → 705): the TigerBuilder project, which
     /// tells models of one chip apart (AirReps Studio's `resolveModel`). Empty when unknown.
     public let firmwareProjects: [Int]
+    /// First number of the firmware version, where the project number alone is ambiguous: 152.6.230.x is the Max V3P
+    /// (H230), 130.6.230.x are small earbuds (S230, AirReps Studio). Nil when it doesn't matter.
+    public let firmwareMajor: Int?
     /// Byte 1 of the `0x2100/09` info answer, Flycc's project id (0x81 = the two-mic Max, H25). Empty when unknown.
     public let deviceProjects: [UInt8]
     /// How the Bluetooth name of earbuds without RACE starts when it gives the model away. Empty when unknown.
@@ -49,7 +52,7 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     public init(id: String, name: String, builder: String, chips: [String], app: String, features: [Feature],
                 guess: String? = nil, headphones: Bool = false, presetNames: [String]? = nil,
                 options: [BudsOption]? = nil, noiseModes: [NoiseControl]? = nil, liveEQ: Bool = false,
-                firmwareProjects: [Int] = [], deviceProjects: [UInt8] = [], bluetoothNames: [String] = []) {
+                firmwareProjects: [Int] = [], firmwareMajor: Int? = nil, deviceProjects: [UInt8] = [], bluetoothNames: [String] = []) {
         self.id = id
         self.name = name
         self.builder = builder
@@ -63,6 +66,7 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
         self.noiseModes = noiseModes
         self.liveEQ = liveEQ
         self.firmwareProjects = firmwareProjects
+        self.firmwareMajor = firmwareMajor
         self.deviceProjects = deviceProjects
         self.bluetoothNames = bluetoothNames
     }
@@ -79,8 +83,8 @@ public enum CloneModels {
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], firmwareProjects: [705]),
         .init(id: "tb-4-v3", name: "4 V3 TB", builder: "TigerBuilder", chips: ["AB1571AM"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], firmwareProjects: [605]),
-        .init(id: "tb-pro2-v5.2", name: "Pro 2 V5.2 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
-              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], firmwareProjects: [505]),
+        .init(id: "tb-pro2-v5.2", name: "Pro 2 V5.2 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E", "AB1562F"], app: "FlyCC",
+              features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], firmwareProjects: [505, 52]),
         .init(id: "tb-max-v3", name: "Max V3 TB", builder: "TigerBuilder", chips: ["AB1562AE", "AB1562E"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance], headphones: true,
               presetNames: ["Z EQ", "Ultra Bass", "Pure Voice"],
@@ -90,13 +94,13 @@ public enum CloneModels {
         .init(id: "tb-pro1-v4.9", name: "Pro 1 V4.9", builder: "TigerBuilder", chips: ["AB1562AE"], app: "FlyCC",
               features: [.eq, .customEQ, .anc, .touch, .pressureSensitivity, .headTracking, .ancBalance]),
         .init(id: "tb-pro3-v6", name: "Pro 3 V6 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
-              features: [.eq, .touch]),
+              features: [.eq, .touch], firmwareProjects: [82]),
         .init(id: "tb-4-v2", name: "4 V2 TB", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
               features: [.eq, .touch], firmwareProjects: [62, 65]),
         .init(id: "tb-2-v3e", name: "2 V3E", builder: "TigerBuilder", chips: ["AB1563E", "AB1562E"], app: "FlyCC",
               features: [.eq, .touch], firmwareProjects: [235]),
         .init(id: "tb-max-v3p", name: "Max V3P", builder: "TigerBuilder", chips: ["AB1561M", "AB1562F"], app: "FlyCC",
-              features: [], headphones: true, firmwareProjects: [230]),
+              features: [], headphones: true, firmwareProjects: [230], firmwareMajor: 152),
         .init(id: "tb-max-v2-metal", name: "Max V2 Metal", builder: "TigerBuilder", chips: ["AB1561M", "AB1562F"], app: "FlyCC",
               features: [], headphones: true),
         .init(id: "hr-pro2-v5.3", name: "Pro 2 V5.3 HR", builder: "HR", chips: ["AB1562AE", "AB1562E"], app: "BullSuper",
@@ -146,8 +150,10 @@ public enum CloneModels {
             let fits = candidates.filter { $0.deviceProjects.contains(info[1]) }
             if fits.count == 1 { return fits[0] }
         }
-        guard let project = firmwareProject(firmware) else { return nil }
-        let fits = candidates.filter { $0.firmwareProjects.contains(project) }
+        guard let version = firmwareVersion(firmware) else { return nil }
+        let fits = candidates.filter {
+            $0.firmwareProjects.contains(version.project) && ($0.firmwareMajor ?? version.major) == version.major
+        }
         return fits.count == 1 ? fits[0] : nil
     }
 
@@ -159,10 +165,11 @@ public enum CloneModels {
         }
     }
 
-    /// "V310.1.705.59" → 705: the third of four dotted numbers.
-    static func firmwareProject(_ firmware: String?) -> Int? {
+    /// "V310.1.705.59" → major 310, project 705: the first and third of four dotted numbers.
+    static func firmwareVersion(_ firmware: String?) -> (major: Int, project: Int)? {
         guard let firmware, let m = firmware.firstMatch(of: /V?(\d+)\.(\d+)\.(\d+)\.(\d+)/) else { return nil }
-        return Int(m.output.3)
+        guard let major = Int(m.output.1), let project = Int(m.output.3) else { return nil }
+        return (major, project)
     }
 
     /// Key under which the app keeps the user's choice: the chip family ("AB1562AE" from "AB1562AE_Earbuds").

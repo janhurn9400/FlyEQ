@@ -926,12 +926,13 @@ class AppModel(private val app: Application) {
     }
 
     /**
-     * A `flyeq://preset` or `flyeq://library` link. Only parses and validates; nothing is stored or sent yet.
+     * A `flyeq://preset`, `flyeq://library` or AirReps Studio sound link. Only parses and validates; nothing is stored or sent yet.
      * `transfer`: opened from "Transfer to another device"; a collection that arrives any other way comes with a warning.
      */
     fun openLink(link: String, transfer: Boolean = false) = receive(transfer) {
         if (PresetLibrary.isLibraryLink(link)) return@receive receive(PresetLibrary.fromLink(link), transfer)
         if (transfer) throw PresetError.NotAPreset
+        if (EQTextImport.studioLink(link) != null) return@receive importEQText(link)
         offer(SharedPreset.fromLink(link))
     }
 
@@ -960,7 +961,8 @@ class AppModel(private val app: Application) {
         if (text.isNullOrBlank()) { _error.value = c.getString(R.string.eq_text_empty); return }
         try {
             val r = EQTextImport.parse(text, name)
-            val parts = mutableListOf(c.getString(if (r.source == EQTextImport.Source.AIRREPS_CODE) R.string.eq_text_from_code else R.string.eq_text_from_filters))
+            val parts = mutableListOf(c.getString(if (r.source != EQTextImport.Source.AIRREPS_CODE) R.string.eq_text_from_filters
+                else if (r.preset.base == null) R.string.eq_text_from_code else R.string.eq_text_from_code_factory))
             if (r.dropped > 0) parts += c.resources.getQuantityString(R.plurals.eq_text_dropped, r.dropped, r.dropped)
             if (r.unsupported > 0) parts += c.resources.getQuantityString(R.plurals.eq_text_unsupported, r.unsupported, r.unsupported)
             if (r.switchedOff > 0) parts += c.resources.getQuantityString(R.plurals.eq_text_off, r.switchedOff, r.switchedOff)

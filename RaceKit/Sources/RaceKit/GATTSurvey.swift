@@ -14,7 +14,7 @@ public final class GATTSurvey: NSObject {
     public static let knownServices: [CBUUID] = [
         "1800", "1801", "180A", "180F", "1812", "184E", "1850", "1844", "FE2C",
         "AE00", "AE30", "FD2D", "FDF0",
-    ].map { CBUUID(string: $0) } + [CoreBluetoothLink.serviceUUID]
+    ].map { CBUUID(string: $0) } + [CoreBluetoothLink.serviceUUID, CBUUID(string: UnknownDevice.starFunService)]
 
     /// Device Information Service and the characteristics read from it. Serial number (2A25) and System ID (2A23,
     /// often derived from the address) are left out on purpose.
@@ -66,8 +66,8 @@ public final class GATTSurvey: NSObject {
     }
 
     /// Scans for advertising devices for `seconds`. Named devices and AirPods-like ones (Apple proximity-pairing
-    /// advertisement, as Huilian and other clones send it, often without a name) come back, strongest first; nothing is
-    /// connected. The user picks which ones to `inspect`.
+    /// advertisement, as Huilian and other clones send it, often without a name) come back, Huilian ones first, then
+    /// strongest first; nothing is connected. The user picks which ones to `inspect`.
     public func scan(seconds: Double) async throws(SurveyError) -> [ScanHit] {
         let central = try await poweredCentral()
         scanned = [:]
@@ -76,7 +76,10 @@ public final class GATTSurvey: NSObject {
         central.stopScan()
         return scanned.map { ScanHit(id: $0.key, device: $0.value.1) }
             .filter { $0.device.name?.isEmpty == false || Self.isProximityPairing($0.device.manufacturerData) }
-            .sorted { ($0.device.rssi ?? -127) > ($1.device.rssi ?? -127) }
+            .sorted {
+                let a = $0.device.guess == "huilian", b = $1.device.guess == "huilian"
+                return a == b ? ($0.device.rssi ?? -127) > ($1.device.rssi ?? -127) : a
+            }
     }
 
     /// Connects to the picked scan hits and lists their services (read only).
@@ -152,7 +155,7 @@ public final class GATTSurvey: NSObject {
                         })
         }
         device.race = device.race || services.contains { $0.uuid == CoreBluetoothLink.serviceUUID }
-        device.guess = UnknownDevice.gattGuess(services: device.services, uuids: device.uuids)
+        device.guess = UnknownDevice.gattGuess(services: device.services, uuids: device.uuids, name: device.name)
         if !deviceInfo.isEmpty { device.deviceInfo = deviceInfo }
         if device.name == nil { device.name = p.name }
         return device
@@ -208,7 +211,7 @@ extension GATTSurvey: @preconcurrency CBCentralManagerDelegate {
         device.manufacturerData = manufacturer ?? device.manufacturerData
         device.rssi = rssi ?? device.rssi
         device.race = uuids.contains { UnknownDevice.raceUUIDs.contains($0) }
-        device.guess = UnknownDevice.gattGuess(services: nil, uuids: device.uuids)
+        device.guess = UnknownDevice.gattGuess(services: nil, uuids: device.uuids, name: device.name)
         scanned[peripheral.identifier] = (peripheral, device)
     }
 

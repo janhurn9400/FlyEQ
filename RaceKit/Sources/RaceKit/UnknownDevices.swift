@@ -201,7 +201,13 @@ public struct UnknownDevice: Codable, Sendable, Equatable {
     /// generic `FFF0` service next to it. See docs/protocol.md → "StarFun APK".
     public static let starFunService = "fff00000-e8a5-bfe5-ae89-e7bb85e8819a"
 
-    /// Chip family guessed from GATT services or advertised UUIDs, without sending anything: `huilian` or nil.
+    /// Name Huilian earbuds advertise over BLE, whatever they are called for audio (an owner's report, AirReps Studio #60).
+    public static let starFunName = "StarFun BLE"
+
+    public static func isStarFun(name: String?) -> Bool {
+        name?.lowercased().hasPrefix(starFunName.lowercased()) == true
+    }
+
     /// Own service of the XiaoBai earbuds (Jenny Pro 3 SE, issue #6): no RACE, no companion app, not supported.
     public static let xiaoBaiService = "4715650b-5e9d-4ac2-b898-a4fc0aa5df78"
 
@@ -212,12 +218,14 @@ public struct UnknownDevice: Codable, Sendable, Equatable {
     /// Chip families FlyEQ will never control: a report about them opens no issue.
     public static let foreignChips: Set<String> = ["qualcomm"]
 
-    public static func gattGuess(services: [GATTService]?, uuids: [String]? = nil) -> String? {
+    /// Chip family guessed from GATT services, advertised UUIDs or the BLE name, without sending anything.
+    public static func gattGuess(services: [GATTService]?, uuids: [String]? = nil, name: String? = nil) -> String? {
         let all = Set(((services ?? []).map(\.uuid) + (uuids ?? [])).map(normalizedUUID))
         if all.contains(starFunService) { return "huilian" }
         if all.contains(xiaoBaiService) { return "xiaobai" }
         if all.contains(normalizedUUID(BES.serviceUUID)) { return "bes" }
         if all.contains(where: { $0.hasSuffix(qualcommBase) }) { return "qualcomm" }
+        if isStarFun(name: name) { return "huilian" }
         return nil
     }
 

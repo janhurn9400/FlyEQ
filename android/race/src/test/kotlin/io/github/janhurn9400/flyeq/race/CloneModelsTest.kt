@@ -32,6 +32,7 @@ class CloneModelsTest {
             assertEquals(o["liveEQ"]?.jsonPrimitive?.content == "true", m.liveEQ)
             assertEquals(o["firmwareProjects"]?.jsonArray?.map { it.jsonPrimitive.content.toInt() } ?: listOf<Int>(), m.firmwareProjects)
             assertEquals(o["deviceProjects"]?.jsonArray?.map { it.jsonPrimitive.content.toInt() } ?: listOf<Int>(), m.deviceProjects)
+            assertEquals(o["firmwareMajor"]?.jsonPrimitive?.content?.toInt(), m.firmwareMajor)
             assertEquals(o["bluetoothNames"]?.jsonArray?.map { it.jsonPrimitive.content } ?: listOf<String>(), m.bluetoothNames)
         }
         assertEquals(CloneModels.all.size, CloneModels.all.map { it.id }.toSet().size)
@@ -44,6 +45,9 @@ class CloneModelsTest {
         val maxInfo = byteArrayOf(0x09, 0x81.toByte(), 0xAF.toByte(), 0x63, 0x63, 0x05, 0, 0x5C, 0, 0x4E, 0x5D, 0, 0)
         assertEquals("tb-max-v3", CloneModels.detect("AB1562E", null, maxInfo)?.id)
         assertEquals("tb-pro2-v5.2", CloneModels.detect("AB1562AE", "S505_V310.6.505.190", null)?.id)
+        assertEquals("tb-pro2-v5.2", CloneModels.detect("AB1562F", "V130.6.52.29", null)?.id)
+        assertEquals("tb-max-v3p", CloneModels.detect("AB1561M", "V152.6.230.5", null)?.id)
+        assertEquals(null, CloneModels.detect("AB1562F", "V130.6.230.5", null))
         assertEquals(null, CloneModels.detect("AB1571AM", "V310.6.505.190", null))
         assertEquals(null, CloneModels.detect("AB1571AM", "V310.1.999.1", null))
         assertEquals(null, CloneModels.detect("AB1571AM", null, byteArrayOf(0x09, 0x91.toByte())))

@@ -17,6 +17,9 @@ final class UnknownDevicesProbe {
     private(set) var scanned = false
     var picked: Set<UUID> = []
     private(set) var inspected: [UnknownDevice] = []
+    /// The Huilian earbuds picked in the search, so their read test reaches the same ones; nil when connected ones were found.
+    var huilianID: UUID? { connected.contains { $0.guess == "huilian" } ? nil : inspectedHuilian }
+    private var inspectedHuilian: UUID?
     /// Mac: devices read over classic SPP (`ClassicReadSection`), with their answers in `probe`.
     private(set) var classic: [UnknownDevice] = []
     /// BES2600 earbuds read over BLE GATT (`BESReadSection`), with their answers in `probe`. Only used as a fallback
@@ -47,6 +50,7 @@ final class UnknownDevicesProbe {
         await run(.scanning) {
             hits = try await survey.scan(seconds: 10)
             picked = picked.filter { id in hits.contains { $0.id == id } }
+                .union(hits.filter { $0.device.guess == "huilian" }.prefix(1).map(\.id))
             scanned = true
         }
     }
@@ -55,6 +59,7 @@ final class UnknownDevicesProbe {
         let ids = hits.map(\.id).filter(picked.contains)
         await run(.inspecting) {
             inspected = await survey.inspect(ids)
+            inspectedHuilian = zip(ids, inspected).first { $0.1.guess == "huilian" }?.0
         }
     }
 
@@ -400,6 +405,10 @@ struct UnknownDevicesView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("2. Search nearby (optional)").font(.app(.headline, weight: .demiBold))
             Text("Finds devices that are advertising right now, e.g. with the case open. You choose which ones go into the report; only those are connected briefly. Other devices are not saved.")
+                .font(.app(.footnote))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Earbuds with a Huilian chip show up as “StarFun BLE”. Put both in the case and leave the lid open.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

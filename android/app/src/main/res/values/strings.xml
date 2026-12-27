@@ -777,6 +777,7 @@
     <string name="eq_text_paste">Paste EQ text</string>
     <string name="eq_text_empty">The clipboard is empty. Copy the EQ text first (Equalizer APO, AutoEQ or an AirReps code).</string>
     <string name="eq_text_from_code">From an AirReps code, on the flat base.</string>
+    <string name="eq_text_from_code_factory">From an AirReps code, on top of the factory tuning SL EQ.</string>
     <string name="eq_text_from_filters">From EQ filters, on the flat base.</string>
     <string name="eq_text_preamp">FlyEQ sets the level itself, so the preamp is not needed.</string>
     <string name="eq_text_graphic">This is a GraphicEQ curve. FlyEQ imports parametric filters: in AutoEQ, take the “ParametricEQ” file.</string>

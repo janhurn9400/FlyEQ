@@ -11,8 +11,8 @@ import java.util.Base64
 /**
  * Reads EQ curves people post as text (shared/eq-import.md):
  * - Equalizer APO / AutoEQ / Squiglink parametric filters (`Filter 1: ON PK Fc 105 Hz Gain 2.4 dB Q 0.70`),
- * - AirReps Studio share codes (`AIRREPS-EQ1:<Base64 JSON>`).
- * The result is a parametric preset on the flat base; it goes through the normal import preview. Values are clamped to
+ * - AirReps Studio share codes (`AIRREPS-EQ1:<Base64 JSON>`) and, since Studio 2.0, its links (`…#eq=2.<Base64URL JSON>`).
+ * The result is a parametric preset on the flat base (a Studio link made on top of the earbuds' own sound: on SL EQ); it goes through the normal import preview. Values are clamped to
  * the editor's limits; what does not fit (low/high pass, notch, more than 10 filters, switched-off filters) is counted.
  * Mirror of RaceKit/Sources/RaceKit/EQTextImport.swift, checked against shared/fixtures/eq-import.json.
  */
@@ -55,6 +55,7 @@ object EQTextImport {
             val code = trimmed.substring(at + AIRREPS_PREFIX.length).takeWhile { !it.isWhitespace() }
             return airReps(code, name)
         }
+        linkCode(trimmed)?.let { return airRepsLink(it, name) }
         return parametric(trimmed, name)
     }
 
@@ -152,6 +153,53 @@ object EQTextImport {
         val valid = runCatching { SharedPreset(name, base = null, curve = SharedPreset.Curve.Parametric(kept)).validated() }
             .getOrElse { throw Failure.BROKEN_CODE }
         return Result(Source.AIRREPS_CODE, valid, null, bands.size - kept.size, 0, switchedOff)
+    }
+
+    /** A Studio 2 link anywhere in the text, for the places that take links ("Paste link"). */
+    fun studioLink(text: String): String? = Regex("""https://[^\s<>"')\]]*[#&]eq=2\.[A-Za-z0-9_-]+""").find(text)?.value
+
+    /** The Base64URL part of a Studio 2 link anywhere in the text (`#eq=2.…`), or of the bare code (`2.…`, JSON inside). */
+    private fun linkCode(text: String): String? =
+        (Regex("""[#&]eq=2\.([A-Za-z0-9_-]+)""").find(text) ?: Regex("""2\.(eyJ[A-Za-z0-9_-]+)""").matchEntire(text))
+            ?.groupValues?.get(1)
+
+    /** Studio's usual ten bands; its links name only the bands that differ. */
+    private val LINK_FREQUENCIES = listOf(32.0, 64.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0)
+
+    /**
+     * `{"n":"name","g":[gain × 10, …],"x":[[index, Hz, Q × 100, type, on], …],"b":1|0,"m":"model"}`: type 0 peaking,
+     * 1 low shelf, 2 high shelf; b 1 = on top of the earbuds' own sound.
+     */
+    private fun airRepsLink(code: String, fallbackName: String?): Result {
+        val data = code.takeIf { it.length <= 4096 }?.let { runCatching { Base64.getUrlDecoder().decode(it) }.getOrNull() }
+            ?: throw Failure.BROKEN_CODE
+        val json = runCatching { Json.parseToJsonElement(String(data, Charsets.UTF_8)) as? JsonObject }.getOrNull()
+            ?: throw Failure.BROKEN_CODE
+        fun num(e: Any?) = (e as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull ?: throw Failure.BROKEN_CODE
+        val gains = (json["g"] as? JsonArray)?.takeIf { it.size in 1..AirohaPEQ.MAX_BANDS } ?: throw Failure.BROKEN_CODE
+        val special = (json["x"] as? JsonArray).orEmpty().associate { r ->
+            val row = (r as? JsonArray)?.takeIf { it.size >= 5 }?.map(::num) ?: throw Failure.BROKEN_CODE
+            row[0].toInt() to row
+        }
+        val bands = mutableListOf<PEQBand>()
+        var switchedOff = 0
+        gains.forEachIndexed { i, e ->
+            val g = num(e)
+            val usualQ = if (i == 0 || i == LINK_FREQUENCIES.lastIndex) 1.0 else 1.41
+            val row = special[i] ?: listOf(i.toDouble(), LINK_FREQUENCIES[i], usualQ * 100, 0.0, 1.0)
+            if (!g.isFinite() || !row[1].isFinite() || !row[2].isFinite() || row[2] <= 0) throw Failure.BROKEN_CODE
+            if (row[4] == 0.0) { switchedOff++; return@forEachIndexed }
+            val kind = when (row[3]) { 1.0 -> PEQBand.Kind.LOW_SHELF; 2.0 -> PEQBand.Kind.HIGH_SHELF; else -> PEQBand.Kind.PEAKING }
+            bands += PEQBand(row[1], g / 10, row[2] / 100, kind).clamped
+        }
+        if (bands.isEmpty()) throw Failure.ONLY_UNSUPPORTED
+        val onTop = (json["b"] as? JsonPrimitive)?.doubleOrNull == 1.0
+        val n = (json["n"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val name = n?.let(::cleanName) ?: fallbackName?.let(::cleanName) ?: "AirReps EQ"
+        val valid = runCatching {
+            SharedPreset(name, base = if (onTop) EQPreset.SL_EQ.raw else null, curve = SharedPreset.Curve.Parametric(bands)).validated()
+        }.getOrElse { throw Failure.BROKEN_CODE }
+        return Result(Source.AIRREPS_CODE, valid, null, 0, 0, switchedOff)
     }
 
     private fun cleanName(s: String): String? = SharedPreset.clean(s).ifEmpty { null }

@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
                         if (link == null) model.reportImportError(getString(R.string.import_no_qr)) else model.openLink(link)
                     }
                     uri != null -> readFile(uri)
-                    text != null -> QRReader.link(Regex("flyeq://\\S+").find(text)?.value)?.let(model::openLink)
+                    text != null -> QRReader.linkInText(text)?.let(model::openLink)
                 }
             }
         }

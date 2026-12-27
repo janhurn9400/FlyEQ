@@ -1,7 +1,8 @@
 # EQ text import
 
 FlyEQ reads EQ curves people post as text and turns them into a parametric custom EQ on the **flat** base (these curves
-replace the earbuds' tuning; they are not meant to be added to a factory preset). Like every import it only fills the
+replace the earbuds' tuning; they are not meant to be added to a factory preset; one exception: Studio links made on top
+of it). Like every import it only fills the
 preview: nothing is stored or sent before the user confirms, and no new command goes to the buds.
 
 Implementation: `RaceKit/Sources/RaceKit/EQTextImport.swift`, mirrored in `android/race/.../EQTextImport.kt`. Shared
@@ -29,6 +30,12 @@ Filter 3: ON HSC Fc 10000 Hz Gain -1.4 dB Q 0.70
 
 `AIRREPS-EQ1:` + Base64 of `{"v":1,"n":"name","b":[[freq, gain, q, enabled, "ls"|"hs"?], …]}` (AirReps Studio,
 MIT). Found anywhere in the pasted text. Bands with `enabled` 0 are left out; up to 10 are kept.
+
+Since Studio 2.0 (2026-12) sounds are shared as links, `https://…/#eq=2.<Base64URL>`, of
+`{"n":"name","g":[gain × 10, …],"x":[[index, Hz, Q × 100, type, on], …],"b":1|0,"m":"model"}` (`eqShare.ts`): up to ten
+bands, 32 Hz–16 kHz in octaves with Q 1.41 (first and last 1.0) unless `x` says otherwise; type 0 peaking, 1 low shelf,
+2 high shelf. The link is found anywhere in the text; the bare code `2.eyJ…` must stand alone. `b` 1 = made on top of the
+earbuds' own sound: imported on the factory tuning SL EQ; otherwise on the flat base. `m` is not used.
 
 ## Sending
 

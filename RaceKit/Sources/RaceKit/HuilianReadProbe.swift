@@ -4,17 +4,17 @@ import Foundation
 /// Best-effort read-only probe for Huilian earbuds (StarFun app) over **BLE GATT**, for iPhone.
 ///
 /// On the Mac and Android the Huilian read test runs over classic SPP (`ClassicSPP`), which iOS cannot do without MFi.
-/// StarFun for iOS very probably reaches the buds over a GATT service instead, with the same `C0` frames, but which
-/// characteristic carries them is **not documented or confirmed** (docs/protocol.md → "Huilian earbuds"). So this
-/// probe discovers a writable + notify characteristic under the StarFun service (or the generic `FFF0` next to it) and
-/// writes the same four approved getters there. It sends **only** `C0 03/05/09/59`, each one checked against
+/// Over BLE the buds advertise as "StarFun BLE" and carry the same `C0` frames on service `FFF0` (write `FFF1`, notify
+/// `FFF2`): AirReps Studio connected to an owner's Pro 3 V6 on an iPhone that way (docs/protocol.md → "Huilian earbuds").
+/// They advertise in the open case and shortly after leaving it, so the probe scans when they aren't connected, and
+/// writes the same four approved getters there. Studio does StarFun's handshake first, this probe does not. It sends **only** `C0 03/05/09/59`, each one checked against
 /// `Huilian.Guard` first, and writes nothing else. If these buds don't speak `C0` over GATT, the reads simply get no
 /// answer — that outcome is itself useful data for the report. Not yet verified on real Huilian hardware.
 @MainActor
 public final class HuilianReadProbe: NSObject {
     public enum ProbeError: Error, Sendable, Equatable {
         case bluetoothOff, unauthorized, bluetoothUnavailable
-        case notFound        // no connected peripheral offers a usable Huilian/FFF0 GATT channel
+        case notFound        // no Huilian earbuds connected or advertising, or without a usable GATT channel
         case blocked         // a frame failed the guard (should never happen: only getters are sent)
     }
 
@@ -32,6 +32,8 @@ public final class HuilianReadProbe: NSObject {
 
     private var central: CBCentralManager?
     private var current: CBPeripheral?
+    private var scanning = false
+    private var scanHit: CBPeripheral?
     private var writeChar: CBCharacteristic?
     private var notifyChar: CBCharacteristic?
 
@@ -44,17 +46,35 @@ public final class HuilianReadProbe: NSObject {
 
     override public init() { super.init() }
 
-    /// The StarFun service, then the generic `FFF0` next to it: the two places the `C0` channel is likely to live.
+    /// `FFF0` with `FFF1`/`FFF2` is where Studio talks to them; the StarFun service next to it is the fallback.
     private static let starFun = CBUUID(string: UnknownDevice.starFunService)
     private static let fff0 = CBUUID(string: "FFF0")
-    private static let candidates = [starFun, fff0]
+    private static let candidates = [fff0, starFun]
+    private static let fff1 = CBUUID(string: "FFF1")
+    private static let fff2 = CBUUID(string: "FFF2")
 
-    /// Finds a connected peripheral that offers one of the candidate services and runs the getter reads on it.
-    public func read(_ reads: [Huilian.Read] = Huilian.Read.allCases) async throws(ProbeError) -> Result {
+    /// Runs the getter reads on the earbuds the user picked in the search (`id`), else on connected Huilian earbuds, else
+    /// on the first ones that advertise within 10 seconds.
+    public func read(_ reads: [Huilian.Read] = Huilian.Read.allCases, id: UUID? = nil) async throws(ProbeError) -> Result {
         let central = try await poweredCentral()
-        let peripherals = central.retrieveConnectedPeripherals(withServices: Self.candidates)
-        guard let p = peripherals.first else { throw .notFound }
+        if let id, let p = central.retrievePeripherals(withIdentifiers: [id]).first {
+            return try await run(p, reads: reads)
+        }
+        // `FFF0` alone is generic (many gadgets have it): there the name has to fit too.
+        let connected = central.retrieveConnectedPeripherals(withServices: [Self.starFun]).first
+            ?? central.retrieveConnectedPeripherals(withServices: [Self.fff0]).first { UnknownDevice.isStarFun(name: $0.name) }
+        if let connected { return try await run(connected, reads: reads) }
+        guard let p = await scan(central) else { throw .notFound }
         return try await run(p, reads: reads)
+    }
+
+    private func scan(_ central: CBCentralManager) async -> CBPeripheral? {
+        scanHit = nil
+        scanning = true
+        _ = await wait(seconds: 10) { central.scanForPeripherals(withServices: nil) }
+        scanning = false
+        central.stopScan()
+        return scanHit
     }
 
     // MARK: Steps
@@ -86,15 +106,17 @@ public final class HuilianReadProbe: NSObject {
             guard await wait(seconds: 10, { central.connect(p) }), p.state == .connected else { throw .notFound }
         }
         guard await wait(seconds: 10, { p.discoverServices(Self.candidates) }) else { throw .notFound }
-        // Prefer the StarFun service; fall back to the generic FFF0.
         let services = p.services ?? []
-        guard let service = Self.candidates.compactMap({ uuid in services.first { $0.uuid == uuid } }).first else {
-            throw .notFound
+        for uuid in Self.candidates {
+            guard let service = services.first(where: { $0.uuid == uuid }),
+                  await wait(seconds: 10, { p.discoverCharacteristics(nil, for: service) }) else { continue }
+            let chars = service.characteristics ?? []
+            let writable = chars.filter { !$0.properties.isDisjoint(with: [.write, .writeWithoutResponse]) }
+            let notifying = chars.filter { !$0.properties.isDisjoint(with: [.notify, .indicate]) }
+            writeChar = writable.first { $0.uuid == Self.fff1 } ?? writable.first
+            notifyChar = notifying.first { $0.uuid == Self.fff2 } ?? notifying.first
+            if writeChar != nil, notifyChar != nil { break }
         }
-        guard await wait(seconds: 10, { p.discoverCharacteristics(nil, for: service) }) else { throw .notFound }
-        let chars = service.characteristics ?? []
-        writeChar = chars.first { $0.properties.contains(.write) || $0.properties.contains(.writeWithoutResponse) }
-        notifyChar = chars.first { $0.properties.contains(.notify) || $0.properties.contains(.indicate) }
         guard let writeChar, let notifyChar else { throw .notFound }
 
         _ = await wait(seconds: 5) { p.setNotifyValue(true, for: notifyChar) }
@@ -143,6 +165,16 @@ extension HuilianReadProbe: @preconcurrency CBCentralManagerDelegate {
     public func centralManagerDidUpdateState(_ central: CBCentralManager) {
         guard current == nil else { return }
         if central.state != .unknown, central.state != .resetting { finish(central.state == .poweredOn) }
+    }
+
+    public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+                               advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        guard scanning, scanHit == nil else { return }
+        let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name
+        let uuids = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
+        guard UnknownDevice.isStarFun(name: name) || uuids.contains(Self.starFun) else { return }
+        scanHit = peripheral
+        finish(true)
     }
 
     public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {

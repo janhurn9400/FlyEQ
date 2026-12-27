@@ -1,5 +1,5 @@
 {
- "_comment": "EQ text import (shared/eq-import.md): Equalizer APO / AutoEQ filters and AirReps Studio share codes -> parametric bands on the flat base [frequency, gain, q, kind]. Checked by RaceKit and android/race. Written by hand 2026-12-13.",
+ "_comment": "EQ text import (shared/eq-import.md): Equalizer APO / AutoEQ filters and AirReps Studio share codes -> parametric bands on the flat base (or on `base`) [frequency, gain, q, kind]. Checked by RaceKit and android/race. Written by hand 2026-12-13.",
  "cases": [
   {
    "label": "AutoEQ ParametricEQ.txt with shelves, a kHz value and the preamp",
@@ -246,6 +246,112 @@
   {
    "label": "Broken AirReps code",
    "text": "AIRREPS-EQ1:not*base64",
+   "error": "brokenCode"
+  },
+  {
+   "label": "AirReps Studio 2 link, usual ten bands, on top of the earbuds' own sound",
+   "text": "My sound: https://studio.airpodsreplicas.com/#eq=2.eyJuIjoiQmFzcyBCb29zdCIsImciOls1NSw0NSwyNSwwLC0xMCwwLDUsMTAsMTAsNV0sImIiOjEsIm0iOiJwcm8yLXY1My10YiJ9.",
+   "expect": {
+    "source": "airRepsCode",
+    "name": "Bass Boost",
+    "base": 0,
+    "preamp": null,
+    "dropped": 0,
+    "unsupported": 0,
+    "switchedOff": 0,
+    "bands": [
+     [
+      32,
+      5.5,
+      1,
+      "peaking"
+     ],
+     [
+      64,
+      4.5,
+      1.41,
+      "peaking"
+     ],
+     [
+      125,
+      2.5,
+      1.41,
+      "peaking"
+     ],
+     [
+      250,
+      0,
+      1.41,
+      "peaking"
+     ],
+     [
+      500,
+      -1,
+      1.41,
+      "peaking"
+     ],
+     [
+      1000,
+      0,
+      1.41,
+      "peaking"
+     ],
+     [
+      2000,
+      0.5,
+      1.41,
+      "peaking"
+     ],
+     [
+      4000,
+      1,
+      1.41,
+      "peaking"
+     ],
+     [
+      8000,
+      1,
+      1.41,
+      "peaking"
+     ],
+     [
+      16000,
+      0.5,
+      1,
+      "peaking"
+     ]
+    ]
+   }
+  },
+  {
+   "label": "AirReps Studio 2 code without the link, from zero, with a shelf and a switched-off band",
+   "text": "2.eyJuIjoiw5xiZXJhbGwiLCJnIjpbNjAsLTM1LDIwXSwieCI6W1swLDEwNSw3MSwxLDFdLFsyLDMxNTAsMjUwLDAsMF1dLCJiIjowfQ",
+   "expect": {
+    "source": "airRepsCode",
+    "name": "Überall",
+    "preamp": null,
+    "dropped": 0,
+    "unsupported": 0,
+    "switchedOff": 1,
+    "bands": [
+     [
+      105,
+      6,
+      0.71,
+      "lowShelf"
+     ],
+     [
+      64,
+      -3.5,
+      1.41,
+      "peaking"
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Broken AirReps Studio 2 link",
+   "text": "https://studio.airpodsreplicas.com/#eq=2.eyJuIjoiQ",
    "error": "brokenCode"
   }
  ]

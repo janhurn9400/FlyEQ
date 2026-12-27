@@ -1077,7 +1077,7 @@ final class AppModel {
     /// A collection of EQs from another device (`.flyeqlib` or `flyeq://library`), waiting for confirmation.
     var incomingLibrary: IncomingLibrary?
 
-    /// `flyeq://preset?d=…`, a `.flyeq` file, or a whole collection (`flyeq://library?d=…`, `.flyeqlib`).
+    /// `flyeq://preset?d=…`, an AirReps Studio sound link, a `.flyeq` file, or a whole collection (`flyeq://library?d=…`, `.flyeqlib`).
     /// Only parses and validates; nothing is stored or sent yet. `transfer`: opened from "Transfer to another
     /// device"; a collection that arrives any other way (preset import, a shared QR code) comes with a warning.
     func open(_ url: URL, transfer: Bool = false) {
@@ -1106,6 +1106,10 @@ final class AppModel {
                 receive(try PresetLibrary(link: url), transfer: transfer)
             } else {
                 if transfer { throw .notAPreset }
+                if EQTextImport.studioLink(in: url.absoluteString) != nil {
+                    importEQText(url.absoluteString)
+                    return
+                }
                 incomingPreset = IncomingPreset(preset: try SharedPreset(link: url))
             }
         } catch {
@@ -1152,7 +1156,8 @@ final class AppModel {
 
     nonisolated static func importNote(_ r: EQTextImport.Result) -> String {
         var parts: [String] = [r.source == .airRepsCode
-            ? String(localized: "From an AirReps code, on the flat base.")
+            ? (r.preset.base == nil ? String(localized: "From an AirReps code, on the flat base.")
+                : String(localized: "From an AirReps code, on top of the factory tuning SL EQ."))
             : String(localized: "From EQ filters, on the flat base.")]
         if r.dropped > 0 { parts.append(String(localized: "Left out after the tenth filter: \(r.dropped).")) }
         if r.unsupported > 0 { parts.append(String(localized: "Left out because the earbuds can't play their type: \(r.unsupported).")) }

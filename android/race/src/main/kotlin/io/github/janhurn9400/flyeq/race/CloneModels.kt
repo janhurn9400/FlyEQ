@@ -48,6 +48,11 @@ data class CloneModel(
      * models of one chip apart (AirReps Studio's `resolveModel`). Empty when unknown.
      */
     val firmwareProjects: List<Int> = listOf(),
+    /**
+     * First number of the firmware version, where the project number alone is ambiguous: 152.6.230.x is the Max V3P
+     * (H230), 130.6.230.x are small earbuds (S230, AirReps Studio). Null when it doesn't matter.
+     */
+    val firmwareMajor: Int? = null,
     /** Byte 1 of the `0x2100/09` info answer, Flycc's project id (0x81 = the two-mic Max, H25). Empty when unknown. */
     val deviceProjects: List<Int> = listOf(),
     /** How the Bluetooth name of earbuds without RACE starts when it gives the model away. Empty when unknown. */
@@ -76,8 +81,8 @@ object CloneModels {
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), firmwareProjects = listOf(705)),
         CloneModel("tb-4-v3", "4 V3 TB", "TigerBuilder", listOf("AB1571AM"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), firmwareProjects = listOf(605)),
-        CloneModel("tb-pro2-v5.2", "Pro 2 V5.2 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E"), "FlyCC",
-            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), firmwareProjects = listOf(505)),
+        CloneModel("tb-pro2-v5.2", "Pro 2 V5.2 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E", "AB1562F"), "FlyCC",
+            listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), firmwareProjects = listOf(505, 52)),
         CloneModel("tb-max-v3", "Max V3 TB", "TigerBuilder", listOf("AB1562AE", "AB1562E"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance), headphones = true,
             presetNames = listOf("Z EQ", "Ultra Bass", "Pure Voice"),
@@ -88,13 +93,13 @@ object CloneModels {
         CloneModel("tb-pro1-v4.9", "Pro 1 V4.9", "TigerBuilder", listOf("AB1562AE"), "FlyCC",
             listOf(F.eq, F.customEQ, F.anc, F.touch, F.pressureSensitivity, F.headTracking, F.ancBalance)),
         CloneModel("tb-pro3-v6", "Pro 3 V6 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
-            listOf(F.eq, F.touch)),
+            listOf(F.eq, F.touch), firmwareProjects = listOf(82)),
         CloneModel("tb-4-v2", "4 V2 TB", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
             listOf(F.eq, F.touch), firmwareProjects = listOf(62, 65)),
         CloneModel("tb-2-v3e", "2 V3E", "TigerBuilder", listOf("AB1563E", "AB1562E"), "FlyCC",
             listOf(F.eq, F.touch), firmwareProjects = listOf(235)),
         CloneModel("tb-max-v3p", "Max V3P", "TigerBuilder", listOf("AB1561M", "AB1562F"), "FlyCC",
-            listOf(), headphones = true, firmwareProjects = listOf(230)),
+            listOf(), headphones = true, firmwareProjects = listOf(230), firmwareMajor = 152),
         CloneModel("tb-max-v2-metal", "Max V2 Metal", "TigerBuilder", listOf("AB1561M", "AB1562F"), "FlyCC",
             listOf(), headphones = true),
         CloneModel("hr-pro2-v5.3", "Pro 2 V5.3 HR", "HR", listOf("AB1562AE", "AB1562E"), "BullSuper",
@@ -142,8 +147,8 @@ object CloneModels {
         if (info != null && info.size > 1 && info[0].toInt() == VendorSub.INFO) {
             candidates.filter { (info[1].toInt() and 0xFF) in it.deviceProjects }.singleOrNull()?.let { return it }
         }
-        val project = firmwareProject(firmware) ?: return null
-        return candidates.filter { project in it.firmwareProjects }.singleOrNull()
+        val (major, project) = firmwareVersion(firmware) ?: return null
+        return candidates.filter { project in it.firmwareProjects && (it.firmwareMajor ?: major) == major }.singleOrNull()
     }
 
     /** The model of earbuds without RACE, from the Bluetooth name. Other earbuds with the same chip get none. */
@@ -154,9 +159,11 @@ object CloneModels {
         }
     }
 
-    /** "V310.1.705.59" → 705: the third of four dotted numbers. */
-    fun firmwareProject(firmware: String?): Int? =
-        firmware?.let { Regex("""V?(\d+)\.(\d+)\.(\d+)\.(\d+)""").find(it) }?.groupValues?.get(3)?.toIntOrNull()
+    /** "V310.1.705.59" → 310 to 705: the first and third of four dotted numbers (major, project). */
+    fun firmwareVersion(firmware: String?): Pair<Int, Int>? {
+        val m = firmware?.let { Regex("""V?(\d+)\.(\d+)\.(\d+)\.(\d+)""").find(it) } ?: return null
+        return (m.groupValues[1].toIntOrNull() ?: return null) to (m.groupValues[3].toIntOrNull() ?: return null)
+    }
 
     /** The report entry for the user's choice (an id from the table or [UNKNOWN]), same keys as RaceKit's `ModelReport`. */
     fun report(id: String): JsonObject = buildJsonObject {

@@ -1,5 +1,6 @@
 import CoreImage
 import Foundation
+import RaceKit
 import SwiftUI
 import Vision
 #if os(iOS)
@@ -25,9 +26,13 @@ enum QRReader {
         return detector.features(in: image).compactMap { link(in: ($0 as? CIQRCodeFeature)?.messageString) }
     }
 
-    /// The first FlyEQ link anywhere in a pasted text (a Reddit post or a chat message around it is fine).
+    /// The first FlyEQ link, else an AirReps Studio sound link, anywhere in a pasted text (a Reddit post or a chat message
+    /// around it is fine).
     static func link(inText text: String?) -> URL? {
-        guard let text, let range = text.range(of: #"flyeq://[^\s<>"')\]]+"#, options: [.regularExpression, .caseInsensitive]) else { return nil }
+        guard let text else { return nil }
+        guard let range = text.range(of: #"flyeq://[^\s<>"')\]]+"#, options: [.regularExpression, .caseInsensitive]) else {
+            return EQTextImport.studioLink(in: text)
+        }
         return link(in: String(text[range]))
     }
 

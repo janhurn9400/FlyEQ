@@ -12,6 +12,7 @@ import Testing
                 let preamp: Double?
                 let dropped, unsupported, switchedOff: Int
                 let bands: [[Band]]
+                let base: UInt8?
             }
             enum Band: Decodable {
                 case number(Double), text(String)
@@ -45,7 +46,7 @@ import Testing
             let e = try #require(c.expect)
             let r = try EQTextImport.parse(c.text, name: c.name)
             #expect(r.source.rawValue == e.source, "\(c.label)")
-            #expect(r.preset.name == e.name && r.preset.base == nil, "\(c.label)")
+            #expect(r.preset.name == e.name && r.preset.base == e.base, "\(c.label)")
             #expect(r.preamp == e.preamp && r.dropped == e.dropped && r.unsupported == e.unsupported
                     && r.switchedOff == e.switchedOff, "\(c.label)")
             guard case .parametric(let bands) = r.preset.curve else { Issue.record("\(c.label): not parametric"); continue }
@@ -53,6 +54,13 @@ import Testing
                                              kind: PEQBand.Kind(rawValue: $0[3].text)!) }
             #expect(bands == want, "\(c.label)")
         }
+    }
+
+    @Test func studioLinks() {
+        let link = "https://studio.airpodsreplicas.com/#eq=2.eyJnIjpbMTBdfQ"
+        #expect(EQTextImport.studioLink(in: "Try (\(link)).")?.absoluteString == link)
+        #expect(EQTextImport.studioLink(in: "https://studio.airpodsreplicas.com/") == nil)
+        #expect(EQTextImport.studioLink(in: "flyeq://preset?d=abc") == nil)
     }
 
     @Test func shelvesShapeTheCurveButNeverReachTheBuds() throws {

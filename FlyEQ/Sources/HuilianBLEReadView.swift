@@ -59,7 +59,7 @@ struct HuilianBLEReadSection: View {
         rows = []
         defer { running = false }
         do {
-            let result = try await HuilianReadProbe().read()
+            let result = try await HuilianReadProbe().read(id: probe.huilianID)
             var map: [String: String] = [:]
             for answer in result.answers {
                 // Same key/value shape as the Mac serial-port test, so the report stays identical across platforms.
@@ -74,9 +74,9 @@ struct HuilianBLEReadSection: View {
                 rows.append((Self.title(answer.read), Self.describe(answer.read, payload)))
             }
             // An answer at all is the strongest hint these buds really speak C0 over GATT.
-            probe.attachProbe(name: result.deviceName ?? device.name, guess: "huilian", probe: map)
+            probe.attachProbe(name: device.name ?? result.deviceName, guess: "huilian", probe: map)
         } catch HuilianReadProbe.ProbeError.notFound {
-            errorText = String(localized: "No connected earbuds with a matching Bluetooth service were found.")
+            errorText = String(localized: "The earbuds didn't answer. Put both in the case, leave the lid open and try again right away.")
         } catch HuilianReadProbe.ProbeError.bluetoothOff {
             errorText = String(localized: "Bluetooth is off.")
         } catch HuilianReadProbe.ProbeError.unauthorized {

@@ -1671,6 +1671,16 @@
         }
       }
     },
+    "From an AirReps code, on top of the factory tuning SL EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus einem AirReps-Code, auf der Werksabstimmung SL EQ."
+          }
+        }
+      }
+    },
     "From EQ filters, on the flat base.": {
       "localizations": {
         "de": {
@@ -3749,6 +3759,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Such dir einen ruhigen Ort. Während des Tests ist die Geräuschunterdrückung an und dein EQ pausiert."
+          }
+        }
+      }
+    },
+    "Earbuds with a Huilian chip show up as “StarFun BLE”. Put both in the case and leave the lid open.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earbuds mit Huilian-Chip erscheinen als „StarFun BLE“. Leg beide ins Case und lass den Deckel offen."
           }
         }
       }
@@ -11549,12 +11569,12 @@
         }
       }
     },
-    "No connected earbuds with a matching Bluetooth service were found.": {
+    "The earbuds didn't answer. Put both in the case, leave the lid open and try again right away.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es wurden keine verbundenen Earbuds mit passendem Bluetooth-Dienst gefunden."
+            "value": "Die Earbuds haben nicht geantwortet. Leg beide ins Case, lass den Deckel offen und versuche es gleich noch einmal."
           }
         }
       }

@@ -15,6 +15,7 @@ import Testing
             let noiseModes: [String]?
             let liveEQ: Bool?
             let firmwareProjects: [Int]?
+            let firmwareMajor: Int?
             let deviceProjects: [UInt8]?
             let bluetoothNames: [String]?
         }
@@ -32,6 +33,7 @@ import Testing
             #expect(j.noiseModes == m.noiseModes?.map { "\($0)" } && (j.liveEQ ?? false) == m.liveEQ)
             #expect(j.features == m.features.map(\.rawValue))
             #expect((j.firmwareProjects ?? []) == m.firmwareProjects && (j.deviceProjects ?? []) == m.deviceProjects)
+            #expect(j.firmwareMajor == m.firmwareMajor)
             #expect((j.bluetoothNames ?? []) == m.bluetoothNames)
         }
         #expect(Set(CloneModels.all.map(\.id)).count == CloneModels.all.count)
@@ -63,6 +65,10 @@ import Testing
         let maxInfo: [UInt8] = [0x09, 0x81, 0xAF, 0x63, 0x63, 0x05, 0x00, 0x5C, 0x00, 0x4E, 0x5D, 0x00, 0x00]
         #expect(CloneModels.detect(chipName: "AB1562E", firmware: nil, info: maxInfo)?.id == "tb-max-v3")
         #expect(CloneModels.detect(chipName: "AB1562AE", firmware: "S505_V310.6.505.190", info: nil)?.id == "tb-pro2-v5.2")
+        // The Pro 2 V5.2 with AB1562F (S52); project 230 is a Max only with 152 in front, else small earbuds (S230).
+        #expect(CloneModels.detect(chipName: "AB1562F", firmware: "V130.6.52.29", info: nil)?.id == "tb-pro2-v5.2")
+        #expect(CloneModels.detect(chipName: "AB1561M", firmware: "V152.6.230.5", info: nil)?.id == "tb-max-v3p")
+        #expect(CloneModels.detect(chipName: "AB1562F", firmware: "V130.6.230.5", info: nil) == nil)
         // Project of another chip's model, unknown project, nothing to go on: no guess.
         #expect(CloneModels.detect(chipName: "AB1571AM", firmware: "V310.6.505.190", info: nil) == nil)
         #expect(CloneModels.detect(chipName: "AB1571AM", firmware: "V310.1.999.1", info: nil) == nil)

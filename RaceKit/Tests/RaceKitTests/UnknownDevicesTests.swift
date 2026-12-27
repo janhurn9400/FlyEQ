@@ -77,6 +77,9 @@ import Testing
         #expect(UnknownDevice.gattGuess(services: [generic]) == nil)
         #expect(UnknownDevice.gattGuess(services: nil, uuids: [UnknownDevice.starFunService]) == "huilian")
         #expect(UnknownDevice.gattGuess(services: nil) == nil)
+        // Huilian earbuds advertise as "StarFun BLE" (AirReps Studio #60); a known service wins over the name.
+        #expect(UnknownDevice.gattGuess(services: [generic], name: "StarFun BLE") == "huilian")
+        #expect(UnknownDevice.gattGuess(services: [generic], name: "Earbuds") == nil)
     }
 
     @Test func namesPropertyBits() {

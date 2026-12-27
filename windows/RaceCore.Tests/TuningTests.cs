@@ -170,6 +170,7 @@ public class CloneModelsTests
             Assert.Equal(Strings(o["noiseModes"]), m.NoiseModes?.Select(x => x.ToString().ToLowerInvariant()).ToList());
             Assert.Equal(o["liveEQ"]?.GetValue<bool>() == true, m.LiveEQ);
             Assert.Equal(o["firmwareProjects"]?.AsArray().Select(x => x!.GetValue<int>()).ToList() ?? [], m.FirmwareProjects ?? []);
+            Assert.Equal(o["firmwareMajor"]?.GetValue<int>(), m.FirmwareMajor);
             Assert.Equal(o["deviceProjects"]?.AsArray().Select(x => x!.GetValue<int>()).ToList() ?? [], m.DeviceProjects ?? []);
         }
         Assert.Equal(CloneModels.All.Count, CloneModels.All.Select(m => m.Id).Distinct().Count());
@@ -184,6 +185,9 @@ public class CloneModelsTests
         byte[] maxInfo = [0x09, 0x81, 0xAF, 0x63, 0x63, 0x05, 0x00, 0x5C, 0x00, 0x4E, 0x5D, 0x00, 0x00];
         Assert.Equal("tb-max-v3", CloneModels.Detect("AB1562E", null, maxInfo)?.Id);
         Assert.Equal("tb-pro2-v5.2", CloneModels.Detect("AB1562AE", "S505_V310.6.505.190", null)?.Id);
+        Assert.Equal("tb-pro2-v5.2", CloneModels.Detect("AB1562F", "V130.6.52.29", null)?.Id);
+        Assert.Equal("tb-max-v3p", CloneModels.Detect("AB1561M", "V152.6.230.5", null)?.Id);
+        Assert.Null(CloneModels.Detect("AB1562F", "V130.6.230.5", null));
         Assert.Null(CloneModels.Detect("AB1571AM", "V310.6.505.190", null));
         Assert.Null(CloneModels.Detect("AB1571AM", "V310.1.999.1", null));
         Assert.Null(CloneModels.Detect("AB1571AM", null, [0x09, 0x91]));

@@ -2,9 +2,9 @@ import Foundation
 
 /// Reads EQ curves people post as text (shared/eq-import.md):
 /// - Equalizer APO / AutoEQ / Squiglink parametric filters (`Filter 1: ON PK Fc 105 Hz Gain 2.4 dB Q 0.70`),
-/// - AirReps Studio share codes (`AIRREPS-EQ1:<Base64 JSON>`).
+/// - AirReps Studio share codes (`AIRREPS-EQ1:<Base64 JSON>`) and, since Studio 2.0, its links (`…#eq=2.<Base64URL JSON>`).
 /// The result is a parametric preset on the flat base (these curves replace the buds' tuning, they are not meant to be
-/// added to a factory preset); it goes through the normal import preview. Values are clamped to the editor's limits;
+/// added to a factory preset), except a Studio link made on top of the earbuds' own sound; it goes through the normal import preview. Values are clamped to the editor's limits;
 /// what does not fit (low/high pass, notch, more than 10 filters, switched-off filters) is counted, not guessed.
 public enum EQTextImport {
     /// Largest text accepted (an AutoEQ file is about 1 KB).
@@ -46,6 +46,7 @@ public enum EQTextImport {
             let code = trimmed[r.upperBound...].prefix { !$0.isWhitespace }
             return try airReps(String(code), fallbackName: name)
         }
+        if let code = linkCode(in: trimmed) { return try airRepsLink(code, fallbackName: name) }
         return try parametric(trimmed, fallbackName: name)
     }
 
@@ -148,6 +149,52 @@ public enum EQTextImport {
         guard let valid = try? SharedPreset(name: name, base: nil, curve: .parametric(kept)).validated() else { throw .brokenCode }
         return Result(source: .airRepsCode, preset: valid, preamp: nil, dropped: bands.count - kept.count,
                       unsupported: 0, switchedOff: switchedOff)
+    }
+
+    /// A Studio 2 link anywhere in the text, for the places that take links ("Paste link").
+    public static func studioLink(in text: String) -> URL? {
+        guard let r = text.range(of: #"https://[^\s<>"')\]]*[#&]eq=2\.[A-Za-z0-9_-]+"#, options: .regularExpression) else { return nil }
+        return URL(string: String(text[r]))
+    }
+
+    /// The Base64URL part of a Studio 2 link anywhere in the text (`#eq=2.…`), or of the bare code (`2.…`, JSON inside).
+    static func linkCode(in text: String) -> String? {
+        if let m = text.firstMatch(of: /[#&]eq=2\.([A-Za-z0-9_-]+)/) { return String(m.output.1) }
+        if let m = text.wholeMatch(of: /2\.(eyJ[A-Za-z0-9_-]+)/) { return String(m.output.1) }
+        return nil
+    }
+
+    /// Studio's usual ten bands; its links name only the bands that differ.
+    static let linkFrequencies: [Double] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+
+    /// `{"n":"name","g":[gain × 10, …],"x":[[index, Hz, Q × 100, type, on], …],"b":1|0,"m":"model"}`: type 0 peaking,
+    /// 1 low shelf, 2 high shelf; b 1 = on top of the earbuds' own sound.
+    static func airRepsLink(_ code: String, fallbackName: String?) throws(Failure) -> Result {
+        guard let data = Data(base64URL: code, maxLength: 4096),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let gains = json["g"] as? [Any], !gains.isEmpty, gains.count <= AirohaPEQ.maxBands else { throw .brokenCode }
+        var special: [Int: [Double]] = [:]
+        for row in json["x"] as? [Any] ?? [] {
+            guard let row = row as? [NSNumber], row.count >= 5 else { throw .brokenCode }
+            special[row[0].intValue] = row.map(\.doubleValue)
+        }
+        var bands: [PEQBand] = []
+        var switchedOff = 0
+        for (i, gain) in gains.enumerated() {
+            guard let g = (gain as? NSNumber)?.doubleValue else { throw .brokenCode }
+            let usualQ = i == 0 || i == linkFrequencies.count - 1 ? 1 : 1.41
+            let row = special[i] ?? [Double(i), linkFrequencies[i], usualQ * 100, 0, 1]
+            guard g.isFinite, row[1].isFinite, row[2].isFinite, row[2] > 0 else { throw .brokenCode }
+            if row[4] == 0 { switchedOff += 1; continue }
+            let kind: PEQBand.Kind = row[3] == 1 ? .lowShelf : row[3] == 2 ? .highShelf : .peaking
+            bands.append(PEQBand(frequency: row[1], gain: g / 10, q: row[2] / 100, kind: kind).clamped)
+        }
+        guard !bands.isEmpty else { throw .onlyUnsupported }
+        let onTop = (json["b"] as? NSNumber)?.intValue == 1
+        let name = (json["n"] as? String).flatMap(cleanName) ?? fallbackName.flatMap(cleanName) ?? "AirReps EQ"
+        guard let valid = try? SharedPreset(name: name, base: onTop ? EQPreset.slEQ.rawValue : nil,
+                                            curve: .parametric(bands)).validated() else { throw .brokenCode }
+        return Result(source: .airRepsCode, preset: valid, preamp: nil, dropped: 0, unsupported: 0, switchedOff: switchedOff)
     }
 
     static func cleanName(_ s: String) -> String? {
