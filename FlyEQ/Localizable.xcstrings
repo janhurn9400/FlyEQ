@@ -10408,6 +10408,166 @@
           }
         }
       }
+    },
+    "The Same": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleich"
+          }
+        }
+      }
+    },
+    "Different": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anders"
+          }
+        }
+      }
+    },
+    "Not Sure": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht sicher"
+          }
+        }
+      }
+    },
+    "EQ write test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ-Schreibtest"
+          }
+        }
+      }
+    },
+    "Write": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreiben"
+          }
+        }
+      }
+    },
+    "Reads the EQ, saves a copy and writes exactly the same values back. Play music while it runs: nothing should change.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liest den EQ, sichert eine Kopie und schreibt genau dieselben Werte zurück. Lass dabei Musik laufen: Es sollte sich nichts ändern."
+          }
+        }
+      }
+    },
+    "How does the music sound now?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie klingt die Musik jetzt?"
+          }
+        }
+      }
+    },
+    "Now save the report and send it, the result is in it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichere jetzt den Bericht und schick ihn, das Ergebnis steht darin."
+          }
+        }
+      }
+    },
+    "Write the EQ back unchanged?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ unverändert zurückschreiben?"
+          }
+        }
+      }
+    },
+    "This is the first time FlyEQ writes to earbuds with this chip. It sends the command the HBluetooth app uses when you pick an EQ, with the values your earbuds have now. It has not been tried before, so a risk remains. Keep the earbuds connected until it is done.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ schreibt zum ersten Mal auf Earbuds mit diesem Chip. Es sendet den Befehl, den die HBluetooth-App beim Auswählen eines EQs nutzt, mit den Werten, die deine Earbuds gerade haben. Das wurde noch nie ausprobiert, ein Restrisiko bleibt also. Lass die Earbuds verbunden, bis der Test fertig ist."
+          }
+        }
+      }
+    },
+    "The earbuds could not be reached. Nothing was written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Earbuds waren nicht erreichbar. Es wurde nichts geschrieben."
+          }
+        }
+      }
+    },
+    "Nothing was written: the EQ could not be read twice in the same way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurde nichts geschrieben: Der EQ ließ sich nicht zweimal gleich lesen."
+          }
+        }
+      }
+    },
+    "Written. The earbuds report the same EQ as before.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschrieben. Die Earbuds melden denselben EQ wie vorher."
+          }
+        }
+      }
+    },
+    "Written, but the earbuds now report a different EQ. Put them in the case for a moment and send the report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschrieben, aber die Earbuds melden jetzt einen anderen EQ. Leg sie kurz ins Case und schick den Bericht."
+          }
+        }
+      }
+    },
+    "Written, but the EQ could not be read afterwards. Put the earbuds in the case for a moment and send the report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschrieben, aber der EQ ließ sich danach nicht lesen. Leg die Earbuds kurz ins Case und schick den Bericht."
+          }
+        }
+      }
+    },
+    "The earbuds refused the command. Their EQ is as before.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Earbuds haben den Befehl abgelehnt. Ihr EQ ist wie vorher."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

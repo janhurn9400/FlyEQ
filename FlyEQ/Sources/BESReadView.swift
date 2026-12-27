@@ -11,6 +11,10 @@ struct BESReadSection: View {
     @State private var asking = false
     @State private var rows: [(String, String)] = []
     @State private var errorText: String?
+    #if BES_WRITE_TEST
+    /// Set once the custom EQ could be read: only then is the write-back test offered.
+    @State private var readable: BESWriteBackTest.Target?
+    #endif
 
     /// The section appears only once a BES device is in the report. Prefer the one that actually exposes the BES
     /// control service (the scanned control GATT, e.g. "CsPro2 Hyb"), not just any BES-guessed device — the connected
@@ -49,6 +53,9 @@ struct BESReadSection: View {
                 ForEach(rows, id: \.0) { row in
                     LabeledContent(row.0, value: row.1).font(.app(.footnote))
                 }
+                #if BES_WRITE_TEST
+                if let readable, !running { BESWriteBackTest(probe: probe, target: readable) }
+                #endif
             }
             .padding(12)
             .background(AppColor.card, in: .rect(cornerRadius: 12, style: .continuous))
@@ -65,6 +72,9 @@ struct BESReadSection: View {
         running = true
         errorText = nil
         rows = []
+        #if BES_WRITE_TEST
+        readable = nil
+        #endif
         defer { running = false }
         do {
             let result = try await BESReadProbe().read(name: device.name, identifiers: candidateIdentifiers)
@@ -84,6 +94,11 @@ struct BESReadSection: View {
             }
             // An answer at all is the strongest hint these really are BES buds that speak this protocol.
             probe.attachProbe(name: result.deviceName ?? device.name, guess: "bes", probe: map)
+            #if BES_WRITE_TEST
+            let custom = result.answers.first { $0.read == .customEq }?.bytes
+            readable = custom.flatMap(BES.parseEQ) == nil ? nil : .init(
+                name: result.deviceName ?? device.name, searchName: device.name, identifiers: candidateIdentifiers, answers: map)
+            #endif
         } catch BESReadProbe.ProbeError.notFound {
             errorText = String(localized: "No connected earbuds with a BES service were found.")
         } catch BESReadProbe.ProbeError.bluetoothOff {

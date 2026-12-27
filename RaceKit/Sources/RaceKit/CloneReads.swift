@@ -357,6 +357,25 @@ public enum BES {
     /// Read-only allowlist: exactly the five getter frames, nothing else.
     public enum Guard {
         public static func check(_ frame: [UInt8]) -> Bool { Read.allCases.contains { $0.frame == frame } }
+
+        /// The one approved write (2026-12-27, for the write-back test alone): the custom EQ exactly as `reply`, just
+        /// read from these earbuds, holds it. Any other value, length or command is refused.
+        public static func checkWriteBack(_ frame: [UInt8], of reply: [UInt8]) -> Bool {
+            guard let allowed = writeBackFrame(of: reply) else { return false }
+            return frame == allowed
+        }
+    }
+
+    /// Writes the custom EQ back unchanged: `33 01 15 <payload length u16 BE> <payload>`, the payload copied byte for
+    /// byte from a valid `customEq` reply. HBluetooth sends the same command whenever an EQ is picked
+    /// (`setsCustomEqualizationWithArray:HasData:`). There is no way to pass in values of our own.
+    static func writeBackFrame(of reply: [UInt8]) -> [UInt8]? {
+        guard let eq = parseEQ(reply), reply[3] == 0x32, !eq.bands.isEmpty else { return nil }
+        let payload = Array(reply[9..<(reply.count - 1)])
+        let body: [UInt8] = [0x33, 0x01, 0x15, UInt8(payload.count >> 8), UInt8(payload.count & 0xFF)] + payload
+        guard body.count + 1 <= 0xFF else { return nil }
+        let framed = frame(body: body)
+        return framed + [crc8Maxim(framed)]
     }
 
     /// Mirror of HBluetooth's `getDeviceElectricityModelWithData:`: offsets 8/9/10, each masked with `0x7f` =

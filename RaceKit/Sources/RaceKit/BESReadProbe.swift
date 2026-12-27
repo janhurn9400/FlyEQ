@@ -15,9 +15,9 @@ import Foundation
 ///
 /// It uses its own central (the audio link stays as it is), discovers the service, subscribes to the RX notify
 /// characteristic, writes **only** the getter frames from `BES.Read` — each one checked against `BES.Guard` first —
-/// collects the raw reply, and disconnects. It never writes a setter and never sends anything the guard does not
-/// allow. Approved by the maintainer 2026-12-20 (docs/protocol.md → "BES2600 earbuds"). Not yet verified on real
-/// BES hardware.
+/// collects the raw reply, and disconnects. Approved by the maintainer 2026-12-20 (docs/protocol.md → "BES2600
+/// earbuds"), answered by real earbuds 2026-12-26. The only write is `writeBackEQ`: the custom EQ just read,
+/// unchanged. Nothing goes out that the guard does not allow.
 @MainActor
 public final class BESReadProbe: NSObject {
     public enum ProbeError: Error, Sendable, Equatable {
@@ -46,6 +46,7 @@ public final class BESReadProbe: NSObject {
     private var tx: CBCharacteristic?
     private var rx: CBCharacteristic?
     private var replyBuffer: [UInt8] = []
+    private var writeAccepted: Bool?        // the Bluetooth acknowledgement of the last write
 
     private var waiter: CheckedContinuation<Bool, Never>?
     private var waiterID = 0
@@ -75,20 +76,33 @@ public final class BESReadProbe: NSObject {
     /// peripheral here. Each candidate is tried and kept only if it actually offers the BES service.
     public func read(name: String? = nil, identifiers: [UUID] = [],
                      _ reads: [BES.Read] = BES.Read.allCases) async throws(ProbeError) -> Result {
+        try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> Result in
+            var answers: [Answer] = []
+            for read in reads {
+                let reply = try await self.ask(read)
+                answers.append(Answer(read: read, bytes: reply, crcOK: reply.map(BES.replyCRCValid)))
+            }
+            return Result(deviceName: self.current?.name, answers: answers)
+        }
+    }
+
+    /// Finds the earbuds, connects, runs `work` on the open channel and disconnects again.
+    private func reach<T: Sendable>(name: String?, identifiers: [UUID],
+                                    _ work: @MainActor () async throws(ProbeError) -> T) async throws(ProbeError) -> T {
         let central = try await poweredCentral()
         wantName = name
         // 1) Fast path: a peripheral already connected as a BLE central that offers the BES service.
         for p in central.retrieveConnectedPeripherals(withServices: [Self.service]) {
-            if let r = try await attempt(p, reads: reads) { return r }
+            if let r = try await attempt(p, work) { return r }
         }
         // 2) Peripherals the survey already found (the control GATT isn't discoverable by a service/name scan).
         if !identifiers.isEmpty {
             for p in central.retrievePeripherals(withIdentifiers: identifiers) {
-                if let r = try await attempt(p, reads: reads) { return r }
+                if let r = try await attempt(p, work) { return r }
             }
         }
         // 3) Last resort: the buds are connected as classic audio, so scan for the advertiser and connect.
-        if let p = await scan(seconds: 12), let r = try await attempt(p, reads: reads) {
+        if let p = await scan(seconds: 12), let r = try await attempt(p, work) {
             return r
         }
         throw .notFound
@@ -137,9 +151,10 @@ public final class BESReadProbe: NSObject {
         }
     }
 
-    /// Connects to `p`, and if it offers the BES control service, runs the getters on it. Returns nil (no throw) when
+    /// Connects to `p`, and if it offers the BES control service, runs `work` on it. Returns nil (no throw) when
     /// the peripheral can't be connected or doesn't have the service, so the caller can try the next candidate.
-    private func attempt(_ p: CBPeripheral, reads: [BES.Read]) async throws(ProbeError) -> Result? {
+    private func attempt<T: Sendable>(_ p: CBPeripheral,
+                                      _ work: @MainActor () async throws(ProbeError) -> T) async throws(ProbeError) -> T? {
         guard let central else { throw .bluetoothUnavailable }
         p.delegate = self
         current = p
@@ -162,24 +177,76 @@ public final class BESReadProbe: NSObject {
         let chars = service.characteristics ?? []
         tx = chars.first { $0.uuid == Self.txUUID }
         rx = chars.first { $0.uuid == Self.rxUUID }
-        guard let tx, let rx else { return nil }
+        guard tx != nil, let rx else { return nil }
 
         _ = await wait(seconds: 5) { p.setNotifyValue(true, for: rx) }
 
-        let writeType: CBCharacteristicWriteType =
-            tx.properties.contains(.write) ? .withResponse : .withoutResponse
+        return try await work()
+    }
 
-        var answers: [Answer] = []
-        for read in reads {
-            let frame = read.frame
-            // Belt and braces: only getters this class produces, but the guard decides, never the loop.
-            guard BES.Guard.check(frame) else { throw .blocked }
-            replyBuffer = []
-            _ = await wait(seconds: 3) { p.writeValue(Data(frame), for: tx, type: writeType) }
-            let reply = replyBuffer.isEmpty ? nil : replyBuffer
-            answers.append(Answer(read: read, bytes: reply, crcOK: reply.map(BES.replyCRCValid)))
+    /// Sends one getter and returns the raw reply.
+    private func ask(_ read: BES.Read) async throws(ProbeError) -> [UInt8]? {
+        let frame = read.frame
+        // Belt and braces: only getters this class produces, but the guard decides, never the caller.
+        guard BES.Guard.check(frame) else { throw .blocked }
+        return await exchange(frame)
+    }
+
+    /// Puts a frame on the wire and collects the reply. Callers check the guard first.
+    private func exchange(_ frame: [UInt8]) async -> [UInt8]? {
+        guard let p = current, let tx, p.state == .connected else { return nil }
+        let type: CBCharacteristicWriteType = tx.properties.contains(.write) ? .withResponse : .withoutResponse
+        replyBuffer = []
+        writeAccepted = nil
+        _ = await wait(seconds: 3) { p.writeValue(Data(frame), for: tx, type: type) }
+        return replyBuffer.isEmpty ? nil : replyBuffer
+    }
+
+    // MARK: Write-back test
+
+    /// What the write-back test saw. Replies are raw.
+    public struct WriteBack: Sendable {
+        public enum Outcome: Sendable, Equatable {
+            case notSent        // the EQ could not be read twice the same: nothing was written
+            case refused        // Bluetooth refused the write, and the EQ is as before
+            case unchanged      // written, and it reads back identically
+            case changed        // written, but something else reads back
+            case noReadBack     // written, but the EQ could not be read afterwards
         }
-        return Result(deviceName: p.name, answers: answers)
+
+        public let deviceName: String?
+        public let outcome: Outcome
+        public let before: [UInt8]?
+        public let sent: [UInt8]?
+        /// Whether the Bluetooth write was acknowledged (nil = no word).
+        public let accepted: Bool?
+        public let answer: [UInt8]?
+        public let after: [UInt8]?
+    }
+
+    /// Approved 2026-12-27 for this test alone: reads the custom EQ twice, hands it to `backUp`, writes exactly the
+    /// same bytes back once and reads again. Never retries the write and never sends any other value.
+    public func writeBackEQ(name: String? = nil, identifiers: [UUID] = [],
+                            backUp: @MainActor ([UInt8]) -> Bool) async throws(ProbeError) -> WriteBack {
+        try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> WriteBack in
+            let device = self.current?.name
+            let first = try await self.ask(.customEq)
+            let second = try await self.ask(.customEq)
+            guard let before = first, before == second, let frame = BES.writeBackFrame(of: before), backUp(before) else {
+                return WriteBack(deviceName: device, outcome: .notSent, before: first, sent: nil, accepted: nil,
+                                 answer: nil, after: second)
+            }
+            guard BES.Guard.checkWriteBack(frame, of: before) else { throw .blocked }
+            let answer = await self.exchange(frame)
+            let accepted = self.writeAccepted
+            try? await Task.sleep(for: .seconds(1))
+            var after = try await self.ask(.customEq)
+            if after.flatMap(BES.parseEQ) == nil { after = try await self.ask(.customEq) }
+            let outcome: WriteBack.Outcome = after.flatMap(BES.parseEQ) == nil ? .noReadBack
+                : after != before ? .changed : accepted == false ? .refused : .unchanged
+            return WriteBack(deviceName: device, outcome: outcome, before: before, sent: frame, accepted: accepted,
+                             answer: answer, after: after)
+        }
     }
 
     /// Runs `start` and waits until a callback calls `finish`, or the time runs out (returns false).
@@ -262,6 +329,8 @@ extension BESReadProbe: @preconcurrency CBPeripheralDelegate {
 
     public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
         // The reply comes on the RX notify, not here; nothing to finish on a write ack.
+        guard peripheral === current, characteristic.uuid == Self.txUUID else { return }
+        writeAccepted = error == nil
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {

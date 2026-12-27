@@ -90,6 +90,27 @@ struct BESReadsTests {
         #expect(BES.parseEQ([]) == nil)
     }
 
+    @Test func writeBackSendsOnlyWhatWasRead() throws {
+        let f = try #require(Self.fixture()["eq"] as? [String: Any])
+        let reply = Self.bytes(f["custom"] as! String)
+        let frame = try #require(BES.writeBackFrame(of: reply))
+        #expect(frame == Self.bytes(f["writeBack"] as! String))
+        #expect(BES.replyCRCValid(frame) && Int(frame[2]) == frame.count - 3)
+        #expect(Array(frame[8..<(frame.count - 1)]) == Array(reply[9..<(reply.count - 1)]))
+        #expect(BES.Guard.checkWriteBack(frame, of: reply))
+        #expect(!BES.Guard.check(frame))   // the read allowlist stays read only
+        // Every single changed byte is refused, even with a matching checksum.
+        for i in 0..<(frame.count - 1) {
+            var other = Array(frame.dropLast()); other[i] ^= 1
+            #expect(!BES.Guard.checkWriteBack(other + [BES.crc8Maxim(other)], of: reply))
+        }
+        // No write from the normal EQ, a broken reply or another command's reply.
+        #expect(BES.writeBackFrame(of: Self.bytes(f["normal"] as! String)) == nil)
+        #expect(BES.writeBackFrame(of: Array(reply.dropLast())) == nil)
+        #expect(BES.writeBackFrame(of: Self.bytes("A500092101000003646464E7")) == nil)
+        #expect(!BES.Guard.checkWriteBack([], of: []))
+    }
+
     @Test func detectionSpotsTheBESService() {
         let services = [GATTService(uuid: UnknownDevice.normalizedUUID(BES.serviceUUID), primary: true, characteristics: [])]
         #expect(UnknownDevice.gattGuess(services: services) == "bes")
