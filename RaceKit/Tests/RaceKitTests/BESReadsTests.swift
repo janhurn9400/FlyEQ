@@ -112,96 +112,186 @@ struct BESReadsTests {
         #expect(!BES.Guard.checkWriteBack([], of: []))
     }
 
-    @Test func bassTestLowersOnlyTwoBands() throws {
-        let f = try #require(Self.fixture()["eq"] as? [String: Any])
-        let reply = Self.bytes(f["custom"] as! String)
-        let frame = try #require(BES.bassTestFrame(of: reply))
-        #expect(frame == Self.bytes(f["bassTest"] as! String))
-        #expect(BES.Guard.checkBassTest(frame, of: reply))
-        #expect(!BES.Guard.checkWriteBack(frame, of: reply) && !BES.Guard.check(frame))
-        for i in 0..<(frame.count - 1) {
-            var other = Array(frame.dropLast()); other[i] ^= 1
-            #expect(!BES.Guard.checkBassTest(other + [BES.crc8Maxim(other)], of: reply))
-        }
-        let lowered = try #require(BES.loweredReply(of: reply))
-        #expect(lowered == Self.bytes(f["bassTestReply"] as! String))   // what the real earbuds reported
-        let was = try #require(BES.parseEQ(reply)), now = try #require(BES.parseEQ(lowered))
-        #expect(now.bands.map(\.gain) == [-11, -11] + was.bands.dropFirst(2).map(\.gain))
-        #expect(BES.differsOnlyInTestBands(lowered, reply))
-        #expect(BES.bassTestFrame(of: lowered) == nil)   // already low: never raises, never a second backup
-        #expect(BES.bassTestFrame(of: Self.bytes(f["normal"] as! String)) == nil)
+    static func customEQ() throws -> [UInt8] {
+        bytes(try #require(Self.fixture()["eq"] as? [String: Any])["custom"] as! String)
     }
 
-    /// Simulated earbuds for the bass test.
+    static func changes(_ gains: [Double]) -> [PEQBand] {
+        zip([32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000], gains).map { PEQBand(frequency: $0, gain: $1, q: 1.4) }
+    }
+
+    /// A reply with single float32 values replaced (payload offset: 0/4 total gain, 12 + 16n: type, gain, frequency, Q).
+    static func patched(_ reply: [UInt8], _ values: [Int: Float]) -> [UInt8] {
+        var r = Array(reply.dropLast())
+        for (at, v) in values { for i in 0..<4 { r[9 + at + i] = UInt8(truncatingIfNeeded: v.bitPattern >> (8 * UInt32(i))) } }
+        return r + [BES.crc8Maxim(r)]
+    }
+
+    @Test func eqGuardHoldsEveryLimit() throws {
+        let original = try Self.customEQ()
+        func allowed(_ values: [Int: Float]) -> Bool {
+            BES.setFrame(for: Self.patched(original, values)).map { BES.Guard.checkEQ($0, of: original) } ?? false
+        }
+        #expect(allowed([:]) && allowed([16: -11, 32: -11]))   // unchanged, and the finished bass test
+        #expect(allowed([16: -12]) && !allowed([16: -12.1]))
+        // Loud bands need a lower total gain; more than 12 dB is refused even then.
+        #expect(!allowed([16: 6]) && allowed([0: -5, 4: -5, 16: 6]))
+        #expect(!allowed([0: -5, 4: -5, 48: 12.1]))
+        #expect(!allowed([0: 2.1, 4: 2.1, 16: -12]) && !allowed([0: -5.1, 4: -5.1]) && !allowed([0: 1]))   // total gain, one side only
+        #expect(!allowed([20: 19]) && !allowed([20: 20001]) && allowed([20: 20]))
+        #expect(!allowed([24: 0.29]) && !allowed([24: 5.1]) && allowed([24: 0.3]))
+        #expect(!allowed([16: .nan]) && !allowed([20: .infinity]))
+        #expect(!allowed([12: Float(bitPattern: 0)]) && !allowed([12: Float(bitPattern: 2)]))   // other filter types
+        #expect(!allowed([8: Float(bitPattern: 9)]))                                             // band count
+
+        // Header, length and checksum are fixed.
+        let frame = try #require(BES.setFrame(for: original))
+        for i in 0..<8 {
+            var other = Array(frame.dropLast()); other[i] ^= 1
+            #expect(!BES.Guard.checkEQ(other + [BES.crc8Maxim(other)], of: original))
+        }
+        #expect(!BES.Guard.checkEQ(Array(frame.dropLast()) + [frame.last! ^ 1], of: original))
+        #expect(!BES.Guard.checkEQ([], of: original) && !BES.Guard.checkEQ(frame, of: []) && !BES.Guard.check(frame))
+        #expect(BES.tunable(Self.patched(original, [16: 13])) == nil)
+        #expect(BES.tunable(Self.bytes(try #require(Self.fixture()["eq"] as? [String: Any])["normal"] as! String)) == nil)
+    }
+
+    @Test func tunedEQFollowsTheSlidersAndStaysInside() throws {
+        let original = try Self.customEQ(), was = try #require(BES.tunable(original))
+        #expect(BES.tuned(original, changes: [])?.reply == original)
+        #expect(BES.tuned(original, changes: Self.changes(Array(repeating: 0, count: 10)))?.reply == original)
+        let sets: [[Double]] = [
+            [-6, -6, 0, 0, 0, 0, 0, 0, 0, 0], [3, 3, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 3, 3, 0],
+            [4, 2, 0, -2, -3, -2, 0, 2, 4, 5], [6, 6, 0, 0, 0, 0, 0, 0, 0, 0],
+        ]
+        for gains in sets {
+            let t = try #require(BES.tuned(original, changes: Self.changes(gains))), eq = try #require(BES.parseEQ(t.reply))
+            #expect(BES.Guard.checkEQ(try #require(BES.setFrame(for: t.reply)), of: original) && t.share == 1, "\(gains)")
+            // Same shape as asked for, whatever the overall level.
+            let want = zip(was.responseDB, AirohaPEQ.responseDB(Self.changes(gains), at: PEQFit.grid)).map(+)
+            let diff = zip(PEQFit.grid, zip(eq.responseDB, want)).filter { (30...16000).contains($0.0) }.map { $0.1.0 - $0.1.1 }
+            #expect(diff.max()! - diff.min()! < 2.5, "\(gains): \(diff.max()! - diff.min()!)")
+        }
+        // Everything up, down and alternating: always sendable, never louder than before, and honest about the cut.
+        for gains in [Array(repeating: 12.0, count: 10), Array(repeating: -12, count: 10), (0..<10).map { $0 % 2 == 0 ? 12 : -12 },
+                      (0..<10).map { $0 % 2 == 0 ? -12 : 12 }] {
+            let t = try #require(BES.tuned(original, changes: Self.changes(gains)))
+            #expect(BES.Guard.checkEQ(try #require(BES.setFrame(for: t.reply)), of: original))
+            if gains[0] == 12 { #expect(t.share < 1) }
+        }
+    }
+
+    /// Simulated earbuds for the EQ test.
     @MainActor final class Buds {
         var eq: [UInt8]
         var writes = 0
-        var failWrites: Set<Int> = []        // these writes are lost
+        var lost: Set<Int> = []              // these writes do nothing
         var goneAfterWrite: Int?             // the connection drops after this write
-        var clamp: Float?                    // the earbuds store this for the test bands instead
+        var clampWrite: Int?                 // after this write they hold another gain than sent
         var gone = false
+        var stored: BESEQTest.Backup?
+        var canStore = true
 
         init(_ eq: [UInt8]) { self.eq = eq }
 
-        var test: BESBassTest { BESBassTest(send: { await self.receive($0) }, pause: { _ in }) }
+        /// A new connection.
+        func connect() -> BESEQTest {
+            gone = false
+            return BESEQTest(stored: stored, store: { if self.canStore { self.stored = $0 }; return self.canStore },
+                             send: { await self.receive($0) })
+        }
 
-        func receive(_ frame: [UInt8]) async -> BESBassTest.Reply {
+        func receive(_ frame: [UInt8]) async -> BESEQTest.Reply {
             if gone { return .init(bytes: nil, accepted: nil) }
             if frame == BES.Read.customEq.frame { return .init(bytes: eq, accepted: true) }
-            #expect(frame[3] == 0x33)
+            #expect(frame[3] == 0x33 && stored != nil)   // never a write without a backup
             writes += 1
             if goneAfterWrite == writes { gone = true }
-            if failWrites.contains(writes) { return .init(bytes: nil, accepted: false) }
-            var next = Array(eq[..<9]) + frame[8..<(frame.count - 1)]
-            if let clamp, writes == 1 {
-                for at in [25, 41] { for i in 0..<4 { next[at + i] = UInt8(truncatingIfNeeded: clamp.bitPattern >> (8 * UInt32(i))) } }
-            }
+            if lost.contains(writes) { return .init(bytes: nil, accepted: false) }
+            let next = Array(eq[..<9]) + frame[8..<(frame.count - 1)]
             eq = next + [BES.crc8Maxim(next)]
-            return .init(bytes: [], accepted: true)
+            if clampWrite == writes { eq = BESReadsTests.patched(eq, [16: -1.5]) }
+            return .init(bytes: BESReadsTests.bytes("A500073302150000 00FB".replacingOccurrences(of: " ", with: "")), accepted: true)
         }
     }
 
-    @MainActor @Test func bassTestRunPutsTheBackupBack() async throws {
-        let f = try #require(Self.fixture()["eq"] as? [String: Any])
-        let original = Self.bytes(f["custom"] as! String)
-        var saved: [UInt8]?
-        func run(_ b: Buds) async -> BESBassTest.Report {
-            await b.test.run(hold: .seconds(10), backUp: { saved = $0; #expect(b.writes == 0); return true }, lowered: {})
+    @MainActor @Test func eqTestAppliesAndRestores() async throws {
+        let original = try Self.customEQ(), bass = Self.changes([-6, -6]), treble = Self.changes([0, 0, 0, 0, 0, 0, 0, 0, 4, 4])
+        let buds = Buds(original)
+        var test = buds.connect()
+        #expect(await test.open() == .original && buds.writes == 0 && buds.stored?.original == original)
+        #expect(await test.apply(bass) == .applied(share: 1) && buds.eq != original)
+        #expect(await test.apply(bass) == .applied(share: 1) && buds.writes == 1)   // nothing new, nothing sent
+        let first = buds.eq
+        #expect(await test.apply(treble) == .applied(share: 1) && buds.eq != first)
+        test.close()
+        #expect(buds.stored?.original == original)   // still changed: the backup stays
+
+        // A new connection finds the changed EQ (it survived a restart) or the original.
+        test = buds.connect()
+        #expect(await test.open() == .changed)
+        #expect(await test.restore() == .restored && buds.eq == original)
+        test.close()
+        #expect(buds.stored == nil)
+        // All sliders back at zero is the original, byte for byte.
+        test = buds.connect()
+        _ = await test.open()
+        _ = await test.apply(bass)
+        #expect(await test.apply([]) == .applied(share: 1) && buds.eq == original)
+    }
+
+    @MainActor @Test func eqTestSurvivesTrouble() async throws {
+        let original = try Self.customEQ(), bass = Self.changes([-6, -6])
+        // One lost write is repeated, two are reported.
+        var buds = Buds(original); buds.lost = [1]
+        var test = buds.connect()
+        _ = await test.open()
+        #expect(await test.apply(bass) == .applied(share: 1) && buds.writes == 2)
+        buds = Buds(original); buds.lost = [1, 2]
+        test = buds.connect()
+        _ = await test.open()
+        #expect(await test.apply(bass) == .notTaken && buds.eq == original)
+
+        // Other values than sent: undone at once.
+        buds = Buds(original); buds.clampWrite = 1
+        test = buds.connect()
+        _ = await test.open()
+        #expect(await test.apply(bass) == .differs(restored: true) && buds.eq == original)
+
+        // The connection drops during a write, before or after the earbuds took it.
+        for taken in [true, false] {
+            buds = Buds(original); buds.goneAfterWrite = 2
+            if !taken { buds.lost = [2] }
+            test = buds.connect()
+            _ = await test.open()
+            _ = await test.apply(bass)
+            #expect(await test.apply(Self.changes([3, 3])) == .lost)
+            test.close()
+            test = buds.connect()
+            #expect(await test.open() == .changed && buds.stored != nil)
+            #expect(await test.restore() == .restored && buds.eq == original)
         }
 
-        var buds = Buds(original)
-        var report = await run(buds)
-        #expect(report.tookValues && report.restored && buds.eq == original && buds.writes == 2 && saved == original)
-
-        // No backup, no write.
+        // An EQ from somewhere else is left alone, unless the user asks for the saved one.
         buds = Buds(original)
-        report = await buds.test.run(hold: .zero, backUp: { _ in false }, lowered: {})
-        #expect(report.sent == nil && buds.writes == 0)
+        test = buds.connect()
+        _ = await test.open()
+        _ = await test.apply(bass)
+        let foreign = Self.patched(original, [16: -4])
+        buds.eq = foreign
+        test = buds.connect()
+        #expect(await test.open() == .otherEQ)
+        #expect(await test.apply(bass) == .refused)
+        #expect(await test.restore() == .otherEQ && buds.eq == foreign)
+        #expect(await test.restore(force: true) == .restored && buds.eq == original)
 
-        // Earbuds that limit the value: noticed, and still put back.
-        buds = Buds(original); buds.clamp = -6
-        report = await run(buds)
-        #expect(!report.tookValues && report.restored && buds.eq == original)
-
-        // The way back is lost: a new connection restores, and a second restore writes nothing more.
-        buds = Buds(original); buds.failWrites = [2]
-        report = await run(buds)
-        #expect(!report.restored && buds.eq != original)
-        #expect(await buds.test.restore(to: original) == .restored && buds.eq == original && buds.writes == 3)
-        #expect(await buds.test.restore(to: original) == .restored && buds.writes == 3)
-
-        // The connection drops while the bass is low, also with a limited value.
-        buds = Buds(original); buds.goneAfterWrite = 1; buds.clamp = -6
-        report = await run(buds)
-        #expect(report.sent != nil && !report.restored)
-        #expect(await buds.test.restore(to: original) == .unreadable)
-        buds.gone = false
-        #expect(await buds.test.restore(to: original) == .restored && buds.eq == original)
-
-        // Another EQ on the earbuds is left alone.
-        var other = Array(original.dropLast()); other[60] ^= 1
-        buds = Buds(other + [BES.crc8Maxim(other)])
-        #expect(await buds.test.restore(to: original) == .otherEQ && buds.writes == 0)
+        // No backup, no write. No EQ FlyEQ can build on, no test.
+        buds = Buds(original); buds.canStore = false
+        test = buds.connect()
+        #expect(await test.open() == .notSaved)
+        #expect(await test.apply(bass) == .refused && buds.writes == 0)
+        buds = Buds(Self.patched(original, [12: Float(bitPattern: 2)]))
+        #expect(await buds.connect().open() == .unsupported && buds.stored == nil)
     }
 
     @Test func detectionSpotsTheBESService() {

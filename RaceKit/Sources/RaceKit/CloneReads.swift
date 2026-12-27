@@ -363,57 +363,93 @@ public enum BES {
             writeBackFrame(of: reply).map { $0 == frame } ?? false
         }
 
-        /// Approved 2026-12-27 for the bass test alone: the same EQ with only 60 and 100 Hz lowered to -11 dB.
-        public static func checkBassTest(_ frame: [UInt8], of reply: [UInt8]) -> Bool {
-            bassTestFrame(of: reply).map { $0 == frame } ?? false
+        /// Approved 2026-12-27, test builds only: a custom EQ with values of our own, checked against `backup`, the
+        /// earbuds' own EQ. Exactly ten peak bands within the ranges below, a total gain that only goes down, and no
+        /// frequency louder than the loudest one of the backup.
+        public static func checkEQ(_ frame: [UInt8], of backup: [UInt8]) -> Bool {
+            guard let was = tunable(backup), frame.count == 181, replyCRCValid(frame),
+                  frame.prefix(8).elementsEqual([0xA5, 0x00, 0xB2, 0x33, 0x01, 0x15, 0x00, 0xAC]),
+                  let eq = parsePayload(Array(frame[8..<(frame.count - 1)])), eq.bands.count == bandCount else { return false }
+            return eq.bands.allSatisfy {
+                $0.type == 1 && gainRange.contains($0.gain) && frequencyRange.contains($0.frequency) && qRange.contains($0.q)
+            }
+                && eq.gainLeft >= minTotalGain && eq.gainRight >= minTotalGain
+                && eq.gainLeft <= was.gainLeft && eq.gainRight <= was.gainRight
+                && abs((was.gainLeft - eq.gainLeft) - (was.gainRight - eq.gainRight)) < 0.01
+                && eq.peakDB + Double(eq.gainLeft) <= was.peakDB + Double(was.gainLeft) + 0.05
         }
     }
 
-    /// Writes the custom EQ back unchanged. HBluetooth sends the same command whenever an EQ is picked
-    /// (`setsCustomEqualizationWithArray:HasData:`). There is no way to pass in values of our own.
-    static func writeBackFrame(of reply: [UInt8]) -> [UInt8]? {
-        customEQPayload(reply).flatMap(setEQFrame)
+    static let bandCount = 10
+    static let gainRange: ClosedRange<Float> = -12...12       // HBluetooth allows -30...30
+    static let frequencyRange: ClosedRange<Float> = 20...20000
+    static let qRange: ClosedRange<Float> = 0.3...5
+    static let minTotalGain: Float = -5                       // the lowest HBluetooth offers
+
+    /// The custom EQ of `reply` when FlyEQ can build on it: ten peak bands and values inside the ranges above.
+    static func tunable(_ reply: [UInt8]) -> EQ? {
+        guard let eq = parseEQ(reply), reply[3] == 0x32, eq.bands.count == bandCount,
+              eq.bands.allSatisfy({ $0.type == 1 && gainRange.contains($0.gain) && frequencyRange.contains($0.frequency)
+                  && qRange.contains($0.q) }),
+              min(eq.gainLeft, eq.gainRight) >= minTotalGain, max(eq.gainLeft, eq.gainRight) <= -minTotalGain else { return nil }
+        return eq
     }
 
-    static let bassTestFrequencies: [Float] = [60, 100]
-    static let bassTestGain: Float = -11
+    /// An EQ to send: the reply the earbuds give once they took it, and how much of the change fits (1 = all of it).
+    struct Tuned: Sendable {
+        let reply: [UInt8]
+        let share: Double
+    }
 
-    /// The EQ of `reply` with 60 and 100 Hz at -11 dB. Nil unless both bands are there once, are of the known type and
-    /// sit higher than that, so this can only ever lower.
-    static func bassTestFrame(of reply: [UInt8]) -> [UInt8]? { loweredPayload(of: reply).flatMap(setEQFrame) }
+    /// The EQ of `backup` with `changes` on top, fitted into the ten bands. The total gain goes down far enough that no
+    /// frequency gets louder than the loudest one was. When that takes more than the total gain can do, the changes are
+    /// scaled down together. Without changes it is the backup, byte for byte.
+    static func tuned(_ backup: [UInt8], changes: [PEQBand]) -> Tuned? {
+        guard let was = tunable(backup) else { return nil }
+        guard changes.contains(where: { $0.gain != 0 }) else { return Tuned(reply: backup, share: 1) }
+        let base = was.responseDB, change = AirohaPEQ.responseDB(changes, at: PEQFit.grid)
+        let room = Double(min(was.gainLeft, was.gainRight) - minTotalGain)
+        var share = 1.0
+        while share > 0.04 {
+            let target = zip(base, change).map { $0 + share * $1 }
+            if target.max()! - was.peakDB <= room, let reply = fitted(backup, was, target), let frame = setFrame(for: reply),
+               Guard.checkEQ(frame, of: backup) {
+                return Tuned(reply: reply, share: share)
+            }
+            share -= 0.05
+        }
+        return nil
+    }
 
-    /// The reply earbuds give when they took over the bass test exactly.
-    static func loweredReply(of reply: [UInt8]) -> [UInt8]? {
-        guard let payload = loweredPayload(of: reply) else { return nil }
-        let framed = Array(reply[..<9]) + payload
+    private static func fitted(_ backup: [UInt8], _ was: EQ, _ target: [Double]) -> [UInt8]? {
+        let starts: [[PEQBand]?] = [was.peqBands, nil]
+        let best = starts.map { PEQFit.fit(target: target, bands: bandCount, start: $0, iterations: 120) }
+            .min { PEQFit.rmsError($0, target: target) < PEQFit.rmsError($1, target: target) }!
+        let bands = best.sorted { $0.frequency < $1.frequency }.map { b in
+            EQ.Band(type: 1, gain: min(12, max(-12, Float((b.gain * 10).rounded() / 10))),
+                    frequency: min(20000, max(20, Float(b.frequency.rounded()))),
+                    q: min(5, max(0.3, Float((b.q * 100).rounded() / 100))))
+        }
+        let now = EQ(gainLeft: 0, gainRight: 0, bands: bands)
+        // The fit ignores the overall level: bring it back, then stay under the old peak.
+        let ear = zip(PEQFit.grid, zip(target, now.responseDB)).filter { (100...10000).contains($0.0) }.map { $0.1.0 - $0.1.1 }
+        let level = min(0, ear.reduce(0, +) / Double(ear.count), was.peakDB - now.peakDB)
+        let down = Float((level * 10).rounded(.down) / 10)
+        var payload = bytes(was.gainLeft + down) + bytes(was.gainRight + down) + [UInt8(bandCount), 0, 0, 0]
+        for b in bands { payload += [1, 0, 0, 0] + bytes(b.gain) + bytes(b.frequency) + bytes(b.q) }
+        let framed = Array(backup[..<9]) + payload
         return framed + [crc8Maxim(framed)]
     }
 
-    /// Both are custom EQs that match in everything except the gain of the two test bands.
-    static func differsOnlyInTestBands(_ a: [UInt8], _ b: [UInt8]) -> Bool {
-        guard let x = customEQPayload(a), let y = customEQPayload(b), x.count == y.count else { return false }
-        let free = Set(testGainOffsets(b).flatMap { $0..<($0 + 4) })
-        return x.indices.allSatisfy { free.contains($0) || x[$0] == y[$0] }
-    }
+    private static func bytes(_ v: Float) -> [UInt8] { (0..<4).map { UInt8(truncatingIfNeeded: v.bitPattern >> (8 * UInt32($0))) } }
 
-    private static func loweredPayload(of reply: [UInt8]) -> [UInt8]? {
-        guard var payload = customEQPayload(reply), let eq = parseEQ(reply) else { return nil }
-        let offsets = testGainOffsets(reply)
-        guard offsets.count == bassTestFrequencies.count,
-              bassTestFrequencies.allSatisfy({ f in
-                  let hits = eq.bands.filter { $0.frequency == f }
-                  return hits.count == 1 && hits[0].type == 1 && hits[0].gain > bassTestGain
-              }) else { return nil }
-        for at in offsets {
-            for i in 0..<4 { payload[at + i] = UInt8(truncatingIfNeeded: bassTestGain.bitPattern >> (8 * UInt32(i))) }
-        }
-        return payload
-    }
+    /// The set command that makes the earbuds report `reply`. The guards above decide whether it may go out.
+    static func setFrame(for reply: [UInt8]) -> [UInt8]? { customEQPayload(reply).flatMap(setEQFrame) }
 
-    /// Where the gains of the test bands sit in the payload.
-    private static func testGainOffsets(_ reply: [UInt8]) -> [Int] {
-        guard let eq = parseEQ(reply) else { return [] }
-        return eq.bands.indices.filter { bassTestFrequencies.contains(eq.bands[$0].frequency) }.map { 12 + 16 * $0 + 4 }
+    /// Writes the custom EQ back unchanged. HBluetooth sends the same command whenever an EQ is picked
+    /// (`setsCustomEqualizationWithArray:HasData:`).
+    static func writeBackFrame(of reply: [UInt8]) -> [UInt8]? {
+        customEQPayload(reply).flatMap(setEQFrame)
     }
 
     /// The payload of a valid `customEq` reply, byte for byte.
@@ -422,7 +458,7 @@ public enum BES {
         return Array(reply[9..<(reply.count - 1)])
     }
 
-    /// `33 01 15 <payload length u16 BE> <payload>`, framed with its checksum. Only for the two frames above.
+    /// `33 01 15 <payload length u16 BE> <payload>`, framed with its checksum.
     private static func setEQFrame(_ payload: [UInt8]) -> [UInt8]? {
         let body: [UInt8] = [0x33, 0x01, 0x15, UInt8(payload.count >> 8), UInt8(payload.count & 0xFF)] + payload
         guard body.count + 1 <= 0xFF else { return nil }
@@ -457,6 +493,13 @@ public enum BES {
         public let gainLeft: Float
         public let gainRight: Float
         public let bands: [Band]
+
+        var peqBands: [PEQBand] {
+            bands.map { PEQBand(frequency: Double($0.frequency), gain: Double($0.gain), q: Double($0.q)) }
+        }
+        /// The bands on `PEQFit.grid`, without the total gain. Assumes the usual peak filter (RBJ, 48 kHz).
+        var responseDB: [Double] { AirohaPEQ.responseDB(peqBands, at: PEQFit.grid) }
+        var peakDB: Double { responseDB.max() ?? 0 }
     }
 
     /// The reply to `normalEq` / `customEq` (first real ones: issue #13, 2026-12-26). `A5 00 <len> <31|32> 02 <sub> 00
@@ -468,10 +511,16 @@ public enum BES {
               replyCRCValid(data), data[3] == 0x31 || data[3] == 0x32, data[4] == 0x02 else { return nil }
         let payload = Array(data[head..<(data.count - 1)])
         guard Int(data[7]) << 8 | Int(data[8]) == payload.count else { return nil }
+        return parsePayload(payload)
+    }
+
+    private static func parsePayload(_ payload: [UInt8]) -> EQ? {
+        let fixed = 12
+        guard payload.count > fixed else { return nil }
         func word(_ i: Int) -> UInt32 { (0..<4).reduce(UInt32(0)) { $0 | UInt32(payload[i + $1]) << (8 * UInt32($1)) } }
         func number(_ i: Int) -> Float { Float(bitPattern: word(i)) }
         let count = Int(word(8))
-        guard payload.count == fixed + 16 * count else { return nil }
+        guard count <= 64, payload.count == fixed + 16 * count else { return nil }
         let bands = (0..<count).map { n in
             let at = fixed + 16 * n
             return EQ.Band(type: word(at), gain: number(at + 4), frequency: number(at + 8), q: number(at + 12))

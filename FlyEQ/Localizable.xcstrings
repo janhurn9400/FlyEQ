@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Disconnected. Your original EQ is on the earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getrennt. Auf den Ohrhörern ist dein ursprünglicher EQ."
+          }
+        }
+      }
+    },
+    "Disconnected. The changed EQ is still on the earbuds. Tap Restore EQ to put yours back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getrennt. Auf den Ohrhörern ist noch der geänderte EQ. Tipp auf „EQ wiederherstellen“, um deinen zurückzuholen."
+          }
+        }
+      }
+    },
     "Connect your earbuds first, then open it again: FlyEQ keeps EQs per pair of earbuds.": {
       "localizations": {
         "de": {
@@ -10409,42 +10429,12 @@
         }
       }
     },
-    "Not Sure": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht sicher"
-          }
-        }
-      }
-    },
     "Now save the report and send it, the result is in it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Sichere jetzt den Bericht und schick ihn, das Ergebnis steht darin."
-          }
-        }
-      }
-    },
-    "Bass Went Away and Came Back": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bass war weg und kam wieder"
-          }
-        }
-      }
-    },
-    "Bass Went Away and Stayed Away": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bass war weg und blieb weg"
           }
         }
       }
@@ -10459,142 +10449,12 @@
         }
       }
     },
-    "EQ bass test": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EQ-Bass-Test"
-          }
-        }
-      }
-    },
     "Restore EQ": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "EQ wiederherstellen"
-          }
-        }
-      }
-    },
-    "What did you hear?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was hast du gehört?"
-          }
-        }
-      }
-    },
-    "Lower the bass for a moment?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bass kurz absenken?"
-          }
-        }
-      }
-    },
-    "Saves the EQ, lowers the bass for about 10 seconds and then puts the saved EQ back. Play music with clear bass while it runs.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sichert den EQ, senkt den Bass für etwa 10 Sekunden ab und stellt den gesicherten EQ dann wieder her. Lass dabei Musik mit deutlichem Bass laufen."
-          }
-        }
-      }
-    },
-    "FlyEQ lowers 60 and 100 Hz to −11 dB and puts your EQ back after about 10 seconds. Writing the EQ unchanged already worked on earbuds with this chip, but these are the first changed values, so a small risk remains. Keep FlyEQ open and the earbuds in your ears until it is done.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FlyEQ senkt 60 und 100 Hz auf −11 dB ab und stellt deinen EQ nach etwa 10 Sekunden wieder her. Den EQ unverändert zu schreiben hat auf Earbuds mit diesem Chip schon geklappt, das hier sind aber die ersten geänderten Werte, ein kleines Risiko bleibt also. Lass FlyEQ offen und die Earbuds im Ohr, bis der Test fertig ist."
-          }
-        }
-      }
-    },
-    "Reading and saving the EQ …": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EQ wird gelesen und gesichert …"
-          }
-        }
-      }
-    },
-    "The bass should be low now. Listen!": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Bass sollte jetzt leise sein. Hör hin!"
-          }
-        }
-      }
-    },
-    "Putting your EQ back …": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein EQ wird wiederhergestellt …"
-          }
-        }
-      }
-    },
-    "Your EQ is not back yet. Connect the earbuds and tap Restore EQ.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein EQ ist noch nicht wiederhergestellt. Verbinde die Earbuds und tippe auf „EQ wiederherstellen“."
-          }
-        }
-      }
-    },
-    "Nothing was written: the EQ could not be read reliably or does not fit the test.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Es wurde nichts geschrieben: Der EQ ließ sich nicht zuverlässig lesen oder passt nicht zum Test."
-          }
-        }
-      }
-    },
-    "Done. The earbuds took the change, and your EQ is back.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fertig. Die Earbuds haben die Änderung übernommen, und dein EQ ist wieder da."
-          }
-        }
-      }
-    },
-    "Your EQ is back. The earbuds did not report the lower bass as sent.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein EQ ist wieder da. Die Earbuds haben den abgesenkten Bass nicht so gemeldet, wie er gesendet wurde."
-          }
-        }
-      }
-    },
-    "The earbuds now hold a different EQ. FlyEQ left it as it is.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf den Earbuds ist jetzt ein anderer EQ. FlyEQ hat ihn nicht verändert."
           }
         }
       }
@@ -10615,6 +10475,366 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das hat nicht geklappt. Leg die Earbuds kurz ins Case, verbinde sie wieder und tippe auf „EQ wiederherstellen“. Du kannst deinen EQ auch in der HBluetooth-App auswählen."
+          }
+        }
+      }
+    },
+    "EQ test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ-Test"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinden"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trennen"
+          }
+        }
+      }
+    },
+    "Saves the EQ on your earbuds, then lets you change it with ten sliders. At 0 everything sounds as before. Start with small changes and a low volume.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichert den EQ deiner Ohrhörer, danach kannst du ihn mit zehn Reglern ändern. Bei 0 klingt alles wie vorher. Fang mit kleinen Änderungen und niedriger Lautstärke an."
+          }
+        }
+      }
+    },
+    "Connected. Move a slider and listen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden. Beweg einen Regler und hör hin."
+          }
+        }
+      }
+    },
+    "The earbuds now hold a different EQ than the one FlyEQ saved. Nothing was written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf den Ohrhörern ist jetzt ein anderer EQ als der, den FlyEQ gesichert hat. Es wurde nichts geschrieben."
+          }
+        }
+      }
+    },
+    "The EQ could not be read. Nothing was written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der EQ konnte nicht gelesen werden. Es wurde nichts geschrieben."
+          }
+        }
+      }
+    },
+    "The EQ on these earbuds does not fit this test. Nothing was written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der EQ dieser Ohrhörer passt nicht zu diesem Test. Es wurde nichts geschrieben."
+          }
+        }
+      }
+    },
+    "The EQ could not be saved. Nothing was written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der EQ konnte nicht gesichert werden. Es wurde nichts geschrieben."
+          }
+        }
+      }
+    },
+    "Taken over, but only %@ of the change: more would play louder than your EQ did.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernommen, aber nur %@ der Änderung: Mehr wäre lauter als dein bisheriger EQ."
+          }
+        }
+      }
+    },
+    "Taken over exactly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genau so übernommen."
+          }
+        }
+      }
+    },
+    "The earbuds did not take the change.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ohrhörer haben die Änderung nicht übernommen."
+          }
+        }
+      }
+    },
+    "The earbuds reported other values than sent. Your EQ is back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ohrhörer haben andere Werte gemeldet als gesendet. Dein EQ ist wieder da."
+          }
+        }
+      }
+    },
+    "The earbuds reported other values than sent. Tap Restore EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ohrhörer haben andere Werte gemeldet als gesendet. Tipp auf „EQ wiederherstellen“."
+          }
+        }
+      }
+    },
+    "This change is outside the limits. Nothing was written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Änderung liegt außerhalb der Grenzen. Es wurde nichts geschrieben."
+          }
+        }
+      }
+    },
+    "The connection was lost. Connect again, your saved EQ is kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung ist abgebrochen. Verbinde neu, dein gesicherter EQ bleibt erhalten."
+          }
+        }
+      }
+    },
+    "Your EQ is back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein EQ ist wieder da."
+          }
+        }
+      }
+    },
+    "The earbuds keep the EQ they have.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ohrhörer behalten ihren jetzigen EQ."
+          }
+        }
+      }
+    },
+    "Sounds as Set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klingt wie eingestellt"
+          }
+        }
+      }
+    },
+    "Distortion or Dropouts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verzerrt oder setzt aus"
+          }
+        }
+      }
+    },
+    "Sounds Different Than Set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klingt anders als eingestellt"
+          }
+        }
+      }
+    },
+    "Put Saved EQ Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesicherten EQ zurückschreiben"
+          }
+        }
+      }
+    },
+    "Keep This EQ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen EQ behalten"
+          }
+        }
+      }
+    },
+    "Change the EQ on the earbuds?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ auf den Ohrhörern ändern?"
+          }
+        }
+      }
+    },
+    "FlyEQ saves your EQ first and only writes EQ values within fixed limits. Lowering the bass and putting the EQ back worked on earbuds with this chip, raising bands is new, so a small risk remains. When you are done, tap Restore EQ before you disconnect.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ sichert zuerst deinen EQ und schreibt nur EQ-Werte innerhalb fester Grenzen. Bass absenken und den EQ zurückschreiben hat auf Ohrhörern mit diesem Chip geklappt, Anheben ist neu, ein kleines Risiko bleibt also. Wenn du fertig bist, tipp vor dem Trennen auf „EQ wiederherstellen“."
+          }
+        }
+      }
+    },
+    "Put the saved EQ back?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesicherten EQ zurückschreiben?"
+          }
+        }
+      }
+    },
+    "Put Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurückschreiben"
+          }
+        }
+      }
+    },
+    "This replaces the EQ the earbuds hold now. Only do this if these are the same earbuds you started the test with.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ersetzt den EQ, der jetzt auf den Ohrhörern ist. Mach das nur, wenn es dieselben Ohrhörer sind, mit denen du den Test begonnen hast."
+          }
+        }
+      }
+    },
+    "Check Restart": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neustart prüfen"
+          }
+        }
+      }
+    },
+    "Check Now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt prüfen"
+          }
+        }
+      }
+    },
+    "Shows whether the earbuds keep the changed EQ when they are switched off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt, ob die Ohrhörer den geänderten EQ nach dem Ausschalten behalten."
+          }
+        }
+      }
+    },
+    "Put both earbuds in the case, close it for 10 seconds, take them out and wait until they are connected. Then tap Check Now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leg beide Ohrhörer ins Case, schließ es für 10 Sekunden, nimm sie heraus und warte, bis sie verbunden sind. Tipp dann auf „Jetzt prüfen“."
+          }
+        }
+      }
+    },
+    "The earbuds kept the changed EQ after the restart.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ohrhörer haben den geänderten EQ nach dem Neustart behalten."
+          }
+        }
+      }
+    },
+    "After the restart the earbuds play the original EQ again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Neustart spielen die Ohrhörer wieder den ursprünglichen EQ."
+          }
+        }
+      }
+    },
+    "After the restart the earbuds hold a different EQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Neustart ist ein anderer EQ auf den Ohrhörern."
+          }
+        }
+      }
+    },
+    "How does it sound?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie klingt es?"
           }
         }
       }

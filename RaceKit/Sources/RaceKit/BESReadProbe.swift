@@ -16,7 +16,7 @@ import Foundation
 /// It uses its own central (the audio link stays as it is), discovers the service, subscribes to the RX notify
 /// characteristic, writes **only** the getter frames from `BES.Read` — each one checked against `BES.Guard` first —
 /// collects the raw reply, and disconnects. Approved by the maintainer 2026-12-20 (docs/protocol.md → "BES2600
-/// earbuds"), answered by real earbuds 2026-12-26. The only writes are those of `BESBassTest`. Nothing
+/// earbuds"), answered by real earbuds 2026-12-26. The only writes are those of `BESEQTest`. Nothing
 /// goes out that the guard does not allow.
 @MainActor
 public final class BESReadProbe: NSObject {
@@ -202,32 +202,18 @@ public final class BESReadProbe: NSObject {
         return replyBuffer.isEmpty ? nil : replyBuffer
     }
 
-    // MARK: Bass test
+    // MARK: EQ test
 
-    /// One connection for the whole test, see `BESBassTest.run`.
-    public func bassTest(name: String? = nil, identifiers: [UUID] = [], hold: Duration = .seconds(10),
-                         backUp: @MainActor ([UInt8]) -> Bool,
-                         lowered: @MainActor () -> Void) async throws(ProbeError) -> BESBassTest.Report {
-        try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> BESBassTest.Report in
-            var report = await self.wiredTest.run(hold: hold, backUp: backUp, lowered: lowered)
-            report.deviceName = self.current?.name
-            return report
+    /// Opens one connection and hands it to `work` as an EQ test (`BESEQTest`); it closes when `work` returns.
+    public func eqTest(name: String? = nil, identifiers: [UUID] = [], stored: BESEQTest.Backup?,
+                       store: @escaping @MainActor (BESEQTest.Backup?) -> Bool,
+                       _ work: @MainActor (BESEQTest) async -> Void) async throws(ProbeError) {
+        try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> Void in
+            await work(BESEQTest(stored: stored, store: store, send: { frame in
+                let bytes = await self.exchange(frame)
+                return .init(bytes: bytes, accepted: self.writeAccepted)
+            }))
         }
-    }
-
-    /// Puts the backup of an interrupted bass test back, on a new connection.
-    public func restoreEQ(name: String? = nil, identifiers: [UUID] = [],
-                          to backup: [UInt8]) async throws(ProbeError) -> BESBassTest.Restore {
-        try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> BESBassTest.Restore in
-            await self.wiredTest.restore(to: backup)
-        }
-    }
-
-    private var wiredTest: BESBassTest {
-        BESBassTest(send: { frame in
-            let bytes = await self.exchange(frame)
-            return .init(bytes: bytes, accepted: self.writeAccepted)
-        }, pause: { try? await Task.sleep(for: $0) })
     }
 
     /// Runs `start` and waits until a callback calls `finish`, or the time runs out (returns false).
