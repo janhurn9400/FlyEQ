@@ -177,6 +177,7 @@ class TestPopup(unittest.TestCase):
         max_, pro = bytes.fromhex("0719010a200209"), bytes.fromhex("070f001420020000000001353535643900")
         self.assertEqual(pt.signal_model({pt.APPLE: max_}), "MAX")
         self.assertEqual(pt.signal_model({pt.APPLE: pro}), "short signal, Pro 2, from 02:00:00:00:00:01")
+        self.assertEqual(pt.signal_model({pt.APPLE: bytes.fromhex("0719011f20020980815440022a2a00e9")}), "MAX")
         self.assertIn("02 20", pt.signal_model({pt.APPLE: bytes.fromhex("070f000220")}))
         for other in ({}, {pt.APPLE: b"\x10\x05\x01\x02\x03"}, {pt.APPLE: b"\x07"}, {0x0094: max_}):
             self.assertIsNone(pt.signal_model(other))

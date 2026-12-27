@@ -168,8 +168,9 @@ async def session(log) -> PopupSession:
 
 
 APPLE = 0x004C
-# Model bytes in the pop-up signal, as in the firmware templates of the Max V3 TB and the Pro 2 V5.3 TB.
-SIGNAL_MODELS = {b"\x0a\x20": "MAX", b"\x14\x20": "Pro 2"}
+# Model bytes in the pop-up signal. A Max V3 TB sends 1f 20 (USB-C model, seen 2026-12-28 on leaving the case); its
+# firmware template holds 0a 20 (first model).
+SIGNAL_MODELS = {b"\x0a\x20": "MAX", b"\x1f\x20": "MAX", b"\x14\x20": "Pro 2"}
 
 
 def signal_model(manufacturer: dict[int, bytes]) -> str | None:
@@ -200,7 +201,7 @@ async def run_signal(log, seconds: float = 60) -> None:
         if seen[key] == 1:
             log("RX", f"Pop-up signal: {model}, {adv.rssi} dBm", d)
 
-    print(f"Listening for {seconds:.0f} s. Switch the headphones on now, right next to this Mac.")
+    print(f"Listening for {seconds:.0f} s. Put the headphones into the case, wait 10 s, take them out.")
     async with BleakScanner(detection_callback=found):
         await asyncio.sleep(seconds)
     hits = sum(n for (_, model, _), n in seen.items() if model == "MAX")
