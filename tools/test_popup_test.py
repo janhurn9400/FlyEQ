@@ -141,6 +141,37 @@ class TestPopup(unittest.TestCase):
         self.assertEqual(len(fake.writes), 1)
         self.assertTrue(self.state.exists())
 
+    def test_session_keeps_the_max_open_and_survives_closing_errors(self):
+        closed = []
+
+        class Client:
+            is_connected = True
+
+            def __init__(self, name):
+                self.name = name
+
+            async def disconnect(self):
+                closed.append(self.name)
+                raise RuntimeError("Unknown error")
+
+        async def enter(s):
+            s.client = Client(s.args.address)
+            return s
+
+        async def info(s):
+            return bytes.fromhex(INFO if s.args.address == "max" else INFO.replace("0981", "0945"))
+
+        async def devices():
+            return [mock.Mock(address="other"), mock.Mock(address="max")]
+
+        async def run():
+            async with await pt.session(lambda *a, **k: None) as s:
+                self.assertEqual((s.args.address, closed), ("max", ["other"]))
+        with mock.patch.object(rc, "connected_race_devices", devices), \
+                mock.patch.object(rc.Session, "__aenter__", enter), mock.patch.object(rc.Session, "read_info", info):
+            asyncio.run(run())
+        self.assertEqual(closed, ["other", "max"])
+
 
 if __name__ == "__main__":
     unittest.main()

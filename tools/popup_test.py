@@ -58,6 +58,19 @@ def check_frame(frame: bytes) -> bool:
 
 
 class PopupSession(rc.Session):
+    async def __aenter__(self):
+        """Also fine on a session `session()` has already opened."""
+        return self if self.client and self.client.is_connected else await super().__aenter__()
+
+    async def __aexit__(self, *exc):
+        """Only disconnect. Turning notifications off first fails on the Max ("Unknown error"), and trouble while
+        closing must never hide a result or break off the test."""
+        try:
+            if self.client and self.client.is_connected:
+                await self.client.disconnect()
+        except Exception as e:  # noqa: BLE001
+            self.log("WARN", f"Closing: {type(e).__name__}: {e}")
+
     async def send(self, frame: bytes) -> None:
         if not check_frame(frame):
             raise RuntimeError(f"Blocked: {hexs(frame)}")
@@ -137,21 +150,18 @@ def show(state: dict) -> None:
           f"0x{KEY_POPUP:04X} = {state['popup_key'] or '-'}, 0x{KEY_SIDE:04X} = {state['side_key'] or '-'})")
 
 
-async def find_max(log) -> str | None:
-    """Address of the connected Max; other connected earbuds are only asked for their info."""
-    devices = list(await rc.connected_race_devices())
-    for d in devices:
+async def session(log) -> PopupSession:
+    """Open session with the connected Max; other connected earbuds are only asked for their info."""
+    for d in list(await rc.connected_race_devices()):
+        s = PopupSession(Namespace(address=d.address, timeout=15), log)
         try:
-            async with PopupSession(Namespace(address=d.address, timeout=15), log) as s:
-                if is_max(await s.read_info()):
-                    return d.address
+            await s.__aenter__()
+            if is_max(await s.read_info()):
+                return s
         except Exception as e:  # noqa: BLE001
             log("WARN", f"{d.name or d.address}: {type(e).__name__}: {e}")
+        await s.__aexit__()
     raise Stop("No Max V3 TB found. Connect them to this Mac, quit FlyEQ and Flycc, then try again.")
-
-
-async def session(log) -> PopupSession:
-    return PopupSession(Namespace(address=await find_max(log), timeout=15), log)
 
 
 async def ask(text: str) -> str:
