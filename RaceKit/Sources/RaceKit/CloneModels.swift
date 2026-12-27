@@ -12,7 +12,7 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
 
     public let id: String
     public let name: String
-    /// TigerBuilder, HR, Huilian, Jenny.
+    /// TigerBuilder, HR, Huilian, Jenny; the chip maker when the builder is unknown (BES).
     public let builder: String
     /// Chip name prefixes as the buds report them (NVKEY 0x1002), e.g. "AB1562AE". Empty for non-Airoha chips.
     public let chips: [String]
@@ -43,11 +43,13 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
     public let firmwareProjects: [Int]
     /// Byte 1 of the `0x2100/09` info answer, Flycc's project id (0x81 = the two-mic Max, H25). Empty when unknown.
     public let deviceProjects: [UInt8]
+    /// How the Bluetooth name of earbuds without RACE starts when it gives the model away. Empty when unknown.
+    public let bluetoothNames: [String]
 
     public init(id: String, name: String, builder: String, chips: [String], app: String, features: [Feature],
                 guess: String? = nil, headphones: Bool = false, presetNames: [String]? = nil,
                 options: [BudsOption]? = nil, noiseModes: [NoiseControl]? = nil, liveEQ: Bool = false,
-                firmwareProjects: [Int] = [], deviceProjects: [UInt8] = []) {
+                firmwareProjects: [Int] = [], deviceProjects: [UInt8] = [], bluetoothNames: [String] = []) {
         self.id = id
         self.name = name
         self.builder = builder
@@ -62,6 +64,7 @@ public struct CloneModel: Identifiable, Sendable, Equatable {
         self.liveEQ = liveEQ
         self.firmwareProjects = firmwareProjects
         self.deviceProjects = deviceProjects
+        self.bluetoothNames = bluetoothNames
     }
 }
 
@@ -115,6 +118,9 @@ public enum CloneModels {
         // XiaoBai chip, sold only by Jenny, no companion app (AirReps); recognised by its own GATT service (issue #6).
         .init(id: "jenny-pro3-se", name: "Pro 3 SE (XiaoBai)", builder: "Jenny", chips: [], app: "none",
               features: [], guess: "xiaobai"),
+        // Not in the AirReps table: the earbuds of issue #13, "BES" on the box, recognised by their Bluetooth name.
+        .init(id: "bes-pro2-cs", name: "Pro 2 BES2600 (CsPro2 Hyb)", builder: "BES", chips: [], app: "HBluetooth",
+              features: [.eq, .customEQ, .headTracking], guess: "bes", bluetoothNames: ["CsPro2"]),
     ]
 
     /// Models that use the chip the buds reported (e.g. "AB1562AE_Earbuds"), in table order.
@@ -143,6 +149,14 @@ public enum CloneModels {
         guard let project = firmwareProject(firmware) else { return nil }
         let fits = candidates.filter { $0.firmwareProjects.contains(project) }
         return fits.count == 1 ? fits[0] : nil
+    }
+
+    /// The model of earbuds without RACE, from the Bluetooth name. Other earbuds with the same chip get none.
+    public static func detect(_ device: UnknownDevice) -> CloneModel? {
+        guard let name = device.name?.lowercased(), !device.race else { return nil }
+        return all.first { m in
+            (device.guess == nil || device.guess == m.guess) && m.bluetoothNames.contains { name.hasPrefix($0.lowercased()) }
+        }
     }
 
     /// "V310.1.705.59" → 705: the third of four dotted numbers.

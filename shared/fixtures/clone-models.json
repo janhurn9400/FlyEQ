@@ -300,6 +300,23 @@
       "app": "none",
       "features": [],
       "guess": "xiaobai"
+    },
+    {
+      "id": "bes-pro2-cs",
+      "name": "Pro 2 BES2600 (CsPro2 Hyb)",
+      "builder": "BES",
+      "chips": [],
+      "app": "HBluetooth",
+      "features": [
+        "eq",
+        "customEQ",
+        "headTracking"
+      ],
+      "guess": "bes",
+      "bluetoothNames": [
+        "CsPro2"
+      ],
+      "note": "not in the AirReps table; name from the reports in issue #13, features from the tester (2026-12-27)"
     }
   ]
 }

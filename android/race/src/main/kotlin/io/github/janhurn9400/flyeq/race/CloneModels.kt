@@ -14,7 +14,7 @@ import kotlinx.serialization.json.putJsonArray
 data class CloneModel(
     val id: String,
     val name: String,
-    /** TigerBuilder, HR, Huilian, Jenny. */
+    /** TigerBuilder, HR, Huilian, Jenny; the chip maker when the builder is unknown (BES). */
     val builder: String,
     /** Chip name prefixes as the buds report them (NVKEY 0x1002). Empty for non-Airoha chips. */
     val chips: List<String>,
@@ -50,6 +50,8 @@ data class CloneModel(
     val firmwareProjects: List<Int> = listOf(),
     /** Byte 1 of the `0x2100/09` info answer, Flycc's project id (0x81 = the two-mic Max, H25). Empty when unknown. */
     val deviceProjects: List<Int> = listOf(),
+    /** How the Bluetooth name of earbuds without RACE starts when it gives the model away. Empty when unknown. */
+    val bluetoothNames: List<String> = listOf(),
 )
 
 object CloneModels {
@@ -114,6 +116,9 @@ object CloneModels {
         // XiaoBai chip, sold only by Jenny, no companion app (AirReps); recognised by its own GATT service (issue #6).
         CloneModel("jenny-pro3-se", "Pro 3 SE (XiaoBai)", "Jenny", listOf(), "none",
             listOf(), guess = "xiaobai"),
+        // Not in the AirReps table: the earbuds of issue #13, "BES" on the box, recognised by their Bluetooth name.
+        CloneModel("bes-pro2-cs", "Pro 2 BES2600 (CsPro2 Hyb)", "BES", listOf(), "HBluetooth",
+            listOf(F.eq, F.customEQ, F.headTracking), guess = "bes", bluetoothNames = listOf("CsPro2")),
     )
 
     /** Models that use the chip the buds reported (e.g. "AB1562AE_Earbuds"), in table order. */
@@ -139,6 +144,14 @@ object CloneModels {
         }
         val project = firmwareProject(firmware) ?: return null
         return candidates.filter { project in it.firmwareProjects }.singleOrNull()
+    }
+
+    /** The model of earbuds without RACE, from the Bluetooth name. Other earbuds with the same chip get none. */
+    fun detect(device: UnknownDevice): CloneModel? {
+        val name = device.name?.takeIf { !device.race } ?: return null
+        return all.firstOrNull { m ->
+            (device.guess == null || device.guess == m.guess) && m.bluetoothNames.any { name.startsWith(it, ignoreCase = true) }
+        }
     }
 
     /** "V310.1.705.59" → 705: the third of four dotted numbers. */

@@ -16,6 +16,7 @@ import Testing
             let liveEQ: Bool?
             let firmwareProjects: [Int]?
             let deviceProjects: [UInt8]?
+            let bluetoothNames: [String]?
         }
         let models: [Model]
     }
@@ -31,6 +32,7 @@ import Testing
             #expect(j.noiseModes == m.noiseModes?.map { "\($0)" } && (j.liveEQ ?? false) == m.liveEQ)
             #expect(j.features == m.features.map(\.rawValue))
             #expect((j.firmwareProjects ?? []) == m.firmwareProjects && (j.deviceProjects ?? []) == m.deviceProjects)
+            #expect((j.bluetoothNames ?? []) == m.bluetoothNames)
         }
         #expect(Set(CloneModels.all.map(\.id)).count == CloneModels.all.count)
     }
@@ -66,6 +68,18 @@ import Testing
         #expect(CloneModels.detect(chipName: "AB1571AM", firmware: "V310.1.999.1", info: nil) == nil)
         #expect(CloneModels.detect(chipName: "AB1571AM", firmware: nil, info: [0x09, 0x91]) == nil)
         #expect(CloneModels.detect(chipName: nil, firmware: "V310.1.705.59", info: nil) == nil)
+    }
+
+    @Test func detectByBluetoothName() {
+        func model(_ name: String?, _ guess: String?) -> String? {
+            var d = UnknownDevice(name: name, source: "scan")
+            d.guess = guess
+            return CloneModels.detect(d)?.id
+        }
+        // Both spellings from the reports in issue #13, with and without the chip recognised.
+        #expect(model("CsPro2 Hyb", "bes") == "bes-pro2-cs" && model("CsPro2 Hybird", nil) == "bes-pro2-cs")
+        // Another chip, other BES earbuds, no name: no model.
+        #expect(model("CsPro2 Hyb", "huilian") == nil && model("CsMax", "bes") == nil && model(nil, "bes") == nil)
     }
 
     @Test func reportEntry() throws {

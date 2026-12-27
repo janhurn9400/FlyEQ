@@ -137,6 +137,7 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
                                 Text(stringResource(R.string.unknown_qualcomm_guess), color = AppColor.warn,
                                     style = MaterialTheme.typography.labelLarge)
                             }
+                            CloneModels.detect(d)?.let { Text(it.name, style = MaterialTheme.typography.labelLarge) }
                             // Read test only for connected devices with SPP and without the Airoha channel. Both the
                             // Huilian and the Pro 3 SE (Bluetrum) buds use the same serial port, so FlyEQ can't tell
                             // them apart here; it offers both and the user picks the one that matches their earbuds.

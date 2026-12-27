@@ -474,7 +474,7 @@ class AppModel(private val app: Application) {
             .copy(model = when {
                 entries.any { it.second.guess == "huilian" } -> _cloneModels.value["huilian"]
                 entries.any { it.second.guess == "xiaobai" } -> "jenny-pro3-se"
-                else -> null
+                else -> entries.firstNotNullOfOrNull { io.github.janhurn9400.flyeq.race.CloneModels.detect(it.second) }?.id
             })
     }
 

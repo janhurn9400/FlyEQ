@@ -799,7 +799,7 @@ Source: airpodsreplicas.com (`/useful-apps`, StarFun and FlyCC guides, `/introdu
 | TigerBuilder, Airoha **1561M / 1562F** | Max V3P, Max V2 Metal, older ones | FlyCC (Max EQ formerly Airoha156x) | experimental or read only |
 | **HR** builds, Airoha 1562AE/E | older Pro 2 V5.3 HR / V5.2 HR | BullSuper / G&Link | Airoha chip, but settings via AT text commands on SPP `0x1101`, only the EQ via the Airoha SDK (see "HR builds") → probably read only |
 | **Huilian** 247 / 277 / 377 / 377H3 | Pro 3 V7 Huilian (377H3), Pro 3 V6 Huilian (247), Pro 2 V5.4 (377), Pro 2 V5.3 Huilian (277 Pro Max), 4 V2 Huilian (247), 3 V1.2 (A10) | StarFun / StarFun | detected (notice + report + Android read test), not supported |
-| BES | discontinued models (V4.8, V1.3, Max V2 BES) | – / HBluetooth | unknown, report only |
+| BES | Pro 2 BES2600 (Bluetooth name "CsPro2 Hyb" or "CsPro2 Hybird", "BES" on the box, head tracking; not listed by AirReps, issue #13, recognised by the name via `CloneModels.detect`), discontinued models (V4.8, V1.3, Max V2 BES) | – / HBluetooth | unknown, report only |
 | Realtek 8763ESE ("KKX") | Max V2.5 | KKX / – | unknown, report only |
 | Jieli | cheap clones | no app | no control known, report only |
 

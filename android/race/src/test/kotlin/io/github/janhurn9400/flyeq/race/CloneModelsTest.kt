@@ -32,6 +32,7 @@ class CloneModelsTest {
             assertEquals(o["liveEQ"]?.jsonPrimitive?.content == "true", m.liveEQ)
             assertEquals(o["firmwareProjects"]?.jsonArray?.map { it.jsonPrimitive.content.toInt() } ?: listOf<Int>(), m.firmwareProjects)
             assertEquals(o["deviceProjects"]?.jsonArray?.map { it.jsonPrimitive.content.toInt() } ?: listOf<Int>(), m.deviceProjects)
+            assertEquals(o["bluetoothNames"]?.jsonArray?.map { it.jsonPrimitive.content } ?: listOf<String>(), m.bluetoothNames)
         }
         assertEquals(CloneModels.all.size, CloneModels.all.map { it.id }.toSet().size)
     }
@@ -59,6 +60,15 @@ class CloneModelsTest {
         assertTrue(CloneModels.candidates("AB1585").isEmpty())
         assertEquals(6, CloneModels.candidatesForGuess("huilian").size)
         assertEquals(listOf("jenny-pro3-se"), CloneModels.candidatesForGuess("xiaobai").map { it.id })
+    }
+
+    @Test fun detectByBluetoothName() {
+        fun model(name: String?, guess: String?) = CloneModels.detect(UnknownDevice(name = name, source = "scan", guess = guess))?.id
+        assertEquals("bes-pro2-cs", model("CsPro2 Hyb", "bes"))
+        assertEquals("bes-pro2-cs", model("CsPro2 Hybird", null))
+        assertEquals(null, model("CsPro2 Hyb", "huilian"))
+        assertEquals(null, model("CsMax", "bes"))
+        assertEquals(null, model(null, "bes"))
     }
 
     @Test fun reportEntry() {

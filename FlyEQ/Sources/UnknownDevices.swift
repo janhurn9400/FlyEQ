@@ -132,6 +132,7 @@ final class UnknownDevicesProbe {
         var diagnostics = Diagnostics(unknownDevices: report, created: Date(), platform: Self.platform)
         if devices.contains(where: { $0.guess == "huilian" }) { diagnostics.model = ModelPicker.report(key: "huilian") }
         else if devices.contains(where: { $0.guess == "xiaobai" }) { diagnostics.model = CloneModels.report(id: "jenny-pro3-se") }
+        else if let m = devices.lazy.compactMap(CloneModels.detect).first { diagnostics.model = CloneModels.report(id: m.id) }
         return diagnostics
     }
 
@@ -594,6 +595,9 @@ struct UnknownDevicesView: View {
                     Text("Qualcomm · not supported").font(.app(.caption, weight: .demiBold))
                         .foregroundStyle(AppColor.warn)
                 }
+            }
+            if let model = CloneModels.detect(d) {
+                Text(verbatim: model.name).font(.app(.caption, weight: .demiBold)).foregroundStyle(.secondary)
             }
             Text(summary(d)).font(.app(.caption)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
