@@ -175,7 +175,11 @@ def signal_model(manufacturer: dict[int, bytes]) -> str | None:
     d = manufacturer.get(APPLE, b"")
     if len(d) < 5 or d[0] != 0x07:
         return None
-    return SIGNAL_MODELS.get(bytes(d[3:5]), f"other model ({d[3:5].hex(' ')})")
+    model = SIGNAL_MODELS.get(bytes(d[3:5]), f"other model ({d[3:5].hex(' ')})")
+    if d[1] == 0x0F and len(d) >= 11:
+        # Short form: names the sender's Bluetooth address. The Max sends it too, with the Pro 2's model bytes.
+        return f"short signal, {model}, from {d[5:11].hex(':').upper()}"
+    return model
 
 
 async def run_signal(log, seconds: float = 60) -> None:
@@ -198,7 +202,7 @@ async def run_signal(log, seconds: float = 60) -> None:
     async with BleakScanner(detection_callback=found):
         await asyncio.sleep(seconds)
     hits = sum(n for (_, model, _), n in seen.items() if model == "MAX")
-    print(f"\nSignal of the Max: {f'yes, received {hits} times' if hits else 'not received'}")
+    print(f"\nPop-up signal with the Max model: {f'yes, received {hits} times' if hits else 'not received'}")
 
 
 async def ask(text: str) -> str:
