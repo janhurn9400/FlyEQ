@@ -373,6 +373,43 @@ public enum BES {
         return CloneBattery(left: level(8), right: level(9), case: level(10))
     }
 
+    /// The EQ as the earbuds report it: a level per side and parametric bands.
+    public struct EQ: Equatable, Sendable {
+        public struct Band: Equatable, Sendable {
+            /// Filter type as sent. 1 in every reply so far, probably a peak filter.
+            public let type: UInt32
+            public let gain: Float
+            public let frequency: Float
+            public let q: Float
+        }
+
+        public let gainLeft: Float
+        public let gainRight: Float
+        public let bands: [Band]
+    }
+
+    /// The reply to `normalEq` / `customEq` (first real ones: issue #13, 2026-12-26). `A5 00 <len> <31|32> 02 <sub> 00
+    /// <payload length u16 BE>`, then two float32 LE levels, the band count (u32 LE) and 16 bytes per band: type (u32),
+    /// gain, frequency, Q (float32 LE). Nil unless checksum, lengths and band count fit exactly.
+    public static func parseEQ(_ data: [UInt8]) -> EQ? {
+        let head = 9, fixed = 12
+        guard data.count > head + fixed, data.prefix(2).elementsEqual(prefix), Int(data[2]) == data.count - 3,
+              replyCRCValid(data), data[3] == 0x31 || data[3] == 0x32, data[4] == 0x02 else { return nil }
+        let payload = Array(data[head..<(data.count - 1)])
+        guard Int(data[7]) << 8 | Int(data[8]) == payload.count else { return nil }
+        func word(_ i: Int) -> UInt32 { (0..<4).reduce(UInt32(0)) { $0 | UInt32(payload[i + $1]) << (8 * UInt32($1)) } }
+        func number(_ i: Int) -> Float { Float(bitPattern: word(i)) }
+        let count = Int(word(8))
+        guard payload.count == fixed + 16 * count else { return nil }
+        let bands = (0..<count).map { n in
+            let at = fixed + 16 * n
+            return EQ.Band(type: word(at), gain: number(at + 4), frequency: number(at + 8), q: number(at + 12))
+        }
+        let numbers = [number(0), number(4)] + bands.flatMap { [$0.gain, $0.frequency, $0.q] }
+        guard numbers.allSatisfy(\.isFinite) else { return nil }
+        return EQ(gainLeft: number(0), gainRight: number(4), bands: bands)
+    }
+
     /// GATT shows the BES service: the read test may be offered. Sends nothing.
     public static func canProbe(uuids: [String]) -> Bool {
         Set(uuids.map(UnknownDevice.normalizedUUID)).contains(UnknownDevice.normalizedUUID(serviceUUID))

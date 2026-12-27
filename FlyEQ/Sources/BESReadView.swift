@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Read-only BES2600 test over BLE GATT (`BESReadProbe`). Shown when a device with a BES chip is found. Works on
 /// iPhone and Mac, unlike the serial-port tests (`HuilianReadSection`). Sends only the five getter frames from
-/// `BES.Read`, each one checked by `BES.Guard`; nothing is changed on the earbuds. Approved 2026-12-20.
+/// `BES.Read`, each one checked by `BES.Guard`; nothing is changed on the earbuds. Approved 2026-12-20; all five were answered by a real pair on 2026-12-26 (issue #13).
 struct BESReadSection: View {
     let probe: UnknownDevicesProbe
     @State private var running = false
@@ -30,7 +30,7 @@ struct BESReadSection: View {
         if let device {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Read test over Bluetooth").font(.app(.headline, weight: .demiBold))
-                Text("For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Keep the HBluetooth app open while reading — the earbuds' control channel is only active then. These commands are not yet confirmed on real BES earbuds, so the earbuds may simply not answer.")
+                Text("For BES2600 earbuds (HBluetooth app). FlyEQ asks for battery, noise mode and the EQ, nothing else, and writes nothing. Keep the HBluetooth app open while reading — the earbuds' control channel is only active then. So far one pair has answered all of it, so yours may stay silent.")
                     .font(.app(.footnote))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -95,12 +95,18 @@ struct BESReadSection: View {
         }
     }
 
-    /// Decodes the raw reply where we can; otherwise the caller shows the hex. Battery only, and unverified.
+    /// Decodes the raw reply where we can; otherwise the caller shows the hex. Battery and EQ.
     static func describe(_ read: BES.Read, _ bytes: [UInt8]) -> String? {
         switch read {
         case .battery: return BES.parseBattery(bytes).map(Self.battery)
+        case .normalEq, .customEq: return BES.parseEQ(bytes).map(Self.eq)
         default: return nil
         }
+    }
+
+    private static func eq(_ eq: BES.EQ) -> String {
+        func number(_ v: Float) -> String { Double(v).formatted(.number.precision(.fractionLength(0...1))) }
+        return eq.bands.map { "\(number($0.frequency)) Hz \(number($0.gain)) dB" }.joined(separator: "\n")
     }
 
     private static func battery(_ b: CloneBattery) -> String {

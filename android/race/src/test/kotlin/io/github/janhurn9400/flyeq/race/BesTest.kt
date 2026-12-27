@@ -53,6 +53,27 @@ class BesTest {
         assertTrue(framed.copyOfRange(3, framed.size).contentEquals(body))
     }
 
+    @Test fun eqParserReadsTheRealReplies() {
+        val f = bes["eq"]!!.jsonObject
+        for (key in listOf("normal", "custom")) {
+            val reply = bytes(f[key]!!.jsonPrimitive.content)
+            val eq = Bes.parseEq(reply)!!
+            assertEquals(2f, eq.gainLeft)
+            assertEquals(2f, eq.gainRight)
+            val want = f["bands"]!!.jsonArray.map { it.jsonObject }.map { b ->
+                fun v(k: String) = b[k]!!.jsonPrimitive.content.toFloat()
+                Bes.EqBand(1, v("gain"), v("frequency"), v("q"))
+            }
+            assertEquals(want, eq.bands)
+            assertNull(Bes.parseEq(reply.copyOf(reply.size - 1)))
+            assertNull(Bes.parseEq(reply.copyOf().also { it[40] = (it[40].toInt() xor 1).toByte() }))
+            val count = reply.copyOf(reply.size - 1).also { it[17] = 11 }
+            assertNull(Bes.parseEq(count + Bes.crc8Maxim(count).toByte()))
+        }
+        assertNull(Bes.parseEq(bytes("A500092101000003646464E7")))
+        assertNull(Bes.parseEq(ByteArray(0)))
+    }
+
     @Test fun batteryParserMasksTopBit() {
         for (b in bes["battery"]!!.jsonArray.map { it.jsonObject }) {
             val bat = Bes.parseBattery(bytes(b["stream"]!!.jsonPrimitive.content))!!

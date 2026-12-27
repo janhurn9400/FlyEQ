@@ -87,6 +87,31 @@ object Bes {
         return CloneBattery(level(8), level(9), level(10))
     }
 
+    /** The EQ as the earbuds report it. `type` was 1 in every reply so far, probably a peak filter. */
+    data class EqBand(val type: Int, val gain: Float, val frequency: Float, val q: Float)
+    data class Eq(val gainLeft: Float, val gainRight: Float, val bands: List<EqBand>)
+
+    /** Reply to the two EQ getters, see RaceKit `BES.parseEQ`. Null unless checksum, lengths and band count fit. */
+    fun parseEq(data: ByteArray): Eq? {
+        val head = 9
+        val fixed = 12
+        fun u8(i: Int) = data[i].toInt() and 0xFF
+        if (data.size <= head + fixed || u8(0) != 0xA5 || u8(1) != 0 || u8(2) != data.size - 3) return null
+        if (!replyCrcValid(data) || (u8(3) != 0x31 && u8(3) != 0x32) || u8(4) != 0x02) return null
+        val size = data.size - head - 1
+        if ((u8(7) shl 8 or u8(8)) != size) return null
+        val b = java.nio.ByteBuffer.wrap(data, head, size).slice().order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val count = (size - fixed) / 16
+        if (b.getInt(8) != count || size != fixed + 16 * count) return null
+        val bands = List(count) { n ->
+            val at = fixed + 16 * n
+            EqBand(b.getInt(at), b.getFloat(at + 4), b.getFloat(at + 8), b.getFloat(at + 12))
+        }
+        val eq = Eq(b.getFloat(0), b.getFloat(4), bands)
+        val numbers = listOf(eq.gainLeft, eq.gainRight) + bands.flatMap { listOf(it.gain, it.frequency, it.q) }
+        return eq.takeIf { numbers.all { x -> x.isFinite() } }
+    }
+
     /** GATT shows the BES service: the read test may be offered. Sends nothing. */
     fun canProbe(uuids: List<String>?): Boolean {
         val set = uuids?.map(UnknownDevice::normalizedUUID)?.toSet() ?: return false

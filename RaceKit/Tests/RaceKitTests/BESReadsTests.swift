@@ -67,6 +67,29 @@ struct BESReadsTests {
         #expect(BES.parseBattery([0xA5, 0x00, 0x06, 0x0F, 0x01, 0x27, 0x00, 0x00]) == nil)
     }
 
+    @Test func eqParserReadsTheRealReplies() throws {
+        let f = try #require(Self.fixture()["eq"] as? [String: Any])
+        for key in ["normal", "custom"] {
+            let reply = Self.bytes(f[key] as! String)
+            let eq = try #require(BES.parseEQ(reply))
+            #expect(eq.gainLeft == 2 && eq.gainRight == 2)
+            let want = f["bands"] as! [[String: Double]]
+            #expect(eq.bands.count == want.count)
+            for (band, w) in zip(eq.bands, want) {
+                #expect(band.type == 1 && band.frequency == Float(w["frequency"]!))
+                #expect(band.gain == Float(w["gain"]!) && band.q == Float(w["q"]!))
+            }
+            // Broken replies are refused: cut off, a flipped bit, a band count that does not fit (checksum put right).
+            #expect(BES.parseEQ(Array(reply.dropLast())) == nil)
+            var flipped = reply; flipped[40] ^= 1
+            #expect(BES.parseEQ(flipped) == nil)
+            var count = Array(reply.dropLast()); count[17] = 11
+            #expect(BES.parseEQ(count + [BES.crc8Maxim(count)]) == nil)
+        }
+        #expect(BES.parseEQ(Self.bytes("A500092101000003646464E7")) == nil)
+        #expect(BES.parseEQ([]) == nil)
+    }
+
     @Test func detectionSpotsTheBESService() {
         let services = [GATTService(uuid: UnknownDevice.normalizedUUID(BES.serviceUUID), primary: true, characteristics: [])]
         #expect(UnknownDevice.gattGuess(services: services) == "bes")
