@@ -6,6 +6,7 @@ pop-up"), approved by the user on 2026-12-28 for this test only. This file has i
 reading, and these two frames. Nothing else can leave it, and `race_cli.py` and the apps still refuse setting 3.
 
     tools/.venv/bin/python tools/popup_test.py check     # read only
+    tools/.venv/bin/python tools/popup_test.py signal    # only listen: who sends the pop-up signal? (60 s)
     tools/.venv/bin/python tools/popup_test.py test      # off, look at the iPhone, on again
     tools/.venv/bin/python tools/popup_test.py restore   # on again, if "test" was interrupted
 
@@ -164,6 +165,42 @@ async def session(log) -> PopupSession:
     raise Stop("No Max V3 TB found. Connect them to this Mac, quit FlyEQ and Flycc, then try again.")
 
 
+APPLE = 0x004C
+# Model bytes in the pop-up signal, as in the firmware templates of the Max V3 TB and the Pro 2 V5.3 TB.
+SIGNAL_MODELS = {b"\x0a\x20": "MAX", b"\x14\x20": "Pro 2"}
+
+
+def signal_model(manufacturer: dict[int, bytes]) -> str | None:
+    """Model named by a pop-up signal (Apple data type 07: length, 1 byte, model), None for anything else."""
+    d = manufacturer.get(APPLE, b"")
+    if len(d) < 5 or d[0] != 0x07:
+        return None
+    return SIGNAL_MODELS.get(bytes(d[3:5]), f"other model ({d[3:5].hex(' ')})")
+
+
+async def run_signal(log, seconds: float = 60) -> None:
+    """Listen for pop-up signals and show each kind once per device. Connects to nothing, sends nothing to the buds."""
+    from bleak import BleakScanner
+
+    seen: dict[tuple, int] = {}
+
+    def found(device, adv) -> None:
+        model = signal_model(adv.manufacturer_data or {})
+        if model is None:
+            return
+        d = bytes(adv.manufacturer_data[APPLE])
+        key = (device.address, model, d[1])
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] == 1:
+            log("RX", f"Pop-up signal: {model}, {adv.rssi} dBm", d)
+
+    print(f"Listening for {seconds:.0f} s. Switch the headphones on now, right next to this Mac.")
+    async with BleakScanner(detection_callback=found):
+        await asyncio.sleep(seconds)
+    hits = sum(n for (_, model, _), n in seen.items() if model == "MAX")
+    print(f"\nSignal of the Max: {f'yes, received {hits} times' if hits else 'not received'}")
+
+
 async def ask(text: str) -> str:
     return (await asyncio.to_thread(input, text)).strip().lower()
 
@@ -213,11 +250,11 @@ async def run_test(log) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["check", "test", "restore"])
+    ap.add_argument("cmd", choices=["check", "signal", "test", "restore"])
     args = ap.parse_args(argv)
     log = rc._open_log(Namespace(log=None))
     try:
-        asyncio.run({"check": run_check, "test": run_test, "restore": run_restore}[args.cmd](log))
+        asyncio.run({"check": run_check, "signal": run_signal, "test": run_test, "restore": run_restore}[args.cmd](log))
         return 0
     except (KeyboardInterrupt, EOFError):
         print("\nStopped.")

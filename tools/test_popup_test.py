@@ -172,6 +172,30 @@ class TestPopup(unittest.TestCase):
             asyncio.run(run())
         self.assertEqual(closed, ["other", "max"])
 
+    def test_signal(self):
+        max_, pro = bytes.fromhex("0719010a200209"), bytes.fromhex("070f0014200ae162163cd73535356439 00")
+        self.assertEqual(pt.signal_model({pt.APPLE: max_}), "MAX")
+        self.assertEqual(pt.signal_model({pt.APPLE: pro}), "Pro 2")
+        self.assertIn("02 20", pt.signal_model({pt.APPLE: bytes.fromhex("070f000220")}))
+        for other in ({}, {pt.APPLE: b"\x10\x05\x01\x02\x03"}, {pt.APPLE: b"\x07"}, {0x0094: max_}):
+            self.assertIsNone(pt.signal_model(other))
+
+        class Scanner:
+            def __init__(self, detection_callback):
+                for data in (max_, max_, pro):
+                    detection_callback(mock.Mock(address="x"), mock.Mock(manufacturer_data={pt.APPLE: data}, rssi=-40))
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                pass
+        log = mock.Mock()
+        with mock.patch.dict(sys.modules, bleak=mock.Mock(BleakScanner=Scanner)), mock.patch("builtins.print") as out:
+            asyncio.run(pt.run_signal(log, 0))
+        self.assertEqual(log.call_count, 2)
+        self.assertIn("yes, received 2 times", out.call_args[0][0])
+
 
 if __name__ == "__main__":
     unittest.main()
