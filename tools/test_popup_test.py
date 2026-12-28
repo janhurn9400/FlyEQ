@@ -88,8 +88,10 @@ class TestPopup(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.state = Path(self.dir.name) / "popup-test-state.json"
         self.color_state = Path(self.dir.name) / "color-test-state.json"
+        self.backup = Path(self.dir.name) / "color-starlight-backup.json"
         self.addCleanup(self.dir.cleanup)
-        for name, file in (("STATE", self.state), ("COLOR_STATE", self.color_state)):
+        for name, file in (("STATE", self.state), ("COLOR_STATE", self.color_state),
+                           ("STARLIGHT_BACKUP", self.backup)):
             patch = mock.patch.object(pt, name, file)
             patch.start()
             self.addCleanup(patch.stop)
@@ -105,6 +107,8 @@ class TestPopup(unittest.TestCase):
                    rc.encode(rc.CMD, rc.ID_NVKEY_WRITE, b"\x03\xfb\x01")]
         self.assertEqual(pt.build_color(0).hex(), "055a070000210f1b000000")
         self.assertEqual(pt.build_color(7).hex(), "055a070000210f1b000007")
+        self.assertEqual(pt.build_color(6).hex(), "055a070000210f1b000006")
+        self.assertFalse(rc.check_outgoing(pt.build_color(6))[0])
         for value in (1, 4, 5, 8, 9, 10):
             self.assertRaises(ValueError, pt.build_color, value)
         self.assertFalse(rc.check_outgoing(pt.build_color(0))[0])
@@ -194,6 +198,32 @@ class TestPopup(unittest.TestCase):
         self.assertTrue(self.color_state.exists())
         self.assertEqual(self.run_cmd(fake, "color-restore"), 0)   # still 7: compared, not written again
         self.assertEqual(fake.writes, [pt.build_color(0)])
+
+    def test_starlight_and_back(self):
+        for answers in (True, False):
+            fake = self.color_max(answers=answers)
+            start = bytes(fake.settings)
+            self.assertEqual(self.run_cmd(fake, "starlight", ("y",)), 0)
+            self.assertEqual(fake.settings[27], 6)
+            self.assertEqual(pt.json.loads(self.backup.read_text())["color"], 7)
+            self.assertEqual(self.run_cmd(fake, "starlight", ()), 0)   # already done: no question, no write
+            self.assertEqual(len(fake.writes), 1)
+            self.assertEqual(self.run_cmd(fake, "starlight-undo", ("y",)), 0)
+            self.assertEqual(bytes(fake.settings), start)
+            self.assertEqual(fake.writes, [pt.build_color(6), pt.build_color(7)])
+
+    def test_starlight_nothing_written_when_unexpected(self):
+        for fake in (FakeMax(), self.color_max(info=INFO.replace("5c", "1c")),
+                     self.color_max(info=INFO.replace("0981", "0945"))):
+            self.assertEqual(self.run_cmd(fake, "starlight"), 1)
+            self.assertEqual(fake.writes, [])
+        declined = self.color_max()
+        self.assertEqual(self.run_cmd(declined, "starlight", ("n",)), 1)
+        self.assertEqual(declined.writes, [])
+        self.assertFalse(self.backup.exists())
+        ignored = self.color_max(takes=False)
+        self.assertEqual(self.run_cmd(ignored, "starlight"), 1)
+        self.assertEqual(ignored.writes, [pt.build_color(6)])
 
     def test_value_not_taken_over(self):
         fake = FakeMax(takes=False)

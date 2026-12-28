@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """WRITE TESTS, Max V3 TB only: the iOS connection pop-up (setting 3) off and on again, and the colour (setting 27)
 from 7 to 0 and back to 7. The colour decides which model the pop-up signal names: 0-4 first model, 5-9 USB-C model.
+Also the lasting colour correction from 7 (blue) to 6 (starlight), and its way back.
 
 Both use the ordinary Flycc settings write `0x2100 / 0F 03 00 00 <value>` (docs/protocol.md, "Connection
-pop-up"), approved by the user on 2026-12-28 for these tests only. This file has its own, narrower allowlist:
-reading, and these four frames. Nothing else can leave it; `race_cli.py` and the apps still refuse both settings.
+pop-up"), approved by the user on 2026-12-28 for this file only. It has its own, narrower allowlist:
+reading, and these five frames. Nothing else can leave it; `race_cli.py` and the apps still refuse both settings.
 
     tools/.venv/bin/python tools/popup_test.py check     # read only
     tools/.venv/bin/python tools/popup_test.py signal    # only listen: who sends the pop-up signal? (60 s)
@@ -12,6 +13,8 @@ reading, and these four frames. Nothing else can leave it; `race_cli.py` and the
     tools/.venv/bin/python tools/popup_test.py restore   # on again, if "test" was interrupted
     tools/.venv/bin/python tools/popup_test.py color     # colour 0, look at the iPhone, colour 7 again
     tools/.venv/bin/python tools/popup_test.py color-restore   # colour 7 again, if "color" was interrupted
+    tools/.venv/bin/python tools/popup_test.py starlight       # colour 7 (blue) -> 6 (starlight), stays
+    tools/.venv/bin/python tools/popup_test.py starlight-undo  # colour 6 -> 7, as delivered
 
 Quit FlyEQ and Flycc first (Mac and iPhone): the control channel is exclusive.
 """
@@ -47,6 +50,9 @@ SETTING_COLOR, KEY_COLOR, FLAG_COLOR = 0x1B, 0xFC05, 0x40   # flags2 bit 6: ten 
 # Approved for one pair only: from 7 (USB-C model) to 0 (first model) and back.
 COLOR_TEST, COLOR_ORIGINAL = 0, 7
 COLOR_STATE = rc.ROOT / "captures" / "color-test-state.json"
+# Lasting correction, approved separately: 6 = starlight, same model (USB-C) as 7 = blue, so no switch between models.
+COLOR_STARLIGHT = 6
+STARLIGHT_BACKUP = rc.ROOT / "captures" / "color-starlight-backup.json"
 # About 1 s after a change between the two models the firmware does something else, probably a restart. The value is
 # therefore read back over a new connection, tried this often with this pause (seconds).
 COLOR_TRIES, COLOR_PAUSE = 15, 4.0
@@ -63,7 +69,7 @@ def build_popup(value: int) -> bytes:
 
 
 def build_color(value: int) -> bytes:
-    if value not in (COLOR_TEST, COLOR_ORIGINAL):
+    if value not in (COLOR_TEST, COLOR_STARLIGHT, COLOR_ORIGINAL):
         raise ValueError(f"colour {value} is not approved")
     return rc.encode(rc.CMD, rc.ID_VENDOR, bytes([rc.SUB_SET, SETTING_COLOR, 0, 0, value]))
 
@@ -75,7 +81,7 @@ def _is_nvkey_read(frame: bytes) -> bool:
 def check_frame(frame: bytes) -> bool:
     """Everything this test may send."""
     return frame in (rc.request_info(), rc.request_settings(), build_popup(ON), build_popup(OFF),
-                     build_color(COLOR_TEST), build_color(COLOR_ORIGINAL)) \
+                     build_color(COLOR_TEST), build_color(COLOR_STARLIGHT), build_color(COLOR_ORIGINAL)) \
         or _is_nvkey_read(frame)
 
 
@@ -360,6 +366,43 @@ async def run_color(log) -> None:
             print(f"\nNot restored yet: {e}")
 
 
+async def change_color(log, start: int, target: int) -> None:
+    """Lasting change between blue and starlight: read and back up, ask, write once, read back, compare."""
+    no_open_test()
+    async with await session(log) as s:
+        before = await read_state(s)
+    show(before)
+    if before["color"] == target:
+        print(f"The colour is {target} already, nothing to do.")
+        return
+    if not before["ten_colors"]:
+        raise Stop("The headphones do not offer the USB-C colours. Nothing was changed.")
+    if before["color"] != start or before["color_key"] != f"{start:02x}":
+        raise Stop(f"The colour reads {before['color']} (0x{KEY_COLOR:04X} = {before['color_key'] or '-'}), "
+                   f"expected {start}. Nothing was changed.")
+    print(f"\nWill send {hexs(build_color(target))} (colour {start} -> {target}).")
+    if await ask("Continue? [y/N] ") not in ("y", "yes", "j", "ja"):
+        raise Stop("Cancelled, nothing was changed.")
+    if target == COLOR_STARLIGHT:
+        STARLIGHT_BACKUP.write_text(json.dumps(before, indent=1) + "\n")
+    await send_color(log, target)
+    after = await read_back(log)
+    show(after)
+    diff = rc.settings_diff(bytes.fromhex(before["settings"]), bytes.fromhex(after["settings"]))
+    log("INFO", f"Compared with the start: {rc._fmt_diff(diff)}")
+    if after["color"] != target or after["color_key"] != f"{target:02x}":
+        raise Stop(f"The headphones did not take over colour {target}.")
+    print(f"Done: the colour is {target}. iPhone and Mac may show the old picture until the next connection.")
+
+
+async def run_starlight(log) -> None:
+    await change_color(log, COLOR_ORIGINAL, COLOR_STARLIGHT)
+
+
+async def run_starlight_undo(log) -> None:
+    await change_color(log, COLOR_STARLIGHT, COLOR_ORIGINAL)
+
+
 async def run_restore(log) -> None:
     if not STATE.exists():
         raise Stop("No interrupted test found, nothing to restore.")
@@ -396,12 +439,14 @@ async def run_test(log) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["check", "signal", "test", "restore", "color", "color-restore"])
+    ap.add_argument("cmd", choices=["check", "signal", "test", "restore", "color", "color-restore",
+                                    "starlight", "starlight-undo"])
     args = ap.parse_args(argv)
     log = rc._open_log(Namespace(log=None))
     try:
         asyncio.run({"check": run_check, "signal": run_signal, "test": run_test, "restore": run_restore,
-                     "color": run_color, "color-restore": run_color_restore}[args.cmd](log))
+                     "color": run_color, "color-restore": run_color_restore,
+                     "starlight": run_starlight, "starlight-undo": run_starlight_undo}[args.cmd](log))
         return 0
     except (KeyboardInterrupt, EOFError):
         print("\nStopped.")
