@@ -2,7 +2,7 @@ import RaceKit
 import SwiftUI
 
 extension HeadsetColor {
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
         case .spaceGray: "Space Gray"
         case .silver: "Silver"

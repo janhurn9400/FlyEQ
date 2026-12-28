@@ -40,7 +40,7 @@ struct HeadphonesColorPage: View {
                     swatches
                     Text(shown.title)
                         .font(.app(.headline, weight: .demiBold))
-                        .contentTransition(.opacity)
+                        .contentTransition(.numericText())
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
@@ -87,7 +87,7 @@ struct HeadphonesColorPage: View {
     }
 
     private var swatches: some View {
-        ColorBubblePicker(selection: Binding(get: { shown }, set: { color in
+        ColorPickerBar(selection: Binding(get: { shown }, set: { color in
             choice = color
             written = nil
             failure = nil
@@ -117,14 +117,86 @@ struct HeadphonesColorPage: View {
     private func write() {
         guard let color = choice else { return }
         Task {
-            failure = await model.writeColor(color)
-            written = failure == nil ? color : nil
+            let problem = await model.writeColor(color)
+            withAnimation(.smooth) {
+                failure = problem
+                written = problem == nil ? color : nil
+            }
         }
     }
 }
 
+#if os(iOS)
+/// The colours in UIKit's own segmented control: from iOS 26 the selection lifts as the system's glass lens when
+/// pressed or dragged, with its animation, haptics and accessibility.
+private struct ColorPickerBar: View {
+    @Environment(\.colorScheme) private var scheme
+    @Binding var selection: HeadsetColor
+
+    var body: some View {
+        ColorSegments(selection: $selection, scheme: scheme).frame(maxWidth: 320).frame(height: 52)
+    }
+}
+
+private struct ColorSegments: UIViewRepresentable {
+    @Environment(\.isEnabled) private var isEnabled
+    @Binding var selection: HeadsetColor
+    let scheme: ColorScheme
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl(items: images)
+        context.coordinator.scheme = scheme
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        return control
+    }
+
+    func updateUIView(_ control: UISegmentedControl, context: Context) {
+        context.coordinator.parent = self
+        if context.coordinator.scheme != scheme {
+            context.coordinator.scheme = scheme
+            for (i, image) in images.enumerated() { control.setImage(image, forSegmentAt: i) }
+        }
+        let index = HeadsetColor.usbC.firstIndex(of: selection) ?? UISegmentedControl.noSegment
+        if control.selectedSegmentIndex != index { control.selectedSegmentIndex = index }
+        control.isEnabled = isEnabled
+    }
+
+    /// Takes the size SwiftUI offers; by itself the control insists on its standard height.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions(by: CGSize(width: 320, height: 52))
+    }
+
+    private var images: [UIImage] {
+        HeadsetColor.usbC.map { color in
+            let size = CGSize(width: 30, height: 30)
+            let image = UIGraphicsImageRenderer(size: size).image { _ in
+                let circle = UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: 0.5, dy: 0.5))
+                UIColor(color.color(in: scheme)).setFill()
+                circle.fill()
+                (scheme == .dark ? UIColor.white : .black).withAlphaComponent(0.15).setStroke()
+                circle.stroke()
+            }.withRenderingMode(.alwaysOriginal)
+            image.accessibilityLabel = String(localized: color.title)
+            return image
+        }
+    }
+
+    @MainActor final class Coordinator: NSObject {
+        var parent: ColorSegments
+        var scheme: ColorScheme?
+        init(_ parent: ColorSegments) { self.parent = parent }
+
+        @objc func changed(_ control: UISegmentedControl) {
+            guard HeadsetColor.usbC.indices.contains(control.selectedSegmentIndex) else { return }
+            parent.selection = HeadsetColor.usbC[control.selectedSegmentIndex]
+        }
+    }
+}
+#else
 /// The colours in a row with a glass bubble over the chosen one: press a colour, or drag the bubble along.
-private struct ColorBubblePicker: View {
+private struct ColorPickerBar: View {
     @Environment(\.colorScheme) private var scheme
     @Binding var selection: HeadsetColor
     /// While dragging: where the bubble started and how far the finger went. Resets by itself, also when cancelled.
@@ -199,3 +271,4 @@ private struct ColorBubblePicker: View {
         if color != selection { selection = color }
     }
 }
+#endif
