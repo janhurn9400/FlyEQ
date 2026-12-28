@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="FlyEQ: a real EQ, tuned to your ears, for Airoha AB157x earbuds" width="100%">
+  <a href="https://janhurn9400.github.io/FlyEQ/"><img src="docs/images/banner.png" alt="FlyEQ: a real EQ, tuned to your ears, for Airoha AB157x earbuds" width="100%"></a>
+</p>
+
+<p align="center">
+  <a href="https://janhurn9400.github.io/FlyEQ/"><img src="https://img.shields.io/badge/Visit%20the%20FlyEQ%20website-9A7BFF?style=for-the-badge" alt="Visit the FlyEQ website" height="40"></a>
 </p>
 
 <p align="center">
@@ -7,7 +11,7 @@
   <img src="https://img.shields.io/badge/iOS-18+-52B8F5" alt="iOS 18+">
   <img src="https://img.shields.io/badge/macOS-26-9A7BFF" alt="macOS 26">
   <img src="https://img.shields.io/badge/Android-12+-E57BDA" alt="Android 12+">
-  <a href="#altstore"><img src="https://img.shields.io/badge/AltStore%20%C2%B7%20SideStore-add%20source-52B8F5" alt="Add the AltStore / SideStore source"></a>
+  <a href="#altstore"><img src="https://img.shields.io/badge/AltStore%20Classic%20%C2%B7%20SideStore-add%20source-52B8F5" alt="Add the AltStore Classic / SideStore source"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/janhurn9400/FlyEQ?color=6B6B7E" alt="GPL-3.0"></a>
 </p>
 
@@ -158,23 +162,25 @@ Not a port: a native Kotlin app with Jetpack Compose and **Material 3 Expressive
 | | |
 |---|---|
 | **Mac** · macOS 26 | [`FlyEQ-<version>.dmg`](../../releases/latest). Not notarized: allow it once in System Settings › Privacy & Security › *Open Anyway*. Updates itself afterwards. |
-| **iPhone** · iOS 18+ | [`FlyEQ-<version>.ipa`](../../releases/latest) via [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or another signer. For updates, [add the FlyEQ source](#altstore). Liquid Glass needs iOS 26; on iOS 18 the same features come with the classic look. |
+| **iPhone** · iOS 18+ | [`FlyEQ-<version>.ipa`](../../releases/latest) via [AltStore Classic](https://faq.altstore.io/altstore-pal-v.-altstore-classic), [SideStore](https://sidestore.io) or another signer. For updates, [add the FlyEQ source](#altstore). Liquid Glass needs iOS 26; on iOS 18 the same features come with the classic look. |
 | **Android** · 12+ | [`FlyEQ-<version>.apk`](../../releases/latest). Updates itself, checked against the release checksums and its signing key ([fingerprint](android/README.md)). |
 
 <a name="altstore"></a>
 ### 📲 iPhone: add the FlyEQ source
 
-Add the source once and AltStore or SideStore shows FlyEQ in its library, installs it and offers every update by itself, no more downloading IPAs by hand.
+Add the source once and AltStore Classic or SideStore shows FlyEQ in its library, installs it and offers every update by itself, no more downloading IPAs by hand.
 
 ```
 https://raw.githubusercontent.com/janhurn9400/FlyEQ/main/altstore/source.json
 ```
 
 1. Copy the address above.
-2. In **AltStore** or **SideStore**, open the **Sources** tab and tap **+**.
+2. In **AltStore Classic** or **SideStore**, open the **Sources** tab and tap **+**.
 3. Paste the address, add the source, then install FlyEQ from it.
 
-With a free Apple ID, apps installed this way need a refresh in AltStore or SideStore every 7 days.
+With a free Apple ID, apps installed this way need a refresh in AltStore Classic or SideStore every 7 days.
+
+**AltStore PAL does not work:** it only installs apps that Apple has notarized, and FlyEQ is not.
 
 <a name="earbuds"></a>
 <p align="center">
