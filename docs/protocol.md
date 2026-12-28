@@ -787,7 +787,7 @@ touch only while worn on, Hey Siri off, pop-up on, case sound off, head gestures
 Other findings from the same source, not adopted yet:
 - **Max settings bytes** (Flycc `SettingFragment`, matches the tester's settings `… 24:00 25:02 26:00 27:05` and his Flycc
   screenshots): 24 Digital Crown direction (0 back to front, 1 front to back), 25 ANC button cycle (0 ANC/Off,
-  1 Transparency/Off, 2 ANC/Transparency, 3 ANC/Off/Transparency), 27 headset colour (hidden on H25). Writes
+  1 Transparency/Off, 2 ANC/Transparency, 3 ANC/Off/Transparency), 27 headset colour (hidden on H25; 0-9 = space gray, silver, green, sky blue, pink, midnight, starlight, blue, orange, purple from the firmware's table, 6 and 7 verified; since 2026-12-28 `HeadsetColor` reads it for the picture in the app). Writes
   `0F 18 …` / `0F 19 …` not approved.
 - **Battery flags** (last byte of `0D 00` and of the info answer): AirReps reads `& 0x7F == 5` as "both buds report", and
   bit 7 as "left is the agent" when only one does, while FlyEQ reads bit 7 as the lid (`05` closed / `85` open, both

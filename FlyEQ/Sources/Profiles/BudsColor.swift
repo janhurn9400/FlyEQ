@@ -1,70 +1,69 @@
 import RaceKit
 import SwiftUI
 
-/// The colour of the user's headphones, picked per profile (`DeviceProfile.color`): the header then shows them in it
-/// instead of the grey symbol. One flat shape (`HeadphonesShape`) for all colours.
-enum BudsColor: String, CaseIterable, Identifiable {
-    case starlight, midnight, blue, orange, purple
-
-    var id: String { rawValue }
-
+extension HeadsetColor {
     var title: LocalizedStringKey {
         switch self {
-        case .starlight: "Starlight"
+        case .spaceGray: "Space Gray"
+        case .silver: "Silver"
+        case .green: "Green"
+        case .skyBlue: "Sky Blue"
+        case .pink: "Pink"
         case .midnight: "Midnight"
+        case .starlight: "Starlight"
         case .blue: "Blue"
         case .orange: "Orange"
         case .purple: "Purple"
         }
     }
 
-    /// Midnight is lighter in dark mode, else it would vanish against the background.
+    /// The dark ones are lighter in dark mode, else they would vanish against the background.
     func color(in scheme: ColorScheme) -> Color {
-        switch self {
-        case .starlight: Self.rgb(0xD1C5B9)
-        case .midnight: scheme == .dark ? Self.rgb(0x7B838B) : Self.rgb(0x353A3F)
-        case .blue: Self.rgb(0x6F7D8B)
-        case .orange: Self.rgb(0xFDC3A6)
-        case .purple: Self.rgb(0xD8D2E1)
+        let hex: UInt32 = switch self {
+        case .spaceGray: scheme == .dark ? 0x85868A : 0x4A4B4E
+        case .silver: 0xDEDFDF
+        case .green: 0xC9D3C1
+        case .skyBlue: scheme == .dark ? 0x5F83A3 : 0x3F5F7C
+        case .pink: 0xC95A4D
+        case .midnight: scheme == .dark ? 0x7B838B : 0x353A3F
+        case .starlight: 0xD1C5B9
+        case .blue: 0x6F7D8B
+        case .orange: 0xFDC3A6
+        case .purple: 0xD8D2E1
         }
-    }
-
-    private static func rgb(_ hex: UInt32) -> Color {
-        Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+        return Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 }
 
-/// The earbuds in the header: the headphones in their colour when one is picked, else the symbol.
-struct BudsBadge: View {
-    @Environment(AppModel.self) private var model
+/// The user's headphones in their colour, next to the battery. One flat shape (`HeadphonesShape`) for all colours.
+struct HeadphonesPicture: View {
     @Environment(\.colorScheme) private var scheme
+    let color: HeadsetColor
 
     var body: some View {
-        Group {
-            if let color = model.budsColor {
-                Image("HeadphonesShape")
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(color.color(in: scheme))
-                    // Light colours keep an edge on a light background.
-                    .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.35), radius: 0.6)
-                    .frame(width: 27, height: 27)
-                    .opacity(model.isReady ? 1 : 0.45)
-                    .transition(.blurReplace)
-            } else {
-                Image(systemName: model.budsSymbol)
-                    .contentTransition(.symbolEffect(.replace))
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(model.isReady ? AppColor.accent : .secondary)
-                    .symbolEffect(.pulse, isActive: !model.isReady)
-                    // One bounce when the connection is up.
-                    .symbolEffect(.bounce, options: .nonRepeating, value: model.isReady)
-                    .transition(.blurReplace)
-            }
+        Image("HeadphonesShape")
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(color.color(in: scheme))
+            // Light colours keep an edge on a light background.
+            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.35), radius: 0.8)
+            .animation(.smooth, value: color)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Profile menu: the reported colour, or one the user picks (the maker's value can be wrong).
+struct HeadphonesColorPicker: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Picker("Color", systemImage: "paintpalette", selection: Binding(get: { model.pickedColor }, set: { model.pickedColor = $0 })) {
+            Text("Automatic").tag(HeadsetColor?.none)
+            Divider()
+            ForEach(HeadsetColor.allCases.suffix(5)) { Text($0.title).tag(Optional($0)) }
+            Divider()
+            ForEach(HeadsetColor.allCases.prefix(5)) { Text($0.title).tag(Optional($0)) }
         }
-        .frame(width: 42, height: 42)
-        .appGlass(.regular, in: .circle)
-        .animation(.smooth, value: model.budsColor)
-        .animation(.smooth, value: model.isReady)
+        .pickerStyle(.menu)
     }
 }

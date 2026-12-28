@@ -115,10 +115,12 @@ extension AppModel {
         let presets = availablePresets.count
         let slots = session.customSlots != nil
         let detected = detectedModel?.id
+        let color = reportedColor?.rawValue
         updateProfile(id) { p in
             p.presetCount = presets
             p.hasSlots = slots
             p.detectedModel = detected
+            if let color { p.reportedColor = color }
             p.lastSeen = .now
         }
     }
@@ -222,10 +224,21 @@ extension AppModel {
         }
     }
 
-    /// The colour picked for the headphones shown; there is only a shape for headphones so far.
-    var budsColor: BudsColor? {
-        get { isHeadphones ? currentProfile?.color.flatMap(BudsColor.init) : nil }
+    /// The colour the user picked for the headphones shown; nil = the one they report.
+    var pickedColor: HeadsetColor? {
+        get { currentProfile?.color.flatMap(HeadsetColor.init) }
         set { if let currentProfileID { updateProfile(currentProfileID) { $0.color = newValue?.rawValue } } }
+    }
+
+    /// What the connected headphones report.
+    private var reportedColor: HeadsetColor? {
+        session.settings.flatMap { HeadsetColor(settings: $0.raw, info: session.deviceInfo) }
+    }
+
+    /// The colour to show, for headphones only: picked, reported now, or reported last time.
+    var budsColor: HeadsetColor? {
+        guard isHeadphones else { return nil }
+        return pickedColor ?? (isReady ? reportedColor : nil) ?? currentProfile?.reportedColor.flatMap(HeadsetColor.init)
     }
 
     /// The profile of connected earbuds stays (it would come back as new earbuds at once).

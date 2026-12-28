@@ -33,13 +33,7 @@ struct ProfileMenu: View {
                         newName = current.name
                         renaming = current
                     }
-                    if model.isHeadphones {
-                        Picker("Color", systemImage: "paintpalette", selection: Binding(get: { model.budsColor }, set: { model.budsColor = $0 })) {
-                            Text("None").tag(BudsColor?.none)
-                            ForEach(BudsColor.allCases) { Text($0.title).tag(Optional($0)) }
-                        }
-                        .pickerStyle(.menu)
-                    }
+                    if model.isHeadphones { HeadphonesColorPicker() }
                     Button("Delete Profile …", systemImage: "trash", role: .destructive) { deleting = current }
                         .disabled(!model.canDeleteProfile(current.id))
                 }

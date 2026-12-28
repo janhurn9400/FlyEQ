@@ -143,7 +143,7 @@ struct HomeView: View {
                     }
                 } else if model.newEarbuds == nil, !model.viewsOtherThanConnected {
                     Section("Battery") {
-                        BatteryRow(battery: model.battery, headphones: model.isHeadphones, showsLid: !model.isBES)
+                        BatteryRow(battery: model.battery, headphones: model.isHeadphones, showsLid: !model.isBES, color: model.budsColor)
                             .padding(.vertical, 6)
                         NavigationLink { BatteryView() } label: { BatteryRemainingLabel() }
                     }

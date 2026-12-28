@@ -12,7 +12,15 @@ struct StatusHeader: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            BudsBadge()
+            Image(systemName: model.budsSymbol)
+                .contentTransition(.symbolEffect(.replace))
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(model.isReady ? AppColor.accent : .secondary)
+                .symbolEffect(.pulse, isActive: !model.isReady)
+                // One bounce when the connection is up.
+                .symbolEffect(.bounce, options: .nonRepeating, value: model.isReady)
+                .frame(width: 42, height: 42)
+                .appGlass(.regular, in: .circle)
             VStack(alignment: .leading, spacing: 2) {
                 ProfileMenu()
                 HStack(spacing: 5) {
@@ -118,11 +126,22 @@ struct BatteryRow: View {
     var headphones = false
     /// BES2600 earbuds don't report whether the case is open.
     var showsLid = true
+    /// Headphones with a known colour: their picture stands next to the battery.
+    var color: HeadsetColor?
 
     var body: some View {
         HStack(spacing: 8) {
             if headphones {
-                BatteryGauge(label: String(localized: "Headphones"), symbol: "headphones", level: battery?.right)
+                HStack(spacing: 28) {
+                    if let color {
+                        HeadphonesPicture(color: color)
+                            .frame(width: 66, height: 72)
+                            .transition(.blurReplace)
+                    }
+                    BatteryGauge(label: String(localized: "Headphones"), symbol: "headphones", level: battery?.right)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .animation(.smooth, value: color)
             } else {
                 BatteryGauge(label: String(localized: "Left"), symbol: "earbud.left", level: battery?.left)
                 BatteryGauge(label: String(localized: "Right"), symbol: "earbud.right", level: battery?.right)

@@ -162,7 +162,7 @@ web/              # dropped: Web Bluetooth prototype, reference only
 - **macOS:** `.app` as ZIP/DMG in the GitHub Releases. Without a developer account unsigned or ad-hoc signed: Gatekeeper blocks the first launch, users open it through System Settings → Privacy & Security → "Open Anyway". Explain this in the README. Optionally a Homebrew cask
 - **Later, if the community grows:** Apple Developer Program (99 €/year) → sign macOS with a Developer ID + notarize (no Gatekeeper problem), iOS via AltStore PAL (notarized, no 7-day limit)
 - **Credits in release notes (2026-12-19):** when a release adds something taken from or inspired by another project or app (code, protocol findings, decoding, a feature idea, limits read from a vendor app), its notes end with a short "Credits" line naming the source with a link, like the README's Credits. Studio did the same for features inspired by FlyEQ (v1.14.0). Findings from our own captures and the Airoha SDK need no line.
-- **Headphones shape (2026-12-28):** `FlyEQ/Assets.xcassets/HeadphonesShape` is the maintainer's flat one-colour silhouette for over-ear models, tinted by `BudsColor` (picked per profile in the profile menu). Apple's rendered product pictures stay out.
+- **Headphones shape (2026-12-28):** `FlyEQ/Assets.xcassets/HeadphonesShape` is the maintainer's flat one-colour silhouette for over-ear models, tinted by `HeadsetColor` (RaceKit: setting 27, read only; can be picked per profile in the profile menu) and shown next to the battery. Apple's rendered product pictures stay out.
 - **Naming:** no "AirPods", no Apple logo or SF Pro font, no Apple product photos in the README, app or screenshots. Describe it neutrally as a "controller for Airoha earbuds (AB157x)"
 
 ## References
