@@ -45,6 +45,7 @@ struct HeadphonesColorPage: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .animation(.smooth, value: shown)
+                .liveRow()
             } footer: {
                 Text("Some headphones were given the wrong color by their maker, so iPhone and Mac show the wrong picture. Pick the color yours really have.")
             }

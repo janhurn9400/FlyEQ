@@ -179,6 +179,7 @@ struct BatteryView: View {
             }
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .liveRow()
         } header: {
             Text("Time Left")
         }

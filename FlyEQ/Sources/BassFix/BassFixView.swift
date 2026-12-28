@@ -22,7 +22,7 @@ struct BassFixView: View {
         Form {
             stateSection.auraRows()
             if model.isReady, let reading = fix.reading {
-                Section("What Your Headphones Hold") { LimiterDataPanel(reading: reading) }.auraRows()
+                Section("What Your Headphones Hold") { LimiterDataPanel(reading: reading).liveRow() }.auraRows()
                 backupSection(reading).auraRows()
             }
             flashSection.auraRows()
@@ -87,6 +87,7 @@ struct BassFixView: View {
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
+            .liveRow()
             if fix.needsRestart, fix.outcome == nil {
                 Label("Restart your headphones: put them in the case for a moment, then take them out. Until then they play as before.",
                       systemImage: "arrow.clockwise")

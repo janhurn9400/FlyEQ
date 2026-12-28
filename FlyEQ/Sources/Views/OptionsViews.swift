@@ -369,7 +369,7 @@ struct BudsSettingsView: View {
     private var noiseSection: some View {
         Section {
             OptionPicker(option: .ancFilter)
-            TransparencyLevelSlider()
+            TransparencyLevelSlider().liveRow()
             OptionToggle(option: .conversationAwareness)
             OptionToggle(option: .windNoise)
             OptionPicker(option: .windSensitivity)
@@ -537,6 +537,7 @@ private struct AudioLinkRow: View {
             }
         }
         .animation(.smooth, value: model.session.audioLink)
+        .liveRow()
         .task {
             while !Task.isCancelled {
                 // Every 5 s while the buds report a codec; otherwise (no audio, or buds without this query, which

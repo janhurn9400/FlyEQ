@@ -48,7 +48,7 @@ struct HomeView: View {
 
     @ViewBuilder private var statusSections: some View {
         Section {
-            StatusHeader()
+            StatusHeader().liveRow()
             if !model.isUnsupported, model.hint != nil || model.readOnlyNotice != nil || model.experimentalNotice != nil { HintText() }
             // Unverified buds that still answer (battery or settings): the way to unlock them right here, not only in
             // Settings (issue #1: the reporter did not find the export).
@@ -62,7 +62,7 @@ struct HomeView: View {
         }
         .auraRows()
         if model.newEarbuds != nil || model.connectedProfile != nil || model.switchOffer != nil {
-            Section { ProfileBanner().padding(.vertical, 4) }.auraRows()
+            Section { ProfileBanner().padding(.vertical, 4).liveRow() }.auraRows()
         }
         if model.errorMessage != nil {
             Section { ErrorBanner() }
@@ -145,6 +145,7 @@ struct HomeView: View {
                     Section("Battery") {
                         BatteryRow(battery: model.battery, headphones: model.isHeadphones, showsLid: !model.isBES, color: model.budsColor)
                             .padding(.vertical, 6)
+                            .liveRow()
                         NavigationLink { BatteryView() } label: { BatteryRemainingLabel() }
                     }
                     .auraRows()
@@ -153,6 +154,7 @@ struct HomeView: View {
                             .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
                             // The separator would start where the centred mode name starts.
                             .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                            .liveRow()
                         if model.noiseControl == .anc {
                             OptionPicker(option: .ancFilter, showsDetail: false)
                         }
@@ -186,7 +188,7 @@ struct HomeView: View {
                 if model.hasNoEarbuds {
                     Section { NoEarbudsCard() }.auraRows()
                 } else if model.newEarbuds != nil {
-                    Section { ProfileBanner().padding(.vertical, 4) }.auraRows()
+                    Section { ProfileBanner().padding(.vertical, 4).liveRow() }.auraRows()
                 } else {
                 Section {
                     ForEach(model.availablePresets) { preset in

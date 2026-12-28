@@ -84,6 +84,24 @@ struct AuraRows: ViewModifier {
     }
 }
 
+/// A row whose content animates by itself (`.animation(_:value:)`, changing text or numbers). iOS applies such an
+/// animation only in rows with a background of their own: with the list's built-in one the text switched hard, while
+/// the Aura look (own panes) animated. Same colour as the built-in one, but it covers the highlight of a pressed row,
+/// so not for rows that are links or buttons.
+struct LiveRow: ViewModifier {
+    @Environment(\.auraActive) private var aura
+    @AppStorage(AppStyle.glowKey) private var glow = AppStyle.defaultGlow
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content.listRowBackground(row)
+    }
+
+    @ViewBuilder private var row: some View {
+        if aura { AuraRows.pane(glow, scheme) } else { Color(.secondarySystemGroupedBackground) }
+    }
+}
+
 /// One aura behind side-by-side columns (wide layout), so the blobs run across the whole screen.
 struct AuraBackdrop: ViewModifier {
     @AppStorage(AppStyle.styleKey) private var style: AppStyle = .standard
@@ -149,6 +167,17 @@ extension View {
     @ViewBuilder func auraRows() -> some View {
         #if os(iOS)
         modifier(AuraRows())
+        #else
+        self
+        #endif
+    }
+}
+
+extension View {
+    /// For a list row whose text or numbers change in place, else iOS drops the animation (`LiveRow`). Nothing on the Mac.
+    @ViewBuilder func liveRow() -> some View {
+        #if os(iOS)
+        modifier(LiveRow())
         #else
         self
         #endif

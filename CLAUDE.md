@@ -46,6 +46,7 @@ FlyEQ is built English first. Commit messages, tags, release notes, docs (`docs/
 New UI is built with the platform's own controls and animations in its first version, not converted later. Before writing a view, look for the system control and the system transition first.
 
 - **Text that changes in place** (status, mode, name, value, button title) gets the system's replace animation right away: `.contentTransition(.numericText())` with an `.animation(.smooth, value:)`; a changed symbol gets `.contentTransition(.symbolEffect(.replace))`; views that swap get `.transition(.blurReplace)`. No hard swap, no plain cross-fade of two different words on top of each other. Long explanatory sentences may fade.
+- **iPhone list rows:** `.animation(_:value:)` inside a row is dropped by iOS unless the row has a background of its own, so such text switches hard in the Standard look and animates in Aura. Rows whose content changes get `.liveRow()` (`AuraPage.swift`); test in both looks.
 - **Controls:** `Stepper`, `Slider`, segmented `Picker`, `Menu`, `Toggle`, dialogs and popovers of the system instead of drawn look-alikes. A custom control needs a reason (nothing native does it, or it protects the user, like the two-tap flash button), and the reason goes into its comment.
 - **The same function works the same way on iPhone and Mac** (e.g. new EQs behind "+").
 - **Endless effects** (`symbolEffect` pulse/breathe, `TimelineView`) stop while nobody can see them (`isOnScreen`).
