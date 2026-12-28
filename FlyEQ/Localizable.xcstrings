@@ -9369,6 +9369,16 @@
         }
       }
     },
+    "Clean Bass is on, this EQ needs no reduction": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauberer Bass ist an, dieser EQ braucht keine Absenkung"
+          }
+        }
+      }
+    },
     "Turn Off Clean Bass?": {
       "localizations": {
         "de": {

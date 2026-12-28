@@ -47,16 +47,19 @@ struct CleanBassSection: View {
     }
 }
 
-/// "4 dB quieter for clean bass", where an EQ is edited or imported; nothing when it needs no headroom.
+/// "Plays 4 dB quieter for clean bass", where an EQ is edited or imported. An EQ that needs no headroom says so, or it
+/// looks as if Clean Bass did nothing. Nothing while Clean Bass is off or the EQ's base is not known.
 struct CleanBassNote: View {
     @Environment(AppModel.self) private var model
     let bands: [PEQBand]
     let base: EQPreset?
 
     var body: some View {
-        let db = Int(-model.headroom(bands: bands, base: base).rounded())
-        if db >= 1 {
-            Label("Plays \(db) dB quieter for clean bass", systemImage: "speaker.wave.1")
+        if model.headroomLimit != nil, base.map({ model.stockCurves[$0] != nil }) ?? true {
+            let db = Int(-model.headroom(bands: bands, base: base).rounded())
+            let text: LocalizedStringKey = db >= 1 ? "Plays \(db) dB quieter for clean bass"
+                : "Clean Bass is on, this EQ needs no reduction"
+            Label(text, systemImage: db >= 1 ? "speaker.wave.1" : "speaker.wave.2")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .contentTransition(.numericText(value: Double(db)))
