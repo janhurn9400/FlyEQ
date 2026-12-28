@@ -3,8 +3,8 @@ import RaceKit
 import SwiftUI
 
 /// Read-only BES2600 test over BLE GATT (`BESReadProbe`). Shown when a device with a BES chip is found. Works on
-/// iPhone and Mac, unlike the serial-port tests (`HuilianReadSection`). Sends only the five getter frames from
-/// `BES.Read`, each one checked by `BES.Guard`; nothing is changed on the earbuds. Approved 2026-12-20; all five were answered by a real pair on 2026-12-26 (issue #13).
+/// iPhone and Mac, unlike the serial-port tests (`HuilianReadSection`). Sends only the four getter frames from
+/// `BES.Read`, each one checked by `BES.Guard`; nothing is changed on the earbuds. Approved 2026-12-20; all were answered by a real pair on 2026-12-26 (issue #13).
 struct BESReadSection: View {
     let probe: UnknownDevicesProbe
     @State private var running = false
@@ -66,7 +66,7 @@ struct BESReadSection: View {
                 Button("Read") { Task { await run(device) } }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("FlyEQ connects to these earbuds briefly and sends five read commands (battery, noise mode, EQ). Nothing is changed on the earbuds.")
+                Text("FlyEQ connects to these earbuds briefly and sends four read commands (battery, noise mode, EQ). Nothing is changed on the earbuds.")
             }
         }
     }
@@ -130,7 +130,7 @@ struct BESReadSection: View {
     static func describe(_ read: BES.Read, _ bytes: [UInt8]) -> String? {
         switch read {
         case .battery: return BES.parseBattery(bytes).map(Self.battery)
-        case .normalEq, .customEq: return BES.parseEQ(bytes).map(Self.eq)
+        case .customEq: return BES.parseEQ(bytes).map(Self.eq)
         default: return nil
         }
     }

@@ -14,7 +14,7 @@ struct BESReadsTests {
 
     static let bytes = AudioLinkTests.bytes
 
-    @Test func guardAllowsOnlyTheFiveGetters() throws {
+    @Test func guardAllowsOnlyTheFourGetters() throws {
         let f = try Self.fixture()
         for frame in f["allowedFrames"] as! [String] { #expect(BES.Guard.check(Self.bytes(frame)), "\(frame)") }
         for frame in f["blockedFrames"] as! [String] { #expect(!BES.Guard.check(Self.bytes(frame)), "\(frame)") }
@@ -192,11 +192,11 @@ struct BESReadsTests {
         var stored: BESEQTest.Backup?
         var canStore = true
 
-        let normal: [UInt8]
+        var plays: [UInt8]                   // what is heard; a restart may drop it while `eq` is kept
 
         init(_ eq: [UInt8]) {
             self.eq = eq
-            normal = BESReadsTests.bytes((try! BESReadsTests.fixture()["eq"] as! [String: Any])["normal"] as! String)
+            plays = eq
         }
 
         /// A new connection.
@@ -209,7 +209,6 @@ struct BESReadsTests {
         func receive(_ frame: [UInt8]) async -> BESEQTest.Reply {
             if gone { return .init(bytes: nil, accepted: nil) }
             if frame == BES.Read.customEq.frame { return .init(bytes: eq, accepted: true) }
-            if frame == BES.Read.normalEq.frame { return .init(bytes: normal, accepted: true) }
             #expect(frame[3] == 0x33 && stored != nil)   // never a write without a backup
             writes += 1
             if goneAfterWrite == writes { gone = true }
@@ -217,6 +216,7 @@ struct BESReadsTests {
             let next = Array(eq[..<9]) + frame[8..<(frame.count - 1)]
             eq = next + [BES.crc8Maxim(next)]
             if clampWrite == writes { eq = BESReadsTests.patched(eq, [16: -1.5]) }
+            plays = eq
             return .init(bytes: BESReadsTests.bytes("A500073302150000 00FB".replacingOccurrences(of: " ", with: "")), accepted: true)
         }
     }
@@ -229,15 +229,20 @@ struct BESReadsTests {
         #expect(await test.apply(bass) == .applied(share: 1) && buds.eq != original)
         #expect(await test.apply(bass) == .applied(share: 1) && buds.writes == 1)   // nothing new, nothing sent
         let first = buds.eq
-        #expect(await test.normalEQ() == buds.normal && test.current == first)   // reads the other EQ, forgets nothing
+        #expect(await test.sendAgain() == .applied(share: 1) && test.current == first)   // same EQ, written once more
         #expect(await test.apply(treble) == .applied(share: 1) && buds.eq != first)
         test.close()
         #expect(buds.stored?.original == original)   // still changed: the backup stays
 
         // A new connection finds the changed EQ (it survived a restart) or the original.
         test = buds.connect()
-        #expect(await test.open() == .changed)
+        buds.plays = original   // held, but not played (tester's report, 2026-12-28)
+        #expect(await test.open() == .changed && buds.plays == original)
+        let writes = buds.writes, held = buds.eq
+        #expect(await test.sendAgain() == .applied(share: 1))
+        #expect(buds.eq == held && buds.plays == held && buds.writes == writes + 1)
         #expect(await test.restore() == .restored && buds.eq == original)
+        #expect(await test.sendAgain() == .refused)   // the original is not ours to repeat
         test.close()
         #expect(buds.stored == nil)
         // All sliders back at zero is the original, byte for byte.

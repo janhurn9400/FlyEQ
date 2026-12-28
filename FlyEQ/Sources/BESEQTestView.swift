@@ -27,15 +27,15 @@ final class BESEQTestModel {
     @ObservationIgnored private var signal: AsyncStream<Void>.Continuation?
     @ObservationIgnored private var maskKey: UInt8
     @ObservationIgnored private var wantsRestore = false
+    @ObservationIgnored private var wantsSendAgain = false
     @ObservationIgnored private var force = false
     @ObservationIgnored private var beforeRestart: [UInt8]?
     @ObservationIgnored private var log: [String: String] = [:]
     @ObservationIgnored private var taken = 0
     @ObservationIgnored private var writes = 0     // on earlier connections
     @ObservationIgnored private var slowest = Duration.zero
-    /// The maker's EQ before the first change, and whether this connection already compared it.
-    @ObservationIgnored private var normalBefore: [UInt8]?
-    @ObservationIgnored private var normalCompared = false
+    /// The kept EQ was sent once more after the restart.
+    private(set) var sentAgain = false
 
     init(probe: UnknownDevicesProbe, target: BESEQTestTarget) {
         self.probe = probe
@@ -81,6 +81,11 @@ final class BESEQTestModel {
         signal?.yield()
     }
 
+    func sendAgain() {
+        wantsSendAgain = true
+        signal?.yield()
+    }
+
     func restore(force: Bool = false) {
         gains = gains.map { _ in 0 }
         wantsRestore = true
@@ -99,6 +104,7 @@ final class BESEQTestModel {
     /// The restart check: the connection closes, the user restarts the earbuds, then the EQ is read again.
     func startRestartCheck() {
         restart = .waiting
+        sentAgain = false
         disconnect()
     }
 
@@ -117,13 +123,6 @@ final class BESEQTestModel {
         pending = Self.stored() != nil
         foreign = opened == .otherEQ
         if restart == .checking { judgeRestart(test) }
-        normalCompared = false
-        if opened == .original, normalBefore == nil {
-            normalBefore = await test.normalEQ()
-            file(["EQ test normal EQ before": normalBefore.map(Self.hex) ?? "no answer"])
-        } else if opened == .changed {
-            await compareNormal(test, "after reconnecting")
-        }
         switch opened {
         case .original, .changed: say(String(localized: "Connected. Move a slider and listen."))
         case .otherEQ:
@@ -139,7 +138,7 @@ final class BESEQTestModel {
         // Only the newest slider positions count: while one EQ is on its way, later moves replace each other.
         for await _ in signals {
             busy = true
-            let goOn = wantsRestore ? await putBack(test) : await send(test)
+            let goOn = wantsRestore ? await putBack(test) : wantsSendAgain ? await repeatHeld(test) : await send(test)
             busy = false
             if !goOn { break }
         }
@@ -174,19 +173,22 @@ final class BESEQTestModel {
             say(String(localized: "The connection was lost. Connect again, your saved EQ is kept."), warning: true)
             return false
         }
-        if case .applied = result, pending, !normalCompared { await compareNormal(test, "while changed") }
         return true
     }
 
-    /// The maker's EQ has a place of its own and must not follow our changes.
-    private func compareNormal(_ test: BESEQTest, _ moment: String) async {
-        let now = await test.normalEQ()
-        normalCompared = now != nil
-        let same = now == nil || normalBefore == nil ? "unknown" : now == normalBefore ? "yes" : "no"
-        file(["EQ test normal EQ \(moment)": now.map(Self.hex) ?? "no answer", "EQ test normal EQ unchanged \(moment)": same])
-        if same == "no" {
-            say(String(localized: "The normal EQ of the earbuds changed too. Please tap Restore EQ and send the report."), warning: true)
+    /// Sends the EQ the earbuds kept over the restart once more, unchanged. False ends the connection.
+    private func repeatHeld(_ test: BESEQTest) async -> Bool {
+        wantsSendAgain = false
+        let result = await test.sendAgain()
+        record(test, gains, "sent again: \(result)")
+        pending = test.current != test.backup?.original
+        guard case .applied = result else {
+            say(String(localized: "That did not work. Tap Restore EQ, then save the report."), warning: true)
+            return result != .lost
         }
+        sentAgain = true
+        say(String(localized: "Sent again. Listen once more."))
+        return true
     }
 
     private func putBack(_ test: BESEQTest) async -> Bool {
@@ -223,7 +225,7 @@ final class BESEQTestModel {
                        "EQ test last result": result]
         slowest = max(slowest, test.steps.map(\.duration).max() ?? .zero)
         entries["EQ test slowest write"] = "\(slowest)"
-        if !result.hasPrefix("applied"), !result.hasPrefix("restore: restored") { entries["EQ test problem"] = result }
+        if !result.hasPrefix("applied"), !result.hasPrefix("restore: restored"), !result.hasPrefix("sent again: applied") { entries["EQ test problem"] = result }
         if let step = test.steps.last {
             entries["EQ test last sent"] = Self.hex(step.sent)
             entries["EQ test last acknowledged"] = step.accepted.map { $0 ? "yes" : "no" } ?? "unknown"
@@ -279,7 +281,8 @@ struct BESEQTestView: View {
     @State private var model: BESEQTestModel
     @State private var asking = false
     @State private var forcing = false
-    @State private var heard: Heard?
+    /// One answer per moment, see `moment`.
+    @State private var heard: [String: Heard] = [:]
 
     enum Heard: String, CaseIterable {
         case fine = "sounds right", distorted = "distortion or dropouts", wrong = "sounds different than set", nothing = "no change"
@@ -333,7 +336,7 @@ struct BESEQTestView: View {
                 Button("Restore EQ") { model.restore() }.glassButton()
             }
             restartCheck
-            if model.restart != .waiting, model.pending || heard != nil { questions }
+            if model.pending || heard[moment] != nil { questions }
         }
         .onDisappear { model.disconnect() }
         .alert("Change the EQ on the earbuds?", isPresented: $asking) {
@@ -353,15 +356,21 @@ struct BESEQTestView: View {
     @ViewBuilder private var restartCheck: some View {
         switch model.restart {
         case nil where model.phase == .open && model.pending && !model.foreign:
-            Button("Check Restart") { model.startRestartCheck() }.glassButton().disabled(model.busy)
+            Button("Check Restart") { heard = heard.filter { !$0.key.contains("restart") && !$0.key.contains("again") }; model.startRestartCheck() }.glassButton().disabled(model.busy)
             Text("Shows whether the earbuds keep the changed EQ when they are switched off.")
                 .font(.app(.footnote)).foregroundStyle(.secondary)
         case .waiting:
-            Text("Put both earbuds in the case, close it for 10 seconds, take them out and wait until they are connected. Then tap Check Now.")
+            Text("Put both earbuds in the case, close it for 10 seconds, take them out and wait until they are connected. Play the same song, answer the question below, and only then tap Check Now.")
                 .font(.app(.footnote)).fixedSize(horizontal: false, vertical: true)
-            Button("Check Now") { model.finishRestartCheck() }.glassButton().disabled(model.phase != .closed)
-        case .kept: result("The earbuds kept the changed EQ after the restart.")
-        case .original: result("After the restart the earbuds play the original EQ again.")
+            Button("Check Now") { model.finishRestartCheck() }.glassButton()
+                .disabled(model.phase != .closed || heard[moment] == nil)
+        case .kept:
+            result("The earbuds still hold the changed EQ. Listen again and answer below, then tap Send EQ Again and answer once more.")
+            if model.phase == .open, model.pending, !model.sentAgain {
+                Button("Send EQ Again") { model.sendAgain() }.glassButton()
+                    .disabled(model.busy || heard[moment] == nil)
+            }
+        case .original: result("After the restart the earbuds hold the original EQ again.")
         case .other: result("After the restart the earbuds hold a different EQ.")
         case nil, .checking: EmptyView()
         }
@@ -371,23 +380,34 @@ struct BESEQTestView: View {
         Text(text).font(.app(.footnote)).fixedSize(horizontal: false, vertical: true)
     }
 
+    /// The report keeps the answers apart, so it shows at which step the sound changes.
+    private var moment: String {
+        switch model.restart {
+        case nil: "EQ test heard"
+        case .waiting, .checking: "EQ test heard after restart, before connecting"
+        default: model.sentAgain ? "EQ test heard after sending again" : "EQ test heard after restart, connected"
+        }
+    }
+
     @ViewBuilder private var questions: some View {
         Text("How does it sound?").font(.app(.footnote))
         ForEach(Heard.allCases, id: \.self) { choice in
             Button {
-                heard = choice
-                model.file(["EQ test heard": choice.rawValue])
+                heard[moment] = choice
+                model.file([moment: choice.rawValue])
             } label: {
                 HStack(spacing: 6) {
                     Text(choice.label)
-                    if heard == choice { Image(systemName: "checkmark") }
+                    if heard[moment] == choice { Image(systemName: "checkmark") }
                 }
                 .font(.app(.footnote))
             }
             .glassButton()
         }
-        Text("Now save the report and send it, the result is in it.")
-            .font(.app(.footnote)).foregroundStyle(.secondary)
+        if model.restart != .waiting {
+            Text("Now save the report and send it, the result is in it.")
+                .font(.app(.footnote)).foregroundStyle(.secondary)
+        }
     }
 }
 #endif

@@ -21,7 +21,7 @@ class BesTest {
 
     private fun bytes(hex: String) = ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
-    @Test fun guardAllowsOnlyTheFiveGetters() {
+    @Test fun guardAllowsOnlyTheFourGetters() {
         for (f in bes["allowedFrames"]!!.jsonArray) assertTrue(f.jsonPrimitive.content, Bes.Guard.check(bytes(f.jsonPrimitive.content)))
         for (f in bes["blockedFrames"]!!.jsonArray) assertFalse(f.jsonPrimitive.content, Bes.Guard.check(bytes(f.jsonPrimitive.content)))
         assertTrue(Bes.Read.entries.all { Bes.Guard.check(it.frame) })

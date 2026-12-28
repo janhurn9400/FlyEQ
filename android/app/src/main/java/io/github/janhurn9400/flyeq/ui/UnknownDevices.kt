@@ -263,7 +263,7 @@ fun UnknownDevicesDialog(model: AppModel, onDismiss: () -> Unit) {
         )
     }
     besAsk?.let { address ->
-        // Explicit consent: a best-effort BES read test over BLE GATT (five reads, no writes), unconfirmed on BES buds.
+        // Explicit consent: a best-effort BES read test over BLE GATT (four reads, no writes), unconfirmed on BES buds.
         AlertDialog(
             onDismissRequest = { besAsk = null },
             title = { Text(stringResource(R.string.unknown_bes_probe_title)) },

@@ -22,7 +22,7 @@ object Bes {
         SupportedFunctions(0x0105, 0x01, "Supported functions"),
         Battery(0x010F, 0x27, "Battery"),
         NoiseState(0x0141, 0x09, "Noise mode"),
-        NormalEq(0x0131, 0x14, "EQ (normal)"),
+        // The normal EQ (0x0131) is left out on purpose: both vendor apps send it to switch to the maker's EQ.
         CustomEq(0x0132, 0x10, "EQ (custom)");
 
         val frame: ByteArray get() = command(cmd, sub)
@@ -67,7 +67,7 @@ object Bes {
         return (reply.last().toInt() and 0xFF) == crc8Maxim(reply.copyOf(reply.size - 1))
     }
 
-    /** Read-only allowlist: exactly the five getter frames, nothing else. */
+    /** Read-only allowlist: exactly the four getter frames, nothing else. */
     object Guard {
         fun check(frame: ByteArray): Boolean = Read.entries.any { it.frame.contentEquals(frame) }
     }

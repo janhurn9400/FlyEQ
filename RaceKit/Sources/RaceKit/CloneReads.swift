@@ -290,15 +290,15 @@ public enum BES {
     public static let prefix: [UInt8] = [0xA5, 0x00]
 
     /// The only commands ever sent: state getters. Body = command ID (u16 LE) + subcommand + `00 00`.
+    /// The normal EQ (`0x0131`) is left out on purpose: both vendor apps send it to switch to the maker's EQ.
     public enum Read: CaseIterable, Sendable {
-        case supportedFunctions, battery, noiseState, normalEq, customEq
+        case supportedFunctions, battery, noiseState, customEq
 
         var id: (cmd: UInt16, sub: UInt8) {
             switch self {
             case .supportedFunctions: (0x0105, 0x01)
             case .battery: (0x010F, 0x27)
             case .noiseState: (0x0141, 0x09)
-            case .normalEq: (0x0131, 0x14)
             case .customEq: (0x0132, 0x10)
             }
         }
@@ -308,7 +308,6 @@ public enum BES {
             case .supportedFunctions: "Supported functions"
             case .battery: "Battery"
             case .noiseState: "Noise mode"
-            case .normalEq: "EQ (normal)"
             case .customEq: "EQ (custom)"
             }
         }
@@ -363,7 +362,7 @@ public enum BES {
         return command == Read.battery.frame ? frame[3] == 0x21 : frame[3] == command[3] && frame[4] == 0x02
     }
 
-    /// Read-only allowlist: exactly the five getter frames, nothing else.
+    /// Read-only allowlist: exactly the four getter frames, nothing else.
     public enum Guard {
         public static func check(_ frame: [UInt8]) -> Bool { Read.allCases.contains { $0.frame == frame } }
 
@@ -511,7 +510,7 @@ public enum BES {
         var peakDB: Double { responseDB.max() ?? 0 }
     }
 
-    /// The reply to `normalEq` / `customEq` (first real ones: issue #13, 2026-12-26). `A5 00 <len> <31|32> 02 <sub> 00
+    /// The reply to `customEq`, or to the normal EQ command FlyEQ sent until 2026-12-28 (first real ones: issue #13, 2026-12-26). `A5 00 <len> <31|32> 02 <sub> 00
     /// <payload length u16 BE>`, then two float32 LE levels, the band count (u32 LE) and 16 bytes per band: type (u32),
     /// gain, frequency, Q (float32 LE). Nil unless checksum, lengths and band count fit exactly.
     public static func parseEQ(_ data: [UInt8]) -> EQ? {

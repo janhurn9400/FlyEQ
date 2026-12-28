@@ -1,16 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "The normal EQ of the earbuds changed too. Please tap Restore EQ and send the report.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der normale EQ der Ohrhörer hat sich mitgeändert. Bitte tipp auf „EQ wiederherstellen“ und schick den Bericht."
-          }
-        }
-      }
-    },
     "Disconnected. Your original EQ is on the earbuds.": {
       "localizations": {
         "de": {
@@ -10799,6 +10789,36 @@
         }
       }
     },
+    "Send EQ Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ erneut senden"
+          }
+        }
+      }
+    },
+    "Sent again. Listen once more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut gesendet. Hör noch einmal hin."
+          }
+        }
+      }
+    },
+    "That did not work. Tap Restore EQ, then save the report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Tipp auf „EQ wiederherstellen“ und sichere dann den Bericht."
+          }
+        }
+      }
+    },
     "Check Restart": {
       "localizations": {
         "de": {
@@ -10829,32 +10849,32 @@
         }
       }
     },
-    "Put both earbuds in the case, close it for 10 seconds, take them out and wait until they are connected. Then tap Check Now.": {
+    "Put both earbuds in the case, close it for 10 seconds, take them out and wait until they are connected. Play the same song, answer the question below, and only then tap Check Now.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leg beide Ohrhörer ins Case, schließ es für 10 Sekunden, nimm sie heraus und warte, bis sie verbunden sind. Tipp dann auf „Jetzt prüfen“."
+            "value": "Leg beide Ohrhörer ins Case, schließ es für 10 Sekunden, nimm sie heraus und warte, bis sie verbunden sind. Spiel dasselbe Lied, beantworte die Frage unten und tipp erst dann auf „Jetzt prüfen“."
           }
         }
       }
     },
-    "The earbuds kept the changed EQ after the restart.": {
+    "The earbuds still hold the changed EQ. Listen again and answer below, then tap Send EQ Again and answer once more.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Ohrhörer haben den geänderten EQ nach dem Neustart behalten."
+            "value": "Der geänderte EQ ist noch auf den Ohrhörern. Hör noch einmal hin und antworte unten, tipp dann auf „EQ erneut senden“ und antworte noch einmal."
           }
         }
       }
     },
-    "After the restart the earbuds play the original EQ again.": {
+    "After the restart the earbuds hold the original EQ again.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nach dem Neustart spielen die Ohrhörer wieder den ursprünglichen EQ."
+            "value": "Nach dem Neustart haben die Ohrhörer wieder den ursprünglichen EQ."
           }
         }
       }
@@ -11009,12 +11029,12 @@
         }
       }
     },
-    "FlyEQ connects to these earbuds briefly and sends five read commands (battery, noise mode, EQ). Nothing is changed on the earbuds.": {
+    "FlyEQ connects to these earbuds briefly and sends four read commands (battery, noise mode, EQ). Nothing is changed on the earbuds.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "FlyEQ verbindet sich kurz mit diesen Earbuds und sendet fünf Lesebefehle (Akku, Geräuschmodus, EQ). An den Earbuds wird nichts verändert."
+            "value": "FlyEQ verbindet sich kurz mit diesen Earbuds und sendet vier Lesebefehle (Akku, Geräuschmodus, EQ). An den Earbuds wird nichts verändert."
           }
         }
       }

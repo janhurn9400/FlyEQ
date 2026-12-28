@@ -95,6 +95,17 @@ public final class BESEQTest {
         return .notTaken
     }
 
+    /// Sends the EQ the earbuds already report once more: after a restart they may hold it without playing it.
+    public func sendAgain() async -> Applied {
+        guard let backup, let held = current, held != backup.original, backup.ours.contains(held),
+              let frame = BES.setFrame(for: held), BES.Guard.checkEQ(frame, of: backup.original) else { return .refused }
+        guard let now = await write(frame) else { return .lost }
+        if now == held { return .applied(share: 1) }
+        self.backup?.ours.append(now)
+        _ = store(self.backup)
+        return .differs(restored: await restore() == .restored)
+    }
+
     /// Writes the original back. An EQ that is not from this test stays, unless `force` (the user's choice).
     public func restore(force: Bool = false) async -> Restored {
         guard let backup, let frame = BES.writeBackFrame(of: backup.original),
@@ -132,15 +143,12 @@ public final class BESEQTest {
         return now
     }
 
-    /// The maker's EQ (`normalEq`), which FlyEQ has no command to change: read to show that it stays as it was.
-    public func normalEQ() async -> [UInt8]? { await readEQ(.normalEq, id: 0x31) }
-
     /// The EQ reply, asked for a second time when the first answer is no valid EQ.
-    private func readEQ(_ read: BES.Read = .customEq, id: UInt8 = 0x32) async -> [UInt8]? {
-        let frame = read.frame
+    private func readEQ() async -> [UInt8]? {
+        let frame = BES.Read.customEq.frame
         guard BES.Guard.check(frame) else { return nil }
         for _ in 0..<2 {
-            if let bytes = await send(frame).bytes, BES.parseEQ(bytes) != nil, bytes[3] == id { return bytes }
+            if let bytes = await send(frame).bytes, BES.parseEQ(bytes) != nil, bytes[3] == 0x32 { return bytes }
         }
         return nil
     }
