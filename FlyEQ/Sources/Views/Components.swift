@@ -132,10 +132,11 @@ struct BatteryRow: View {
     var body: some View {
         HStack(spacing: 8) {
             if headphones {
-                HStack(spacing: 28) {
+                HStack(alignment: .top, spacing: 24) {
                     if let color {
                         HeadphonesPicture(color: color)
-                            .frame(width: 66, height: 72)
+                            .frame(width: 44, height: 48)
+                            .padding(.top, 5)   // centred on the ring, not on ring and label
                             .transition(.blurReplace)
                     }
                     BatteryGauge(label: String(localized: "Headphones"), symbol: "headphones", level: battery?.right)

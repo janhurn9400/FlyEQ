@@ -17,19 +17,19 @@ extension HeadsetColor {
         }
     }
 
-    /// The dark ones are lighter in dark mode, else they would vanish against the background.
+    /// Dark ones are lighter in dark mode and light ones deeper in light mode, else they would vanish against the background.
     func color(in scheme: ColorScheme) -> Color {
         let hex: UInt32 = switch self {
         case .spaceGray: scheme == .dark ? 0x85868A : 0x4A4B4E
-        case .silver: 0xDEDFDF
-        case .green: 0xC9D3C1
+        case .silver: scheme == .dark ? 0xDEDFDF : 0xBFC1C3
+        case .green: scheme == .dark ? 0xC9D3C1 : 0xAEBDA2
         case .skyBlue: scheme == .dark ? 0x5F83A3 : 0x3F5F7C
         case .pink: 0xC95A4D
         case .midnight: scheme == .dark ? 0x7B838B : 0x353A3F
-        case .starlight: 0xD1C5B9
+        case .starlight: scheme == .dark ? 0xD1C5B9 : 0xC6B5A4
         case .blue: 0x6F7D8B
-        case .orange: 0xFDC3A6
-        case .purple: 0xD8D2E1
+        case .orange: scheme == .dark ? 0xFDC3A6 : 0xF3AC88
+        case .purple: scheme == .dark ? 0xD8D2E1 : 0xBDB3CE
         }
         return Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
@@ -45,8 +45,6 @@ struct HeadphonesPicture: View {
             .resizable()
             .scaledToFit()
             .foregroundStyle(color.color(in: scheme))
-            // Light colours keep an edge on a light background.
-            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.35), radius: 0.8)
             .animation(.smooth, value: color)
             .accessibilityHidden(true)
     }
