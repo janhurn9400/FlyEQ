@@ -17,9 +17,9 @@ Why loud 808s sound blurred on the Max V3 TB, how we found the cause, and what h
 
 | Part | State in FlyEQ |
 |---|---|
-| Clean Bass: EQs play just quiet enough for the limit of the headphones | in 0.9.22 beta 1 (iOS, Mac). Sounds clearly better to the maintainer together with the Bass Fix (2026-12-26) |
-| Raw limiter data of both cups | in 0.9.22 beta 1 (iOS, Mac), read only |
-| Bass Fix: writing the raised limit and going back | in 0.9.22 beta 1 (iOS, Mac), experimental. Written from the iPhone app on the maintainer's pair without problems (2026-12-26); no other pair yet |
+| Clean Bass: EQs play just quiet enough for the limit of the headphones | in 0.9.22 (iOS, Mac). Sounds clearly better to the maintainer together with the Bass Fix (2026-12-26) |
+| Raw limiter data of both cups | in 0.9.22 (iOS, Mac), read only |
+| Bass Fix: writing the raised limit and going back | in 0.9.22 (iOS, Mac), experimental. Written from the iPhone app on the maintainer's pair without problems (2026-12-26); no other pair yet |
 
 ## The device
 

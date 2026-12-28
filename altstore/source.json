@@ -36,6 +36,15 @@
       },
       "versions": [
         {
+          "version": "0.9.22",
+          "buildVersion": "54",
+          "date": "2026-12-28",
+          "localizedDescription": "## FlyEQ 0.9.22\n\n**BES2600 earbuds** (HBluetooth app, iPhone and Mac)\n\n- **They now work in the normal app:** battery, your own EQs, and noise control (off, ANC, transparency). The earbuds keep your EQ, so it also plays without FlyEQ.\n- \"Original EQ\" brings the sound they came with back. FlyEQ saves it before it changes anything.\n- Experimental: tested on one pair of earbuds so far. Wear detection and low latency are only shown. If FlyEQ gets no answer, close HBluetooth, put the earbuds in the closed case for a moment and connect again.\n\n**Max V3 TB** (iPhone and Mac)\n\n- **Clean Bass:** plays your EQs just quiet enough that loud bass no longer gets squashed by the limiter in the headphones. The shape of the EQ stays the same.\n- **Bass Fix, experimental:** raises that limiter from −5 dB to full level, with a backup and a way back. It is off, hidden behind a warning, and has been used on **one pair** so far. Loud bass can reach the drivers up to 5 dB louder, and nobody knows the long-term effect: use it at your own risk. [How it works](https://github.com/janhurn9400/FlyEQ/blob/main/docs/max-v3-bass.md)\n- **Colour:** the headphones appear next to the battery in the colour they report. If the maker stored the wrong one, you can correct it in the advanced settings (USB-C colours). The command was checked on one pair, the page in the app is new.\n- An EQ in the second saved slot is shown as playing.\n\n**EQs**\n\n- Tapping a point of the curve only selects it. Before, it could jump and change your EQ.\n- Exact values typed for a slider are kept when you touch it, and a duplicated EQ appears right below the original.\n- The same EQ now always plays the same. Before, some could end up to 5 dB too loud.\n- Import the new sound links from AirReps Studio 2.\n\n**Also changed**\n\n- Many fixes for profiles, hearing test, Find My Sound, previews and undo getting in each other's way, on iPhone, Mac and Android.\n- Tidier settings, a reason when a control is locked, and the missing German texts.\n- More models are recognised.\n- **Android:** gets the EQ and profile fixes, not the BES2600 control, Clean Bass, Bass Fix or headphone colour. The fixes have not been tried on a real phone yet, please report anything odd.\n\nCredits: the Studio link format, model details and Huilian detection come from [AirReps Studio](https://github.com/airpodsreplicas/airreps-studio) (MIT). Thanks to Linde612 for testing the BES2600 earbuds.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.22/FlyEQ-0.9.22.ipa",
+          "size": 8713018,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.21",
           "buildVersion": "52",
           "date": "2026-12-26",

@@ -182,10 +182,12 @@ With a free Apple ID, apps installed this way need a refresh in AltStore or Side
 </p>
 
 - ✅ **AB1571 / AB157x:** tested, all features. These are the TigerBuilder builds the official Flycc app supports (e.g. *Pro 3 V7 TB*).
-- 🧪 **Max V3 TB (AB1562E), headphones:** tested by a community member on the Mac. Pick the model once in Settings, then FlyEQ offers:
+- ✅ **Max V3 TB (AB1562E), headphones:** pick the model once in Settings, then FlyEQ offers:
   - battery, noise control (off, ANC, transparency) and the factory presets *Z EQ*, *Ultra Bass* and *Pure Voice*
   - wear detection, ANC filter, game mode, wind noise (and its sensitivity) and end call, as in Flycc
-  - **custom EQs, Personal Tuning and Find my sound, live:** built on the headphones' own factory tunings. They are not saved on the headphones, so FlyEQ sends your EQ again when you reconnect. Full 10-band EQs need FlyEQ 0.9.10 or newer
+  - **custom EQs, Personal Tuning and Find my sound**, live and (iPhone and Mac) saved on the headphones
+  - iPhone and Mac: Clean Bass, the headphones' colour, and an experimental [Bass Fix](docs/max-v3-bass.md) behind a warning
+- 🧪 **BES2600 earbuds (HBluetooth app), iPhone and Mac:** experimental, tested on one pair. Battery, noise control (off, ANC, transparency) and a custom EQ that the earbuds keep.
 - 🧪 **Other Airoha chips** on the same control channel: experimental, every change is read back.
 - 👀 **Everything else:** read only. Earbuds without an Airoha chip, such as Huilian builds (StarFun app) or the Jenny *Pro 3 SE* (XiaoBai chip, no app), are recognised and marked as not supported.
 
@@ -195,7 +197,7 @@ With a free Apple ID, apps installed this way need a refresh in AltStore or Side
 >
 > **→ [How to help, step by step](CONTRIBUTING.md#-help-add-your-earbuds)**
 
-**Safe by design.** Every outgoing command passes an allowlist of known settings commands. No firmware updates, no flash erase, no RAM writes; the only stored data FlyEQ writes are the four EQ slots, exactly like the official app. Details in [docs/protocol.md](docs/protocol.md).
+**Safe by design.** Every outgoing command passes an allowlist of known settings commands. No firmware updates, no flash erase, no RAM writes; the stored data FlyEQ writes are the EQ slots, like the official app does, and on the Max V3 TB, only if you ask for it, the experimental Bass Fix. Details in [docs/protocol.md](docs/protocol.md).
 
 <a name="protocol"></a>
 ## 🔬 How it works — the protocol, reverse-engineered

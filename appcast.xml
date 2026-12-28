@@ -4,44 +4,43 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.21</title>
-      <sparkle:version>52</sparkle:version>
-      <sparkle:shortVersionString>0.9.21</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.22</title>
+      <sparkle:version>54</sparkle:version>
+      <sparkle:shortVersionString>0.9.22</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.21</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.22</link>
       <description><![CDATA[
-<h3>FlyEQ 0.9.21</h3>
-<p><b>Describe your sound</b></p>
+<h3>FlyEQ 0.9.22</h3>
+<p><b>BES2600 earbuds</b> (HBluetooth app, iPhone and Mac)</p>
 <ul>
-<li><b>Say it in plain words:</b> "too much bass", "vocals too shrill", "S sounds too sharp", in English or German. FlyEQ shows what it understood, plays it on your earbuds before you keep it, and lets you make the change gentler or stronger. Works for a new EQ and for changing an existing one; find it in the EQ editor.</li>
-<li><b>Name a preset as the starting point:</b> "I like Pure Voice, but less shrill" builds on Pure Voice. If you are editing an EQ with another base, that one stays as it is and you get a new EQ.</li>
-<li>Everything is understood on the device, nothing is uploaded.</li>
+<li><b>They now work in the normal app:</b> battery, your own EQs, and noise control (off, ANC, transparency). The earbuds keep your EQ, so it also plays without FlyEQ.</li>
+<li>"Original EQ" brings the sound they came with back. FlyEQ saves it before it changes anything.</li>
+<li>Experimental: tested on one pair of earbuds so far. Wear detection and low latency are only shown. If FlyEQ gets no answer, close HBluetooth, put the earbuds in the closed case for a moment and connect again.</li>
 </ul>
-<p><b>Max V3 TB</b></p>
+<p><b>Max V3 TB</b> (iPhone and Mac)</p>
 <ul>
-<li><b>Save EQs on the headphones</b> (iPhone and Mac), so they play without FlyEQ. Both cups are written and read back.</li>
-<li>The Max V3 TB is now shown as supported instead of experimental.</li>
-<li>Max models get headphone symbols instead of earbuds throughout the app.</li>
+<li><b>Clean Bass:</b> plays your EQs just quiet enough that loud bass no longer gets squashed by the limiter in the headphones. The shape of the EQ stays the same.</li>
+<li><b>Bass Fix, experimental:</b> raises that limiter from −5 dB to full level, with a backup and a way back. It is off, hidden behind a warning, and has been used on <b>one pair</b> so far. Loud bass can reach the drivers up to 5 dB louder, and nobody knows the long-term effect: use it at your own risk. <a href="https://github.com/janhurn9400/FlyEQ/blob/main/docs/max-v3-bass.md">How it works</a></li>
+<li><b>Colour:</b> the headphones appear next to the battery in the colour they report. If the maker stored the wrong one, you can correct it in the advanced settings (USB-C colours). The command was checked on one pair, the page in the app is new.</li>
+<li>An EQ in the second saved slot is shown as playing.</li>
 </ul>
-<p><b>EQs and gallery</b></p>
+<p><b>EQs</b></p>
 <ul>
-<li><b>Made for another model?</b> The import preview now tells you, and can adapt the EQ to your earbuds with a switch. This is an estimate and works for EQs made on the Max V3 TB or Pro 2 V5.3 TB so far.</li>
-<li><b>Exact values</b> (iPhone and Mac): double-tap or double-click a 10-band slider to type a gain in 0.1 dB steps.</li>
-<li>New in the gallery: Clean Punch, made by ear on the Max V3 TB.</li>
-</ul>
-<p><b>Mac</b></p>
-<ul>
-<li><b>Menu as a window:</b> pull the menu out of the menu bar, move it or tile it to half the screen, and pin it back whenever you like. In a wide window, menu and editor sit side by side.</li>
+<li>Tapping a point of the curve only selects it. Before, it could jump and change your EQ.</li>
+<li>Exact values typed for a slider are kept when you touch it, and a duplicated EQ appears right below the original.</li>
+<li>The same EQ now always plays the same. Before, some could end up to 5 dB too loud.</li>
+<li>Import the new sound links from AirReps Studio 2.</li>
 </ul>
 <p><b>Also changed</b></p>
 <ul>
-<li><b>iPhone:</b> the widgets and the Live Activity are gone. They needed a capability that got in the way of sideloading with a free Apple ID.</li>
-<li><b>BES2600 earbuds:</b> the read test on iPhone and Mac now finds the control channel more reliably. Still read-only and not confirmed on real earbuds.</li>
-<li><b>Android:</b> "Describe your sound" and the model warning are new here and have not been tried on a real phone yet. Please report anything odd.</li>
+<li>Many fixes for profiles, hearing test, Find My Sound, previews and undo getting in each other's way, on iPhone, Mac and Android.</li>
+<li>Tidier settings, a reason when a control is locked, and the missing German texts.</li>
+<li>More models are recognised.</li>
+<li><b>Android:</b> gets the EQ and profile fixes, not the BES2600 control, Clean Bass, Bass Fix or headphone colour. The fixes have not been tried on a real phone yet, please report anything odd.</li>
 </ul>
-<p>Credits: the bass of Clean Punch started from an EQ that SteelStunt shared in the community.</p>
+<p>Credits: the Studio link format, model details and Huilian detection come from <a href="https://github.com/airpodsreplicas/airreps-studio">AirReps Studio</a> (MIT). Thanks to Linde612 for testing the BES2600 earbuds.</p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.21/FlyEQ-0.9.21.dmg" length="11405312" type="application/x-apple-diskimage" sparkle:edSignature="lRqpNBfnpmJA5jwK93g4XUw954HGU++t1ohxDRJBiFV8H3MqWEkDyE10muRwnRjxHBiIvX+8ghjPwCg3sj5CDA=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.22/FlyEQ-0.9.22.dmg" length="12436480" type="application/x-apple-diskimage" sparkle:edSignature="yZJ0vZWdVtTA4F4E5l7RobbDZ9U6mMSFa+gsr2I69EzgMP7YqWAtNInvLmpg8Cr4UbVUfi2Og7s9LOuEhcsRBQ=="/>
     </item>
   </channel>
 </rss>
