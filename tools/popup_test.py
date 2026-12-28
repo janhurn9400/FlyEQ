@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""WRITE TEST, Max V3 TB only: turn the iOS connection pop-up off (setting 3 = 1) and on again (setting 3 = 0).
+"""WRITE TESTS, Max V3 TB only: the iOS connection pop-up (setting 3) off and on again, and the colour (setting 27)
+from 7 to 0 and back to 7. The colour decides which model the pop-up signal names: 0-4 first model, 5-9 USB-C model.
 
-The command is the ordinary Flycc settings write `0x2100 / 0F 03 00 00 <value>` (docs/protocol.md, "Connection
-pop-up"), approved by the user on 2026-12-28 for this test only. This file has its own, narrower allowlist:
-reading, and these two frames. Nothing else can leave it, and `race_cli.py` and the apps still refuse setting 3.
+Both use the ordinary Flycc settings write `0x2100 / 0F 03 00 00 <value>` (docs/protocol.md, "Connection
+pop-up"), approved by the user on 2026-12-28 for these tests only. This file has its own, narrower allowlist:
+reading, and these four frames. Nothing else can leave it; `race_cli.py` and the apps still refuse both settings.
 
     tools/.venv/bin/python tools/popup_test.py check     # read only
     tools/.venv/bin/python tools/popup_test.py signal    # only listen: who sends the pop-up signal? (60 s)
     tools/.venv/bin/python tools/popup_test.py test      # off, look at the iPhone, on again
     tools/.venv/bin/python tools/popup_test.py restore   # on again, if "test" was interrupted
+    tools/.venv/bin/python tools/popup_test.py color     # colour 0, look at the iPhone, colour 7 again
+    tools/.venv/bin/python tools/popup_test.py color-restore   # colour 7 again, if "color" was interrupted
 
 Quit FlyEQ and Flycc first (Mac and iPhone): the control channel is exclusive.
 """
@@ -40,6 +43,14 @@ KEY_SIDE = 0xFC04
 KEY_HOLD = 0xFB1B
 STATE = rc.ROOT / "captures" / "popup-test-state.json"
 
+SETTING_COLOR, KEY_COLOR, FLAG_COLOR = 0x1B, 0xFC05, 0x40   # flags2 bit 6: ten colours instead of five
+# Approved for one pair only: from 7 (USB-C model) to 0 (first model) and back.
+COLOR_TEST, COLOR_ORIGINAL = 0, 7
+COLOR_STATE = rc.ROOT / "captures" / "color-test-state.json"
+# About 1 s after a change between the two models the firmware does something else, probably a restart. The value is
+# therefore read back over a new connection, tried this often with this pause (seconds).
+COLOR_TRIES, COLOR_PAUSE = 15, 4.0
+
 
 class Stop(Exception):
     """The test ends here, with a message for the user."""
@@ -51,13 +62,20 @@ def build_popup(value: int) -> bytes:
     return rc.encode(rc.CMD, rc.ID_VENDOR, bytes([rc.SUB_SET, SETTING_POPUP, 0, 0, value]))
 
 
+def build_color(value: int) -> bytes:
+    if value not in (COLOR_TEST, COLOR_ORIGINAL):
+        raise ValueError(f"colour {value} is not approved")
+    return rc.encode(rc.CMD, rc.ID_VENDOR, bytes([rc.SUB_SET, SETTING_COLOR, 0, 0, value]))
+
+
 def _is_nvkey_read(frame: bytes) -> bool:
-    return any(frame == rc.request_nvkey(key) for key in (KEY_POPUP, KEY_SIDE, KEY_HOLD))
+    return any(frame == rc.request_nvkey(key) for key in (KEY_POPUP, KEY_SIDE, KEY_HOLD, KEY_COLOR))
 
 
 def check_frame(frame: bytes) -> bool:
     """Everything this test may send."""
-    return frame in (rc.request_info(), rc.request_settings(), build_popup(ON), build_popup(OFF)) \
+    return frame in (rc.request_info(), rc.request_settings(), build_popup(ON), build_popup(OFF),
+                     build_color(COLOR_TEST), build_color(COLOR_ORIGINAL)) \
         or _is_nvkey_read(frame)
 
 
@@ -100,7 +118,9 @@ async def read_state(s) -> dict:
     if not is_max(info):
         raise Stop(f"These are not Max V3 TB headphones (info {hexs(info)}). Nothing was changed.")
     settings = await s.read_settings()
-    return {"offered": bool(info[7] & FLAG_POPUP), "settings": settings.hex(),
+    return {"offered": bool(info[7] & FLAG_POPUP), "ten_colors": bool(info[7] & FLAG_COLOR),
+            "color": settings[SETTING_COLOR] if len(settings) > SETTING_COLOR else None,
+            "color_key": (await nvkey(s, KEY_COLOR)).hex(), "settings": settings.hex(),
             "popup": settings[SETTING_POPUP] if len(settings) > SETTING_POPUP else None,
             "popup_key": (await nvkey(s, KEY_POPUP)).hex(), "side_key": (await nvkey(s, KEY_SIDE)).hex()}
 
@@ -151,7 +171,8 @@ async def switch_on(s, before: dict, settle: float = 1.0) -> dict:
 def show(state: dict) -> None:
     names = {ON: "on", OFF: "off"}
     print(f"\nPop-up: {names.get(state['popup'], state['popup'])}   (setting 3 = {state['popup']}, "
-          f"0x{KEY_POPUP:04X} = {state['popup_key'] or '-'}, 0x{KEY_SIDE:04X} = {state['side_key'] or '-'})")
+          f"0x{KEY_POPUP:04X} = {state['popup_key'] or '-'}, 0x{KEY_SIDE:04X} = {state['side_key'] or '-'})\n"
+          f"Colour: {state['color']}   (setting 27, 0x{KEY_COLOR:04X} = {state['color_key'] or '-'})")
 
 
 async def session(log) -> PopupSession:
@@ -171,7 +192,7 @@ async def session(log) -> PopupSession:
 APPLE = 0x004C
 # Model bytes in the pop-up signal. A Max V3 TB sends 1f 20 (USB-C model, seen 2026-12-28 on leaving the case); its
 # firmware template holds 0a 20 (first model).
-SIGNAL_MODELS = {b"\x0a\x20": "MAX", b"\x1f\x20": "MAX", b"\x14\x20": "Pro 2"}
+SIGNAL_MODELS = {b"\x0a\x20": "MAX, first model", b"\x1f\x20": "MAX, USB-C model", b"\x14\x20": "Pro 2"}
 
 
 def signal_model(manufacturer: dict[int, bytes]) -> str | None:
@@ -225,7 +246,7 @@ async def run_signal(log, seconds: float = 60) -> None:
     print()
     for (model, d), (count, first, last) in sorted(seen.items(), key=lambda e: e[1][1]):
         log("INFO", f"{first:5.1f} s to {last:5.1f} s, {count:.0f} times: {model}", d)
-    hits = sum(int(e[0]) for (model, _), e in seen.items() if model == "MAX")
+    hits = sum(int(e[0]) for (model, _), e in seen.items() if model.startswith("MAX"))
     print(f"\nPop-up signal with the Max model: {f'yes, received {hits} times' if hits else 'not received'}")
 
 
@@ -241,6 +262,102 @@ async def run_check(log) -> None:
     print(f"Pop-up signal held back: {({'00': 'no', '01': 'yes'}).get(hold, 'unknown')}   (0x{KEY_HOLD:04X} = {hold or '-'})")
     why = why_not(state)
     print(f"Write test possible: {'yes' if why is None else 'no. ' + why}")
+    why = why_no_color(state)
+    print(f"Colour test possible: {'yes' if why is None else 'no. ' + why}")
+
+
+def no_open_test() -> None:
+    if STATE.exists():
+        raise Stop("An earlier pop-up test was not finished. Run 'restore' first.")
+    if COLOR_STATE.exists():
+        raise Stop("An earlier colour test was not finished. Run 'color-restore' first.")
+
+
+def why_no_color(state: dict) -> str | None:
+    if not state["ten_colors"]:
+        return "The headphones do not offer the USB-C colours."
+    if state["color"] != COLOR_ORIGINAL:
+        return f"The colour reads {state['color']}, this test is only approved for {COLOR_ORIGINAL}."
+    if state["popup"] != ON:
+        return "The pop-up is not on, the test would show nothing."
+    return None
+
+
+async def send_color(log, value: int) -> None:
+    """Write once. No answer, or a lost connection, is no error by itself: only the value read back counts."""
+    async with await session(log) as s:
+        try:
+            rsp = await s.request(build_color(value), lambda p: p.cmd_id == rc.ID_VENDOR and p.rtype == rc.RSP
+                                  and p.payload[:2] == bytes([rc.SUB_SET, SETTING_COLOR]))
+            log("INFO", f"Answer: {hexs(bytes(rsp.payload))}")
+        except Exception as e:  # noqa: BLE001
+            log("WARN", f"No answer to the write ({type(e).__name__}), reading back.")
+
+
+async def read_back(log) -> dict:
+    """State over a new connection, waiting for the headphones to come back."""
+    print("Waiting for the headphones to come back. If they do not connect to this Mac by themselves, connect them.")
+    for left in range(COLOR_TRIES, 0, -1):
+        await asyncio.sleep(COLOR_PAUSE)
+        try:
+            async with await session(log) as s:
+                return await read_state(s)
+        except Exception as e:  # noqa: BLE001
+            if left == 1:
+                raise Stop(f"The headphones could not be read again: {e}") from e
+    raise AssertionError
+
+
+async def run_color_restore(log) -> None:
+    if not COLOR_STATE.exists():
+        raise Stop("No interrupted colour test found, nothing to restore.")
+    before = json.loads(COLOR_STATE.read_text())
+    async with await session(log) as s:
+        after = await read_state(s)
+    if after["color"] != COLOR_ORIGINAL:
+        await send_color(log, COLOR_ORIGINAL)
+        after = await read_back(log)
+    if after["color"] != COLOR_ORIGINAL or after["color_key"] != before["color_key"]:
+        raise Stop(f"The colour reads {after['color']} (0x{KEY_COLOR:04X} = {after['color_key']}), "
+                   f"expected {COLOR_ORIGINAL} ({before['color_key']}). Run 'color-restore' again.")
+    diff = rc.settings_diff(bytes.fromhex(before["settings"]), bytes.fromhex(after["settings"]))
+    log("INFO", f"Compared with the start: {rc._fmt_diff(diff)}")
+    COLOR_STATE.rename(COLOR_STATE.with_name(f"color-test-{datetime.now():%Y%m%d-%H%M%S}.json"))
+    show(after)
+    print(f"Done: the colour is {COLOR_ORIGINAL} again, as before the test.")
+
+
+async def run_color(log) -> None:
+    no_open_test()
+    async with await session(log) as s:
+        before = await read_state(s)
+    show(before)
+    if why := why_no_color(before):
+        raise Stop(f"{why} Nothing was changed.")
+    print(f"\nWill send {hexs(build_color(COLOR_TEST))} (colour {COLOR_TEST}, first model).\n"
+          "The headphones will probably restart or disconnect, and may show up as another model until the test is over.")
+    if await ask("Continue? [y/N] ") not in ("y", "yes", "j", "ja"):
+        raise Stop("Cancelled, nothing was changed.")
+    COLOR_STATE.write_text(json.dumps(before, indent=1) + "\n")
+    await send_color(log, COLOR_TEST)
+    after = await read_back(log)
+    show(after)
+    if after["color"] != COLOR_TEST:
+        raise Stop(f"The headphones did not take over colour {COLOR_TEST}.")
+    print("\nNow put the headphones into the case and wait until they are asleep. Keep the iPhone unlocked next to them.")
+    await ask("Press Return, then take them out and watch the iPhone … ")
+    try:
+        await run_signal(log)
+    except Exception as e:  # noqa: BLE001
+        log("WARN", f"Listening failed: {type(e).__name__}: {e}")
+    print("\nThen connect the headphones to this Mac again.")
+    while True:
+        await ask(f"Press Return to set the colour back to {COLOR_ORIGINAL} … ")
+        try:
+            await run_color_restore(log)
+            return
+        except Exception as e:  # noqa: BLE001
+            print(f"\nNot restored yet: {e}")
 
 
 async def run_restore(log) -> None:
@@ -255,8 +372,7 @@ async def run_restore(log) -> None:
 
 
 async def run_test(log) -> None:
-    if STATE.exists():
-        raise Stop("An earlier test was not finished. Run 'restore' first.")
+    no_open_test()
     async with await session(log) as s:
         before = await read_state(s)
         show(before)
@@ -280,11 +396,12 @@ async def run_test(log) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["check", "signal", "test", "restore"])
+    ap.add_argument("cmd", choices=["check", "signal", "test", "restore", "color", "color-restore"])
     args = ap.parse_args(argv)
     log = rc._open_log(Namespace(log=None))
     try:
-        asyncio.run({"check": run_check, "signal": run_signal, "test": run_test, "restore": run_restore}[args.cmd](log))
+        asyncio.run({"check": run_check, "signal": run_signal, "test": run_test, "restore": run_restore,
+                     "color": run_color, "color-restore": run_color_restore}[args.cmd](log))
         return 0
     except (KeyboardInterrupt, EOFError):
         print("\nStopped.")
@@ -294,6 +411,9 @@ def main(argv: list[str] | None = None) -> int:
         log.close()
     if STATE.exists():
         print("The pop-up may still be off. Switch it back on with: tools/.venv/bin/python tools/popup_test.py restore")
+    if COLOR_STATE.exists():
+        print("The colour may still be changed. Set it back with: "
+              "tools/.venv/bin/python tools/popup_test.py color-restore")
     return 1
 
 

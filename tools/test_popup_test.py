@@ -28,8 +28,12 @@ class FakeMax:
         self.settings = bytearray.fromhex(SETTINGS)
         self.keys = {pt.KEY_SIDE: bytes([side]), pt.KEY_HOLD: b"\x00"}
         self.sent, self.log = [], lambda *a, **k: None
+        self.drops = 0      # connections that fail after a colour change (restart)
 
     async def __aenter__(self):
+        if self.drops:
+            self.drops -= 1
+            raise pt.Stop("No Max V3 TB found.")
         return self
 
     async def __aexit__(self, *exc):
@@ -45,7 +49,8 @@ class FakeMax:
         d = bytes(q.payload)
         if q.cmd_id == rc.ID_NVKEY_READ:
             key = struct.unpack_from("<H", d)[0]
-            value = bytes([self.settings[3]]) if key == pt.KEY_POPUP else self.keys[key]
+            live = {pt.KEY_POPUP: 3, pt.KEY_COLOR: 27}
+            value = bytes([self.settings[live[key]]]) if key in live else self.keys[key]
             out = struct.pack("<H", len(value)) + value
         elif d[0] == rc.SUB_INFO:
             out = bytes(self.info)
@@ -54,6 +59,7 @@ class FakeMax:
         else:
             if self.takes:
                 self.settings[d[1]] = d[4]
+                self.drops = 3 if d[1] == pt.SETTING_COLOR else 0
             if not self.answers:
                 raise asyncio.TimeoutError
             out = bytes([rc.SUB_SET, d[1], 1, 0, 0])
@@ -74,16 +80,19 @@ class TestPopup(unittest.TestCase):
         async def session(_log):
             return fake
         with mock.patch.object(pt, "session", session), mock.patch("builtins.input", side_effect=list(inputs)), \
+                mock.patch.object(pt, "COLOR_PAUSE", 0), mock.patch.object(pt, "run_signal", mock.AsyncMock()), \
                 mock.patch.object(rc, "_open_log", lambda _: mock.MagicMock()), mock.patch("builtins.print"):
             return pt.main([cmd])
 
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.state = Path(self.dir.name) / "popup-test-state.json"
-        patch = mock.patch.object(pt, "STATE", self.state)
-        patch.start()
+        self.color_state = Path(self.dir.name) / "color-test-state.json"
         self.addCleanup(self.dir.cleanup)
-        self.addCleanup(patch.stop)
+        for name, file in (("STATE", self.state), ("COLOR_STATE", self.color_state)):
+            patch = mock.patch.object(pt, name, file)
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def test_frames_and_allowlist(self):
         self.assertEqual(pt.build_popup(pt.OFF).hex(), "055a070000210f03000001")
@@ -91,8 +100,14 @@ class TestPopup(unittest.TestCase):
         self.assertRaises(ValueError, pt.build_popup, 2)
         blocked = [rc.build_set(0x0B, 1), rc.request_nvkey(0xE106),
                    rc.encode(rc.CMD, rc.ID_VENDOR, bytes([rc.SUB_SET, 0x1B, 0, 0, 1])),
+                   rc.encode(rc.CMD, rc.ID_NVKEY_WRITE, b"\x05\xfc\x00"),
                    rc.encode(rc.CMD, rc.ID_VENDOR, b"\x08popoffxxxxxx"),
                    rc.encode(rc.CMD, rc.ID_NVKEY_WRITE, b"\x03\xfb\x01")]
+        self.assertEqual(pt.build_color(0).hex(), "055a070000210f1b000000")
+        self.assertEqual(pt.build_color(7).hex(), "055a070000210f1b000007")
+        for value in (1, 4, 5, 8, 9, 10):
+            self.assertRaises(ValueError, pt.build_color, value)
+        self.assertFalse(rc.check_outgoing(pt.build_color(0))[0])
         for frame in blocked:
             self.assertFalse(pt.check_frame(frame), frame.hex())
         self.assertFalse(rc.check_outgoing(pt.build_popup(pt.OFF))[0])  # still blocked everywhere else
@@ -136,6 +151,50 @@ class TestPopup(unittest.TestCase):
         self.assertEqual(self.run_cmd(fake, "restore"), 1)  # nothing left to restore
         self.assertEqual(len(fake.writes), 2)
 
+    def color_max(self, **kw):
+        fake = FakeMax(**kw)
+        fake.settings[27] = 7
+        return fake
+
+    def test_color_there_and_back(self):
+        for answers in (True, False):
+            fake = self.color_max(answers=answers)
+            start = bytes(fake.settings)
+            self.assertEqual(self.run_cmd(fake, "color", ("y", "", "", "", "", "", "")), 0)
+            self.assertEqual(fake.writes, [pt.build_color(0), pt.build_color(7)])
+            self.assertEqual(bytes(fake.settings), start)
+            self.assertFalse(self.color_state.exists())
+
+    def test_color_nothing_written_when_unexpected(self):
+        off = self.color_max()
+        off.settings[3] = 1
+        for fake in (FakeMax(), off, self.color_max(info=INFO.replace("5c", "1c")),
+                     self.color_max(info=INFO.replace("0981", "0945"))):
+            self.assertEqual(self.run_cmd(fake, "color"), 1)
+            self.assertEqual(fake.writes, [])
+            self.assertFalse(self.color_state.exists())
+        declined = self.color_max()
+        self.assertEqual(self.run_cmd(declined, "color", ("n",)), 1)
+        self.assertEqual(declined.writes, [])
+
+    def test_color_interrupted_then_restore(self):
+        fake = self.color_max()
+        self.assertEqual(self.run_cmd(fake, "color", ("y", KeyboardInterrupt)), 1)
+        self.assertTrue(self.color_state.exists())
+        for cmd in ("color", "test"):   # no second test before restoring
+            self.assertEqual(self.run_cmd(fake, cmd), 1)
+        self.assertEqual(len(fake.writes), 1)
+        self.assertEqual(self.run_cmd(fake, "color-restore"), 0)
+        self.assertEqual(fake.settings[27], 7)
+        self.assertFalse(self.color_state.exists())
+
+    def test_color_not_taken_over(self):
+        fake = self.color_max(takes=False)
+        self.assertEqual(self.run_cmd(fake, "color"), 1)
+        self.assertTrue(self.color_state.exists())
+        self.assertEqual(self.run_cmd(fake, "color-restore"), 0)   # still 7: compared, not written again
+        self.assertEqual(fake.writes, [pt.build_color(0)])
+
     def test_value_not_taken_over(self):
         fake = FakeMax(takes=False)
         self.assertEqual(self.run_cmd(fake), 1)
@@ -175,9 +234,9 @@ class TestPopup(unittest.TestCase):
 
     def test_signal(self):
         max_, pro = bytes.fromhex("0719010a200209"), bytes.fromhex("070f001420020000000001353535643900")
-        self.assertEqual(pt.signal_model({pt.APPLE: max_}), "MAX")
+        self.assertEqual(pt.signal_model({pt.APPLE: max_}), "MAX, first model")
         self.assertEqual(pt.signal_model({pt.APPLE: pro}), "short signal, Pro 2, from 02:00:00:00:00:01")
-        self.assertEqual(pt.signal_model({pt.APPLE: bytes.fromhex("0719011f20020980815440022a2a00e9")}), "MAX")
+        self.assertEqual(pt.signal_model({pt.APPLE: bytes.fromhex("0719011f20020980815440022a2a00e9")}), "MAX, USB-C model")
         self.assertIn("02 20", pt.signal_model({pt.APPLE: bytes.fromhex("070f000220")}))
         for other in ({}, {pt.APPLE: b"\x10\x05\x01\x02\x03"}, {pt.APPLE: b"\x07"}, {0x0094: max_}):
             self.assertIsNone(pt.signal_model(other))
