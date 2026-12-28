@@ -11389,26 +11389,6 @@
         }
       }
     },
-    "Test version for BES2600 earbuds: switching noise control is new. Every change is read back.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Testversion für BES2600-Ohrhörer: Die Geräuschkontrolle umzuschalten ist neu. Jede Änderung wird zurückgelesen."
-          }
-        }
-      }
-    },
-    "Experimental: FlyEQ was tested on one pair of BES2600 earbuds so far. The EQ can be changed, noise control and the other settings are only shown.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Experimentell: FlyEQ wurde bisher an einem Paar BES2600-Ohrhörer getestet. Der EQ lässt sich ändern, Geräuschkontrolle und die übrigen Einstellungen werden nur angezeigt."
-          }
-        }
-      }
-    },
     "Original EQ": {
       "localizations": {
         "de": {
@@ -11725,6 +11705,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Für Kopfhörer, die iPhone und Mac in der falschen Farbe zeigen."
+          }
+        }
+      }
+    },
+    "Experimental: FlyEQ was tested on one pair of BES2600 earbuds so far. The EQ and noise control can be changed, the other settings are only shown.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimentell: FlyEQ wurde bisher mit einem Paar BES2600-Ohrhörer getestet. EQ und Geräuschkontrolle lassen sich ändern, die übrigen Einstellungen werden nur angezeigt."
           }
         }
       }

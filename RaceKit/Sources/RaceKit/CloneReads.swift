@@ -330,8 +330,8 @@ public enum BES {
 
         var values: ClosedRange<UInt8> { self == .noise ? 0...2 : 0...1 }
 
-        /// Noise mode: asked for by the maintainer 2026-12-28, only sent by test builds until a tester confirmed it
-        /// (`BESControl.writable`). The others wait for their approval and are only shown.
+        /// Noise mode: approved 2026-12-28, after a tester confirmed all three modes. The others wait for their approval
+        /// and are only shown.
         var isApproved: Bool { self == .noise }
 
         func frame(_ value: UInt8) -> [UInt8] {

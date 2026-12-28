@@ -95,7 +95,7 @@ import Testing
         #expect(buds.eq.writes == 0)    // connecting writes nothing
     }
 
-    @Test func normalBuildsOnlyShowNoise() async throws {
+    @Test func switchesNotReleasedStayLocked() async throws {
         let buds = try Earbuds(), s = await Self.connected(buds, [])
         await #expect(throws: BudsError.self) { try await s.setNoiseControl(.anc) }
         #expect(buds.settings.isEmpty && s.noiseControl == .off)

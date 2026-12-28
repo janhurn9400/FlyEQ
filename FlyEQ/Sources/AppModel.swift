@@ -193,11 +193,13 @@ final class AppModel {
 
     // MARK: BES2600
 
+    /// The noise mode, confirmed on the tester's earbuds (2026-12-28). The other switches are only shown.
+    private static let besWritable: Set<BES.Setting> = [.noise]
     #if BES_WRITE_TEST
-    /// Test builds for the tester's earbuds: the noise mode, and commands on a masked connection (`BESChannel`).
-    private static let besWritable: Set<BES.Setting> = [.noise], besMasksCommands = true
+    /// Test builds for the tester's earbuds: commands on a masked connection (`BESChannel`).
+    private static let besMasksCommands = true
     #else
-    private static let besWritable: Set<BES.Setting> = [], besMasksCommands = false
+    private static let besMasksCommands = false
     #endif
 
     /// The saved EQ of one BES2600 pair. It stays when the profile is deleted: the earbuds may still hold one of ours.
@@ -351,9 +353,7 @@ final class AppModel {
     var experimentalNotice: String? {
         guard isReady, session.writeAccess == .experimental, !isConfirmedModel, let chip = session.chip else { return nil }
         if session.isBES {
-            return session.besWritable.contains(.noise)
-                ? String(localized: "Test version for BES2600 earbuds: switching noise control is new. Every change is read back.")
-                : String(localized: "Experimental: FlyEQ was tested on one pair of BES2600 earbuds so far. The EQ can be changed, noise control and the other settings are only shown.")
+            return String(localized: "Experimental: FlyEQ was tested on one pair of BES2600 earbuds so far. The EQ and noise control can be changed, the other settings are only shown.")
         }
         return String(localized: "Experimental: \(chip.shortName) has not been tested. Every change is read back; FlyEQ reports features that did not take effect.")
     }
