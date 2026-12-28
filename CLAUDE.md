@@ -41,6 +41,17 @@ The earbuds are AirPods Pro replicas with an **Airoha AB1571AM** (AB157x platfor
 
 FlyEQ is built English first. Commit messages, tags, release notes, docs (`docs/`, `shared/*.md`, README, CONTRIBUTING, this file), code comments, values written into reports/exports, the tools' output and the apps' source strings are English. German exists only as a localization (Android `values-de/`, Apple `Localizable.xcstrings`). The chat with the maintainer may be German; the repo is not. The Apple app switched to English `sourceLanguage` on 2026-12-06; report values, log lines, diagnostics file names (`FlyEQ-Diagnostics-…`) and the Android README followed; `tools/` and this file on 2026-12-07.
 
+## Native from the start (hard rule, 2026-12-29)
+
+New UI is built with the platform's own controls and animations in its first version, not converted later. Before writing a view, look for the system control and the system transition first.
+
+- **Text that changes in place** (status, mode, name, value, button title) gets the system's replace animation right away: `.contentTransition(.numericText())` with an `.animation(.smooth, value:)`; a changed symbol gets `.contentTransition(.symbolEffect(.replace))`; views that swap get `.transition(.blurReplace)`. No hard swap, no plain cross-fade of two different words on top of each other. Long explanatory sentences may fade.
+- **Controls:** `Stepper`, `Slider`, segmented `Picker`, `Menu`, `Toggle`, dialogs and popovers of the system instead of drawn look-alikes. A custom control needs a reason (nothing native does it, or it protects the user, like the two-tap flash button), and the reason goes into its comment.
+- **The same function works the same way on iPhone and Mac** (e.g. new EQs behind "+").
+- **Endless effects** (`symbolEffect` pulse/breathe, `TimelineView`) stop while nobody can see them (`isOnScreen`).
+- Android follows the same rule with Material 3 Expressive.
+- Check this before calling a new screen done.
+
 ## Hard rules (safety, never break)
 
 RACE allows direct read and write access to flash and RAM. A wrong command can brick the buds.
