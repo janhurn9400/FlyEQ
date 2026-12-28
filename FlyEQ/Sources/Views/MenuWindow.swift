@@ -46,6 +46,7 @@ struct MenuWindowRoot: View {
         }
         .background { background.ignoresSafeArea() }
         .overlay { sharePopover.ignoresSafeArea() }
+        .environment(\.isOnScreen, state.isOnScreen)
     }
 
     @ViewBuilder private var background: some View {

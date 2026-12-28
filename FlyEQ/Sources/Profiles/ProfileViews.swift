@@ -84,6 +84,8 @@ struct ProfileMenu: View {
         Text(model.deviceName)
             .font(.app(.headline, weight: .demiBold))
             .lineLimit(1)
+            .contentTransition(.numericText())
+            .animation(.smooth, value: model.deviceName)
     }
 
     private func subtitle(_ p: DeviceProfile) -> String {
@@ -148,6 +150,7 @@ struct NewEarbudsCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.app(.headline, weight: .demiBold))
+                        .contentTransition(.numericText())
                     Text([new.bluetoothName, new.chipShort].compactMap { $0 }.joined(separator: " · "))
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(.secondary)
@@ -200,12 +203,14 @@ struct NewEarbudsCard: View {
 
 /// No earbuds added yet and none connected: what to do, instead of controls that cannot work.
 struct NoEarbudsCard: View {
+    @Environment(\.isOnScreen) private var isOnScreen
+
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: "earbuds")
                 .font(.system(size: 30, weight: .medium))
                 .foregroundStyle(AppColor.accent)
-                .symbolEffect(.pulse)
+                .symbolEffect(.pulse, isActive: isOnScreen)
                 .frame(width: 64, height: 64)
                 .appGlass(.regular, in: .circle)
             Text("Connect your earbuds")

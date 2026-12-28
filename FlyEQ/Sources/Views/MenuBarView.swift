@@ -44,10 +44,9 @@ struct MenuBarView: View {
                 module(String(localized: "Stock Equalizer")) {
                     EQPresetList()
                 }
-                module(String(localized: "Custom Equalizer")) {
+                module(String(localized: "Custom Equalizer"), trailing: { addMenu }) {
                     EQPresetList(onEdit: onEdit, onNew: newEQ,
                                  onFind: { MenuBarController.shared?.showSoundFinder() },
-                                 onImport: { MenuBarController.shared?.showImportMenu() },
                                  onGallery: { MenuBarController.shared?.showGallery() }, custom: true)
                 }
             }
@@ -116,6 +115,33 @@ struct MenuBarView: View {
         }
     }
 
+    /// "+" beside the section's title, the same menu as in the iPhone's toolbar: a new EQ, one found by ear, or one from
+    /// elsewhere. Not disabled when the list is full: each way in asks which EQ makes room.
+    private var addMenu: some View {
+        Menu {
+            Button("New EQ", systemImage: "plus", action: newEQ)
+            Button("Find My Sound", systemImage: "music.note.list") { MenuBarController.shared?.showSoundFinder() }
+                .disabled(!model.canUseHearing)
+            Menu("Import Preset", systemImage: "square.and.arrow.down") {
+                Button("From the Gallery …", systemImage: "square.grid.2x2") { MenuBarController.shared?.showGallery() }
+                Divider()
+                Button("Scan QR Code with the Camera", systemImage: "qrcode.viewfinder") { MenuBarController.shared?.startScan() }
+                Button("From File or Image …", systemImage: "folder") { MenuBarController.shared?.importFromMenu() }
+                Button("Paste EQ Text", systemImage: "doc.on.clipboard") { MenuBarController.shared?.pasteEQText() }
+            }
+        } label: {
+            Label("Add EQ", systemImage: "plus")
+        }
+        .labelStyle(.iconOnly)
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .glassButton()
+        .buttonBorderShape(.circle)
+        .controlSize(.small)
+        .fixedSize()
+        .help("Add EQ")
+    }
+
     /// Header button symbol in a fixed box, so every round button gets the same size whatever the glyph.
     fileprivate static func icon(_ symbol: String, _ label: String) -> some View {
         Image(systemName: symbol)
@@ -125,9 +151,16 @@ struct MenuBarView: View {
     }
 
     /// A grouped section on a soft, rounded fill (content layer; the controls inside carry the glass).
-    private func module<Content: View>(_ title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
+    private func module<Content: View, Trailing: View>(_ title: String? = nil,
+                                                       @ViewBuilder trailing: () -> Trailing = { EmptyView() },
+                                                       @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let title { SectionTitle(title) }
+            if let title {
+                HStack {
+                    SectionTitle(title)
+                    trailing()
+                }
+            }
             content()
         }
         .padding(12)
@@ -140,6 +173,8 @@ struct MenuBarView: View {
 @MainActor @Observable
 final class MenuPanelState {
     var isOpen = false
+    /// Any part of the window can be seen (closed and fully covered windows cannot).
+    var isOnScreen = false
     var editing: UUID?
     /// A received preset waiting for confirmation.
     var importing: SharedPreset?
@@ -288,6 +323,7 @@ struct PanelRoot: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .environment(\.isOnScreen, state.isOnScreen)
     }
 
     private func bubble(size: CGSize, full: CGSize, left: CGFloat, arrowInBubble: CGFloat) -> some View {
@@ -809,6 +845,13 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         }
     }
 
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        let visible = window.occlusionState.contains(.visible)
+        if window === panel { panelState.isOnScreen = visible }
+        if window === menuWindow { windowState.isOnScreen = visible }
+    }
+
     func windowDidResignKey(_ notification: Notification) {
         guard notification.object as? NSWindow === panel else { return }
         // Leave it open while one of our own sheets or dialogs has the focus.
@@ -1071,25 +1114,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
 
-    /// "Import preset …" in the menu: scan with the camera, or pick a file or picture.
-    func showImportMenu() {
-        let menu = NSMenu()
-        let scan = NSMenuItem(title: String(localized: "Scan QR Code with the Camera"), action: #selector(startScan), keyEquivalent: "")
-        scan.image = NSImage(systemSymbolName: "qrcode.viewfinder", accessibilityDescription: nil)
-        let file = NSMenuItem(title: String(localized: "From File or Image …"), action: #selector(importFromMenu), keyEquivalent: "")
-        file.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
-        let gallery = NSMenuItem(title: String(localized: "From the Gallery …"), action: #selector(showGallery), keyEquivalent: "")
-        gallery.image = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: nil)
-        let text = NSMenuItem(title: String(localized: "Paste EQ Text"), action: #selector(pasteEQText), keyEquivalent: "")
-        text.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: nil)
-        text.toolTip = String(localized: "Equalizer APO or AutoEQ filters, or an AirReps code, copied to the clipboard.")
-        for item in [gallery, scan, file, text] { item.target = self }
-        menu.items = [gallery, .separator(), scan, file, text]
-        guard let view = hostWindow.contentView, let event = NSApp.currentEvent else { return }
-        menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
-    }
-
-    @objc private func startScan() {
+    func startScan() {
         state.transferScan = false
         withAnimation(MenuPanelState.morph) { state.scanning = true }
     }
@@ -1147,9 +1172,9 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         }
     }
 
-    @objc private func importFromMenu() { importPreset() }
+    func importFromMenu() { importPreset() }
 
-    @objc private func pasteEQText() {
+    func pasteEQText() {
         model.incomingPreset = nil
         model.pasteEQText()
         handleOpen([])

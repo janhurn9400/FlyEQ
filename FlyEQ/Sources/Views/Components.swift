@@ -4,11 +4,18 @@ import SwiftUI
 import AppKit
 #endif
 
+extension EnvironmentValues {
+    /// Mac: false while the menu's window is closed or fully covered. It stays alive then, and an endless symbol effect
+    /// would keep drawing at full frame rate for nobody.
+    @Entry var isOnScreen = true
+}
+
 // MARK: - Status
 
 /// Earbuds icon on glass, device name and connection state.
 struct StatusHeader: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.isOnScreen) private var isOnScreen
 
     var body: some View {
         HStack(spacing: 12) {
@@ -16,7 +23,7 @@ struct StatusHeader: View {
                 .contentTransition(.symbolEffect(.replace))
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(model.isReady ? AppColor.accent : .secondary)
-                .symbolEffect(.pulse, isActive: !model.isReady)
+                .symbolEffect(.pulse, isActive: !model.isReady && isOnScreen)
                 // One bounce when the connection is up.
                 .symbolEffect(.bounce, options: .nonRepeating, value: model.isReady)
                 .frame(width: 42, height: 42)
@@ -30,7 +37,7 @@ struct StatusHeader: View {
                     Text(model.statusText)
                         .font(.app(.footnote, weight: .medium))
                         .foregroundStyle(.secondary)
-                        .contentTransition(.opacity)
+                        .contentTransition(.numericText())
                 }
             }
             Spacer(minLength: 0)
@@ -159,6 +166,7 @@ struct BatteryGauge: View {
     let symbol: String
     let level: Level?
     var detail: String?
+    @Environment(\.isOnScreen) private var isOnScreen
 
     var body: some View {
         VStack(spacing: 6) {
@@ -177,7 +185,7 @@ struct BatteryGauge: View {
                     Image(systemName: "bolt.fill")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(AppColor.good)
-                        .symbolEffect(.breathe, options: .repeating)
+                        .symbolEffect(.breathe, options: .repeating, isActive: isOnScreen)
                         .frame(width: 20, height: 20)
                         .appGlass(.regular, in: .circle)
                         .offset(x: 4, y: -4)
@@ -208,11 +216,12 @@ struct NoiseControlPicker: View {
     var body: some View {
         VStack(spacing: 8) {
             bar
-            // Plain text swap, no cross-fade (two overlapping words looked broken).
+            // The letters roll over; a cross-fade showed two overlapping words.
             Text(current.map { L($0.displayName) } ?? "–")
                 .font(.app(.footnote, weight: .demiBold))
                 .foregroundStyle(.secondary)
-                .transaction { $0.animation = nil }
+                .contentTransition(.numericText())
+                .animation(.smooth, value: current)
         }
         .disabled(!model.canSetNoise)
         .sensoryFeedback(.selection, trigger: model.noiseControl)
@@ -292,10 +301,8 @@ struct EQPresetList: View {
     @Environment(AppModel.self) private var model
     var onEdit: (UUID) -> Void = { _ in }
     var onNew: () -> Void = {}
-    /// Mac: "Find My Sound …" below "New EQ …" (the iPhone list has its own button).
+    /// Offered while there is no own EQ yet; later both are in the "+" menu of the section's title.
     var onFind: (() -> Void)?
-    /// Mac: "Import preset …" below "New EQ …" (the iPhone has its own import menu).
-    var onImport: (() -> Void)?
     /// Mac: "Preset Gallery …" (the iPhone has its own row).
     var onGallery: (() -> Void)?
     /// The factory presets ("Stock Equalizer") or the user's own EQs ("Custom Equalizer").
@@ -330,7 +337,7 @@ struct EQPresetList: View {
                 ForEach(model.budsEQs) { eq in customRow(eq) }
                 ForEach(model.unknownSlots) { slot in unknownSlotRow(slot) }
             }
-            if !model.isBES {
+            if !model.isBES, !model.appOnlyEQs.isEmpty {
             Label("Only in the App", systemImage: "laptopcomputer")
                 .font(.app(.caption, weight: .demiBold))
                 .foregroundStyle(.secondary)
@@ -340,23 +347,29 @@ struct EQPresetList: View {
                 .help(String(localized: "To try out: not saved on the earbuds, they play only while FlyEQ is connected."))
             }
             ForEach(model.appOnlyEQs) { eq in customRow(eq) }
-            // Not disabled when the list is full: it asks which EQ makes room, like on the iPhone.
-            EQMenuRow(title: String(localized: "New EQ …"), symbol: "plus", selected: false, action: onNew)
-            if let onFind {
-                EQMenuRow(title: String(localized: "Find My Sound …"), symbol: "music.note.list", selected: false, action: onFind)
-                    // A full list is handled on the result (pick an EQ to make room), so the search is never lost.
-                    .disabled(!model.canUseHearing)
-                    .help(String(localized: "Compares two versions of your music at a time and makes an EQ from what you like."))
+            if model.customEQs.isEmpty {
+                // First visit: say what "+" does instead of an empty section, like on the iPhone.
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Build your own EQ, or let FlyEQ find one by comparing two versions of your music.")
+                        .font(.app(.footnote))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Button("New EQ", systemImage: "plus", action: onNew).prominentButton()
+                        if let onFind {
+                            Button("Find My Sound", systemImage: "music.note.list", action: onFind)
+                                .glassButton()
+                                .disabled(!model.canUseHearing)
+                        }
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
             }
             if let onGallery {
                 EQMenuRow(title: String(localized: "Preset Gallery …"), symbol: "square.grid.2x2", selected: false,
                           action: onGallery)
                     .help(String(localized: "EQs shared by other FlyEQ users: listen, then add the ones you like."))
-            }
-            if let onImport {
-                EQMenuRow(title: String(localized: "Import Preset …"), symbol: "square.and.arrow.down", selected: false,
-                          action: onImport)
-                    .help(String(localized: "Open a .flyeq file, a picture with a FlyEQ QR code, or EQ text (AutoEQ, Equalizer APO, AirReps). You can also drag a file onto the menu bar symbol."))
             }
             if !model.canAddEQ {
                 EQLimitNote().padding(.horizontal, 8).padding(.vertical, 4)

@@ -113,7 +113,8 @@ struct DescribeEQView: View {
 
     var body: some View {
         Group {
-            if showIntro { introView } else { mainStack }
+            // The system's blur replace: a plain cross-fade shows the two headlines on top of each other.
+            if showIntro { introView.transition(.blurReplace) } else { mainStack.transition(.blurReplace) }
         }
         #if os(iOS)
         .presentationBackground { auraBackground }
@@ -156,7 +157,7 @@ struct DescribeEQView: View {
                         if showingResult {
                             resultCard
                         } else {
-                            composeContent.transition(.opacity)
+                            composeContent.transition(.blurReplace)
                         }
                     }
                     .padding(.horizontal, 28)
@@ -299,6 +300,7 @@ struct DescribeEQView: View {
                 // Always in the layout (so the wish above never shifts); just fades in once there's something to tune.
                 Button(action: run) {
                     Label(buttonTitle, systemImage: "wand.and.stars")
+                        .contentTransition(.numericText())
                         .font(.app(.title3, weight: .demiBold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -348,7 +350,7 @@ struct DescribeEQView: View {
             .padding(22)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { Color.clear.appGlass(.regular, in: RoundedRectangle(cornerRadius: 26)) }
-            .transition(.scale(scale: 0.97).combined(with: .opacity))
+            .transition(.blurReplace)
         }
     }
 
@@ -387,26 +389,32 @@ struct DescribeEQView: View {
             }
             // Iteratively dial the whole suggestion gentler or stronger, instead of re-describing from scratch.
             if !r.intent.suggestedBands.isEmpty {
-                HStack(spacing: 14) {
-                    Text(wishDE ? "Stärke" : "Strength").font(.app(.subheadline)).foregroundStyle(.secondary)
-                    Button { nudge(r, 0.8) } label: { Image(systemName: "minus.circle.fill").font(.title3) }
-                        .buttonStyle(.plain).disabled(strength <= 0.41)
-                    Text("\(Int((strength * 100).rounded())) %")
-                        .font(.app(.subheadline, weight: .demiBold)).monospacedDigit().frame(minWidth: 48)
-                    Button { nudge(r, 1.25) } label: { Image(systemName: "plus.circle.fill").font(.title3) }
-                        .buttonStyle(.plain).disabled(strength >= 1.69)
-                    Spacer(minLength: 0)
+                // Without an action the stepper greys that side out by itself.
+                Stepper(onIncrement: strength >= 1.69 ? nil : { nudge(r, 1.25) },
+                        onDecrement: strength <= 0.41 ? nil : { nudge(r, 0.8) }) {
+                    HStack(spacing: 8) {
+                        Text(wishDE ? "Stärke" : "Strength").font(.app(.subheadline)).foregroundStyle(.secondary)
+                        Text("\(Int((strength * 100).rounded())) %")
+                            .font(.app(.subheadline, weight: .demiBold)).monospacedDigit()
+                            .foregroundStyle(Color.accentColor)
+                            .contentTransition(.numericText(value: strength))
+                    }
                 }
-                .foregroundStyle(Color.accentColor)
                 .animation(.smooth, value: strength)
+                .sensoryFeedback(.selection, trigger: strength)
             }
             // Hear it on the buds before committing: toggles the suggested curve against the current sound (RAM only).
             if model.canWrite, previewEQ(r) != nil {
                 Button { togglePreview(r) } label: {
-                    Label(previewing ? (wishDE ? "Vorschau stoppen" : "Stop preview")
-                                     : (wishDE ? "Anhören" : "Preview on earbuds"),
-                          systemImage: previewing ? "stop.fill" : "play.fill")
-                        .frame(maxWidth: .infinity).oneLine()
+                    Label {
+                        Text(previewing ? (wishDE ? "Vorschau stoppen" : "Stop preview")
+                                        : (wishDE ? "Anhören" : "Preview on earbuds"))
+                            .contentTransition(.numericText())
+                    } icon: {
+                        Image(systemName: previewing ? "stop.fill" : "play.fill").contentTransition(.symbolEffect(.replace))
+                    }
+                    .animation(.smooth, value: previewing)
+                    .frame(maxWidth: .infinity).oneLine()
                 }
                 .glassButton()
             }
@@ -854,9 +862,9 @@ private struct KaraokeReveal: TextRenderer, Animatable {
     }
 }
 
-// MARK: - Cycling examples (no pill, soft cross-fade)
+// MARK: - Cycling examples (no pill, system blur replace)
 
-/// Example wishes that rotate one at a time with a gentle fade/rise — a hint, not a boxed list. Tap to use one.
+/// Example wishes that rotate one at a time with the system's blur replace — a hint, not a boxed list. Tap to use one.
 private struct ExampleCarousel: View {
     let examples: [String]
     let onPick: (String) -> Void
@@ -871,7 +879,7 @@ private struct ExampleCarousel: View {
                     .font(.app(.title3))
                     .foregroundStyle(.secondary)
                     .id(i)
-                    .transition(.opacity.combined(with: .offset(y: 8)))
+                    .transition(.blurReplace)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

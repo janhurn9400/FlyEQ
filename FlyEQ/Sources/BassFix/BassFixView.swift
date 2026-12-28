@@ -80,7 +80,7 @@ struct BassFixView: View {
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(status.title).font(.app(.body, weight: .demiBold))
+                    Text(status.title).font(.app(.body, weight: .demiBold)).contentTransition(.numericText())
                     Text(status.text).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -330,8 +330,12 @@ struct LimiterLogView: View {
                         copy(entries.map(LogLines.line).joined(separator: "\n"))
                         copied = true
                     } label: {
-                        Label(copied ? "Copied" : "Copy Log", systemImage: copied ? "checkmark" : "doc.on.doc")
-                            .contentTransition(.symbolEffect(.replace))
+                        Label {
+                            Text(copied ? "Copied" : "Copy Log").contentTransition(.numericText())
+                        } icon: {
+                            Image(systemName: copied ? "checkmark" : "doc.on.doc").contentTransition(.symbolEffect(.replace))
+                        }
+                        .animation(.smooth, value: copied)
                     }
                     .glassButton()
                     LogLines(entries: entries, compact: false)
