@@ -209,6 +209,8 @@ final class MenuPanelState {
     static let scanSize = CGSize(width: 400, height: 440)
     static let arrowHeight: CGFloat = 10
     static let margin: CGFloat = 16
+    /// Room below the bubbles for the shadow the glass draws: the window's edge would cut it off.
+    static let shadowRoom: CGFloat = 80
     /// Room on both sides for the share popup, which is centred on its button.
     static let shareSide = ShareBubble.size.width / 2
     static let windowWidth = editorSize.width + 2 * margin + 2 * shareSide
@@ -738,9 +740,9 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
     private func windowHeight(for bubble: CGSize) -> CGFloat {
-        let menu = bubble.height + MenuPanelState.arrowHeight + MenuPanelState.margin + 2
+        let menu = bubble.height + MenuPanelState.arrowHeight + MenuPanelState.shadowRoom + 2
         guard let share = panelState.share else { return menu }
-        return max(menu, share.origin.y + ShareBubble.size.height + MenuPanelState.arrowHeight + MenuPanelState.margin)
+        return max(menu, share.origin.y + ShareBubble.size.height + MenuPanelState.arrowHeight + MenuPanelState.shadowRoom)
     }
 
     private func fitWindow(shrinkLater: Bool) {
