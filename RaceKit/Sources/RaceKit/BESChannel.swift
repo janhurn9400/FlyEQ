@@ -18,6 +18,8 @@ final class BESChannel {
     private let replyTime: Duration
     private let listenTime: Duration
     private let transmit: ([UInt8]) -> Void
+    /// A frame nobody asked for (battery, or a mode changed on the earbuds), unmasked.
+    var onPush: (([UInt8]) -> Void)?
     private var heardKey = false            // a valid frame came in on this connection
     private var listened = false
     private var confirmed: UInt8?           // the key the earbuds last answered a command with
@@ -82,6 +84,8 @@ final class BESChannel {
             if reply == nil, isWanted(frame) {
                 reply = frame
                 finish()
+            } else {
+                onPush?(frame)
             }
         }
     }

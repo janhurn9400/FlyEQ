@@ -16,8 +16,8 @@ import Foundation
 /// It uses its own central (the audio link stays as it is), discovers the service, subscribes to the RX notify
 /// characteristic, writes **only** the getter frames from `BES.Read` — each one checked against `BES.Guard` first —
 /// collects the raw reply, and disconnects. Approved by the maintainer 2026-12-20 (docs/protocol.md → "BES2600
-/// earbuds"), answered by real earbuds 2026-12-26. The only writes are those of `BESEQTest`. Nothing
-/// goes out that the guard does not allow.
+/// earbuds"), answered by real earbuds 2026-12-26. Nothing
+/// goes out that the guard does not allow. The app's own connection is `BESLink`.
 @MainActor
 public final class BESReadProbe: NSObject {
     public enum ProbeError: Error, Sendable, Equatable {
@@ -53,7 +53,6 @@ public final class BESReadProbe: NSObject {
     public private(set) var maskKey: UInt8              // carried from one connection to the next
     /// Everything the earbuds sent on the last connection, as it came over the air, and the key. For the report.
     public private(set) var received: [[UInt8]] = []
-    private var writeAccepted: Bool?        // the Bluetooth acknowledgement of the last write
 
     private var waiter: CheckedContinuation<Bool, Never>?
     private var waiterID = 0
@@ -217,23 +216,8 @@ public final class BESReadProbe: NSObject {
 
     /// Puts a frame on the wire and collects the reply. Callers check the guard first.
     private func exchange(_ frame: [UInt8]) async -> [UInt8]? {
-        writeAccepted = nil
         guard let channel, current?.state == .connected else { return nil }
         return await channel.exchange(frame)
-    }
-
-    // MARK: EQ test
-
-    /// Opens one connection and hands it to `work` as an EQ test (`BESEQTest`); it closes when `work` returns.
-    public func eqTest(name: String? = nil, identifiers: [UUID] = [], stored: BESEQTest.Backup?,
-                       store: @escaping @MainActor (BESEQTest.Backup?) -> Bool,
-                       _ work: @MainActor (BESEQTest) async -> Void) async throws(ProbeError) {
-        try await reach(name: name, identifiers: identifiers) { () async throws(ProbeError) -> Void in
-            await work(BESEQTest(stored: stored, store: store, send: { frame in
-                let bytes = await self.exchange(frame)
-                return .init(bytes: bytes, accepted: self.writeAccepted)
-            }))
-        }
     }
 
     /// Runs `start` and waits until a callback calls `finish`, or the time runs out (returns false).
@@ -313,12 +297,6 @@ extension BESReadProbe: @preconcurrency CBPeripheralDelegate {
                            error: Error?) {
         guard peripheral === current, characteristic.uuid == Self.rxUUID else { return }
         finish(error == nil)
-    }
-
-    public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
-        // The reply comes on the RX notify, not here; nothing to finish on a write ack.
-        guard peripheral === current, characteristic.uuid == Self.txUUID else { return }
-        writeAccepted = error == nil
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {

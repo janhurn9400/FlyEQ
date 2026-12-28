@@ -143,7 +143,7 @@ struct HomeView: View {
                     }
                 } else if model.newEarbuds == nil, !model.viewsOtherThanConnected {
                     Section("Battery") {
-                        BatteryRow(battery: model.battery, headphones: model.isHeadphones)
+                        BatteryRow(battery: model.battery, headphones: model.isHeadphones, showsLid: !model.isBES)
                             .padding(.vertical, 6)
                         NavigationLink { BatteryView() } label: { BatteryRemainingLabel() }
                     }
@@ -200,7 +200,7 @@ struct HomeView: View {
                 } header: {
                     Text("Stock Equalizer")
                 } footer: {
-                    if let reason = model.eqLockedReason { Text(reason) }
+                    if let reason = model.eqLockedReason { Text(reason) } else { BESForeignEQNote() }
                 }
                 .auraRows()
 
@@ -239,10 +239,14 @@ struct HomeView: View {
                         .padding(.vertical, 6)
                     }
                 } header: {
-                    Label(model.budsEQs.isEmpty ? LocalizedStringKey("Custom Equalizer · Only in the App") : LocalizedStringKey("Only in the App"), systemImage: "iphone")
+                    Label(model.isBES ? LocalizedStringKey("Custom Equalizer") : model.budsEQs.isEmpty ? LocalizedStringKey("Custom Equalizer · Only in the App") : LocalizedStringKey("Only in the App"), systemImage: "iphone")
                 } footer: {
                     VStack(alignment: .leading, spacing: 8) {
+                        if model.isBES {
+                            Text("The earbuds keep the EQ you pick, also without the app and after a restart. Swipe left to delete, right to edit or share.")
+                        } else {
                         Text("To try out: not saved on the earbuds, they play only while FlyEQ is connected. The icon on the right moves an EQ to the earbuds or swaps it with one there. Swipe left to delete, right to edit or share.")
+                        }
                         if !model.canAddEQ { EQLimitNote() }
                     }
                 }

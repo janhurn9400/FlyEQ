@@ -30,6 +30,12 @@ public struct StockCurve: Codable, Hashable, Sendable {
         return 0xF234
     }
 
+    init(stages: [Stage], gain: Double, sampleRate: Double) {
+        self.stages = stages
+        self.gain = gain
+        self.sampleRate = sampleRate
+    }
+
     /// Parses an NVKEY value (without the 2 length bytes): `block count u16 | 00 00 | blocks`.
     /// Uses the 48 kHz block, else the first one.
     public init?(nvkeyValue v: [UInt8]) {

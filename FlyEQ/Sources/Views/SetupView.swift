@@ -569,7 +569,14 @@ struct EarbudsCheck: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .experimental:
-            if model.isConfirmedModel {
+            if model.session.isBES {
+                VStack(alignment: .leading, spacing: 8) {
+                    row(true, String(localized: "Battery for left, right and the case"))
+                    row(model.session.allowsCustomEQ, String(localized: "Custom EQ, and back to the original one"))
+                    row(model.canSetNoise, String(localized: "Noise control"))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if model.isConfirmedModel {
                 VStack(alignment: .leading, spacing: 8) {
                     row(true, String(localized: "Battery for left, right and the case"))
                     row(true, String(localized: "Noise control"))

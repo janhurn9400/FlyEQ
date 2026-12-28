@@ -123,8 +123,10 @@ public enum CloneModels {
         .init(id: "jenny-pro3-se", name: "Pro 3 SE (XiaoBai)", builder: "Jenny", chips: [], app: "none",
               features: [], guess: "xiaobai"),
         // Not in the AirReps table: the earbuds of issue #13, "BES" on the box, recognised by their Bluetooth name.
-        .init(id: "bes-pro2-cs", name: "Pro 2 BES2600 (CsPro2 Hyb)", builder: "BES", chips: [], app: "HBluetooth",
-              features: [.eq, .customEQ, .headTracking], guess: "bes", bluetoothNames: ["CsPro2"]),
+        // `BES2600` is the name FlyEQ gives the chip (`BESControl`); the earbuds report none.
+        .init(id: "bes-pro2-cs", name: "Pro 2 BES2600 (CsPro2 Hyb)", builder: "BES", chips: ["BES2600"], app: "HBluetooth",
+              features: [.eq, .customEQ, .headTracking], guess: "bes", options: [.wearDetection, .gameMode],
+              noiseModes: [.off, .anc, .transparency], bluetoothNames: ["CsPro2"]),
     ]
 
     /// Models that use the chip the buds reported (e.g. "AB1562AE_Earbuds"), in table order.

@@ -124,6 +124,8 @@ struct BatteryRow: View {
     /// Over-ear headphones (model picked in the table): one battery, which the buds report in the right slot
     /// (Max V3 TB, checked against the Mac's own reading); the other slot means something else, no case.
     var headphones = false
+    /// BES2600 earbuds don't report whether the case is open.
+    var showsLid = true
 
     var body: some View {
         HStack(spacing: 8) {
@@ -133,7 +135,7 @@ struct BatteryRow: View {
                 BatteryGauge(label: String(localized: "Left"), symbol: "earbud.left", level: battery?.left)
                 BatteryGauge(label: String(localized: "Right"), symbol: "earbud.right", level: battery?.right)
                 BatteryGauge(label: String(localized: "Case"), symbol: "earbuds.case", level: battery?.caseLevel,
-                             detail: battery.map { $0.lidOpen ? String(localized: "open") : String(localized: "closed") })
+                             detail: !showsLid ? nil : battery.map { $0.lidOpen ? String(localized: "open") : String(localized: "closed") })
             }
         }
         .frame(maxWidth: .infinity)
@@ -201,7 +203,7 @@ struct NoiseControlPicker: View {
                 .foregroundStyle(.secondary)
                 .transaction { $0.animation = nil }
         }
-        .disabled(!model.canWrite)
+        .disabled(!model.canSetNoise)
         .sensoryFeedback(.selection, trigger: model.noiseControl)
     }
 
@@ -300,6 +302,7 @@ struct EQPresetList: View {
                           curve: model.stockCurves[preset]?.responseDB(at: PEQFit.grid), centered: true) { model.setEQ(preset) }
                     .disabled(!model.canPickEQ)
             }
+            BESForeignEQNote().padding(.horizontal, 8)
         }
         .sensoryFeedback(.selection, trigger: model.eqChoice)
     }
@@ -316,6 +319,7 @@ struct EQPresetList: View {
                 ForEach(model.budsEQs) { eq in customRow(eq) }
                 ForEach(model.unknownSlots) { slot in unknownSlotRow(slot) }
             }
+            if !model.isBES {
             Label("Only in the App", systemImage: "laptopcomputer")
                 .font(.app(.caption, weight: .demiBold))
                 .foregroundStyle(.secondary)
@@ -323,6 +327,7 @@ struct EQPresetList: View {
                 .padding(.top, model.budsEQs.isEmpty && model.unknownSlots.isEmpty ? 0 : 10)
                 .padding(.bottom, 3)
                 .help(String(localized: "To try out: not saved on the earbuds, they play only while FlyEQ is connected."))
+            }
             ForEach(model.appOnlyEQs) { eq in customRow(eq) }
             // Not disabled when the list is full: it asks which EQ makes room, like on the iPhone.
             EQMenuRow(title: String(localized: "New EQ …"), symbol: "plus", selected: false, action: onNew)

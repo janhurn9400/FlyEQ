@@ -198,6 +198,16 @@ public struct DeviceSettings: Equatable, Sendable {
 
     public init(raw: [UInt8]) { self.raw = raw }
 
+    /// A BES2600 pair's switches at the places the Flycc settings use; `FF` = unknown or not there.
+    init(bes state: BES.State) {
+        var raw = [UInt8](repeating: 0xFF, count: 12)
+        raw[0] = VendorSub.settings
+        raw[Int(BudsOption.wearDetection.rawValue)] = state.wearDetection.map { $0 ? 1 : 0 } ?? 0xFF
+        raw[Self.noiseControlIndex] = state.noise?.rawValue ?? 0xFF
+        raw[Int(BudsOption.gameMode.rawValue)] = state.gameMode.map { $0 ? 1 : 0 } ?? 0xFF
+        self.raw = raw
+    }
+
     public var noiseControl: NoiseControl? { byte(Self.noiseControlIndex).flatMap(NoiseControl.init) }
     public var ancFilter: ANCFilter? { byte(Self.ancFilterIndex).flatMap(ANCFilter.init) }
     public var eqPreset: EQPreset? {

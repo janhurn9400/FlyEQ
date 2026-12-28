@@ -122,8 +122,10 @@ object CloneModels {
         CloneModel("jenny-pro3-se", "Pro 3 SE (XiaoBai)", "Jenny", listOf(), "none",
             listOf(), guess = "xiaobai"),
         // Not in the AirReps table: the earbuds of issue #13, "BES" on the box, recognised by their Bluetooth name.
-        CloneModel("bes-pro2-cs", "Pro 2 BES2600 (CsPro2 Hyb)", "BES", listOf(), "HBluetooth",
-            listOf(F.eq, F.customEQ, F.headTracking), guess = "bes", bluetoothNames = listOf("CsPro2")),
+        CloneModel("bes-pro2-cs", "Pro 2 BES2600 (CsPro2 Hyb)", "BES", listOf("BES2600"), "HBluetooth",
+            listOf(F.eq, F.customEQ, F.headTracking), guess = "bes",
+            options = listOf(BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE),
+            noiseModes = listOf(NoiseControl.OFF, NoiseControl.ANC, NoiseControl.TRANSPARENCY), bluetoothNames = listOf("CsPro2")),
     )
 
     /** Models that use the chip the buds reported (e.g. "AB1562AE_Earbuds"), in table order. */

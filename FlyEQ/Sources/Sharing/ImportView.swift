@@ -214,7 +214,7 @@ struct ImportView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .glassButton()
-                    .disabled(!listening && !model.canUseHearing)
+                    .disabled(!listening && !model.canListen)
                     Button {
                         add()
                     } label: {

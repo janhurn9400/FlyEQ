@@ -273,12 +273,11 @@ public enum HRBuild {
 
 // MARK: - BES2600 (HBluetooth)
 
-/// Read-only support for BES2600 clones (HBluetooth app, issue #13). Unlike Huilian and HR builds (classic SPP,
+/// BES2600 clones (HBluetooth app, issue #13). Unlike Huilian and HR builds (classic SPP,
 /// Mac/Android only), these buds publish BLE GATT services, so the read test can run on iPhone too. Built from static
-/// findings in the decrypted HBluetooth binary (bes-lab/bes-findings.md); every value here is probable, NOT verified
-/// on real BES buds, and no real response frame has been captured yet. Only getter/query commands are ever built; the
-/// noise and EQ setters are recorded in the findings but deliberately not here (CLAUDE.md hard rules 3, 6, 7). Its own
-/// guard, like `OutgoingGuard` for RACE. Vectors: shared/fixtures/bes-reads.json.
+/// findings in the decrypted HBluetooth binary (bes-lab/bes-findings.md); the values were probable at first, NOT verified
+/// on real BES buds; since 2026-12-26 a tester's earbuds confirmed the four getters and the custom EQ. Written are only
+/// the custom EQ (`BESEQ`) and the approved `Setting`s. Its own guard, like `OutgoingGuard` for RACE. Vectors: shared/fixtures/bes-reads.json.
 public enum BES {
     /// Primary GATT service (probable). TX = write, RX = notify. UUIDs from the issue #13 report and the app binary.
     public static let serviceUUID = "01000100-0000-1000-8000-009078563412"
@@ -314,6 +313,56 @@ public enum BES {
 
         public var frame: [UInt8] { BES.command(id.cmd, id.sub) }
     }
+
+    /// Switches of the earbuds: `<cmd> 01 <sub> 00 01 <value>`. Both vendor apps (HBluetooth, Phoenix) build these
+    /// frames the same way; nobody has sent them to real earbuds from FlyEQ yet. The current values are in the
+    /// `supportedFunctions` reply (`State`).
+    public enum Setting: CaseIterable, Sendable {
+        case noise, wearDetection, gameMode
+
+        var id: (cmd: UInt8, sub: UInt8) {
+            switch self {
+            case .noise: (0x12, 0x39)
+            case .wearDetection: (0x15, 0x43)
+            case .gameMode: (0x16, 0x07)
+            }
+        }
+
+        var values: ClosedRange<UInt8> { self == .noise ? 0...2 : 0...1 }
+
+        /// Noise mode: asked for by the maintainer 2026-12-28, only sent by test builds until a tester confirmed it
+        /// (`BESControl.writable`). The others wait for their approval and are only shown.
+        var isApproved: Bool { self == .noise }
+
+        func frame(_ value: UInt8) -> [UInt8] {
+            let f = BES.frame(body: [id.cmd, 0x01, id.sub, 0x00, 0x01, value])
+            return f + [crc8Maxim(f)]
+        }
+    }
+
+    /// What the `supportedFunctions` reply says: the levels and the state of the switches. Offsets from the Phoenix app;
+    /// noise off, wear detection on and 100/100/100 fit the tester's earbuds (2026-12-28).
+    public struct State: Equatable, Sendable {
+        public let battery: Battery
+        public let noise: NoiseControl?
+        public let wearDetection: Bool?
+        public let gameMode: Bool?
+
+        public init?(_ reply: [UInt8]) {
+            guard reply.count >= 19, replyCRCValid(reply), Int(reply[2]) == reply.count - 3, reply[3] == 0x05,
+                  reply[4] == 0x02, Int(reply[7]) << 8 | Int(reply[8]) == reply.count - 10 else { return nil }
+            func has(_ bit: UInt8) -> Bool { reply[9] >> bit & 1 == 1 }
+            func isOn(_ at: Int) -> Bool? { reply[at] <= 1 ? reply[at] == 1 : nil }
+            func level(_ at: Int) -> UInt8 { let v = reply[at] & 0x7F; return v <= 100 ? v : 0 }
+            battery = Battery(right: level(11), left: level(10), case: level(12), flags: 0)
+            noise = has(0) && Int(reply[13]) < BES.noiseModes.count ? BES.noiseModes[Int(reply[13])] : nil
+            wearDetection = has(2) ? isOn(15) : nil
+            gameMode = has(3) ? isOn(16) : nil
+        }
+    }
+
+    /// Noise modes by their value on the wire.
+    static let noiseModes: [NoiseControl] = [.off, .anc, .transparency]
 
     /// Wrap a command body in the `A5 00 <len>` envelope (no CRC). Mirrors the app's `getResultData:`.
     public static func frame(body: [UInt8]) -> [UInt8] {
@@ -366,12 +415,24 @@ public enum BES {
     public enum Guard {
         public static func check(_ frame: [UInt8]) -> Bool { Read.allCases.contains { $0.frame == frame } }
 
+        /// Everything that may go to BES earbuds: getters, approved switches, and EQs checked against the saved one.
+        static func allows(_ frame: [UInt8], original: [UInt8]?) -> Bool {
+            if check(frame) || checkSetting(frame) { return true }
+            guard let original else { return false }
+            return checkWriteBack(frame, of: original) || checkEQ(frame, of: original)
+        }
+
+        /// The approved switches, every byte fixed but the value.
+        public static func checkSetting(_ frame: [UInt8]) -> Bool {
+            Setting.allCases.contains { s in s.isApproved && s.values.contains { s.frame($0) == frame } }
+        }
+
         /// Approved 2026-12-27: the custom EQ exactly as `reply`, read from these earbuds, holds it.
         public static func checkWriteBack(_ frame: [UInt8], of reply: [UInt8]) -> Bool {
             writeBackFrame(of: reply).map { $0 == frame } ?? false
         }
 
-        /// Approved 2026-12-27, test builds only: a custom EQ with values of our own, checked against `backup`, the
+        /// Approved 2026-12-27, since 2026-12-28 also outside test builds: a custom EQ with values of our own, checked against `backup`, the
         /// earbuds' own EQ. Exactly ten peak bands within the ranges below, a total gain that only goes down, and no
         /// frequency louder than the loudest one of the backup.
         public static func checkEQ(_ frame: [UInt8], of backup: [UInt8]) -> Bool {

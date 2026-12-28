@@ -56,6 +56,7 @@ struct EQEditorView: View {
                             basePicker(eq)
                             modePicker(eq)
                             CleanBassNote(bands: eq.bands, base: eq.base)
+                            BESShareNote(id: eq.id)
                             switch eq.mode {
                             case .basic: basic(eq)
                             case .graphic: simple(eq)

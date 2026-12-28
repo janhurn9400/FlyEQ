@@ -3,7 +3,7 @@ import Testing
 @testable import RaceKit
 
 /// BES2600 read-only decoding (HBluetooth, issue #13). Vectors: shared/fixtures/bes-reads.json.
-/// Everything here is checked against the documented bytes; none of it is verified on real BES buds.
+/// Everything here is checked against the documented bytes; the replies come from a tester's real pair.
 struct BESReadsTests {
     static func fixture() throws -> [String: Any] {
         let url = URL(filePath: #filePath).deletingLastPathComponent()
@@ -189,7 +189,7 @@ struct BESReadsTests {
         var goneAfterWrite: Int?             // the connection drops after this write
         var clampWrite: Int?                 // after this write they hold another gain than sent
         var gone = false
-        var stored: BESEQTest.Backup?
+        var stored: BESEQ.Backup?
         var canStore = true
 
         var plays: [UInt8]                   // what is heard; a restart may drop it while `eq` is kept
@@ -200,13 +200,13 @@ struct BESReadsTests {
         }
 
         /// A new connection.
-        func connect() -> BESEQTest {
+        func connect() -> BESEQ {
             gone = false
-            return BESEQTest(stored: stored, store: { if self.canStore { self.stored = $0 }; return self.canStore },
+            return BESEQ(stored: stored, store: { if self.canStore { self.stored = $0 }; return self.canStore },
                              send: { await self.receive($0) })
         }
 
-        func receive(_ frame: [UInt8]) async -> BESEQTest.Reply {
+        func receive(_ frame: [UInt8]) async -> BESEQ.Reply {
             if gone { return .init(bytes: nil, accepted: nil) }
             if frame == BES.Read.customEq.frame { return .init(bytes: eq, accepted: true) }
             #expect(frame[3] == 0x33 && stored != nil)   // never a write without a backup
@@ -423,7 +423,7 @@ struct BESReadsTests {
             #expect(raw[0] == 0xA5 ^ key)
             Task { if let answer = await buds.receive(BES.masked(raw, key: key)).bytes { channel.receive(BES.masked(answer, key: key)) } }
         }
-        let test = BESEQTest(stored: nil, store: { buds.stored = $0; return true },
+        let test = BESEQ(stored: nil, store: { buds.stored = $0; return true },
                              send: { .init(bytes: await channel.exchange($0), accepted: true) })
         #expect(await test.open() == .original)
         #expect(await test.apply(Self.changes([-6, -6])) == .applied(share: 1) && buds.eq != original)

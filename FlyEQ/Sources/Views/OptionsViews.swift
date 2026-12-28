@@ -265,12 +265,12 @@ struct BudsSettingsView: View {
                 if model.viewsOtherThanConnected {
                     OtherProfileNote()
                 } else {
-                    page("Noise Control", symbol: "waveform") { noiseSection }
+                    if hasNoiseOptions { page("Noise Control", symbol: "waveform") { noiseSection } }
                     page("Playback", symbol: "play.fill") {
                         playbackSection
                         if model.optionShown(.headTracking) { spatialSection }
                     }
-                    page("Controls", symbol: "hand.tap.fill") { controlsSection }
+                    if hasControls { page("Controls", symbol: "hand.tap.fill") { controlsSection } }
                     if !model.extraReadings.isEmpty {
                         page("More from the Earbuds", symbol: "list.bullet.rectangle") { ExtraSettingsSections() }
                     }
@@ -310,8 +310,8 @@ struct BudsSettingsView: View {
             } else if pane == nil || pane == .earbuds {
                 if !model.isReady { Section { offlineNote } }
                 playbackSection
-                noiseSection
-                controlsSection
+                if hasNoiseOptions { noiseSection }
+                if hasControls { controlsSection }
                 if model.optionShown(.headTracking) { spatialSection }
                 ExtraSettingsSections()
             }
@@ -339,6 +339,16 @@ struct BudsSettingsView: View {
         .frame(maxHeight: (NSScreen.main?.visibleFrame.height ?? 800) - 80)
         .fixedSize(horizontal: false, vertical: true)
         #endif
+    }
+
+    /// BES2600 earbuds have none of these: no empty pages for them.
+    private var hasNoiseOptions: Bool {
+        model.showsTransparencyLevel
+            || [BudsOption.ancFilter, .conversationAwareness, .windNoise, .windSensitivity].contains(where: model.optionShown)
+    }
+
+    private var hasControls: Bool {
+        [BudsOption.pressSensitivityLeft, .pressSensitivityRight, .pressTiming, .endCall].contains(where: model.optionShown)
     }
 
     private var playbackSection: some View {
@@ -403,7 +413,7 @@ struct BudsSettingsView: View {
                 LabeledContent("Firmware build", value: build.summary)
                     .help(build.sdk)
             }
-            if model.isReady {
+            if model.isReady, !model.session.isBES {
                 AudioLinkRow()
             }
             if let kind = model.connectionKind {
@@ -419,7 +429,7 @@ struct BudsSettingsView: View {
             if !model.isReady {
                 UnknownDevicesButton(prominent: false)
             }
-            if model.isReady, model.session.writeAccess != .verified {
+            if model.isReady, model.session.writeAccess != .verified, !model.session.isBES {
                 FunctionTestButton(prominent: false)
             }
             #if os(macOS)

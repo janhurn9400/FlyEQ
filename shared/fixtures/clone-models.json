@@ -308,7 +308,9 @@
       "id": "bes-pro2-cs",
       "name": "Pro 2 BES2600 (CsPro2 Hyb)",
       "builder": "BES",
-      "chips": [],
+      "chips": [
+        "BES2600"
+      ],
       "app": "HBluetooth",
       "features": [
         "eq",
@@ -316,6 +318,15 @@
         "headTracking"
       ],
       "guess": "bes",
+      "options": [
+        "wearDetection",
+        "gameMode"
+      ],
+      "noiseModes": [
+        "off",
+        "anc",
+        "transparency"
+      ],
       "bluetoothNames": [
         "CsPro2"
       ],

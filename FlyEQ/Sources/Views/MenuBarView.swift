@@ -76,7 +76,7 @@ struct MenuBarView: View {
     /// Battery, noise control and switches: only for the earbuds connected now.
     @ViewBuilder private var deviceModules: some View {
         module {
-            BatteryRow(battery: model.battery, headphones: model.isHeadphones)
+            BatteryRow(battery: model.battery, headphones: model.isHeadphones, showsLid: !model.isBES)
             Divider()
             Button { MenuBarController.shared?.showBattery() } label: {
                 HStack {

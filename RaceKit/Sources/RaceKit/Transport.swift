@@ -13,10 +13,14 @@ public protocol RaceTransport: AnyObject {
 
     /// Link details for the diagnostics report (packet size, split frames, write errors); nil when there are none.
     var linkInfo: String? { get }
+
+    /// Set while the connected earbuds have a BES chip: they speak no RACE, `write` sends nothing then.
+    var bes: BESControl? { get }
 }
 
 public extension RaceTransport {
     var linkInfo: String? { nil }
+    var bes: BESControl? { nil }
 }
 
 public enum TransportError: Error, Equatable, Sendable {

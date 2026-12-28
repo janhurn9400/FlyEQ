@@ -13,8 +13,9 @@ import UIKit
 final class AppModel {
     let session: BudsSession
     let transport: RaceTransport
-    /// GATT on iOS; on the Mac GATT first and classic RFCOMM when GATT finds nothing (`MacRaceLink`).
-    let link: (any RaceLink)?
+    /// GATT on iOS; on the Mac GATT first and classic RFCOMM when GATT finds nothing (`MacRaceLink`). BES2600 earbuds
+    /// are looked for next to it (`BESLink`).
+    let link: BudsLink?
 
     private(set) var linkState: CoreBluetoothLink.State = .idle
     private(set) var pendingNoise: NoiseControl?
@@ -45,6 +46,12 @@ final class AppModel {
     /// The buds still play what this app chose last; otherwise the active custom EQ is let go.
     private func keepActiveCustom() -> Bool {
         guard activeCustomID != nil else { return false }
+        if session.isBES {
+            // They keep the EQ themselves. Their original one, or a foreign one: chosen elsewhere meanwhile.
+            if session.besEQ == .changed || (session.besEQ == .original && liveOverSelection == nil) { return true }
+            activeCustomID = nil
+            return false
+        }
         guard let then = liveOverSelection, let now = session.eqSelection, then != now else { return true }
         activeCustomID = nil
         return false
@@ -141,7 +148,7 @@ final class AppModel {
         hearing = store.hearing
         #if DEBUG
         if DemoBuds.isRequested {
-            let demo = DemoBuds()
+            let demo: RaceTransport = DemoBES.isRequested ? DemoBES(writable: Self.besWritable) : DemoBuds()
             transport = demo
             link = nil
             session = BudsSession(transport: demo)
@@ -152,10 +159,12 @@ final class AppModel {
         }
         #endif
         #if os(macOS)
-        let link = MacRaceLink(restoreIdentifier: "io.github.janhurn9400.FlyEQ.central")
+        let race = MacRaceLink(restoreIdentifier: "io.github.janhurn9400.FlyEQ.central")
         #else
-        let link = CoreBluetoothLink(restoreIdentifier: "io.github.janhurn9400.FlyEQ.central")
+        let race = CoreBluetoothLink(restoreIdentifier: "io.github.janhurn9400.FlyEQ.central")
         #endif
+        let bes = BESLink(writable: Self.besWritable, masksCommands: Self.besMasksCommands)
+        let link = BudsLink(race: race, bes: bes)
         self.link = link
         transport = link
         session = BudsSession(transport: link)
@@ -166,6 +175,47 @@ final class AppModel {
         }
         session.onBattery = { [weak self] in self?.logBattery($0) }
         link.onStateChange = { [weak self] in self?.linkChanged($0) }
+        bes.known = { [weak self] in
+            (self?.profiles ?? []).filter { $0.chip == BESControl.chipName }.flatMap(\.linkIDs)
+                .compactMap { $0.hasPrefix("ble:") ? UUID(uuidString: String($0.dropFirst(4))) : nil }
+        }
+        // New earbuds only while sound goes to Bluetooth headphones, so nobody else's pair is picked up.
+        bes.mayScan = { SystemVolume.isBluetoothOutput }
+        bes.stored = { Self.besBackup($0) }
+        bes.store = { id, backup in
+            guard let backup, let data = try? JSONEncoder().encode(backup) else { return false }
+            UserDefaults.standard.set(data, forKey: "besEQ.\(id)")
+            return Self.besBackup(id) == backup
+        }
+    }
+
+    // MARK: BES2600
+
+    #if BES_WRITE_TEST
+    /// Test builds for the tester's earbuds: the noise mode, and commands on a masked connection (`BESChannel`).
+    private static let besWritable: Set<BES.Setting> = [.noise], besMasksCommands = true
+    #else
+    private static let besWritable: Set<BES.Setting> = [], besMasksCommands = false
+    #endif
+
+    /// The saved EQ of one BES2600 pair. It stays when the profile is deleted: the earbuds may still hold one of ours.
+    /// Else the one of the earlier EQ test page, so an EQ left from that test can still be undone.
+    private static func besBackup(_ id: String) -> BESEQ.Backup? {
+        let d = UserDefaults.standard
+        return (d.data(forKey: "besEQ.\(id)") ?? d.data(forKey: "besEQTestBackup"))
+            .flatMap { try? JSONDecoder().decode(BESEQ.Backup.self, from: $0) }
+    }
+
+    /// The earbuds shown have a BES2600: one EQ, which they keep themselves.
+    var isBES: Bool { shownChipName == BESControl.chipName }
+
+    var canSetNoise: Bool { canWrite && (!session.isBES || session.besWritable.contains(.noise)) }
+
+    /// The EQ from another app that a BES2600 pair holds becomes its original one.
+    func adoptBESEQ() {
+        guard canPickEQ, sendLoop == nil, pendingEQ == nil, session.adoptBESEQ() else { return }
+        activeCustomID = nil
+        Task { await readStockCurves() }
     }
 
     /// The link's identifier of the connected earbuds (demo mode: none, the name stands in).
@@ -254,7 +304,7 @@ final class AppModel {
     var connectionKind: String? {
         guard isReady, link != nil else { return nil }
         #if os(macOS)
-        if (link as? MacRaceLink)?.usesRFCOMM == true { return String(localized: "Classic Bluetooth (RFCOMM)") }
+        if (link?.race as? MacRaceLink)?.usesRFCOMM == true { return String(localized: "Classic Bluetooth (RFCOMM)") }
         #endif
         return String(localized: "Bluetooth GATT")
     }
@@ -278,7 +328,7 @@ final class AppModel {
 
     /// Explains the read-only mode for buds whose chip could not be matched.
     var readOnlyNotice: String? {
-        guard isReady else { return nil }
+        guard isReady, !session.isBES else { return nil }
         if session.chipUnknown {
             return String(localized: "The chip of these earbuds could not be read. FlyEQ only shows information and sends no settings.")
         }
@@ -291,13 +341,18 @@ final class AppModel {
     /// Connected, read only, and the Flycc channel gave neither battery nor settings: the controls would all be
     /// empty, so the UI shows only the chip and the way to a diagnostics export.
     var isUnsupported: Bool {
-        isReady && session.writeAccess == .readOnly && session.battery == nil && session.settings == nil
+        isReady && !session.isBES && session.writeAccess == .readOnly && session.battery == nil && session.settings == nil
             && (session.chip != nil || session.chipUnknown)
     }
 
     /// Shown for other chips that speak the Flycc channel: writes are allowed and read back.
     var experimentalNotice: String? {
         guard isReady, session.writeAccess == .experimental, !isConfirmedModel, let chip = session.chip else { return nil }
+        if session.isBES {
+            return session.besWritable.contains(.noise)
+                ? String(localized: "Test version for BES2600 earbuds: switching noise control is new. Every change is read back.")
+                : String(localized: "Experimental: FlyEQ was tested on one pair of BES2600 earbuds so far. The EQ can be changed, noise control and the other settings are only shown.")
+        }
         return String(localized: "Experimental: \(chip.shortName) has not been tested. Every change is read back; FlyEQ reports features that did not take effect.")
     }
 
@@ -307,6 +362,7 @@ final class AppModel {
     /// index), else Flycc's names on tested chips, else neutral numbers.
     func presetName(_ preset: EQPreset) -> String {
         let i = Int(preset.rawValue)
+        if isBES { return String(localized: "Original EQ") }
         if let names = CloneModels.model(id: myModel)?.presetNames, i < names.count { return names[i] }
         // The chip of the earbuds shown, not of other ones connected meanwhile.
         let verified = shownChipName.map { ChipInfo(name: $0).isVerified } ?? false
@@ -453,6 +509,8 @@ final class AppModel {
         switch linkState {
         case .unauthorized:
             String(localized: "Allow FlyEQ to use Bluetooth in System Settings under Privacy & Security.")
+        case .ready where session.isSilent && session.isBES:
+            String(localized: "The earbuds don’t answer. Close the HBluetooth app completely, put the earbuds in the case for a moment and connect them again.")
         case .ready where session.isSilent:
             String(localized: "The earbuds don’t answer. Is FlyEQ or Flycc open on another device, such as a Mac, iPhone or iPad? Close it there, and FlyEQ picks the earbuds up by itself.")
         case .searching, .disconnected:
@@ -464,6 +522,7 @@ final class AppModel {
 
     /// Why no EQ can be chosen right now (greyed-out rows say why); nil while one can, or for the moment of connecting.
     var eqLockedReason: String? {
+        if canWrite, session.isBES, !session.allowsCustomEQ { return String(localized: "FlyEQ can’t change the EQ of these earbuds yet.") }
         guard !canWrite, !bassFix.isWriting else { return nil }
         if isReady { return String(localized: "FlyEQ can’t change the EQ of these earbuds yet.") }
         if !viewsOtherThanConnected {
@@ -477,7 +536,7 @@ final class AppModel {
     }
 
     func setNoise(_ value: NoiseControl) {
-        guard canWrite, pendingNoise == nil, value != session.noiseControl else { return }
+        guard canSetNoise, pendingNoise == nil, value != session.noiseControl else { return }
         pendingNoise = value
         Task {
             defer { pendingNoise = nil }
@@ -529,7 +588,13 @@ final class AppModel {
     }
 
     /// A further setting can be changed: buds writable and the command approved (tested with the CLI).
-    func optionWritable(_ option: BudsOption) -> Bool { canWrite && OutgoingGuard.isApproved(option) && optionShown(option) }
+    func optionWritable(_ option: BudsOption) -> Bool {
+        if session.isBES {
+            let setting: BES.Setting? = option == .wearDetection ? .wearDetection : option == .gameMode ? .gameMode : nil
+            return canWrite && setting.map(session.besWritable.contains) == true
+        }
+        return canWrite && OutgoingGuard.isApproved(option) && optionShown(option)
+    }
 
     /// The picked model's settings as Flycc shows them (the Max V3 TB has no stem or head-tracking settings); all
     /// when no model is picked or the table lists none.
@@ -974,7 +1039,11 @@ final class AppModel {
 
     /// Hearing compensation needs the live EQ and the factory curves for presets: verified chips, and chips whose
     /// live EQ is unlocked (their factory tunings come from the old layout).
-    var canUseHearing: Bool { canWrite && session.allowsCustomEQ }
+    /// Not on BES2600 earbuds yet: they store every EQ sent and the level match of the comparisons was never tried.
+    var canUseHearing: Bool { canWrite && session.allowsCustomEQ && !session.isBES }
+
+    /// An EQ can be listened to before it is added.
+    var canListen: Bool { canWrite && session.allowsCustomEQ }
 
     /// Sends what plays now again, with or without the hearing compensation (it was switched or changed).
     func applyHearing() {
@@ -1389,7 +1458,7 @@ final class AppModel {
     /// layout. Slots live under `0xF27C+i`, hold no band data, and are written to both cups. Mirrors RaceKit's
     /// `checkOldLayoutSlotsWritable`.
     var usesOldLayoutSlots: Bool {
-        isReady && session.allowsCustomEQ && session.chip?.isVerified != true && session.settings?.hasFullFlyccLayout != true
+        isReady && !session.isBES && session.allowsCustomEQ && session.chip?.isVerified != true && session.settings?.hasFullFlyccLayout != true
     }
 
     var canUseSlots: Bool {
@@ -1717,6 +1786,11 @@ final class AppModel {
     private func readStockCurves() async {
         // AB157x keys on verified chips, the old layout on chips whose live EQ is unlocked (e.g. the Max V3 TB).
         guard let chip = session.chip, session.allowsCustomEQ else { return }
+        if session.isBES {
+            // Their own EQ, already read and saved on this device.
+            if let own = try? await session.readStockCurve(.slEQ), isReady { stockCurves = [.slEQ: own] }
+            return
+        }
         // The cached curves belong to one pair of buds: other buds (or new firmware) may be tuned differently.
         let owner = "\(chip.name) \(chip.firmware ?? "?")"
         if store.stockOwner != owner {
@@ -1766,6 +1840,7 @@ final class AppModel {
     /// stream starts, so whatever should play live (own EQ, compensated preset, outdated slot) is sent again, a
     /// moment after the start (a preset switch right at the stream start hung the firmware; this waits it out).
     func audioStarted() {
+        guard !session.isBES else { return }  // they keep their EQ
         resendTask?.cancel()
         resendTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
@@ -1779,7 +1854,7 @@ final class AppModel {
 
     /// Sends the live curve that should play now again; nothing when a preset or a current slot plays as stored.
     private func resendLiveCurve() {
-        guard canWrite, pendingEQ == nil, pendingSlot == nil else { return }
+        guard canWrite, !session.isBES, pendingEQ == nil, pendingSlot == nil else { return }
         if hearingSuspended {
             if let hearingTestPreset { playForHearingTest(hearingTestPreset) }
         } else if let preview {
@@ -1807,6 +1882,12 @@ final class AppModel {
         sendLoop = Task {
             while let (next, trim, ownHeadroom) = queuedCurve {
                 queuedCurve = nil
+                if session.isBES {
+                    // The earbuds store every EQ, so only the one a slider rests on goes out.
+                    try? await Task.sleep(for: .milliseconds(350))
+                    if queuedCurve == nil { await sendBES(next) }
+                    continue
+                }
                 let base = next.base.flatMap { stockCurves[$0] }
                 if next.base != nil, base == nil {
                     errorMessage = session.allowsCustomEQ
@@ -1836,6 +1917,15 @@ final class AppModel {
             }
             isSendingCustom = false
             sendLoop = nil
+        }
+    }
+
+    private func sendBES(_ eq: CustomEQ) async {
+        do {
+            try await session.setBESEQ((eq.bands + hearingBands).filter(\.enabled), flat: eq.base == nil)
+            errorMessage = nil
+        } catch {
+            errorMessage = Self.message(for: error)
         }
     }
 

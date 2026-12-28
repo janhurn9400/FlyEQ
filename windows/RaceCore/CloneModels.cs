@@ -65,7 +65,9 @@ public static class CloneModels
         // XiaoBai chip, sold only by Jenny, no companion app (AirReps); recognised by its own GATT service (issue #6).
         new("jenny-pro3-se", "Pro 3 SE (XiaoBai)", "Jenny", [], "none", [], Guess: "xiaobai"),
         // Not in the AirReps table: the earbuds of issue #13, "BES" on the box.
-        new("bes-pro2-cs", "Pro 2 BES2600 (CsPro2 Hyb)", "BES", [], "HBluetooth", ["eq", "customEQ", "headTracking"], Guess: "bes"),
+        new("bes-pro2-cs", "Pro 2 BES2600 (CsPro2 Hyb)", "BES", ["BES2600"], "HBluetooth", ["eq", "customEQ", "headTracking"], Guess: "bes",
+            Options: [BudsOption.WearDetection, BudsOption.GameMode],
+            NoiseModes: [NoiseControl.Off, NoiseControl.Anc, NoiseControl.Transparency]),
     ];
 
     /// <summary>Models that use the chip the buds reported (e.g. "AB1562AE_Earbuds"), in table order.</summary>

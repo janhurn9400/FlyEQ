@@ -95,6 +95,8 @@ public final class BudsSession {
     /// The selected EQ group (1–5 factory presets, 6+ custom slots), from the settings answer; a saved slot on the old
     /// layout that the settings answer cannot name comes from `0x0901`.
     public var eqSelection: Int? {
+        // BES2600: the earbuds' own EQ counts as the one factory preset, one of ours as a custom slot.
+        if isBES { return besEQ == .original ? 1 : besEQ == .changed ? 6 : nil }
         let announced = settings?.eqSelection
         guard announced == 1, let group = playingGroup, hasOldLayoutSlotSaved,
               customSlots?.contains(where: { $0.selection == group }) == true else { return announced }
@@ -104,6 +106,13 @@ public final class BudsSession {
     var hasOldLayoutSlotSaved: Bool {
         chip?.isVerified != true && settings?.hasFullFlyccLayout != true && customSlots?.contains { $0.selection != nil } == true
     }
+    /// BES2600 earbuds are connected: `bes` does the talking, nothing of RACE goes out.
+    @ObservationIgnored private var bes: BESControl?
+    /// What a BES2600 pair's EQ is: its own, one of ours, or one from another app. Nil on all other earbuds.
+    public private(set) var besEQ: BESEQ.Opened?
+    /// How much of the custom EQ sent last fits a BES2600 pair's limits (1 = all of it).
+    public private(set) var customEQShare = 1.0
+    public var isBES: Bool { chip?.name == BESControl.chipName }
     /// Chip name and firmware, read once per connection before anything is written.
     public private(set) var chip: ChipInfo?
     /// Set when the chip could not be read; writes stay blocked then as well.
@@ -122,6 +131,7 @@ public final class BudsSession {
     public var noiseControl: NoiseControl? { settings?.noiseControl }
     /// The factory preset playing; nil while a custom slot plays.
     public var eqPreset: EQPreset? {
+        if isBES { return besEQ == .original ? .slEQ : nil }
         guard let preset = settings?.eqPreset, eqSelection == settings?.eqSelection else { return nil }
         guard chip?.isVerified != true, let n = eqPresetCount else { return preset }
         return Int(preset.rawValue) < n ? preset : nil
@@ -129,6 +139,7 @@ public final class BudsSession {
     /// How many factory presets the buds have. The old layout counts saved custom slots in the settings EQ byte (the
     /// Max V3 TB: 3, with one slot saved 4), so they are taken out once the slots were read.
     public var eqPresetCount: Int? {
+        if isBES { return allowsCustomEQ ? 1 : 0 }
         guard let groups = settings?.eqPresetCount else { return nil }
         guard chip?.isVerified != true, settings?.hasFullFlyccLayout != true, let slots = customSlots else { return groups }
         let announced = settings.map { Int($0.raw[DeviceSettings.eqPresetIndex] >> 4) } ?? groups
@@ -185,6 +196,13 @@ public final class BudsSession {
 
     private func performRefresh() async throws {
         await ensureChip()
+        if let bes {
+            try await readSettings()
+            await bes.readEQ()
+            guard self.bes === bes else { return }
+            besEQ = bes.hasEQ ? bes.eq.holds : bes.opened
+            return
+        }
         try await readBattery()
         try await readSettings()
         await readBuildInfoOnce()
@@ -252,6 +270,7 @@ public final class BudsSession {
     /// Reads only the device info (battery levels and the case lid), read-only.
     /// Concurrent calls share one read.
     public func readBattery() async throws {
+        if bes != nil { _ = try await readSettings(); return }  // one reply holds both
         if let running = batteryTask { return try await running.value }
         let task = Task {
             let info = try await self.request(FlyccCommand.requestInfo()) { if case .info = $0 { true } else { false } }
@@ -264,6 +283,17 @@ public final class BudsSession {
 
     @discardableResult
     public func readSettings() async throws -> DeviceSettings {
+        if let bes {
+            guard let state = await bes.readState() else { throw BudsError.timeout }
+            guard self.bes === bes else { throw BudsError.notConnected }
+            if battery != state.battery { battery = state.battery }
+            let now = DeviceSettings(bes: state)
+            if settings != now { settings = now }
+            settingsLink = link
+            batteryLink = link
+            heard()
+            return now
+        }
         let msg = try await request(FlyccCommand.requestSettings()) { if case .settings = $0 { true } else { false } }
         guard case .settings(let s) = msg else { throw BudsError.rejected }
         settings = s
@@ -274,6 +304,12 @@ public final class BudsSession {
     /// Reads the chip once per connection; concurrent callers share one read.
     func ensureChip() async {
         guard chip == nil, !chipUnknown else { return }
+        if bes != nil {
+            if lastChipName != BESControl.chipName { dropReadingsOfOtherEarbuds() }
+            lastChipName = BESControl.chipName
+            chip = ChipInfo(name: BESControl.chipName)
+            return
+        }
         if let running = chipTask { return await running.value }
         let task = Task { await self.readChip() }
         chipTask = task
@@ -324,6 +360,7 @@ public final class BudsSession {
 
     public var writeAccess: WriteAccess {
         guard let chip else { return .readOnly }
+        if isBES { return settings == nil ? .readOnly : .experimental }
         if chip.isVerified { return .verified }
         return settings?.looksLikeFlycc == true ? .experimental : .readOnly
     }
@@ -332,6 +369,7 @@ public final class BudsSession {
     /// experimental chip whose picked model has its live EQ confirmed (`liveEQUnlocked`, e.g. the Max V3 TB).
     public var allowsCustomEQ: Bool {
         guard let chip else { return false }
+        if isBES { return bes?.hasEQ == true && besEQ != nil }
         return chip.isVerified || settings?.hasFullFlyccLayout == true
             || (writeAccess == .experimental && liveEQUnlocked?() == true)
     }
@@ -348,6 +386,47 @@ public final class BudsSession {
         if chip.isVerified { return }
         if settings == nil || settingsLink != link { _ = try? await readSettings() }
         guard settingsLink == link, settings?.looksLikeFlycc == true else { throw BudsError.unverifiedChip(chip.shortName) }
+    }
+
+    // MARK: - BES2600
+
+    /// The settings that can be changed on the connected BES2600 earbuds (`BESControl.writable`).
+    public var besWritable: Set<BES.Setting> { bes?.writable ?? [] }
+
+    /// Plays the earbuds' own EQ with `changes` on top; `flat`: `changes` alone, without their own EQ. The earbuds
+    /// keep it, also without the app. Replaces an EQ from another app, so only call it for the user's choice.
+    public func setBESEQ(_ changes: [PEQBand], flat: Bool = false) async throws {
+        guard isReady, let bes, let own = bes.eq.backup.flatMap({ BES.parseEQ($0.original) }) else { throw BudsError.notConnected }
+        let undo = flat ? own.peqBands.map { PEQBand(frequency: $0.frequency, gain: -$0.gain, q: $0.q) } : []
+        let result = await bes.eq.apply(changes + undo, force: true)
+        guard self.bes === bes else { throw BudsError.notConnected }
+        besEQ = bes.eq.holds
+        append(.info, "BES EQ: \(result)", [])
+        switch result {
+        case .applied(let share):
+            customEQShare = share
+            customEQ = besEQ == .original ? nil : changes
+        case .lost: throw BudsError.timeout
+        case .notTaken: throw BudsError.verificationFailed("EQ not applied")
+        case .differs(let restored):
+            throw BudsError.verificationFailed(restored ? "The earbuds took other values, so their own EQ is back"
+                                               : "The earbuds took other values. Choose “Original EQ”")
+        case .refused: throw BudsError.rejected
+        }
+    }
+
+    /// The EQ a BES2600 pair holds now becomes its original one: what own EQs build on and what comes back.
+    public func adoptBESEQ() -> Bool {
+        guard let bes, bes.eq.adoptCurrent() else { return false }
+        besEQ = bes.eq.holds
+        customEQ = nil
+        return true
+    }
+
+    private func setBES(_ setting: BES.Setting, _ value: UInt8, check: (BES.State) -> Bool) async throws {
+        guard isReady, let bes else { throw BudsError.notConnected }
+        defer { if self.bes === bes, let state = bes.state { settings = DeviceSettings(bes: state) } }
+        try await bes.set(setting, value, check: check)
     }
 
     // MARK: - Diagnostics (read only)
@@ -395,6 +474,25 @@ public final class BudsSession {
         await ensureChip()
         var report = Diagnostics(created: Date(), chip: chip?.name, firmware: chip?.firmware,
                                  access: writeAccess.rawValue)
+        if let bes {
+            func hex(_ bytes: [UInt8]?) -> String { bytes.map(hexString) ?? "none" }
+            var q = ["BES EQ now": hex(bes.eq.current), "BES EQ original": hex(bes.eq.backup?.original),
+                     "BES EQ state": besEQ.map { "\($0)" } ?? "none", "BES writes": "\(bes.eq.steps.count)"]
+            for read in [BES.Read.supportedFunctions, .battery, .noiseState] {
+                q["BES \(read.label)"] = hex(await bes.read(read))
+            }
+            if let step = bes.eq.steps.last {
+                q["BES EQ last sent"] = hex(step.sent)
+                q["BES EQ last answer"] = hex(step.answer)
+                q["BES EQ last read back"] = hex(step.readBack)
+            }
+            if let info = transport.linkInfo { q["Link"] = info }
+            report.queries = q
+            report.log = log.suffix(200).map { e in
+                "\(e.date.formatted(.iso8601)) \(e.direction.rawValue) \(e.text)\(e.bytes.isEmpty ? "" : " | " + hexString(e.bytes))"
+            }
+            return report
+        }
         if case .info(let d)? = try? await request(FlyccCommand.requestInfo(), matching: {
             if case .info = $0 { true } else { false }
         }) { report.info = hexString(d) }
@@ -440,6 +538,10 @@ public final class BudsSession {
 
     /// Sets noise control and verifies it by reading the settings back.
     public func setNoiseControl(_ value: NoiseControl) async throws {
+        if bes != nil {
+            guard let raw = BES.noiseModes.firstIndex(of: value) else { throw BudsError.rejected }
+            return try await setBES(.noise, UInt8(raw)) { $0.noise == value }
+        }
         try await checkWritable()
         try await setAndVerify(FlyccCommand.set(value), setting: SettingID.noiseControl, label: value.displayName) {
             $0.noiseControl == value
@@ -449,6 +551,16 @@ public final class BudsSession {
     /// Sets the EQ preset and verifies it by reading the settings back. Replaces an active custom EQ:
     /// if the buds still report the same preset, it switches via a neighbour so the firmware reloads it.
     public func setEQPreset(_ value: EQPreset) async throws {
+        if let bes {
+            let result = await bes.eq.restore(force: true)
+            guard self.bes === bes else { throw BudsError.notConnected }
+            besEQ = bes.eq.holds
+            append(.info, "BES EQ, original: \(result)", [])
+            guard result == .restored else { throw result == .unreadable ? BudsError.timeout : .verificationFailed("EQ not applied") }
+            customEQ = nil
+            customEQShare = 1
+            return
+        }
         try await checkWritable()
         let all = Array(EQPreset.allCases.prefix(chip?.isVerified == true ? 5 : eqPresetCount ?? 5))
         guard all.contains(value) else { throw BudsError.rejected }
@@ -472,6 +584,13 @@ public final class BudsSession {
     /// Sets a further setting and verifies it by reading the settings back.
     /// Refused unless the setting is approved in `OutgoingGuard` (tested with the CLI first).
     public func setOption(_ option: BudsOption, value: UInt8) async throws {
+        if bes != nil {
+            switch option {
+            case .wearDetection: return try await setBES(.wearDetection, value) { $0.wearDetection == (value == 1) }
+            case .gameMode: return try await setBES(.gameMode, value) { $0.gameMode == (value == 1) }
+            default: throw BudsError.rejected
+            }
+        }
         try await checkWritable()
         guard option.choices.contains(where: { $0.value == value }) else { throw BudsError.rejected }
         // Unverified chips: only settings their answer carries (the Max V3 TB's is shorter), and only from a value we
@@ -504,6 +623,10 @@ public final class BudsSession {
     /// the preset's group in the old layout (`0xF233` audio path → group list, e.g. `0xF234` → `0xF260 + n` on the
     /// Max V3 TB), only for presets the buds announce.
     public func readStockCurve(_ preset: EQPreset) async throws -> StockCurve {
+        if let bes {
+            guard preset == .slEQ, let own = bes.eq.backup.flatMap({ BES.parseEQ($0.original) }) else { throw BudsError.rejected }
+            return own.stockCurve
+        }
         let key: UInt16
         if chip?.isVerified == true || settings?.hasFullFlyccLayout == true {
             key = StockCurve.nvkeyBase + UInt16(preset.rawValue)
@@ -589,6 +712,7 @@ public final class BudsSession {
     }
 
     private func send(_ frame: [UInt8]) throws {
+        guard bes == nil else { throw BudsError.notConnected }  // these earbuds speak no RACE
         let verdict = OutgoingGuard.check(frame)
         guard verdict.allowed else { throw BudsError.blocked(verdict.reason) }
         do {
@@ -606,17 +730,7 @@ public final class BudsSession {
         for item in stream.feed(chunk) {
             switch item {
             case .packet(let p):
-                heardOnThisLink = true
-                if isSilent {
-                    isSilent = false
-                    append(.info, "The earbuds answer again", [])
-                    let link = link
-                    Task {
-                        try? await self.refresh()
-                        guard self.isReady, link == self.link else { return }
-                        self.onConnected?()
-                    }
-                }
+                heard()
                 let msg = FlyccMessage(p)
                 if maskNVKeyReply, case .nvkeyValue(let v) = msg {
                     // The user's own name: keep the header and length, not the text.
@@ -634,6 +748,20 @@ public final class BudsSession {
             case .junk(let b), .incomplete(let b):
                 append(.rx, "No complete RACE frame", b)
             }
+        }
+    }
+
+    /// Something arrived from the earbuds; after a silent start everything is read now.
+    private func heard() {
+        heardOnThisLink = true
+        guard isSilent else { return }
+        isSilent = false
+        append(.info, "The earbuds answer again", [])
+        let link = link
+        Task {
+            try? await self.refresh()
+            guard self.isReady, link == self.link else { return }
+            self.onConnected?()
         }
     }
 
@@ -661,6 +789,8 @@ public final class BudsSession {
         heardOnThisLink = false
         customEQ = nil  // unknown after a reconnect (RAM only); the app re-sends its choice
         customSlots = nil
+        besEQ = nil
+        customEQShare = 1
         playingGroup = nil
         chip = nil  // other buds may connect next
         chipUnknown = false
@@ -678,6 +808,9 @@ public final class BudsSession {
         link += 1
         let link = link
         resetLink()
+        bes = transport.bes
+        bes?.onChange = { [weak self] in Task { _ = try? await self?.readSettings() } }
+        bes?.onLog = { [weak self] dir, text, bytes in self?.append(dir, text, bytes) }
         isReady = true
         stream.reset()
         append(.info, "Connected", [])
@@ -721,6 +854,7 @@ public final class BudsSession {
 
     private func linkLost() {
         isReady = false
+        bes = nil
         resetLink()
         keepAlive?.cancel()
         append(.info, "Disconnected", [])
