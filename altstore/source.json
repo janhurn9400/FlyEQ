@@ -36,6 +36,15 @@
       },
       "versions": [
         {
+          "version": "0.9.23",
+          "buildVersion": "55",
+          "date": "2026-12-29",
+          "localizedDescription": "## FlyEQ 0.9.23\n\n**Mac**\n\n- **Uses far less power:** with no earbuds connected, FlyEQ kept drawing in the background although its menu was closed, at about 18 % CPU. Now it rests. If you use FlyEQ on the Mac, please update.\n- **Shorter menu:** \"New EQ\", \"Find My Sound\" and \"Import Preset\" are behind a \"+\" next to \"Custom Equalizer\", like on the iPhone.\n- The menu's shadow no longer ends in a hard line at the bottom.\n\n**iPhone**\n\n- The headphone colour (Max V3 TB) is picked with the system's own control, with the Liquid Glass lens on iOS 26.\n\n**iPhone and Mac**\n\n- Changing texts, such as the noise control mode, use the system's own animation.\n- \"Describe your sound\": the strength has a standard plus/minus control, and the change from the intro to the text field is cleaner.\n\n**Android:** no changes, only the new version number.",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.23/FlyEQ-0.9.23.ipa",
+          "size": 8715533,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.22",
           "buildVersion": "54",
           "date": "2026-12-28",
