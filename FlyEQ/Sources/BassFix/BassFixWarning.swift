@@ -54,6 +54,10 @@ struct BassFixEntry: View {
 struct AdvancedSettingsView: View {
     var body: some View {
         Form {
+            Section { HeadphonesColorEntry() } footer: {
+                Text("For headphones that iPhone and Mac show in the wrong color.")
+            }
+            .auraRows()
             Section { BassFixEntry() } footer: {
                 Text("Experiments that change the headphones themselves. Read the warning before you use them.")
             }

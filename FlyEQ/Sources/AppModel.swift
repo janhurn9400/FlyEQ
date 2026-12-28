@@ -97,6 +97,8 @@ final class AppModel {
 
     /// Every battery reading while connected, for the battery page (remaining time, health).
     let batteryLog: BatteryLog
+    /// A colour is being written to the headphones (`writeColor`).
+    var isWritingColor = false
 
     // Device profiles (see `AppModel+Profiles.swift`)
     @ObservationIgnored let profileStore = ProfileStore()

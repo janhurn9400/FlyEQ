@@ -24,6 +24,8 @@ public struct DeviceProfile: Codable, Hashable, Identifiable, Sendable {
     /// `HeadsetColor` the user picked for the picture in the app, and the one the headphones reported.
     public var color: String?
     public var reportedColor: String?
+    /// What the headphones reported before the user first wrote another colour to them.
+    public var originalColor: String?
 
     public init(id: UUID = UUID(), name: String, nameIsAuto: Bool = true, linkIDs: [String] = [],
                 bluetoothName: String? = nil, chip: String? = nil, firmware: String? = nil,
@@ -59,6 +61,7 @@ public struct DeviceProfile: Codable, Hashable, Identifiable, Sendable {
         lastSeen = try c.decodeIfPresent(Date.self, forKey: .lastSeen)
         color = try c.decodeIfPresent(String.self, forKey: .color)
         reportedColor = try c.decodeIfPresent(String.self, forKey: .reportedColor)
+        originalColor = try c.decodeIfPresent(String.self, forKey: .originalColor)
     }
 }
 

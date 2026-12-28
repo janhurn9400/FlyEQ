@@ -606,6 +606,24 @@ public final class BudsSession {
         }
     }
 
+    /// Whether `setHeadsetColor` works on the connected headphones.
+    public var canSetHeadsetColor: Bool {
+        isReady && writeAccess != .readOnly && settings.map { HeadsetColor.canChange(settings: $0.raw, info: deviceInfo) } == true
+    }
+
+    /// Stores another colour in a Max V3 TB (setting 27) and reads it back. Only the pictures iPhone and Mac show
+    /// depend on it.
+    public func setHeadsetColor(_ color: HeadsetColor) async throws {
+        try await checkWritable()
+        let now = try await readSettings()
+        guard color.isUSBC, HeadsetColor.canChange(settings: now.raw, info: deviceInfo) else { throw BudsError.rejected }
+        guard now.raw[HeadsetColor.setting] != color.value else { return }
+        try await setAndVerify(FlyccCommand.set(setting: UInt8(HeadsetColor.setting), value: color.value),
+                               setting: UInt8(HeadsetColor.setting), label: "Headset color") {
+            $0.raw.count > HeadsetColor.setting && $0.raw[HeadsetColor.setting] == color.value
+        }
+    }
+
     /// Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00.
     /// The coefficients are computed off the main actor.
     public func setCustomEQ(_ bands: [PEQBand], masterGain: Double = 0) async throws {

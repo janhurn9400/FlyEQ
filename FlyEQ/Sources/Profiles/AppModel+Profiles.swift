@@ -231,14 +231,38 @@ extension AppModel {
     }
 
     /// What the connected headphones report.
-    private var reportedColor: HeadsetColor? {
-        session.settings.flatMap { HeadsetColor(settings: $0.raw, info: session.deviceInfo) }
+    var reportedColor: HeadsetColor? {
+        guard isReady else { return nil }
+        return session.settings.flatMap { HeadsetColor(settings: $0.raw, info: session.deviceInfo) }
+    }
+
+    var canWriteColor: Bool { canWrite && hasBassLimiter && session.canSetHeadsetColor }
+    var colorBeforeChange: HeadsetColor? { currentProfile?.originalColor.flatMap(HeadsetColor.init) }
+
+    /// Writes the real colour to the headphones; returns what went wrong. The old one is kept in the profile first.
+    func writeColor(_ color: HeadsetColor) async -> String? {
+        guard canWriteColor, !isWritingColor, let id = connectedProfileID, let before = reportedColor else {
+            return String(localized: "Connect your headphones to change their color.")
+        }
+        isWritingColor = true
+        defer { isWritingColor = false }
+        updateProfile(id) { p in if p.originalColor == nil { p.originalColor = before.rawValue } }
+        do {
+            try await session.setHeadsetColor(color)
+        } catch {
+            return Self.message(for: error)
+        }
+        updateProfile(id) { p in
+            p.reportedColor = color.rawValue
+            p.color = nil  // the headphones say it themselves now
+        }
+        return nil
     }
 
     /// The colour to show, for headphones only: picked, reported now, or reported last time.
     var budsColor: HeadsetColor? {
         guard isHeadphones else { return nil }
-        return pickedColor ?? (isReady ? reportedColor : nil) ?? currentProfile?.reportedColor.flatMap(HeadsetColor.init)
+        return pickedColor ?? reportedColor ?? currentProfile?.reportedColor.flatMap(HeadsetColor.init)
     }
 
     /// The profile of connected earbuds stays (it would come back as new earbuds at once).

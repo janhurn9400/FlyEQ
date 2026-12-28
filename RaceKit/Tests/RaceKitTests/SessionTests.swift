@@ -12,6 +12,7 @@ final class MockBuds: RaceTransport {
 
     var written: [[UInt8]] = []
     var settings = hex("0a0100000201020201025400010101010164642001000100000000ffffff01ffff0100ffff00ff")
+    var info: [UInt8] = [0x09, 0x91, 0xAD, 0x63, 0x63, 0x21, 0x78, 0x1B, 0x00, 0x64, 0x64, 0x4B, 0x85]
     var ignoreSets = false  // simulate firmware that acks but does not apply
     var silent = false      // simulate no answer at all
     var rejectPEQ = false   // answer 0x0E03 with a non-zero status
@@ -103,7 +104,7 @@ final class MockBuds: RaceTransport {
         }
         switch p.payload.first {
         case VendorSub.info:
-            reply([0x09, 0x91, 0xAD, 0x63, 0x63, 0x21, 0x78, 0x1B, 0x00, 0x64, 0x64, 0x4B, 0x85])
+            reply(info)
         case VendorSub.settings:
             reply(settings)
             reply([0x0D, 0x04, 0x00])
@@ -116,7 +117,7 @@ final class MockBuds: RaceTransport {
                     settings[10] = (nvkeys[0xF234] == nil ? 0x50 : settings[10] & 0xF0) + value
                     group = Int(value) + 1
                 }
-                if BudsOption(rawValue: id) != nil { settings[Int(id)] = value }
+                if BudsOption(rawValue: id) != nil || id == 27 { settings[Int(id)] = value }
             }
             reply(id == SettingID.eqPreset ? [0x0F, id, 0x01, 0x00, 0x00, 0x51] : [0x0F, id, 0x01, 0x00, 0x00])
         default:

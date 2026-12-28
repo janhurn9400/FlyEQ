@@ -302,7 +302,10 @@ struct BudsSettingsView: View {
                 HearingSettingsSection()
                 DescribeTunerSection()
                 if BassFixEntry.isShown(model) {
-                    Section("Advanced Settings") { BassFixEntry() }
+                    Section("Advanced Settings") {
+                        HeadphonesColorEntry()
+                        BassFixEntry()
+                    }
                 }
             }
             if pane == nil || pane == .earbuds, model.viewsOtherThanConnected {

@@ -22,6 +22,9 @@ public enum OutgoingGuard {
         BudsOption.pressTiming.rawValue: Set(BudsOption.pressTiming.choices.map(\.value)),
         BudsOption.windSensitivity.rawValue: [0, 1, 2],
         BudsOption.endCall.rawValue: [0, 1],
+        // Headset colour of the Max V3 TB, USB-C colours only: verified with the CLI 2026-12-28 (7 -> 6), asked for in
+        // the app by the user the same day. `BudsSession.setHeadsetColor` checks the headphones first.
+        UInt8(HeadsetColor.setting): [5, 6, 7, 8, 9],
     ]
 
     /// Whether every value of a further setting may be written (the UI enables its control only then).

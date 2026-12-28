@@ -11598,6 +11598,136 @@
           }
         }
       }
+    },
+    "Headphone Color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfhörerfarbe"
+          }
+        }
+      }
+    },
+    "Headphone Color …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfhörerfarbe …"
+          }
+        }
+      }
+    },
+    "Some headphones were given the wrong color by their maker, so iPhone and Mac show the wrong picture. Pick the color yours really have.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manche Kopfhörer haben ab Werk die falsche Farbe gespeichert, deshalb zeigen iPhone und Mac das falsche Bild. Wähle die Farbe, die deine wirklich haben."
+          }
+        }
+      }
+    },
+    "Stored in the Headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Kopfhörern gespeichert"
+          }
+        }
+      }
+    },
+    "Before Your First Change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor deiner ersten Änderung"
+          }
+        }
+      }
+    },
+    "Write to Headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In die Kopfhörer schreiben"
+          }
+        }
+      }
+    },
+    "Write this color to the headphones?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Farbe in die Kopfhörer schreiben?"
+          }
+        }
+      }
+    },
+    "Only the stored color changes, not the sound. You can change it again here at any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur die gespeicherte Farbe ändert sich, nicht der Klang. Du kannst sie hier jederzeit wieder ändern."
+          }
+        }
+      }
+    },
+    "Done, the headphones confirmed the new color. iPhone and Mac may show the old picture until the next connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig, die Kopfhörer haben die neue Farbe bestätigt. iPhone und Mac zeigen eventuell bis zur nächsten Verbindung noch das alte Bild."
+          }
+        }
+      }
+    },
+    "Connect your headphones to change their color.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde deine Kopfhörer, um ihre Farbe zu ändern."
+          }
+        }
+      }
+    },
+    "The color of these headphones can’t be changed yet. You can still pick the one FlyEQ shows: tap the name of your headphones at the top, then “Color”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Farbe dieser Kopfhörer lässt sich noch nicht ändern. Du kannst aber wählen, welche FlyEQ zeigt: Tipp oben auf den Namen deiner Kopfhörer und dann auf „Farbe“."
+          }
+        }
+      }
+    },
+    "FlyEQ reads the color back after writing it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ liest die Farbe nach dem Schreiben zurück."
+          }
+        }
+      }
+    },
+    "For headphones that iPhone and Mac show in the wrong color.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Kopfhörer, die iPhone und Mac in der falschen Farbe zeigen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
