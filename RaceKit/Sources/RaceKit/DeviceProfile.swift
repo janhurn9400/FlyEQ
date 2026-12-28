@@ -21,6 +21,8 @@ public struct DeviceProfile: Codable, Hashable, Identifiable, Sendable {
     /// The model the earbuds gave away themselves (`CloneModels.detect`), for their controls offline.
     public var detectedModel: String?
     public var lastSeen: Date?
+    /// The colour the user picked for the picture in the app (its name there).
+    public var color: String?
 
     public init(id: UUID = UUID(), name: String, nameIsAuto: Bool = true, linkIDs: [String] = [],
                 bluetoothName: String? = nil, chip: String? = nil, firmware: String? = nil,
@@ -54,6 +56,7 @@ public struct DeviceProfile: Codable, Hashable, Identifiable, Sendable {
         hasSlots = try c.decodeIfPresent(Bool.self, forKey: .hasSlots) ?? false
         detectedModel = try c.decodeIfPresent(String.self, forKey: .detectedModel)
         lastSeen = try c.decodeIfPresent(Date.self, forKey: .lastSeen)
+        color = try c.decodeIfPresent(String.self, forKey: .color)
     }
 }
 

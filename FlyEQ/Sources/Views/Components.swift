@@ -12,15 +12,7 @@ struct StatusHeader: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: model.budsSymbol)
-                .contentTransition(.symbolEffect(.replace))
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(model.isReady ? AppColor.accent : .secondary)
-                .symbolEffect(.pulse, isActive: !model.isReady)
-                // One bounce when the connection is up.
-                .symbolEffect(.bounce, options: .nonRepeating, value: model.isReady)
-                .frame(width: 42, height: 42)
-                .appGlass(.regular, in: .circle)
+            BudsBadge()
             VStack(alignment: .leading, spacing: 2) {
                 ProfileMenu()
                 HStack(spacing: 5) {

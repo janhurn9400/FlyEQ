@@ -222,6 +222,12 @@ extension AppModel {
         }
     }
 
+    /// The colour picked for the headphones shown; there is only a shape for headphones so far.
+    var budsColor: BudsColor? {
+        get { isHeadphones ? currentProfile?.color.flatMap(BudsColor.init) : nil }
+        set { if let currentProfileID { updateProfile(currentProfileID) { $0.color = newValue?.rawValue } } }
+    }
+
     /// The profile of connected earbuds stays (it would come back as new earbuds at once).
     func canDeleteProfile(_ id: UUID) -> Bool { id != connectedProfileID }
 
