@@ -43,6 +43,8 @@ class EQTunerTest {
                 assertEquals("limitation: $text", it.content, intent.limitation?.id)
             }
 
+            (c["asks"] as? JsonPrimitive)?.let { assertEquals("asks: $text", it.content, intent.asksDirection?.id) }
+
             val want = c.getValue("edits").jsonArray.map { it.jsonObject }
             val gotSet = intent.edits.map { "${it.target.id}:${it.direction.id}" }.toSet()
             val wantSet = want.map {
@@ -67,6 +69,23 @@ class EQTunerTest {
                 }
             }
         }
+    }
+
+    /** The answer to "more or less?" completes the wish, and only then. */
+    @Test fun anAssumedDirectionAnswersTheQuestion() {
+        val wish = "a subtle change to the bass"
+        assertTrue(EQTuner.parse(wish).edits.isEmpty())
+        val less = EQTuner.parse(wish, assuming = EQTuner.Direction.REDUCE).edits.single()
+        assertEquals(EQTuner.Target.BASS, less.target)
+        assertEquals(EQTuner.Direction.REDUCE, less.direction)
+        assertEquals(EQTuner.Direction.BOOST, EQTuner.parse("more bass", assuming = EQTuner.Direction.REDUCE).edits.first().direction)
+    }
+
+    /** "a bit" and "more" are highlighted too, not only "bass". */
+    @Test fun amountAndDirectionAreHighlighted() {
+        val text = "i would like a bit more bass"
+        val edit = EQTuner.parse(text).edits.first()
+        assertEquals(listOf("a bit", "more", "bass"), (edit.cues + edit.span!!).map { text.substring(it.start, it.start + it.length) })
     }
 
     @Test fun spansPointAtRealSubstrings() {

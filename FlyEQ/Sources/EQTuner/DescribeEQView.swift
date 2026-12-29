@@ -22,6 +22,10 @@ struct DescribeEQView: View {
     var onClose: (() -> Void)? = nil
     /// A wish on another base became a new EQ: whoever shows the editor switches to it.
     var onCreated: ((UUID) -> Void)? = nil
+    /// An earlier change to word differently: it is replaced instead of adding another one.
+    var rewording: EQChange? = nil
+    /// Applied to the open EQ (the Mac shows it again, with the undo button).
+    var onApplied: (() -> Void)? = nil
 
     @State private var text = ""
     /// The exact text that was interpreted, so the spans line up even if the field is edited afterwards.
@@ -53,7 +57,7 @@ struct DescribeEQView: View {
     /// Flips true to cascade the intro's value lines + button in (staggered `LyricLine`).
     @State private var introShown = false
     private static let introSeenKey = "describe.introSeen.v1"
-    @FocusState private var focused: Bool
+    @State private var focused = false
 
     private var eq: CustomEQ? { model.customEQ(id) }
     private var theme: PresetTheme { PresetTheme.at(eq?.effectiveTheme ?? 0) }
@@ -136,6 +140,12 @@ struct DescribeEQView: View {
             if let eq {
                 startedFlat = eq.bands.allSatisfy { $0.gain == 0 }
                 base = eq.base
+            }
+            if let rewording {
+                text = rewording.text
+                startedFlat = false
+                focused = true
+                return   // no introduction in between
             }
             // Normally once per install; a settings toggle lets fans replay it on every open.
             let always = UserDefaults.standard.bool(forKey: "describe.alwaysShowIntro")
@@ -298,7 +308,7 @@ struct DescribeEQView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(spacing: 20) {
                 // Always in the layout (so the wish above never shifts); just fades in once there's something to tune.
-                Button(action: run) {
+                Button { run() } label: {
                     Label(buttonTitle, systemImage: "wand.and.stars")
                         .contentTransition(.numericText())
                         .font(.app(.title3, weight: .demiBold))
@@ -310,7 +320,9 @@ struct DescribeEQView: View {
                 .disabled(!hasWish || running)
                 .opacity(hasWish ? 1 : 0)
                 .allowsHitTesting(hasWish)
-                if let result { limitationLine(result) }
+                if let result {
+                    if let target = result.intent.asksDirection { directionQuestion(target) } else { limitationLine(result) }
+                }
                 if startedFlat { baseRow }
                 ExampleCarousel(examples: examples) { text = $0; run() }
                     .opacity(hasWish ? 0.4 : 1)
@@ -446,25 +458,21 @@ struct DescribeEQView: View {
     /// replacing the curve the user made.
     private func makesNew(_ r: TunerResult) -> Bool { !startedFlat && usedBase(r) != eq?.base }
 
-    /// The suggested bands scaled by the strength dial (only the suggestion is scaled, never the existing curve), each
-    /// clamped to the chip's gain range.
-    private func scaledBands(_ r: TunerResult) -> [PEQBand] {
-        let add = r.intent.suggestedBands.map { b in
-            PEQBand(frequency: b.frequency, gain: min(12, max(-12, b.gain * strength)), q: b.q)
-        }
-        // A full EQ (10 bands) is fitted again, so what is stored is what the preview plays.
-        return startedFlat || makesNew(r) ? add : PEQFit.adding(add, to: eq?.bands ?? [])
-    }
-
-    /// The curve the suggestion would produce, without storing it — for the live preview and the apply step.
+    /// The EQ with this suggestion, not stored: for the live preview and the apply step. Only the suggestion is scaled
+    /// by the strength dial, never the existing curve; a full EQ (10 bands) is fitted again.
     private func previewEQ(_ r: TunerResult) -> CustomEQ? {
-        guard var current = eq else { return nil }
-        let bands = scaledBands(r)
-        guard !bands.isEmpty, !r.intent.suggestedBands.isEmpty else { return nil }
-        current.bands = bands
-        current.base = usedBase(r)
-        current.mode = .parametric
-        return current
+        guard let eq, !r.intent.edits.isEmpty else { return nil }
+        let change = EQChange(text: interpreted, german: wishDE, edits: r.intent.edits, strength: strength)
+        var new = makesNew(r) ? CustomEQ.new(named: describeName(), base: usedBase(r)) : eq
+        new.base = usedBase(r)
+        new.updateChanges { list in
+            if !makesNew(r), let rewording, let i = list.firstIndex(where: { $0.id == rewording.id }) {
+                list[i] = change
+            } else {
+                list.append(change)
+            }
+        }
+        return new
     }
 
     /// Dials the whole suggestion gentler (× 0.8) or stronger (× 1.25); re-sends the live preview if one is running.
@@ -487,6 +495,27 @@ struct DescribeEQView: View {
         guard previewing else { return }
         model.stopPreview()
         previewing = false
+    }
+
+    /// The wish names what should change, not which way: one tap answers it.
+    private func directionQuestion(_ target: EQTuner.Target) -> some View {
+        let name = targetLabel(target)
+        return VStack(alignment: .leading, spacing: 12) {
+            Label(wishDE ? "\(name): mehr oder weniger?" : "\(name.prefix(1).uppercased() + name.dropFirst()): more or less?",
+                  systemImage: "questionmark.circle")
+                .font(.app(.subheadline)).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Button { run(assuming: .boost) } label: {
+                    Label(wishDE ? "Mehr" : "More", systemImage: "arrow.up").frame(maxWidth: .infinity).oneLine()
+                }
+                Button { run(assuming: .reduce) } label: {
+                    Label(wishDE ? "Weniger" : "Less", systemImage: "arrow.down").frame(maxWidth: .infinity).oneLine()
+                }
+            }
+            .glassButton()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .transition(.blurReplace)
     }
 
     /// Nothing to apply (a limitation or an unclear wish): one honest line so they can rephrase.
@@ -545,9 +574,9 @@ struct DescribeEQView: View {
                 .foregroundStyle(reduce ? Color.orange : Color.accentColor)
                 .symbolEffect(.bounce, value: resultShown)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(wishDE ? (reduce ? "Weniger" : "Mehr") : (reduce ? "Less" : "More")) \(targetLabel(edit.target))")
+                Text(EQTunerCopy.phrase(edit, de: wishDE))
                     .font(.app(.title3, weight: .demiBold))
-                Text("\(EQTunerCopy.intensity(edit.intensity, de: wishDE))\(edit.gentle ? (wishDE ? " · sanft" : " · gentle") : "") · \(wishDE ? "um" : "around") \(freqLabel(edit.target.centerHz))")
+                Text("\(edit.gentle ? (wishDE ? "sanft · " : "gentle · ") : "")\(wishDE ? "um" : "around") \(freqLabel(edit.target.centerHz))")
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -599,22 +628,7 @@ struct DescribeEQView: View {
         return r.dominantLanguage == .german
     }
 
-    /// Target label in the wish's language (the English labels live in RaceKit; German stays in the app).
-    private func targetLabel(_ t: EQTuner.Target) -> String {
-        guard wishDE else { return t.label }
-        switch t {
-        case .sibilance: return "Zischlaute (S)"
-        case .presence: return "Stimmen / Präsenz"
-        case .harsh: return "Schärfe"
-        case .nasal: return "Näseln"
-        case .boxy: return "Topfigkeit"
-        case .mud: return "Matsch"
-        case .boom: return "Dröhnen"
-        case .bass: return "Bass"
-        case .air: return "Höhen / Luft"
-        case .warmth: return "Wärme"
-        }
-    }
+    private func targetLabel(_ t: EQTuner.Target) -> String { EQTunerCopy.target(t, de: wishDE) }
 
     /// The wish as an attributed string: edits get their direction colour, holds a neutral grey, the rest stays plain.
     private func annotatedWish(_ input: String, _ intent: EQTuner.Intent) -> AttributedString {
@@ -630,7 +644,9 @@ struct DescribeEQView: View {
             let hi = s.index(s.startIndex, offsetByCharacters: end)
             s[lo..<hi].foregroundColor = color
         }
-        for edit in intent.edits { paint(edit.span, edit.direction == .reduce ? .orange : .accentColor) }
+        for edit in intent.edits {
+            for span in edit.cues + [edit.span].compactMap({ $0 }) { paint(span, edit.direction == .reduce ? .orange : .accentColor) }
+        }
         // Holds get a concrete neutral grey (a hierarchical `.secondary` doesn't render through the text renderer) —
         // clearly highlighted, but signalling "kept / unchanged" rather than a change.
         for hold in intent.holds { paint(hold.span, .primary.opacity(0.45)) }
@@ -639,7 +655,8 @@ struct DescribeEQView: View {
 
     // MARK: Run / apply
 
-    private func run() {
+    /// `assuming`: the answer to "more or less?".
+    private func run(assuming: EQTuner.Direction? = nil) {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty else { return }
         focused = false
@@ -653,7 +670,7 @@ struct DescribeEQView: View {
         wishDE = isGermanWish(input)   // explain in the language they typed
         withAnimation(.easeOut(duration: 0.5)) { auraPulse = 1.8 }   // the aura blooms
         Task {
-            let r = await EQTunerService.interpret(input, presets: model.tunerPresetNames)
+            let r = await EQTunerService.interpret(input, presets: model.tunerPresetNames, assuming: assuming)
             await MainActor.run {
                 result = r
                 running = false
@@ -704,11 +721,9 @@ struct DescribeEQView: View {
     }
 
     private func apply(_ r: TunerResult) {
-        guard var current = eq else { return }
-        let bands = scaledBands(r)   // honours the strength dial
-        guard !bands.isEmpty else { return }
+        guard let before = eq else { return }
+        guard var new = previewEQ(r) else { return close() }   // only things to keep: nothing changes
         if makesNew(r) {
-            var new = CustomEQ(name: describeName(), bands: bands, mode: .parametric, base: usedBase(r))
             new.described = true
             guard let id = model.addDescribed(new) else { return }
             previewing = false
@@ -717,19 +732,18 @@ struct DescribeEQView: View {
             close()
             return
         }
-        current.bands = bands
-        current.base = base
-        current.mode = .parametric
         model.endPreview()   // the preview curve is what we're committing; let updateCustom own the live send now
         previewing = false   // so onDisappear doesn't restore the old sound over the one we just applied
         // A fresh EQ built from a description carries the feature's name and a ✨ in the list, so it stands out as
         // one the user spoke into being rather than a generic "My EQ N".
         if startedFlat {
-            current.name = describeName()
-            current.described = true
+            new.name = describeName()
+            new.described = true
         }
-        applied += 1                  // success tap
-        model.updateCustom(current)   // stores and, while active, sends live via the approved 0x0E03 path
+        applied += 1              // success tap
+        model.updateCustom(new)   // stores and, while active, sends live via the approved 0x0E03 path
+        model.offerUndoDescribed(String(localized: "“\(new.name)” changed"), before)
+        onApplied?()
         close()
     }
 
@@ -747,69 +761,59 @@ struct DescribeEQView: View {
 // MARK: - Immersive composer
 
 /// The immersive input (iPhone and Mac): the wish written huge across the window (no boxed field), each letter easing
-/// in as it's typed, like Apple Music lyrics. A transparent `TextField` behind it does the real capturing and editing,
-/// and lends its native (correctly placed) caret; the visible glyphs are drawn by us so we can animate them.
+/// in as it's typed, like Apple Music lyrics. A text field with invisible letters behind it (`WishField`) does the
+/// typing, editing and the caret; the visible letters are drawn by us so we can animate them, with the field's lines.
 private struct LyricComposer: View {
     @Binding var text: String
-    @FocusState.Binding var focused: Bool
+    @Binding var focused: Bool
     var font: Font
-    /// How many characters have "landed"; the newest eases in from this.
-    @State private var revealed: Double = 0
+    /// `text` with the field's own line breaks.
+    @State private var wrapped = ""
+    /// How many of the newest letters are still on their way in.
+    @State private var arriving: Double = 0
     @State private var lastCount = 0
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            // Real capture: keyboard, editing, selection, caret — but its own glyphs are invisible (we draw them).
-            TextField("", text: $text, axis: .vertical)
-                .textFieldStyle(.plain)
-                .font(font)
-                .lineSpacing(6)
-                .foregroundStyle(.clear)
-                .tint(Color.accentColor)
-                .focused($focused)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-
-            if text.isEmpty {
-                Text("Just start typing…")
-                    .font(font).foregroundStyle(.tertiary)
-                    .allowsHitTesting(false)
-            } else {
-                Text(text)
-                    .font(font)
-                    .lineSpacing(6)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .textRenderer(LiveType(revealed: revealed))
-                    .allowsHitTesting(false)
+        WishField(text: $text, wrapped: $wrapped, focused: $focused)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .overlay(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text("Just start typing…")
+                        .font(font).foregroundStyle(.tertiary)
+                        .allowsHitTesting(false)
+                } else {
+                    Text(wrapped)
+                        .font(font)
+                        .lineSpacing(WishField.lineSpacing)
+                        .foregroundStyle(.primary)
+                        .fixedSize()   // the lines are given, never broken again
+                        .textRenderer(LiveType(arriving: arriving))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
-        }
-        .contentShape(.rect)
-        .onTapGesture { focused = true }
-        .onChange(of: text) { _, new in
-            if new.count > lastCount {
-                withAnimation(.smooth(duration: 0.3)) { revealed = Double(new.count) }
-            } else {
-                revealed = Double(new.count)   // backspace / paste shrink: no entrance
+            .onChange(of: text) { _, new in
+                let added = new.count - lastCount
+                lastCount = new.count
+                arriving = Double(max(0, added))   // backspace: no entrance
+                if added > 0 { withAnimation(.smooth(duration: 0.3)) { arriving = 0 } }
             }
-            lastCount = new.count
-        }
-        .onAppear { revealed = Double(text.count); lastCount = text.count }
+            .onAppear { lastCount = text.count }
     }
 }
 
-/// Per-letter live reveal: the newest glyph eases in (fade + rise + de-blur); earlier glyphs are fully drawn.
+/// Per-letter live reveal: the newest letters ease in (fade + rise + de-blur); earlier ones are fully drawn.
 private struct LiveType: TextRenderer, Animatable {
-    var revealed: Double
+    var arriving: Double
     var animatableData: Double {
-        get { revealed }
-        set { revealed = newValue }
+        get { arriving }
+        set { arriving = newValue }
     }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         let glyphs = layout.flatMap { line in line.flatMap { run in run } }
         for (i, glyph) in glyphs.enumerated() {
-            let r = min(max(revealed - Double(i), 0), 1)
+            let r = min(max(Double(glyphs.count) - arriving - Double(i), 0), 1)
             var layer = context
             layer.opacity = r
             if r < 1 { layer.addFilter(.blur(radius: (1 - r) * 4)) }
@@ -914,12 +918,34 @@ private struct LyricLine: ViewModifier {
 
 /// Shared user-facing copy for the Tuner, so the test bench and the real feature read the same.
 enum EQTunerCopy {
-    static func intensity(_ i: EQTuner.Intensity, de: Bool = false) -> String {
-        switch i {
-        case .subtle: de ? "leicht" : "subtle"
-        case .moderate: de ? "moderat" : "moderate"
-        case .strong: de ? "stark" : "strong"
+    /// Target label in the wish's language (the English labels live in RaceKit; German stays in the app).
+    static func target(_ t: EQTuner.Target, de: Bool) -> String {
+        guard de else { return t.label }
+        switch t {
+        case .sibilance: return "Zischlaute (S)"
+        case .presence: return "Stimmen / Präsenz"
+        case .harsh: return "Schärfe"
+        case .nasal: return "Näseln"
+        case .boxy: return "Topfigkeit"
+        case .mud: return "Matsch"
+        case .boom: return "Dröhnen"
+        case .bass: return "Bass"
+        case .air: return "Höhen / Luft"
+        case .warmth: return "Wärme"
         }
+    }
+
+    /// One change in words: "A bit more bass".
+    static func phrase(_ edit: EQTuner.Edit, de: Bool) -> String {
+        let reduce = edit.direction == .reduce
+        let way = de ? (reduce ? "weniger" : "mehr") : (reduce ? "less" : "more")
+        let amount = switch edit.intensity {
+        case .tiny: de ? "Einen Hauch \(way)" : "A touch \(way)"
+        case .subtle: de ? "Etwas \(way)" : "A bit \(way)"
+        case .moderate: way.prefix(1).uppercased() + way.dropFirst()
+        case .strong: de ? "Viel \(way)" : "Much \(way)"
+        }
+        return "\(amount) \(target(edit.target, de: de))"
     }
 
     static func limitation(_ l: EQTuner.Limitation?, de: Bool = false) -> (text: String, icon: String) {

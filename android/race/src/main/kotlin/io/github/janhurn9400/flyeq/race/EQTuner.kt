@@ -19,7 +19,7 @@ package io.github.janhurn9400.flyeq.race
 object EQTuner {
     enum class Mode(val id: String) { BUILD("build"), EDIT("edit") }
     enum class Direction(val id: String) { REDUCE("reduce"), BOOST("boost") }
-    enum class Intensity(val id: String) { SUBTLE("subtle"), MODERATE("moderate"), STRONG("strong") }
+    enum class Intensity(val id: String) { TINY("tiny"), SUBTLE("subtle"), MODERATE("moderate"), STRONG("strong") }
 
     /** Something a parametric EQ can't meaningfully change, so we explain instead of guessing (and skip the model). */
     enum class Limitation(val id: String) {
@@ -57,6 +57,8 @@ object EQTuner {
         /** "ohne zu übertreiben" / "sanft" / "not too much": gentler move, broader Q. */
         val gentle: Boolean,
         val span: Span? = null,
+        /** The words that said which way and how much ("a bit", "more"), highlighted together with [span]. */
+        val cues: List<Span> = emptyList(),
     )
 
     /**
@@ -79,6 +81,11 @@ object EQTuner {
         val limitation: Limitation? = null,
         /** Targets the user asked to keep unchanged. Confirmation only — they add no bands. */
         val holds: List<Hold> = emptyList(),
+        /**
+         * The wish names this and that it should change ("a subtle change to the bass"), but not whether up or down:
+         * the UI asks "more or less?" and parses again with `assuming`.
+         */
+        val asksDirection: Target? = null,
     )
 
     // MARK: - Lexicon
@@ -179,8 +186,10 @@ object EQTuner {
     )
 
     private val boostCues = listOf("mehr", "lauter", "stärker", "kräftiger", "zu wenig", "fehlt", "fehlen",
-        "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheben",
-        "rauf", "schwach", "zu leise", "too quiet", "weak", "not enough", "nicht genug", "lacks", "underwhelming")
+        "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheb",
+        "rauf", "schwach", "zu leise", "too quiet", "weak", "not enough", "nicht genug", "lacks", "underwhelming",
+        "too little", "barely any", "hardly any", "increase", "raise",
+        "enhance", "emphasi", "extra ", "erhöh", "verstärk", "hochdreh", "aufdreh", "hochzieh")
     // "leise" alone is NOT a boost cue: "leiser"/"quieter" means turn it DOWN. Only "zu leise" (above) means "too quiet".
     private val reduceCues = listOf("zu krass", "zu heftig", "too intense", "zu viel", "zuviel", "weniger", "raus", "runter", "nervt", "stört", "zurück",
         "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
@@ -188,16 +197,57 @@ object EQTuner {
         "übermächtig", "too strong", "excess", "übermäßig", "leiser", "quieter",
         // "not so / no such much X" = turn it down. Bare "nicht so" is left out ("nicht so dünn" = MORE bass).
         "kein so", "keine so", "keinen so", "nicht so viel", "nicht so stark",
-        "not so much", "not that much", "weniger stark")
+        "not so much", "not that much", "weniger stark",
+        "too loud", "zu laut", "decrease", "softer", "lighter", "attenuat", "dial back",
+        "ease off", "back off", "drop the", "lower the", "lower bass", "lower treble",
+        "lower vocals", "lower highs", "verringer", "senk", "abschwäch", "schwächer")
+    /** "turn the bass up", "dreh die Höhen runter": the small word after the verb says which way. */
+    private val turnVerbs = listOf("turn", "bring", "dial", "crank", "bump", "pull", "push", "tone", "dreh", "zieh", "schraub", "heb")
+    private val turnUp = setOf("up", "hoch", "auf", "an")
+    private val turnDown = setOf("down", "back", "ab")
     /** "dünn"/"thin" is a lack of bass for the whole sound, but a thin *voice* lacks body, not sub-bass: warmth then. */
     private val thinPhrases = setOf("dünn", "zu dünn", "kraftlos", "thin")
     private val voiceNouns = listOf("vocal", "stimme", "gesang", "voice", "sänger", "singer")
     private val otherNouns = listOf("bass", "bäss", "kick", "drum", "klang", "musik", "music", "alles", "everything")
 
-    private val strongCues = listOf("viel zu", "extrem", "richtig ", "total ", "voll ", "übelst", "way too", "very",
-        "really", "massiv", "deutlich zu")
-    private val subtleCues = listOf("ein bisschen", "bisschen", "etwas", "leicht", "bissl", "ein wenig", "a little",
-        "slightly", "a bit", "a touch", "minimal", "einen tick", "ne spur", "eine spur")
+    /**
+     * How much, as whole words ("leicht" is not in "vielleicht"). Where two overlap the longer one counts
+     * ("quite a bit" over "a bit").
+     */
+    private val amounts: List<Pair<String, Intensity>> = listOf(
+        Intensity.TINY to listOf(
+            "a tiny bit", "tiny bit", "tiny", "a teeny bit", "a wee bit", "a touch", "a tad", "tad", "a hair",
+            "a smidge", "a smidgen", "a hint", "a pinch", "a dash", "ever so slightly", "very slightly",
+            "very slight", "very subtle", "very subtly", "very gently", "minimal", "minimally", "einen hauch",
+            "hauch", "einen tick", "einen ticken", "tick", "ticken", "eine spur", "ne spur", "eine nuance",
+            "eine prise", "kaum merklich", "ganz leicht", "ganz leichte", "ganz leichten", "ganz sanft",
+            "ganz dezent", "ganz kleines bisschen", "ein ganz kleines bisschen", "ein klitzekleines bisschen",
+            "ein klein wenig", "klein wenig",
+        ),
+        Intensity.SUBTLE to listOf(
+            "a bit", "a little", "a little bit", "little bit", "bit", "slightly", "slight", "somewhat", "some more",
+            "a notch", "small", "minor", "mildly", "kinda", "kind of", "sort of", "subtle", "subtly",
+            "not much more", "not much less", "not a lot more", "not a lot less", "not a lot", "ein bisschen",
+            "bisschen", "ein bisserl", "bisserl", "bissl", "bissi", "bisschen was", "etwas", "leicht", "leichte",
+            "leichten", "leichter", "leichtes", "ein wenig", "kleine", "kleinen", "nicht viel mehr",
+        ),
+        Intensity.MODERATE to listOf(
+            "quite a bit", "a good bit", "a fair bit", "a decent amount", "quite", "noticeably", "noticeable",
+            "moderately", "moderate", "ein gutes stück", "ein ganzes stück", "ziemlich", "spürbar", "merklich",
+        ),
+        Intensity.STRONG to listOf(
+            "a lot", "lots", "a ton", "tons", "loads", "much more", "much less", "much too", "far more", "far less",
+            "far too", "way too", "way more", "way less", "very", "super", "mega", "really", "extreme", "extremely",
+            "massive", "massively", "heavily", "hugely", "huge", "big", "significantly", "considerably",
+            "substantially", "drastically", "viel zu", "viel mehr", "viel weniger", "sehr", "extrem", "extreme",
+            "extremen", "extremer", "richtig", "total", "voll", "übelst", "massiv", "massive", "massiven",
+            "deutlich", "erheblich", "wesentlich", "ordentlich", "kräftig", "einiges", "drastisch", "gewaltig",
+        ),
+    ).flatMap { (size, list) -> list.map { it to size } }.sortedByDescending { it.first.length }
+    /** Start a new part of the wish, which can have its own amount ("a bit more bass and a lot less treble"). */
+    private val partCuts = listOf(",", ";", ". ", " and ", " but ", " then ", " plus ", " und ", " aber ", " dann ", " jedoch ")
+    /** Say that something should change, not which way. */
+    private val changeWords = listOf("change", "adjust", "tweak", "alter", "modif", "fine-tune", "änder", "anpass", "justier")
     private val gentleCues = listOf("ohne zu übertreiben", "ohne sie zu übertreiben", "nicht übertreiben",
         "nicht übertrieben", "sanft", "dezent", "nicht nervig", "nicht zu viel",
         "natürlich", "subtle", "not too much", "keep it natural", "gentle", "behutsam")
@@ -303,9 +353,9 @@ object EQTuner {
 
     /**
      * [presets]: the preset names of the user's earbuds. A wish that names one ("mir gefällt Pure Voice, aber …") is
-     * a build on it, with the base spelled exactly like in the list.
+     * a build on it, with the base spelled exactly like in the list. [assuming]: the answer to `asksDirection`.
      */
-    fun parse(input: String, presets: List<String> = emptyList()): Intent {
+    fun parse(input: String, presets: List<String> = emptyList(), assuming: Direction? = null): Intent {
         val lowered = input.lowercase()
         // Spans only line up when lowercasing kept the length (German text does; a few scripts change it).
         val spansReliable = lowered.length == input.length
@@ -352,7 +402,7 @@ object EQTuner {
         val editText = String(scan)
 
         val boostPos = positions(boostCues, editText).toMutableList()
-        val reducePos = positions(reduceCues, editText)
+        val reducePos = positions(reduceCues, editText).toMutableList()
         val commas = scan.indices.filter { scan[it] == ',' }
         // "nicht … genug" / "not … enough" (subject noun in between, e.g. "nicht präsent genug"): the "enough" word,
         // when a lack-negation sits just before it in the same clause, is a boost cue of its own.
@@ -360,6 +410,12 @@ object EQTuner {
         val lackNeg = positions(listOf("nicht", "not ", "kaum", "zu wenig", "wenig"), editText)
         enoughPos.filter { ep -> lackNeg.any { np -> np < ep && ep - np <= 24 && commas.none { it > np && it < ep } } }
             .forEach { boostPos.add(it) }
+        val boostSpans = ranges(boostCues, editText).toMutableList()
+        val reduceSpans = ranges(reduceCues, editText).toMutableList()
+        for ((range, up) in turnDirections(editText, commas)) {
+            (if (up) boostPos else reducePos).add(range.first)
+            (if (up) boostSpans else reduceSpans).add(range)
+        }
         // A quality word after an "ohne"/"without" in the same clause is explicitly ruled out, not requested.
         val negationPos = positions(negationCues, editText)
         // "statt X lieber Y": X (between the cue and the next pivot/comma) is ruled out; Y after the pivot is wanted.
@@ -377,12 +433,40 @@ object EQTuner {
             if (comparisonPos.any { np -> np < at && at - np <= COMPARISON_WINDOW && commas.none { it > np && it < at } }) return true
             return substPos.any { np -> np < at && at < substScopeEnd(np) }
         }
-        val gentle = gentleCues.any { editText.contains(it) }
-        val intensity: Intensity = when {
-            strongCues.any { editText.contains(it) } -> Intensity.STRONG
-            subtleCues.any { editText.contains(it) } -> Intensity.SUBTLE
-            else -> Intensity.MODERATE
+        // How much, per part of the wish.
+        val sizes = findAmounts(editText)
+        // ", but " is one cut, not two.
+        val cuts = ArrayList<Int>()
+        for (p in positions(partCuts, editText).distinct().sorted()) if (cuts.isEmpty() || p - cuts.last() > 1) cuts.add(p)
+        // "den Bass erhöhen" is not about the "Höhen".
+        val nounText = editText.replace("erhöh", "erh_h")
+        fun part(p: Int): Int = cuts.count { it < p }
+        val gentleParts = positions(gentleCues, editText).map(::part).toSet()
+        val directionParts = (boostPos + reducePos).map(::part).toSet()
+        val targetParts = triggers.flatMap { positions(it.phrases, nounText) }.map(::part).toSet()
+        /**
+         * The amount for the word at [at]: the nearest in its own part, else one said afterwards on its own ("warmer,
+         * but just a little"), else the one before it, unless this part has a direction of its own ("a lot more bass
+         * and less treble": only the bass is a lot).
+         */
+        fun amount(at: Int): Pair<IntRange, Intensity>? {
+            val here = part(at)
+            fun inPart(n: Int) = sizes.filter { part(it.first.first) == n }
+            inPart(here).minByOrNull { kotlin.math.abs(it.first.first - at) }?.let { return it }
+            if (here + 1 !in targetParts) inPart(here + 1).firstOrNull()?.let { return it }
+            if (here in directionParts) return null
+            return sizes.lastOrNull { part(it.first.first) < here }
         }
+        /** Asked to keep it gentle, unless this part names an amount of its own. */
+        fun isGentle(at: Int): Boolean {
+            val here = part(at)
+            return here in gentleParts || (gentleParts.isNotEmpty() && sizes.none { part(it.first.first) == here })
+        }
+        /** A direction in the same part counts before a closer one next door ("less bass and mids and treble up"). */
+        fun nearby(list: List<Int>, at: Int): List<Int> =
+            if (part(at) in directionParts) list.filter { part(it) == part(at) } else list
+        val wantsChange = sizes.isNotEmpty() || gentleParts.isNotEmpty() || positions(changeWords, editText).isNotEmpty()
+        var asks: Target? = null
         val softened = softenCues.any { editText.contains(it) } && softenExclude.none { editText.contains(it) }
 
         val voicePos = positions(voiceNouns, editText)
@@ -398,7 +482,7 @@ object EQTuner {
         for (trig in triggers) {
             if (byTarget.containsKey(trig.target)) continue
             for (phrase in trig.phrases) {
-                val at = indexOfPhrase(phrase, editText, trig.wordBoundary) ?: continue
+                val at = indexOfPhrase(phrase, nounText, trig.wordBoundary) ?: continue
                 if (isNegated(at)) continue   // "ohne … schrill": ruled out, not an instruction
                 val dir: Direction
                 if (trig.forced != null) {
@@ -406,15 +490,32 @@ object EQTuner {
                 } else if (trig.target.fixedReduce) {
                     dir = Direction.REDUCE
                 } else {
-                    val near = nearestDirection(at, boostPos, reducePos, CUE_WINDOW, commas)
-                    if (trig.requiresCue && near == null) continue   // subject noun with no instruction → ignore
-                    dir = near ?: trig.target.defaultDirection
+                    val near = nearestDirection(at, nearby(boostPos, at), nearby(reducePos, at), CUE_WINDOW, commas)
+                    if (trig.requiresCue && near == null) {
+                        // Subject noun with no instruction → ignore, or ask when something about it should change.
+                        if (!wantsChange) continue
+                        if (assuming == null) { asks = asks ?: trig.target; continue }
+                        dir = assuming
+                    } else {
+                        dir = near ?: trig.target.defaultDirection
+                    }
                 }
-                var eff = if (gentle) Intensity.SUBTLE else intensity
-                if (softened) eff = if (eff == Intensity.STRONG) Intensity.MODERATE else Intensity.SUBTLE
+                val size = amount(at)
+                val gentle = isGentle(at)
+                var eff = size?.second ?: Intensity.MODERATE
+                if (gentle && eff != Intensity.TINY) eff = Intensity.SUBTLE
+                if (softened && eff != Intensity.TINY) eff = if (eff == Intensity.STRONG) Intensity.MODERATE else Intensity.SUBTLE
                 val span = if (spansReliable) Span(at, minOf(phrase.length, editText.length - at)) else null
                 val target = if (phrase in thinPhrases && aboutVoice(at)) Target.WARMTH else trig.target
-                byTarget[target] = Edit(target, dir, eff, gentle, span)
+                val cues = ArrayList<Span>()
+                if (spansReliable) {
+                    size?.let { cues.add(Span(it.first.first, it.first.count())) }
+                    val word = (if (dir == Direction.BOOST) boostSpans else reduceSpans)
+                        .filter { c -> kotlin.math.abs(c.first - at) <= CUE_WINDOW && nearby(listOf(c.first), at).isNotEmpty() && commas.none { it > minOf(c.first, at) && it < maxOf(c.first, at) } }
+                        .minByOrNull { kotlin.math.abs(it.first - at) }
+                    if (trig.forced == null && word != null) cues.add(wholeWord(word, editText))
+                }
+                byTarget[target] = Edit(target, dir, eff, gentle, span, cues)
                 break
             }
         }
@@ -430,7 +531,7 @@ object EQTuner {
                 if (!trig.requiresCue) continue
                 if (byTarget.containsKey(trig.target) || holds.any { it.target == trig.target }) continue
                 for (phrase in trig.phrases) {
-                    val at = indexOfPhrase(phrase, editText, trig.wordBoundary) ?: continue
+                    val at = indexOfPhrase(phrase, nounText, trig.wordBoundary) ?: continue
                     val hc = holdPos.filter { hcp ->
                         kotlin.math.abs(hcp - at) <= CUE_WINDOW &&
                             commas.none { it > minOf(hcp, at) && it < maxOf(hcp, at) }
@@ -456,10 +557,54 @@ object EQTuner {
             }
         }
 
-        return Intent(mode, base, sorted.take(4), sorted.isEmpty() && holds.isEmpty(), limitation, holds.take(4))
+        return Intent(mode, base, sorted.take(4), sorted.isEmpty() && holds.isEmpty(), limitation, holds.take(4),
+            if (sorted.isEmpty() && holds.isEmpty() && limitation == null) asks else null)
     }
 
     // MARK: - Helpers
+
+    /** Every amount in the text as whole words, the longest where they overlap, in reading order. */
+    private fun findAmounts(text: String): List<Pair<IntRange, Intensity>> {
+        val out = ArrayList<Pair<IntRange, Intensity>>()
+        for ((phrase, intensity) in amounts) {
+            for (at in positions(listOf(phrase), text)) {
+                val end = at + phrase.length
+                if (at > 0 && text[at - 1].isLetter() || end < text.length && text[end].isLetter()) continue
+                if (out.any { it.first.first < end && at <= it.first.last }) continue
+                out.add(at until end to intensity)
+            }
+        }
+        return out.sortedBy { it.first.first }
+    }
+
+    /** "turn … up", "dreh … runter": where the up or down stands, within a short reach after the verb. */
+    private fun turnDirections(text: String, commas: List<Int>): List<Pair<IntRange, Boolean>> {
+        val words = Regex("\\p{L}+").findAll(text).toList()
+        val out = ArrayList<Pair<IntRange, Boolean>>()
+        for ((i, word) in words.withIndex()) {
+            if (turnVerbs.none { word.value.startsWith(it) }) continue
+            for (next in words.drop(i + 1).take(6)) {
+                if (commas.any { it > word.range.first && it < next.range.first }) break
+                if (next.value in turnUp) { out.add(next.range to true); break }
+                if (next.value in turnDown) { out.add(next.range to false); break }
+            }
+        }
+        return out
+    }
+
+    private fun ranges(needles: List<String>, text: String): List<IntRange> =
+        needles.flatMap { n -> positions(listOf(n), text).map { it until it + n.length } }
+
+    /** A cue can be part of a word ("reduzier"): the whole word is highlighted. */
+    private fun wholeWord(r: IntRange, text: String): Span {
+        var lo = r.first
+        var hi = minOf(r.last + 1, text.length)
+        while (lo < hi && !text[lo].isLetter()) lo++
+        while (hi > lo && !text[hi - 1].isLetter()) hi--
+        while (lo > 0 && text[lo - 1].isLetter()) lo--
+        while (hi < text.length && text[hi].isLetter()) hi++
+        return Span(lo, hi - lo)
+    }
 
     private fun firstIndex(phrase: String, text: String): Int? {
         val i = text.indexOf(phrase)
@@ -572,10 +717,11 @@ object EQTuner {
 
 // MARK: - Suggested curve (Intent → bands)
 
-/** Suggested gain in dB — sign from direction, magnitude from intensity (subtle ~2.5, moderate ~4, strong ~6). */
+/** Suggested gain in dB — sign from direction, magnitude from intensity (tiny ~1.5, subtle ~2.5, moderate ~4, strong ~6). */
 val EQTuner.Edit.gainDB: Double
     get() {
         val magnitude = when (intensity) {
+            EQTuner.Intensity.TINY -> 1.5
             EQTuner.Intensity.SUBTLE -> 2.5
             EQTuner.Intensity.MODERATE -> 4.0
             EQTuner.Intensity.STRONG -> 6.0

@@ -22,6 +22,7 @@ struct EQTunerTests {
         let limitation: String?
         let edits: [ExpectedEdit]
         let holds: [String]?
+        let asks: String?
     }
     struct Fixture: Decodable { let cases: [Case] }
 
@@ -47,6 +48,8 @@ struct EQTunerTests {
                         "base '\(intent.base ?? "nil")' should contain '\(base)' for: \(c.text)")
             }
 
+            if let asks = c.asks { #expect(intent.asksDirection?.rawValue == asks, "asks for: \(c.text)") }
+
             // The set of (target, direction) must match exactly.
             let got = Set(intent.edits.map { "\($0.target.rawValue):\($0.direction.rawValue)" })
             let want = Set(c.edits.map { "\($0.target):\($0.direction)" })
@@ -68,6 +71,23 @@ struct EQTunerTests {
                 if let gentle = e.gentle { #expect(edit.gentle == gentle, "gentle of \(e.target) for: \(c.text)") }
             }
         }
+    }
+
+    /// The answer to "more or less?" completes the wish, and only then.
+    @Test func anAssumedDirectionAnswersTheQuestion() {
+        let wish = "a subtle change to the bass"
+        #expect(EQTuner.parse(wish).edits.isEmpty)
+        let less = EQTuner.parse(wish, assuming: .reduce).edits
+        #expect(less.map(\.target) == [.bass] && less.first?.direction == .reduce && less.first?.intensity == .subtle)
+        #expect(EQTuner.parse("more bass", assuming: .reduce).edits.first?.direction == .boost)
+    }
+
+    /// "a bit" and "more" are highlighted too, not only "bass".
+    @Test func amountAndDirectionAreHighlighted() {
+        let text = Array("i would like a bit more bass")
+        let edit = EQTuner.parse(String(text)).edits[0]
+        let words = (edit.cues + [edit.span!]).map { String(text[$0.start..<($0.start + $0.length)]) }
+        #expect(words == ["a bit", "more", "bass"])
     }
 
     /// Spans must point back at real substrings of the input, so the UI can highlight them.

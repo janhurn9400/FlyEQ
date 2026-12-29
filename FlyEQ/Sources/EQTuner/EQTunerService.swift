@@ -33,14 +33,15 @@ public enum EQTunerService {
     /// More edits than this from the model means it "panicked" and cut everything — distrust and stay low-confidence.
     private static let maxModelEdits = 2
 
-    public static func interpret(_ text: String, presets: [String] = []) async -> TunerResult {
-        let lex = EQTuner.parse(text, presets: presets)
+    public static func interpret(_ text: String, presets: [String] = [], assuming: EQTuner.Direction? = nil) async -> TunerResult {
+        let lex = EQTuner.parse(text, presets: presets, assuming: assuming)
         // The lexicon leads: if it is confident, that is the answer. The model never gets to override it.
         if !lex.lowConfidence { return TunerResult(intent: lex, engine: .lexicon) }
 
         // The lexicon recognised something EQ can't do (soundstage/volume) or a genuinely ambiguous word. Explain
         // that honestly instead of letting the model invent a curve for it.
-        if lex.limitation != nil { return TunerResult(intent: lex, engine: .lexicon) }
+        // The same when only the direction is missing: the user is asked, not the model.
+        if lex.limitation != nil || lex.asksDirection != nil { return TunerResult(intent: lex, engine: .lexicon) }
 
         #if canImport(FoundationModels)
         if #available(iOS 26, macOS 26, *), EQTunerModel.isAvailable {

@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -147,7 +148,8 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
         }
     }
 
-    fun run() {
+    /** [assuming]: the answer to "more or less?". */
+    fun run(assuming: EQTuner.Direction? = null) {
         val input = text.trim()
         if (input.isEmpty() || running) return
         haptic(HapticFeedbackConstants.CONFIRM)
@@ -157,7 +159,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
             interpreted = input
             wishDE = isGermanWish(input)
             launch { aura.animateTo(1.8f, tween(500)) }
-            val parsed = withContext(Dispatchers.Default) { EQTuner.parse(input, model.tunerPresetNames(buds)) }
+            val parsed = withContext(Dispatchers.Default) { EQTuner.parse(input, model.tunerPresetNames(buds), assuming) }
             intent = parsed
             DescribeHistory.record(context, input, parsed)
             running = false
@@ -298,7 +300,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
                                 previewing = previewing, canPreview = AppModel.canWrite(buds), onPreview = { togglePreview() },
                                 strength = strength, onNudge = { nudge(it) })
                         } else {
-                            ComposeArea(text, { text = it }, running, startedFlat, intent, wishDE, onRun = { run() })
+                            ComposeArea(text, { text = it }, running, startedFlat, intent, wishDE, onRun = { run(it) })
                         }
                     }
                 }
@@ -381,7 +383,7 @@ private fun LyricBlock(index: Int, shown: Float, content: @Composable () -> Unit
 @Composable
 private fun ComposeArea(
     text: String, onText: (String) -> Unit, running: Boolean, startedFlat: Boolean,
-    intent: EQTuner.Intent?, wishDE: Boolean, onRun: () -> Unit,
+    intent: EQTuner.Intent?, wishDE: Boolean, onRun: (EQTuner.Direction?) -> Unit,
 ) {
     val hasWish = text.isNotBlank()
     Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -404,7 +406,7 @@ private fun ComposeArea(
         )
         AnimatedVisibility(hasWish, enter = fadeIn(), exit = fadeOut()) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Button(onClick = onRun, enabled = hasWish && !running, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { onRun(null) }, enabled = hasWish && !running, modifier = Modifier.fillMaxWidth()) {
                     if (running) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                         Text(buttonTitle(startedFlat, true, false), Modifier.padding(start = 10.dp))
@@ -415,7 +417,8 @@ private fun ComposeArea(
                 }
                 intent?.limitation?.let { LimitationLine(it, wishDE) }
                 if (intent != null && intent.edits.isEmpty() && intent.holds.isEmpty() && intent.limitation == null) {
-                    LimitationLine(null, wishDE)
+                    val asks = intent.asksDirection
+                    if (asks != null) DirectionQuestion(targetLabel(asks, wishDE), wishDE, onRun) else LimitationLine(null, wishDE)
                 }
             }
         }
@@ -553,9 +556,9 @@ private fun EditRow(edit: EQTuner.Edit, wishDE: Boolean, index: Int, shown: Bool
         Icon(if (reduce) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null,
             tint = if (reduce) AppColor.warn else MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp).padding(top = 2.dp))
         Column(Modifier.padding(start = 12.dp)) {
-            Text("${if (wishDE) (if (reduce) "Weniger" else "Mehr") else (if (reduce) "Less" else "More")} ${targetLabel(edit.target, wishDE)}",
+            Text("${amountLabel(edit.intensity, reduce, wishDE)} ${targetLabel(edit.target, wishDE)}",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("${intensityLabel(edit.intensity, wishDE)}${if (edit.gentle) (if (wishDE) " · sanft" else " · gentle") else ""} · ${if (wishDE) "um" else "around"} ${freqLabel(edit.target.centerHz)}",
+            Text("${if (edit.gentle) (if (wishDE) "sanft · " else "gentle · ") else ""}${if (wishDE) "um" else "around"} ${freqLabel(edit.target.centerHz)}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -597,6 +600,19 @@ private fun LimitationLine(limitation: EQTuner.Limitation?, wishDE: Boolean) {
     }
 }
 
+/** The wish names what should change, not which way: one tap answers it. */
+@Composable
+private fun DirectionQuestion(target: String, wishDE: Boolean, onRun: (EQTuner.Direction?) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(if (wishDE) "$target: mehr oder weniger?" else "${target.replaceFirstChar { it.uppercase() }}: more or less?",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FilledTonalButton(onClick = { onRun(EQTuner.Direction.BOOST) }) { Text(if (wishDE) "Mehr" else "More") }
+            FilledTonalButton(onClick = { onRun(EQTuner.Direction.REDUCE) }) { Text(if (wishDE) "Weniger" else "Less") }
+        }
+    }
+}
+
 // MARK: - Tokens & copy
 
 private data class Token(val text: String, val color: Color?)
@@ -606,7 +622,7 @@ private class ColorSpan(val start: Int, val end: Int, val color: Color)
 /** Split the wish into words, colouring each by the edit/hold span it overlaps (boost/reduce/hold). Not composable. */
 private fun tokenize(text: String, intent: EQTuner.Intent, accent: Color, warm: Color, muted: Color): List<Token> {
     val spans = buildList {
-        intent.edits.forEach { e -> e.span?.let { add(ColorSpan(it.start, it.start + it.length, if (e.direction == EQTuner.Direction.REDUCE) warm else accent)) } }
+        intent.edits.forEach { e -> (e.cues + listOfNotNull(e.span)).forEach { add(ColorSpan(it.start, it.start + it.length, if (e.direction == EQTuner.Direction.REDUCE) warm else accent)) } }
         intent.holds.forEach { h -> h.span?.let { add(ColorSpan(it.start, it.start + it.length, muted)) } }
     }
     return Regex("\\S+").findAll(text).map { m ->
@@ -617,10 +633,14 @@ private fun tokenize(text: String, intent: EQTuner.Intent, accent: Color, warm: 
 
 private fun freqLabel(hz: Double): String = if (hz >= 1000) "%.1f kHz".format(hz / 1000) else "${hz.roundToInt()} Hz"
 
-private fun intensityLabel(i: EQTuner.Intensity, de: Boolean): String = when (i) {
-    EQTuner.Intensity.SUBTLE -> if (de) "leicht" else "subtle"
-    EQTuner.Intensity.MODERATE -> if (de) "moderat" else "moderate"
-    EQTuner.Intensity.STRONG -> if (de) "stark" else "strong"
+private fun amountLabel(i: EQTuner.Intensity, reduce: Boolean, de: Boolean): String {
+    val way = if (de) (if (reduce) "weniger" else "mehr") else (if (reduce) "less" else "more")
+    return when (i) {
+        EQTuner.Intensity.TINY -> if (de) "Einen Hauch $way" else "A touch $way"
+        EQTuner.Intensity.SUBTLE -> if (de) "Etwas $way" else "A bit $way"
+        EQTuner.Intensity.MODERATE -> way.replaceFirstChar { it.uppercase() }
+        EQTuner.Intensity.STRONG -> if (de) "Viel $way" else "Much $way"
+    }
 }
 
 private fun targetLabel(t: EQTuner.Target, de: Boolean): String {

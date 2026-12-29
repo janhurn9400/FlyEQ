@@ -731,8 +731,14 @@ final class AppModel {
 
     /// Stores an edited curve; sends it right away when it is the active one (coalesced while dragging).
     func updateCustom(_ eq: CustomEQ) {
-        let clean = eq.sanitized
+        var clean = eq.sanitized
         guard let i = customEQs.firstIndex(where: { $0.id == clean.id }) else { return }
+        // Set back to flat by hand: the described changes are gone from the curve, so from the list too.
+        if clean.changes?.hasActive == true, clean.bands.allSatisfy({ $0.gain == 0 }) {
+            clean.changes = nil
+            clean.modeBeforeChanges = nil
+        }
+        if let watched = undoWatches, watched.id == clean.id, watched.bands != clean.bands { dismissUndo() }
         customEQs[i] = clean
         draftEQs.remove(clean.id)   // a real edit: this EQ is kept now
         // Also when it plays from its slot: edits are heard live (the slot is updated with the buds icon).
@@ -1099,9 +1105,12 @@ final class AppModel {
 
     static let undoSeconds = 10.0
     private(set) var undoOffer: UndoOffer?
+    /// The EQ and curve the offer is about: another edit of that EQ ends it (`offerUndoDescribed`).
+    @ObservationIgnored var undoWatches: (id: UUID, bands: [PEQBand])?
 
     func offerUndo(_ title: String, undo: @escaping @MainActor () -> Void, commit: (@MainActor () -> Void)? = nil) {
         undoOffer?.commit?()
+        undoWatches = nil
         let offer = UndoOffer(title: title, until: Date().addingTimeInterval(Self.undoSeconds), undo: undo, commit: commit)
         undoOffer = offer
         Task { [weak self] in
@@ -1115,6 +1124,7 @@ final class AppModel {
     func performUndo() {
         guard let offer = undoOffer else { return }
         undoOffer = nil
+        undoWatches = nil
         offer.undo()
     }
 
@@ -1122,6 +1132,7 @@ final class AppModel {
     func dismissUndo() {
         guard let offer = undoOffer else { return }
         undoOffer = nil
+        undoWatches = nil
         offer.commit?()
     }
 

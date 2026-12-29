@@ -108,6 +108,10 @@ struct CustomEQ: Codable, Identifiable, Hashable {
     var found: FoundSound?
     /// Set when "Describe your sound" built this EQ from a description (marks the row with a ✨).
     var described = false
+    /// What "Describe a change" did to it, each change on its own (nil: nothing yet).
+    var changes: EQChangeLog?
+    /// How the EQ was edited before the first of them.
+    var modeBeforeChanges: EQMode?
 
     var advanced: Bool { mode == .parametric }
 
@@ -121,7 +125,7 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         self.base = base
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing, slotLimit, slotCoef, found, described }
+    private enum CodingKeys: String, CodingKey { case id, name, bands, advanced, mode, tone, baseIndex, theme, slotBands, slotSource, slotBase, slotHearing, slotLimit, slotCoef, found, described, changes, modeBeforeChanges }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -141,6 +145,8 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         try c.encodeIfPresent(slotCoef, forKey: .slotCoef)
         try c.encodeIfPresent(found, forKey: .found)
         if described { try c.encode(true, forKey: .described) }
+        try c.encodeIfPresent(changes, forKey: .changes)
+        try c.encodeIfPresent(modeBeforeChanges?.rawValue, forKey: .modeBeforeChanges)
     }
 
     init(from decoder: Decoder) throws {
@@ -166,6 +172,8 @@ struct CustomEQ: Codable, Identifiable, Hashable {
         slotCoef = try c.decodeIfPresent(Data.self, forKey: .slotCoef)
         found = try? c.decodeIfPresent(FoundSound.self, forKey: .found)
         described = try c.decodeIfPresent(Bool.self, forKey: .described) ?? false
+        changes = (try? c.decodeIfPresent(EQChangeLog.self, forKey: .changes)) ?? nil
+        modeBeforeChanges = ((try? c.decodeIfPresent(Int.self, forKey: .modeBeforeChanges)) ?? nil).flatMap(EQMode.init)
     }
 
     /// A flat new curve on top of `base` (the preset that is playing, so the sound does not change when applied).

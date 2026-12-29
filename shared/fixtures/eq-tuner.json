@@ -1,5 +1,5 @@
 {
-  "_comment": "Natural-language EQ Tuner: plain-language wish -> structured intent. Shared by RaceKit (EQTunerTests) and android/race. 'mode' build|edit; each edit {target, direction, optional intensity/gentle}. 'presets' (when given) are the preset names of the user's earbuds, then 'base' is the exact result (null: none). 'baseContains' is a case-insensitive substring of the recognised base name. 'lowConfidence': true means no edit recognised (the UI asks a clarifying question). 'limitation' (spatial|volume|ambiguous), when given, is the reason EQ can't act (soundstage/width, overall loudness) or the word is ambiguous ('blechern'); checked only where given, and the on-device model is not consulted for it. The set of (target,direction) must match exactly; intensity/gentle are checked only where given. Expand this list freely to harden the parser.",
+  "_comment": "Natural-language EQ Tuner: plain-language wish -> structured intent. Shared by RaceKit (EQTunerTests) and android/race. 'mode' build|edit; each edit {target, direction, optional intensity/gentle}. 'presets' (when given) are the preset names of the user's earbuds, then 'base' is the exact result (null: none). 'baseContains' is a case-insensitive substring of the recognised base name. 'lowConfidence': true means no edit recognised (the UI asks a clarifying question). 'limitation' (spatial|volume|ambiguous), when given, is the reason EQ can't act (soundstage/width, overall loudness) or the word is ambiguous ('blechern'); checked only where given, and the on-device model is not consulted for it. The set of (target,direction) must match exactly; intensity (tiny|subtle|moderate|strong) and gentle are checked only where given. 'asks' (when given) is the target the UI asks \"more or less?\" about, because the wish has no direction. Expand this list freely to harden the parser.",
   "cases": [
     {
       "text": "zu viel Bass",
@@ -1843,6 +1843,390 @@
           "target": "bass"
         }
       ]
+    },
+    {
+      "text": "i would like a bit more bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "a tiny bit more bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "tiny"
+        }
+      ]
+    },
+    {
+      "text": "just a touch less treble",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "air",
+          "direction": "reduce",
+          "intensity": "tiny"
+        }
+      ]
+    },
+    {
+      "text": "a tad warmer",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "warmth",
+          "direction": "boost",
+          "intensity": "tiny"
+        }
+      ]
+    },
+    {
+      "text": "slightly less bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "reduce",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "somewhat more vocals",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "presence",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "quite a bit more bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "moderate"
+        }
+      ]
+    },
+    {
+      "text": "a lot more bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "strong"
+        }
+      ]
+    },
+    {
+      "text": "much less treble",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "air",
+          "direction": "reduce",
+          "intensity": "strong"
+        }
+      ]
+    },
+    {
+      "text": "a bit more bass and a lot less treble",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        },
+        {
+          "target": "air",
+          "direction": "reduce",
+          "intensity": "strong"
+        }
+      ]
+    },
+    {
+      "text": "a lot more bass and less treble",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "strong"
+        },
+        {
+          "target": "air",
+          "direction": "reduce",
+          "intensity": "moderate"
+        }
+      ]
+    },
+    {
+      "text": "more bass, but just a little",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "a subtle boost to the bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "a very subtle bass boost",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "tiny"
+        }
+      ]
+    },
+    {
+      "text": "turn the bass up a little",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "turn down the treble a bit",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "air",
+          "direction": "reduce",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "increase the bass slightly",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "lower the treble a touch",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "air",
+          "direction": "reduce",
+          "intensity": "tiny"
+        }
+      ]
+    },
+    {
+      "text": "the vocals are a bit too loud",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "presence",
+          "direction": "reduce",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "there is too little bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "moderate"
+        }
+      ]
+    },
+    {
+      "text": "vielleicht mehr Bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "moderate"
+        }
+      ]
+    },
+    {
+      "text": "einen Hauch mehr Bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "tiny"
+        }
+      ]
+    },
+    {
+      "text": "ganz leicht mehr Höhen",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "air",
+          "direction": "boost",
+          "intensity": "tiny"
+        }
+      ]
+    },
+    {
+      "text": "ein klein wenig weniger Bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "reduce",
+          "intensity": "tiny"
+        }
+      ]
+    },
+    {
+      "text": "deutlich mehr Bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "strong"
+        }
+      ]
+    },
+    {
+      "text": "viel weniger Höhen",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "air",
+          "direction": "reduce",
+          "intensity": "strong"
+        }
+      ]
+    },
+    {
+      "text": "etwas mehr Bass und viel weniger Höhen",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        },
+        {
+          "target": "air",
+          "direction": "reduce",
+          "intensity": "strong"
+        }
+      ]
+    },
+    {
+      "text": "dreh den Bass ein bisschen hoch",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "dreh die Höhen etwas runter",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "air",
+          "direction": "reduce",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "den Bass leicht erhöhen",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "wärmer, aber nur ein bisschen",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "warmth",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "a subtle change to the bass",
+      "mode": "edit",
+      "lowConfidence": true,
+      "asks": "bass",
+      "edits": []
+    },
+    {
+      "text": "change the treble a little",
+      "mode": "edit",
+      "lowConfidence": true,
+      "asks": "air",
+      "edits": []
+    },
+    {
+      "text": "eine leichte Änderung am Bass",
+      "mode": "edit",
+      "lowConfidence": true,
+      "asks": "bass",
+      "edits": []
+    },
+    {
+      "text": "adjust the vocals slightly",
+      "mode": "edit",
+      "lowConfidence": true,
+      "asks": "presence",
+      "edits": []
     }
   ]
 }

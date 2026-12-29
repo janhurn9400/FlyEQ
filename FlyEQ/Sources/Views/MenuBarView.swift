@@ -1342,16 +1342,20 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
     /// "Describe your sound" in its own window (not a sheet in the menu bubble, which would dim the panel behind it grey).
-    func showDescribe(_ id: UUID) {
+    func showDescribe(_ id: UUID, rewording: EQChange? = nil) {
         close()
         if let describeWindow, describeWindow.isVisible || describeWindow.isMiniaturized {
-            if describedEQ == id, reopen(describeWindow) { return }
+            if describedEQ == id, rewording == nil, reopen(describeWindow) { return }
             describeWindow.close()  // open for another EQ: it would go on changing that one
         }
         describedEQ = id
         let host = NSHostingController(rootView: DescribeEQView(id: id, onClose: { [weak self] in
             self?.describeWindow?.close()
-        }, onCreated: { [weak self] in self?.state.editing = $0 }).environment(model))
+        }, onCreated: { [weak self] in self?.state.editing = $0 }, rewording: rewording, onApplied: { [weak self] in
+            // Back to the EQ it changed, where the change can be undone or adjusted.
+            self?.state.editing = id
+            self?.open()
+        }).environment(model))
         host.sizingOptions = [.preferredContentSize]
         let window = NSWindow(contentViewController: host)
         window.title = String(localized: "Describe your sound")

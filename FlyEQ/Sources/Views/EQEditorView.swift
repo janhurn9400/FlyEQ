@@ -30,6 +30,8 @@ struct EQEditorView: View {
     @State private var adjusting = false
     /// "Describe your sound" sheet (FlyEQ's natural-language tuner).
     @State private var describing = false
+    /// The earlier change that sheet words differently (nil: a new one).
+    @State private var rewording: EQChange?
 
     var body: some View {
         if let eq = model.customEQ(id) {
@@ -53,6 +55,10 @@ struct EQEditorView: View {
                     if eq.found == nil || adjusting {
                         Group {
                             describeButton(eq)
+                            if let log = eq.changes {
+                                DescribedChangesCard(eq: eq, log: log) { describe($0) }
+                                    .transition(.blurReplace)
+                            }
                             basePicker(eq)
                             modePicker(eq)
                             CleanBassNote(bands: eq.bands, base: eq.base)
@@ -68,7 +74,13 @@ struct EQEditorView: View {
                 }
                 .padding()
                 .animation(.smooth, value: eq.mode)
+                .animation(.smooth, value: eq.changes == nil)
             }
+            #if os(macOS)
+            // The menu's own one belongs to its main page.
+            .overlay(alignment: .bottom) { UndoToast().padding(10) }
+            .animation(.smooth, value: model.undoOffer?.id)
+            #endif
             #if os(iOS)
             .modifier(GainTypingHost())
             // Tap the title, then "Rename" to edit the name in place (the system rename in the navigation bar).
@@ -89,7 +101,7 @@ struct EQEditorView: View {
             #endif
             .auraPage()
             #if os(iOS)
-            .sheet(isPresented: $describing) { DescribeEQView(id: id, onCreated: onSwitch) }
+            .sheet(isPresented: $describing) { DescribeEQView(id: id, onCreated: onSwitch, rewording: rewording) }
             #endif
             #if os(iOS)
             .sheet(isPresented: $sharing) {
@@ -135,14 +147,7 @@ struct EQEditorView: View {
     /// ("Describe your sound"), as a quieter edit afterwards ("Describe a change").
     private func describeButton(_ eq: CustomEQ) -> some View {
         let flat = isFlat(eq)
-        return Button {
-            #if os(macOS)
-            // Own window on the Mac — a sheet here would dim the menu bubble behind it grey.
-            MenuBarController.shared?.showDescribe(id)
-            #else
-            describing = true
-            #endif
-        } label: {
+        return Button { describe() } label: {
             HStack(spacing: 12) {
                 Image(systemName: "sparkles").font(.title3).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
@@ -162,6 +167,16 @@ struct EQEditorView: View {
         .overlay {
             if flat { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.accentColor.opacity(0.45), lineWidth: 1) }
         }
+    }
+
+    private func describe(_ change: EQChange? = nil) {
+        #if os(macOS)
+        // Own window on the Mac — a sheet here would dim the menu bubble behind it grey.
+        MenuBarController.shared?.showDescribe(id, rewording: change)
+        #else
+        rewording = change
+        describing = true
+        #endif
     }
 
     private func isFlat(_ eq: CustomEQ) -> Bool { eq.bands.allSatisfy { $0.gain == 0 } }

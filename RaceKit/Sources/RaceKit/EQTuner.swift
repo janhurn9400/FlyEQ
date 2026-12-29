@@ -21,7 +21,7 @@ import Foundation
 public enum EQTuner {
     public enum Mode: String, Codable, Sendable { case build, edit }
     public enum Direction: String, Codable, Sendable { case reduce, boost }
-    public enum Intensity: String, Codable, Sendable { case subtle, moderate, strong }
+    public enum Intensity: String, Codable, Sendable { case tiny, subtle, moderate, strong }
 
     /// Something the user named that a parametric EQ can't meaningfully change, so we explain instead of guessing
     /// (and don't consult the on-device model either).
@@ -65,13 +65,13 @@ public enum EQTuner {
         }
     }
 
-    public struct Span: Equatable, Codable, Sendable {
+    public struct Span: Hashable, Codable, Sendable {
         public var start: Int   // character offset into the input
         public var length: Int
         public init(start: Int, length: Int) { self.start = start; self.length = length }
     }
 
-    public struct Edit: Equatable, Codable, Sendable {
+    public struct Edit: Hashable, Codable, Sendable {
         public var target: Target
         public var direction: Direction
         public var intensity: Intensity
@@ -79,9 +79,11 @@ public enum EQTuner {
         public var gentle: Bool
         /// Where in the input the triggering phrase sits, for in-context highlighting.
         public var span: Span?
-        public init(target: Target, direction: Direction, intensity: Intensity, gentle: Bool, span: Span? = nil) {
+        /// The words that said which way and how much ("a bit", "more"), highlighted together with `span`.
+        public var cues: [Span]
+        public init(target: Target, direction: Direction, intensity: Intensity, gentle: Bool, span: Span? = nil, cues: [Span] = []) {
             self.target = target; self.direction = direction; self.intensity = intensity
-            self.gentle = gentle; self.span = span
+            self.gentle = gentle; self.span = span; self.cues = cues
         }
     }
 
@@ -106,10 +108,14 @@ public enum EQTuner {
         public var limitation: Limitation?
         /// Targets the user asked to keep unchanged. Confirmation only — they add no bands.
         public var holds: [Hold]
+        /// The wish names this and that it should change ("a subtle change to the bass"), but not whether up or down:
+        /// the UI asks "more or less?" and parses again with `assuming`.
+        public var asksDirection: Target?
         public init(mode: Mode, base: String?, edits: [Edit], lowConfidence: Bool,
-                    limitation: Limitation? = nil, holds: [Hold] = []) {
+                    limitation: Limitation? = nil, holds: [Hold] = [], asksDirection: Target? = nil) {
             self.mode = mode; self.base = base; self.edits = edits
             self.lowConfidence = lowConfidence; self.limitation = limitation; self.holds = holds
+            self.asksDirection = asksDirection
         }
     }
 
@@ -222,9 +228,10 @@ public enum EQTuner {
     ]
 
     private static let boostCues = ["mehr", "lauter", "stärker", "kräftiger", "zu wenig", "fehlt", "fehlen",
-                                    "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheben",
+                                    "mangelt", "boost", "more", "louder", "stronger", "lacking", "add", "anheb",
                                     "rauf", "schwach", "zu leise", "too quiet", "weak", "not enough", "nicht genug",
-                                    "lacks", "underwhelming"]
+                                    "lacks", "underwhelming", "too little", "barely any", "hardly any", "increase", "raise",
+                                    "enhance", "emphasi", "extra ", "erhöh", "verstärk", "hochdreh", "aufdreh", "hochzieh"]
     // "leise" alone is NOT a boost cue: "leiser"/"quieter" means turn it DOWN. Only "zu leise" (above) means "too quiet".
     private static let reduceCues = ["zu viel", "zuviel", "zu krass", "zu heftig", "too intense", "weniger", "raus", "runter", "nervt", "stört", "zurück",
                                      "zähmen", "dämpfen", "reduzier", "less", "too much", "reduce", "tame", "cut",
@@ -233,11 +240,43 @@ public enum EQTuner {
                                      // "not so / no such much X" = turn it down. (Bare "nicht so" is left out: "nicht
                                      // so dünn" = MORE bass, the opposite — so only these specific magnitude phrases.)
                                      "kein so", "keine so", "keinen so", "nicht so viel", "nicht so stark",
-                                     "not so much", "not that much", "weniger stark"]
-    private static let strongCues = ["viel zu", "extrem", "richtig ", "total ", "voll ", "übelst", "way too", "very",
-                                     "really", "massiv", "deutlich zu"]
-    private static let subtleCues = ["ein bisschen", "bisschen", "etwas", "leicht", "bissl", "ein wenig", "a little",
-                                     "slightly", "a bit", "a touch", "minimal", "einen tick", "ne spur", "eine spur"]
+                                     "not so much", "not that much", "weniger stark",
+                                     "too loud", "zu laut", "decrease", "softer", "lighter", "attenuat", "dial back",
+                                     "ease off", "back off", "drop the", "lower the", "lower bass", "lower treble",
+                                     "lower vocals", "lower highs", "verringer", "senk", "abschwäch", "schwächer"]
+    /// "turn the bass up", "dreh die Höhen runter": the small word after the verb says which way.
+    private static let turnVerbs = ["turn", "bring", "dial", "crank", "bump", "pull", "push", "tone", "dreh", "zieh", "schraub", "heb"]
+    private static let turnUp: Set = ["up", "hoch", "auf", "an"], turnDown: Set = ["down", "back", "ab"]
+    /// How much, as whole words ("leicht" is not in "vielleicht"). Where two overlap the longer one counts
+    /// ("quite a bit" over "a bit").
+    private static let amounts: [(phrase: [Character], intensity: Intensity)] = {
+        let table: [(Intensity, [String])] = [
+            (.tiny, ["a tiny bit", "tiny bit", "tiny", "a teeny bit", "a wee bit", "a touch", "a tad", "tad", "a hair", "a smidge",
+                     "a smidgen", "a hint", "a pinch", "a dash", "ever so slightly", "very slightly", "very slight",
+                     "very subtle", "very subtly", "very gently", "minimal", "minimally", "einen hauch", "hauch", "einen tick",
+                     "einen ticken", "tick", "ticken", "eine spur", "ne spur", "eine nuance", "eine prise", "kaum merklich",
+                     "ganz leicht", "ganz leichte", "ganz leichten", "ganz sanft", "ganz dezent", "ganz kleines bisschen",
+                     "ein ganz kleines bisschen", "ein klitzekleines bisschen", "ein klein wenig", "klein wenig"]),
+            (.subtle, ["a bit", "a little", "a little bit", "little bit", "bit", "slightly", "slight", "somewhat",
+                       "some more", "a notch", "small", "minor", "mildly", "kinda", "kind of", "sort of", "subtle", "subtly",
+                       "not much more", "not much less", "not a lot more", "not a lot less", "not a lot",
+                       "ein bisschen", "bisschen", "ein bisserl", "bisserl", "bissl", "bissi", "bisschen was", "etwas",
+                       "leicht", "leichte", "leichten", "leichter", "leichtes", "ein wenig", "kleine", "kleinen", "nicht viel mehr"]),
+            (.moderate, ["quite a bit", "a good bit", "a fair bit", "a decent amount", "quite", "noticeably", "noticeable",
+                         "moderately", "moderate", "ein gutes stück", "ein ganzes stück", "ziemlich", "spürbar", "merklich"]),
+            (.strong, ["a lot", "lots", "a ton", "tons", "loads", "much more", "much less", "much too", "far more", "far less",
+                       "far too", "way too", "way more", "way less", "very", "super", "mega", "really", "extreme", "extremely", "massive",
+                       "massively", "heavily", "hugely", "huge", "big", "significantly", "considerably", "substantially", "drastically",
+                       "viel zu", "viel mehr", "viel weniger", "sehr", "extrem", "extreme", "extremen", "extremer", "richtig",
+                       "total", "voll", "übelst", "massiv", "massive", "massiven", "deutlich", "erheblich", "wesentlich",
+                       "ordentlich", "kräftig", "einiges", "drastisch", "gewaltig"]),
+        ]
+        return table.flatMap { size, list in list.map { (Array($0), size) } }.sorted { $0.0.count > $1.0.count }
+    }()
+    /// Start a new part of the wish, which can have its own amount ("a bit more bass and a lot less treble").
+    private static let partCuts = [",", ";", ". ", " and ", " but ", " then ", " plus ", " und ", " aber ", " dann ", " jedoch "]
+    /// Say that something should change, not which way.
+    private static let changeWords = ["change", "adjust", "tweak", "alter", "modif", "fine-tune", "änder", "anpass", "justier"]
     private static let gentleCues = ["ohne zu übertreiben", "ohne sie zu übertreiben", "nicht übertreiben",
                                      "nicht übertrieben", "sanft", "dezent", "nicht nervig", "nicht zu viel",
                                      "natürlich", "subtle", "not too much", "keep it natural", "gentle", "behutsam"]
@@ -345,7 +384,8 @@ public enum EQTuner {
 
     /// `presets`: the preset names of the user's earbuds. A wish that names one ("mir gefällt Pure Voice, aber …") is
     /// a `build` on it, with `base` spelled exactly like in the list.
-    public static func parse(_ input: String, presets: [String] = []) -> Intent {
+    /// `assuming`: the answer to `asksDirection`.
+    public static func parse(_ input: String, presets: [String] = [], assuming: Direction? = nil) -> Intent {
         let chars = Array(input)
         var scan = Array(input.lowercased())
         let spansReliable = scan.count == chars.count
@@ -385,7 +425,7 @@ public enum EQTuner {
         let editText = String(scan)
 
         var boostPos = positions(of: boostCues, in: editText)
-        let reducePos = positions(of: reduceCues, in: editText)
+        var reducePos = positions(of: reduceCues, in: editText)
         let commas = scan.indices.filter { scan[$0] == "," }
         // "nicht … genug" / "not … enough" (with the subject noun in between, e.g. "nicht präsent genug"): the
         // "enough" word, when a lack-negation sits just before it in the same clause, is a boost cue of its own.
@@ -395,6 +435,11 @@ public enum EQTuner {
             np < ep && ep - np <= 24 && !commas.contains { $0 > np && $0 < ep }
         }) {
             boostPos.append(ep)
+        }
+        var boostSpans = ranges(of: boostCues, in: scan), reduceSpans = ranges(of: reduceCues, in: scan)
+        for turn in turnDirections(in: scan, commas: commas) {
+            if turn.up { boostPos.append(turn.range.lowerBound); boostSpans.append(turn.range) }
+            else { reducePos.append(turn.range.lowerBound); reduceSpans.append(turn.range) }
         }
         // A quality word that sits after an "ohne"/"without" in the same clause is explicitly ruled out, not requested.
         let negationPos = positions(of: negationCues, in: editText)
@@ -417,9 +462,41 @@ public enum EQTuner {
             }) { return true }
             return substPos.contains { np in np < at && at < substScopeEnd(np) }
         }
-        let gentle = gentleCues.contains { editText.contains($0) }
-        let intensity: Intensity = strongCues.contains(where: { editText.contains($0) }) ? .strong
-            : (subtleCues.contains(where: { editText.contains($0) }) ? .subtle : .moderate)
+        // How much, per part of the wish.
+        let sizes = findAmounts(in: scan)
+        // ", but " is one cut, not two.
+        let cuts = Set(positions(of: partCuts, in: editText)).sorted().reduce(into: [Int]()) { list, p in
+            if let last = list.last, p - last <= 1 { return }
+            list.append(p)
+        }
+        // "den Bass erhöhen" is not about the "Höhen".
+        let nounText = editText.replacingOccurrences(of: "erhöh", with: "erh_h")
+        func part(_ p: Int) -> Int { cuts.filter { $0 < p }.count }
+        let gentleParts = Set(positions(of: gentleCues, in: editText).map(part))
+        let directionParts = Set((boostPos + reducePos).map(part))
+        let targetParts = Set(triggers.flatMap { positions(of: $0.phrases, in: nounText) }.map(part))
+        /// The amount for the word at `at`: the nearest in its own part, else one said afterwards on its own ("warmer,
+        /// but just a little"), else the one before it, unless this part has a direction of its own ("a lot more bass
+        /// and less treble": only the bass is a lot).
+        func amount(_ at: Int) -> (range: Range<Int>, intensity: Intensity)? {
+            let here = part(at)
+            func inPart(_ n: Int) -> [(range: Range<Int>, intensity: Intensity)] { sizes.filter { part($0.range.lowerBound) == n } }
+            if let own = inPart(here).min(by: { abs($0.range.lowerBound - at) < abs($1.range.lowerBound - at) }) { return own }
+            if !targetParts.contains(here + 1), let after = inPart(here + 1).first { return after }
+            guard !directionParts.contains(here) else { return nil }
+            return sizes.last { part($0.range.lowerBound) < here }
+        }
+        /// Asked to keep it gentle, unless this part names an amount of its own.
+        func isGentle(_ at: Int) -> Bool {
+            let here = part(at)
+            return gentleParts.contains(here) || (!gentleParts.isEmpty && !sizes.contains { part($0.range.lowerBound) == here })
+        }
+        /// A direction in the same part counts before a closer one next door ("less bass and mids and treble up").
+        func nearby(_ list: [Int], _ at: Int) -> [Int] {
+            directionParts.contains(part(at)) ? list.filter { part($0) == part(at) } : list
+        }
+        let wantsChange = !sizes.isEmpty || !gentleParts.isEmpty || !positions(of: changeWords, in: editText).isEmpty
+        var asks: Target?
         let softened = softenCues.contains { editText.contains($0) } && !softenExclude.contains { editText.contains($0) }
 
         var byTarget: [Target: Edit] = [:]
@@ -436,7 +513,7 @@ public enum EQTuner {
         for trig in triggers {
             guard byTarget[trig.target] == nil else { continue }
             for phrase in trig.phrases {
-                guard let at = index(of: phrase, in: editText, boundary: trig.wordBoundary) else { continue }
+                guard let at = index(of: phrase, in: nounText, boundary: trig.wordBoundary) else { continue }
                 if isNegated(at) { continue }   // "ohne … schrill": ruled out, not an instruction
                 let dir: Direction
                 if let f = trig.forced {
@@ -444,17 +521,33 @@ public enum EQTuner {
                 } else if trig.target.fixedReduce {
                     dir = .reduce
                 } else {
-                    let near = nearestDirection(at: at, boost: boostPos, reduce: reducePos,
+                    let near = nearestDirection(at: at, boost: nearby(boostPos, at), reduce: nearby(reducePos, at),
                                                 window: cueWindow, commas: commas)
-                    if trig.requiresCue, near == nil { continue }   // subject noun with no instruction → ignore
-                    dir = near ?? trig.target.defaultDirection
+                    if trig.requiresCue, near == nil {
+                        // Subject noun with no instruction → ignore, or ask when something about it should change.
+                        guard wantsChange else { continue }
+                        guard let assuming else { asks = asks ?? trig.target; continue }
+                        dir = assuming
+                    } else {
+                        dir = near ?? trig.target.defaultDirection
+                    }
                 }
-                var eff: Intensity = gentle ? .subtle : intensity
-                if softened { eff = eff == .strong ? .moderate : .subtle }
+                let size = amount(at), gentle = isGentle(at)
+                var eff = size?.intensity ?? .moderate
+                if gentle, eff != .tiny { eff = .subtle }
+                if softened, eff != .tiny { eff = eff == .strong ? .moderate : .subtle }
+                var cues: [Span] = []
+                if spansReliable {
+                    if let size { cues.append(Span(start: size.range.lowerBound, length: size.range.count)) }
+                    let word = (dir == .boost ? boostSpans : reduceSpans)
+                        .filter { c in abs(c.lowerBound - at) <= cueWindow && !nearby([c.lowerBound], at).isEmpty && !commas.contains { $0 > Swift.min(c.lowerBound, at) && $0 < Swift.max(c.lowerBound, at) } }
+                        .min { abs($0.lowerBound - at) < abs($1.lowerBound - at) }
+                    if trig.forced == nil, let word { cues.append(wholeWord(word, in: scan)) }
+                }
                 let span = spansReliable ? Span(start: at, length: Swift.min(phrase.count, chars.count - at)) : nil
                 let target = thinPhrases.contains(phrase) && aboutVoice(at) ? Target.warmth : trig.target
                 if byTarget[target] == nil { order.append(target) }
-                byTarget[target] = Edit(target: target, direction: dir, intensity: eff, gentle: gentle, span: span)
+                byTarget[target] = Edit(target: target, direction: dir, intensity: eff, gentle: gentle, span: span, cues: cues)
                 break
             }
         }
@@ -469,7 +562,7 @@ public enum EQTuner {
             for trig in triggers where trig.requiresCue {
                 guard byTarget[trig.target] == nil, !holds.contains(where: { $0.target == trig.target }) else { continue }
                 for phrase in trig.phrases {
-                    guard let at = index(of: phrase, in: editText, boundary: trig.wordBoundary) else { continue }
+                    guard let at = index(of: phrase, in: nounText, boundary: trig.wordBoundary) else { continue }
                     let near = holdPos.filter { hc in
                         abs(hc - at) <= cueWindow && !commas.contains { $0 > Swift.min(hc, at) && $0 < Swift.max(hc, at) }
                     }
@@ -493,10 +586,59 @@ public enum EQTuner {
 
         return Intent(mode: mode, base: base, edits: Array(edits.prefix(4)),
                       lowConfidence: edits.isEmpty && holds.isEmpty, limitation: limitation,
-                      holds: Array(holds.prefix(4)))
+                      holds: Array(holds.prefix(4)),
+                      asksDirection: edits.isEmpty && holds.isEmpty && limitation == nil ? asks : nil)
     }
 
     // MARK: - Helpers
+
+    /// Every amount in the text as whole words, the longest where they overlap, in reading order.
+    private static func findAmounts(in text: [Character]) -> [(range: Range<Int>, intensity: Intensity)] {
+        var out: [(range: Range<Int>, intensity: Intensity)] = []
+        for (phrase, intensity) in amounts where phrase.count <= text.count {
+            for at in 0...(text.count - phrase.count) where text[at] == phrase[0] {
+                let r = at..<(at + phrase.count)
+                guard at == 0 || !text[at - 1].isLetter, r.upperBound == text.count || !text[r.upperBound].isLetter,
+                      text[r].elementsEqual(phrase), !out.contains(where: { $0.range.overlaps(r) }) else { continue }
+                out.append((r, intensity))
+            }
+        }
+        return out.sorted { $0.range.lowerBound < $1.range.lowerBound }
+    }
+
+    /// "turn … up", "dreh … runter": where the up or down stands, within a short reach after the verb.
+    private static func turnDirections(in text: [Character], commas: [Int]) -> [(range: Range<Int>, up: Bool)] {
+        var words: [(range: Range<Int>, text: String)] = [], start: Int?
+        for i in 0...text.count {
+            if i < text.count, text[i].isLetter { start = start ?? i } else if let s = start {
+                words.append((s..<i, String(text[s..<i]))); start = nil
+            }
+        }
+        var out: [(range: Range<Int>, up: Bool)] = []
+        for (i, word) in words.enumerated() where turnVerbs.contains(where: { word.text.hasPrefix($0) }) {
+            for next in words[(i + 1)...].prefix(6) {
+                if commas.contains(where: { $0 > word.range.lowerBound && $0 < next.range.lowerBound }) { break }
+                if turnUp.contains(next.text) { out.append((next.range, true)); break }
+                if turnDown.contains(next.text) { out.append((next.range, false)); break }
+            }
+        }
+        return out
+    }
+
+    private static func ranges(of needles: [String], in text: [Character]) -> [Range<Int>] {
+        let joined = String(text)
+        return needles.flatMap { n in positions(of: [n], in: joined).map { $0..<($0 + n.count) } }
+    }
+
+    /// A cue can be part of a word ("reduzier"): the whole word is highlighted.
+    private static func wholeWord(_ r: Range<Int>, in text: [Character]) -> Span {
+        var lo = r.lowerBound, hi = Swift.min(r.upperBound, text.count)
+        while lo < hi, !text[lo].isLetter { lo += 1 }
+        while hi > lo, !text[hi - 1].isLetter { hi -= 1 }
+        while lo > 0, text[lo - 1].isLetter { lo -= 1 }
+        while hi < text.count, text[hi].isLetter { hi += 1 }
+        return Span(start: lo, length: hi - lo)
+    }
 
     private static func firstIndex(of phrase: String, in text: String) -> Int? {
         guard let r = text.range(of: phrase) else { return nil }
@@ -599,10 +741,10 @@ public enum EQTuner {
 // MARK: - Suggested curve (Intent → bands)
 
 public extension EQTuner.Edit {
-    /// Suggested gain in dB — sign from direction, magnitude from intensity (subtle ~2.5, moderate ~4, strong ~6).
+    /// Suggested gain in dB — sign from direction, magnitude from intensity (tiny ~1.5, subtle ~2.5, moderate ~4, strong ~6).
     /// The app places this at the target's frequency and fits it over the base; nothing is sent from here.
     var gainDB: Double {
-        let magnitude: Double = switch intensity { case .subtle: 2.5; case .moderate: 4; case .strong: 6 }
+        let magnitude: Double = switch intensity { case .tiny: 1.5; case .subtle: 2.5; case .moderate: 4; case .strong: 6 }
         // A broad (low-Q) band colours a wide range, so the same dB feels much bigger there than on a narrow notch.
         // Scale broad targets down (to ~0.78×), leaving narrow ones (Q ≳ 1.4, e.g. sibilance/harsh) at full strength.
         let breadth = max(0.78, min(1.0, (target.q / 1.4).squareRoot()))
