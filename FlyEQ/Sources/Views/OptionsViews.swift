@@ -206,6 +206,26 @@ struct NoiseOptions: View {
 
 // MARK: - Settings (rarely changed)
 
+#if os(macOS)
+/// Reports the page's natural height when the settings window measures it (`SettingsTabsController`), but on screen is
+/// only as tall as the window. A page that grows while it is open (the history unfolds) then scrolls to its end
+/// instead of reaching out of the window.
+private struct FillsWindow: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let page = subviews.first else { return .zero }
+        // The measuring proposes an endless height, a window never comes close to this.
+        if let height = proposal.height, height < 10_000 {
+            return CGSize(width: page.sizeThatFits(proposal).width, height: height)
+        }
+        return page.sizeThatFits(.init(width: proposal.width, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: .init(bounds.size))
+    }
+}
+#endif
+
 /// Settings window (macOS) / settings screen (iOS): options that are rarely changed, plus device info.
 struct BudsSettingsView: View {
     @Environment(AppModel.self) private var model
@@ -254,6 +274,14 @@ struct BudsSettingsView: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        FillsWindow { form }
+        #else
+        form
+        #endif
+    }
+
+    private var form: some View {
         Form {
             #if os(iOS)
             // iPhone: like the system Settings app. Sound on top (used most), the earbuds' options and the app's
@@ -338,9 +366,6 @@ struct BudsSettingsView: View {
         .navigationTitle("Settings")
         #if os(macOS)
         .frame(width: 460)
-        // As tall as the content, but never taller than the screen: the rest scrolls.
-        .frame(maxHeight: (NSScreen.main?.visibleFrame.height ?? 800) - 80)
-        .fixedSize(horizontal: false, vertical: true)
         #endif
     }
 
