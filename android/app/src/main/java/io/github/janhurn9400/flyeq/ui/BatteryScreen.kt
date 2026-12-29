@@ -174,7 +174,7 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
         LazyColumn(
             contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().fadesUnderBar(scroll, padding.calculateTopPadding()),
         ) {
             item {
                 Section(stringResource(R.string.battery_time_left)) {

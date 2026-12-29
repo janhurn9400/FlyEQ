@@ -153,7 +153,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
             LazyColumn(
                 contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp + bottomInset),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().fadesUnderBar(scroll),
             ) {
                 if (showsUpdate(update, skipped, includeDismissed = false)) item { UpdateCard(updater) }
                 item { StatusCard(model, connection, buds, onRequestPermission) }

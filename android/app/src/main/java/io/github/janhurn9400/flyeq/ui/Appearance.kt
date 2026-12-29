@@ -1,5 +1,11 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
@@ -334,12 +340,38 @@ fun AuraColorEditor(stored: String, onChange: (String) -> Unit, onDismiss: () ->
     )
 }
 
-/** Top bar colours: default, or in the Aura look see-through, turning into a pane when content scrolls under it. */
+/**
+ * Aura look: what scrolls under the top bar fades out instead of disappearing behind a block with a hard edge (in the
+ * standard look the bar takes Material's scrolled colour). [top] = where the bar ends inside this list.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun Modifier.fadesUnderBar(scroll: androidx.compose.material3.TopAppBarScrollBehavior, top: androidx.compose.ui.unit.Dp = 0.dp): Modifier {
+    if (LocalAppLook.current.aura == null) return this
+    val under by remember(scroll) { androidx.compose.runtime.derivedStateOf { scroll.state.overlappedFraction > 0.01f } }
+    val fade by androidx.compose.animation.core.animateFloatAsState(if (under) 1f else 0f,
+        androidx.compose.material3.MaterialTheme.motionScheme.defaultEffectsSpec(), label = "bar fade")
+    // Offscreen only while something fades: the mask must not cut into the aura behind the list.
+    return graphicsLayer { compositingStrategy = if (fade > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+        .drawWithContent {
+            drawContent()
+            if (fade > 0f) {
+                val start = top.toPx()
+                val hidden = Color.Black.copy(alpha = 1f - fade)
+                if (start > 0f) drawRect(hidden, size = size.copy(height = start), blendMode = BlendMode.DstIn)
+                val end = start + 28.dp.toPx()
+                drawRect(Brush.verticalGradient(listOf(hidden, Color.Black), start, end), Offset(0f, start),
+                    size.copy(height = end - start), blendMode = BlendMode.DstIn)
+            }
+        }
+}
+
+/** Top bar colours: default, or see-through in the Aura look, where the content fades out below it ([fadesUnderBar]). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun barColors(): androidx.compose.material3.TopAppBarColors {
     val look = LocalAppLook.current
     return if (look.aura == null) androidx.compose.material3.TopAppBarDefaults.topAppBarColors()
     else androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent,
-        scrolledContainerColor = auraPane(look.dark, look.glow))
+        scrolledContainerColor = Color.Transparent)
 }

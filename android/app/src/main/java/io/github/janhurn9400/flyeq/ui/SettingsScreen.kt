@@ -156,7 +156,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
         LazyColumn(
             contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().fadesUnderBar(scroll),
         ) {
             item(key = "sound") { HearingSection(model, buds, onHearing, onFindSound) { onOpen(SettingsPage.DESCRIBE) } }
             item(key = "buds") {
@@ -237,7 +237,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
         LazyColumn(
             contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().fadesUnderBar(scroll, padding.calculateTopPadding()),
         ) {
             if (!buds.isReady && page.ordinal <= SettingsPage.MORE.ordinal) item { Footer(stringResource(R.string.not_connected_footer)) }
             when (page) {
@@ -425,7 +425,7 @@ fun ExperimentalPageScreen(model: AppModel, page: String, onBack: () -> Unit, on
             state = list,
             contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().fadesUnderBar(scroll, padding.calculateTopPadding()),
         ) {
             when (page) {
                 "headcolor" -> item { HeadphonesColorPage(model) }

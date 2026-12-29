@@ -159,7 +159,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
                 state = list,
                 contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().fadesUnderBar(scroll),
             ) {
                 item {
                     Section(stringResource(R.string.section_stock_eq)) {

@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui.share
 
+import io.github.janhurn9400.flyeq.ui.fadesUnderBar
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextField
 import io.github.janhurn9400.flyeq.ui.cardShape
@@ -215,7 +216,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                     contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().fadesUnderBar(scroll),
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         // Material's search field: a filled pill.

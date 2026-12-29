@@ -1,5 +1,9 @@
 package io.github.janhurn9400.flyeq.ui.share
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
+import io.github.janhurn9400.flyeq.ui.LocalFoldLayout
 import io.github.janhurn9400.flyeq.ui.ModelQuestion
 import io.github.janhurn9400.flyeq.ui.TextButton
 import androidx.compose.material.icons.rounded.GridView
@@ -341,8 +345,18 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                 }
             }
             BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+                val fold = LocalFoldLayout.current
+                // Half open on the table: the card stands in the upper half, the controls lie in the lower one.
+                if (fold.tabletop) Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxWidth().height((fold.first - padding.calculateTopPadding()).coerceAtLeast(120.dp))
+                        .padding(24.dp, 8.dp, 24.dp, 16.dp), Alignment.Center) { Box(Modifier.shrinkToFit().widthIn(max = 480.dp)) { card() } }
+                    Column(Modifier.fillMaxSize().padding(top = fold.hinge).verticalScroll(rememberScrollState()).padding(24.dp, 16.dp, 24.dp, 32.dp),
+                        Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
+                        Column(Modifier.widthIn(max = 480.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) { controls() }
+                    }
+                }
                 // Tablets and unfolded foldables: card and controls side by side, nothing runs across the fold.
-                if (isWide(maxWidth, maxHeight + padding.calculateTopPadding())) Row(Modifier.fillMaxSize()) {
+                else if (isWide(maxWidth, maxHeight + padding.calculateTopPadding())) Row(Modifier.fillMaxSize()) {
                     val side = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(24.dp, 8.dp, 24.dp, 32.dp)
                     Column(side, Arrangement.Center, Alignment.CenterHorizontally) { Box(Modifier.widthIn(max = 480.dp)) { card() } }
                     Column(side, Arrangement.spacedBy(18.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
@@ -355,6 +369,15 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                 ) { card(); controls() }
             }
         }
+    }
+}
+
+/** Draws the content smaller as a whole when it is higher than the room it has. */
+private fun Modifier.shrinkToFit() = layout { measurable, constraints ->
+    val whole = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+    val scale = minOf(1f, constraints.maxHeight / whole.height.toFloat())
+    layout((whole.width * scale).roundToInt(), (whole.height * scale).roundToInt()) {
+        whole.placeWithLayer(0, 0) { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }
     }
 }
 

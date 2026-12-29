@@ -78,7 +78,7 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, on
                     model.presetName(found.base, buds)), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
         }
-        Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh)) {
+        if (!LocalFoldLayout.current.tabletop) Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh)) {
             EQGraph(eq.bands, Modifier.fillMaxWidth().height(130.dp).padding(8.dp))
         }
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh)) {

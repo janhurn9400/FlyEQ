@@ -1,5 +1,13 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -89,15 +97,18 @@ private enum class Tab(val title: Int) { OVERVIEW(R.string.tab_overview), EQUALI
 internal fun isWide(width: Dp, height: Dp) = width >= 640.dp && height >= 480.dp
 
 /** In the wide layout these pages take the whole window; every other page opens in the right column. */
-private fun fillsWindow(page: String) = page.startsWith("describe:") || page.startsWith("share:") || page.startsWith("scan")
+private fun fillsWindow(page: String, tabletop: Boolean) = page.startsWith("describe:") || page.startsWith("share:") || page.startsWith("scan") ||
+    // On the table the editor shows its curve in the upper half and the controls in the lower one.
+    (tabletop && page.startsWith("eq:"))
 
 /**
  * Three tabs like the iPhone app (overview, equalizer, settings); the debug log opens over them.
  *
  * Tablets and unfolded foldables (as on the iPad and iPhone Duo): the overview stays on the left, equalizer or settings
- * and the pages they open are on the right. The split is the middle of the window, so a fold runs between the columns.
+ * and the pages they open are on the right, split at the fold. Half open on the table the overview is above the fold and
+ * everything else below it. The panes are Material's own ([ListDetailPaneScaffold]), see [FoldLayout].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: String? = null) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -159,31 +170,45 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     val scheme = MaterialTheme.motionScheme
     val distance = sharedAxisDistance()
 
+    val info = currentWindowAdaptiveInfoV2()
+    val density = LocalDensity.current
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // States: open pages are kept as they were made, so what they read must reach them later too (look changed in
         // the settings, device folded or unfolded).
         val look by rememberUpdatedState(LocalAppLook.current)
-        val window by rememberUpdatedState(maxWidth)
-        val wide by rememberUpdatedState(isWide(maxWidth, maxHeight))
-        val column = if (wide) window / 2 else window
-        if (wide) Box(Modifier.width(column).fillMaxHeight().background(LocalPageColor.current)
-            .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End))) {
-            look.aura?.let { ColumnAura(it, look, window, Alignment.Start) }
-            // There is no Scaffold around it that would set the text colour.
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-                saved.SaveableStateProvider("wide-overview") {
-                    OverviewScreen(model, PaddingValues(), onRequestPermission, onBattery = { openOnce("battery") },
-                        onExperimental = { openOnce("settings:ADVANCED") },
-                        bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+        val window by rememberUpdatedState(DpSize(maxWidth, maxHeight))
+        val fold by rememberUpdatedState(foldLayout(info, maxWidth, maxHeight, density))
+        val wide = fold.twoPanes
+        CompositionLocalProvider(LocalFoldLayout provides fold) {
+        ListDetailPaneScaffold(
+            directive = fold.directive(info),
+            value = fold.panes,
+            listPane = {
+                AnimatedPane(Modifier.preferredWidth(0.5f)) {
+                    Box(Modifier.fillMaxSize().background(LocalPageColor.current)
+                        .consumeWindowInsets(WindowInsets.safeDrawing.only(if (fold.tabletop) WindowInsetsSides.Bottom else WindowInsetsSides.End))) {
+                        look.aura?.let { PaneAura(it, look, window, Alignment.TopStart) }
+                        // There is no Scaffold around it that would set the text colour.
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+                            saved.SaveableStateProvider("wide-overview") {
+                                OverviewScreen(model, PaddingValues(), onRequestPermission, onBattery = { openOnce("battery") },
+                                    onExperimental = { openOnce("settings:ADVANCED") },
+                                    bottomInset = if (fold.tabletop) 0.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                            }
+                        }
+                    }
                 }
-            }
-        }
-        // clip: a page that slides in or out never moves over the left column.
-        SharedTransitionLayout(Modifier.align(Alignment.CenterEnd).width(column).fillMaxHeight().then(
-            if (wide) Modifier.clipToBounds().consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier)) {
+            },
+            detailPane = {
+        AnimatedPane(Modifier.preferredWidth(0.5f).preferredHeight(fold.second)) {
+        // clip: a page that slides in or out never moves over the other pane.
+        SharedTransitionLayout(Modifier.fillMaxSize().then(
+            if (wide) Modifier.clipToBounds().consumeWindowInsets(WindowInsets.safeDrawing.only(if (fold.tabletop) WindowInsetsSides.Top else WindowInsetsSides.Start))
+            else Modifier)) {
             CompositionLocalProvider(LocalSharedTransition provides this) {
                 NavDisplay(
-                    backStack = if (wide) stack.filterNot(::fillsWindow) else stack,
+                    backStack = if (wide) stack.filterNot { fillsWindow(it, fold.tabletop) } else stack,
                     onBack = ::systemBack,
                     sharedTransitionScope = this,
                     // Pages slide along the shared X axis; the back gesture shrinks the page (Material predictive back).
@@ -206,7 +231,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
                             // Every page stands on its own background (in the Aura look its own aura), so it moves as a
                             // whole in transitions and along the back gesture.
                             Box(Modifier.fillMaxSize().backGestureCard().background(LocalPageColor.current)) {
-                                look.aura?.let { ColumnAura(it, look, window, Alignment.End) }
+                                look.aura?.let { PaneAura(it, look, window, Alignment.BottomEnd) }
                                 Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, { task = it }, wide)
                             }
                             }
@@ -215,8 +240,11 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
                 )
             }
         }
+        }
+            },
+        )
         // Wide layout: the pages that need the whole window lie over both columns.
-        val cover = if (wide) stack.lastOrNull()?.takeIf(::fillsWindow) else null
+        val cover = if (wide) stack.lastOrNull()?.takeIf { fillsWindow(it, fold.tabletop) } else null
         AnimatedContent(cover, Modifier.fillMaxSize(), transitionSpec = { fadeThrough(scheme) }, label = "cover") { page ->
             if (page == null) Box(Modifier.fillMaxSize())
             // pointerInput: nothing under the page can be tapped through it.
@@ -238,10 +266,11 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
         }
         IncomingSheets(model)
         Column(
-            Modifier.align(Alignment.BottomEnd).width(column).navigationBarsPadding().padding(bottom = if (stack.size == 1) 72.dp else 8.dp),
+            Modifier.align(Alignment.BottomEnd).width(if (fold.kind == FoldLayout.Kind.COLUMNS) fold.second else maxWidth).navigationBarsPadding().padding(bottom = if (stack.size == 1) 72.dp else 8.dp),
         ) {
             SnackbarHost(undoHost)
             SnackbarHost(snackbar)
+        }
         }
     }
 }
@@ -249,11 +278,11 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
 private const val HOME = "home"
 private const val DESCRIBE = "describe"
 
-/** The part of one window-wide aura that lies behind a column, so the two columns show a single picture. */
+/** The part of one window-wide aura that lies behind a pane, so both panes show a single picture. */
 @Composable
-private fun ColumnAura(theme: io.github.janhurn9400.flyeq.ui.share.PresetTheme, look: AppLook, window: Dp, side: Alignment.Horizontal) {
+private fun PaneAura(theme: io.github.janhurn9400.flyeq.ui.share.PresetTheme, look: AppLook, window: DpSize, side: Alignment) {
     Box(Modifier.fillMaxSize().clipToBounds()) {
-        AppAuraBackground(theme, look.dark, look.glow, Modifier.fillMaxHeight().wrapContentWidth(side, unbounded = true).requiredWidth(window))
+        AppAuraBackground(theme, look.dark, look.glow, Modifier.wrapContentSize(side, unbounded = true).requiredSize(window))
     }
 }
 

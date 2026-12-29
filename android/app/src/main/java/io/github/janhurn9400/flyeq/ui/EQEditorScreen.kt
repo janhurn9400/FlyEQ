@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.AnimatedContent
@@ -123,8 +124,12 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
 
     // The bar lifts (takes the pane colour) once the editor scrolls under it.
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    // Half open on the table: the curve stands in the upper half, everything to touch lies in the lower one.
+    val fold = LocalFoldLayout.current
+    var band by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        // On the table nothing scrolls under the bar.
+        modifier = if (fold.tabletop) Modifier else Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 colors = barColors(),
@@ -156,8 +161,19 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
             }
             return@Scaffold
         }
+        Column(Modifier.fillMaxSize().padding(padding)) {
+        if (fold.tabletop) {
+            val parametric = eq.mode == EQMode.PARAMETRIC && (eq.found == null || adjusting)
+            Box(Modifier.fillMaxWidth().height((fold.first - padding.calculateTopPadding()).coerceAtLeast(120.dp)).padding(16.dp, 4.dp, 16.dp, 16.dp)) {
+                EditorCard {
+                    EQGraph(eq.bands, Modifier.fillMaxSize().padding(8.dp), editable = parametric, selected = if (parametric) band.coerceIn(0, eq.bands.lastIndex.coerceAtLeast(0)) else -1,
+                        onSelect = { band = it }, onChange = { i, b -> model.updateBand(eq, i, b) })
+                }
+            }
+            Spacer(Modifier.height(fold.hinge))
+        }
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 32.dp),
+            Modifier.fillMaxSize().fadesUnderBar(scroll).verticalScroll(rememberScrollState()).padding(16.dp, if (fold.tabletop) 16.dp else 4.dp, 16.dp, 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val found = eq.found
@@ -169,41 +185,48 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
             }) { showResult ->
                 if (showResult && found != null) FoundSoundPage(model, eq, found, onFindSound)
                 else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // The list stays composed while it closes, with the changes it had.
-                val log = eq.changes
-                var lastLog by remember { mutableStateOf(log) }
-                if (log != null && log != lastLog) lastLog = log
-                // One item for both: the gap closes together with the list, without a jump at the end.
-                Column {
-                    DescribeButton(eq) { onDescribe(id, null) }
-                    AnimatedVisibility(log != null, enter = expandIn(), exit = collapseOut()) {
-                        Box(Modifier.padding(top = 16.dp)) {
-                            (log ?: lastLog)?.let { DescribedChangesCard(model, eq, it, closing = log == null) { change -> onDescribe(id, change) } }
+                val about = @Composable {
+                    // The list stays composed while it closes, with the changes it had.
+                    val log = eq.changes
+                    var lastLog by remember { mutableStateOf(log) }
+                    if (log != null && log != lastLog) lastLog = log
+                    // One item for both: the gap closes together with the list, without a jump at the end.
+                    Column {
+                        DescribeButton(eq) { onDescribe(id, null) }
+                        AnimatedVisibility(log != null, enter = expandIn(), exit = collapseOut()) {
+                            Box(Modifier.padding(top = 16.dp)) {
+                                (log ?: lastLog)?.let { DescribedChangesCard(model, eq, it, closing = log == null) { change -> onDescribe(id, change) } }
+                            }
                         }
                     }
+                    BasePicker(model, eq, buds)
                 }
-                BasePicker(model, eq, buds)
-                ModePicker(eq.mode) { target ->
-                    if (target == eq.mode) return@ModePicker
-                    if (eq.switchIsLossless(target)) model.updateCustom(eq.withMode(target)) else pendingMode = target
-                }
-                CleanBassNote(model, eq.bands, eq.base)
-                BesShareNote(model, eq.id)
-                // Simple, 10 bands and parametric are siblings: they fade through while the height follows with a spring.
-                val scheme = MaterialTheme.motionScheme
-                AnimatedContent(targetState = eq.mode, label = "mode", transitionSpec = {
-                    fadeThrough(scheme) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> scheme.defaultSpatialSpec() }
-                }) { mode ->
-                    when (mode) {
-                        EQMode.BASIC -> BasicEditor(model, eq)
-                        EQMode.GRAPHIC -> GraphicEditor(model, eq)
-                        EQMode.PARAMETRIC -> ParametricEditor(model, eq)
+                val controls = @Composable {
+                    ModePicker(eq.mode) { target ->
+                        if (target == eq.mode) return@ModePicker
+                        if (eq.switchIsLossless(target)) model.updateCustom(eq.withMode(target)) else pendingMode = target
                     }
+                    CleanBassNote(model, eq.bands, eq.base)
+                    BesShareNote(model, eq.id)
+                    // Simple, 10 bands and parametric are siblings: they fade through while the height follows with a spring.
+                    val scheme = MaterialTheme.motionScheme
+                    AnimatedContent(targetState = eq.mode, label = "mode", transitionSpec = {
+                        fadeThrough(scheme) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> scheme.defaultSpatialSpec() }
+                    }) { mode ->
+                        when (mode) {
+                            EQMode.BASIC -> BasicEditor(model, eq)
+                            EQMode.GRAPHIC -> GraphicEditor(model, eq)
+                            EQMode.PARAMETRIC -> ParametricEditor(model, eq, band) { band = it }
+                        }
+                    }
+                    // Parametric has its own button beside + and −, as on iOS.
+                    AnimatedVisibility(eq.mode != EQMode.PARAMETRIC, enter = expandIn(), exit = collapseOut()) { ResetRow(model, eq, buds) }
                 }
-                // Parametric has its own button beside + and −, as on iOS.
-                AnimatedVisibility(eq.mode != EQMode.PARAMETRIC, enter = expandIn(), exit = collapseOut()) { ResetRow(model, eq, buds) }
+                // On the table the controls come first, right below the fold.
+                if (fold.tabletop) { controls(); about() } else { about(); controls() }
                 }
             }
+        }
         }
     }
 
@@ -357,7 +380,7 @@ private fun BasicEditor(model: AppModel, eq: CustomEQ) {
     val names = toneNames.map { stringResource(it) }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        EditorCard { EQGraph(eq.bands, Modifier.fillMaxWidth().height(if (shape) 72.dp else 130.dp).padding(8.dp)) }
+        if (!LocalFoldLayout.current.tabletop) EditorCard { EQGraph(eq.bands, Modifier.fillMaxWidth().height(if (shape) 72.dp else 130.dp).padding(8.dp)) }
         if (shape) {
             ToneBlob(eq.tone, names, onChange = { gains ->
                 var c = eq
@@ -422,7 +445,7 @@ private fun dbText(g: Double): String {
 private fun GraphicEditor(model: AppModel, eq: CustomEQ) {
     var focused by rememberSaveable { mutableStateOf<Int?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        EditorCard { EQGraph(eq.bands, Modifier.fillMaxWidth().height(130.dp).padding(8.dp)) }
+        if (!LocalFoldLayout.current.tabletop) EditorCard { EQGraph(eq.bands, Modifier.fillMaxWidth().height(130.dp).padding(8.dp)) }
         EditorCard {
             Box(Modifier.padding(vertical = 14.dp, horizontal = 4.dp)) {
                 GraphicSliders(eq.bands.map { it.gain }, onChange = { i, g ->
@@ -435,26 +458,27 @@ private fun GraphicEditor(model: AppModel, eq: CustomEQ) {
     }
 }
 
+private fun AppModel.updateBand(eq: CustomEQ, i: Int, b: PEQBand) {
+    if (i !in eq.bands.indices) return // removed while it was still being dragged
+    updateCustom(eq.copy(bands = eq.bands.toMutableList().also { it[i] = b.clamped }))
+}
+
 @Composable
-private fun ParametricEditor(model: AppModel, eq: CustomEQ) {
-    var selected by rememberSaveable { mutableIntStateOf(0) }
-    if (selected >= eq.bands.size) selected = eq.bands.lastIndex
-    fun update(i: Int, b: PEQBand) {
-        if (i !in eq.bands.indices) return // removed while it was still being dragged
-        model.updateCustom(eq.copy(bands = eq.bands.toMutableList().also { it[i] = b.clamped }))
-    }
+private fun ParametricEditor(model: AppModel, eq: CustomEQ, band: Int, onSelect: (Int) -> Unit) {
+    val selected = band.coerceIn(0, eq.bands.lastIndex.coerceAtLeast(0))
+    fun update(i: Int, b: PEQBand) = model.updateBand(eq, i, b)
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        EditorCard {
+        if (!LocalFoldLayout.current.tabletop) EditorCard {
             EQGraph(eq.bands, Modifier.fillMaxWidth().height(240.dp).padding(8.dp), editable = true, selected = selected,
-                onSelect = { selected = it }, onChange = ::update)
+                onSelect = onSelect, onChange = ::update)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(eq.bands) { i, _ ->
                     ToggleButton(
                         checked = i == selected,
-                        onCheckedChange = { selected = i },
+                        onCheckedChange = { onSelect(i) },
                         colors = ToggleButtonDefaults.colors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -466,14 +490,14 @@ private fun ParametricEditor(model: AppModel, eq: CustomEQ) {
             FilledTonalIconButton(
                 onClick = {
                     model.updateCustom(eq.copy(bands = eq.bands + CustomEQ.nextBand(eq.bands)))
-                    selected = eq.bands.size
+                    onSelect(eq.bands.size)
                 },
                 enabled = eq.bands.size < AirohaPEQ.MAX_BANDS,
             ) { Icon(Icons.Rounded.Add, stringResource(R.string.add_band)) }
             FilledTonalIconButton(
                 onClick = {
                     model.updateCustom(eq.copy(bands = eq.bands.filterIndexed { i, _ -> i != selected }))
-                    selected = (selected - 1).coerceAtLeast(0)
+                    onSelect((selected - 1).coerceAtLeast(0))
                 },
                 enabled = eq.bands.size > 1,
             ) { Icon(Icons.Rounded.Remove, stringResource(R.string.remove_band)) }
