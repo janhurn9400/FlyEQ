@@ -181,10 +181,11 @@ def show(state: dict) -> None:
           f"Colour: {state['color']}   (setting 27, 0x{KEY_COLOR:04X} = {state['color_key'] or '-'})")
 
 
-async def session(log) -> PopupSession:
-    """Open session with the connected Max; other connected earbuds are only asked for their info."""
+async def session(log, kind=PopupSession) -> PopupSession:
+    """Open session with the connected Max; other connected earbuds are only asked for their info. `kind` is the
+    session class, whose allowlist applies (transparency_test.py brings its own)."""
     for d in list(await rc.connected_race_devices()):
-        s = PopupSession(Namespace(address=d.address, timeout=15), log)
+        s = kind(Namespace(address=d.address, timeout=15), log)
         try:
             await s.__aenter__()
             if is_max(await s.read_info()):
