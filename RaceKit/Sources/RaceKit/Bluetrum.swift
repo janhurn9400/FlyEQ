@@ -6,13 +6,14 @@ import Foundation
 /// hardware-verified there on a real Pro 3 SE). The four **reads** are now also confirmed on our side (2026-12-21)
 /// against a real Bluetrum pair: it surfaced in the issue #13 report under the generic classic name "AirPods Pro"
 /// (most likely the Pro 3 SE of #14/#11) and answered `EQ?#`/`ANC?`/`DR?#`/`aec?` with CRC-valid frames; the BES2600
-/// ("CsPro2") in that same report answered nothing and is a different chip. The **writes** are still unverified.
+/// ("CsPro2") in that same report answered nothing and is a different chip. The **ANC write** is confirmed by ear on a
+/// real Pro 3 SE (2026-12-29, tester report); the other writes are unverified.
 ///
 /// Transport: classic Bluetooth, **SPP/RFCOMM channel 1** (`0x1101`, MTU 256). iOS cannot do SPP and these buds expose
 /// no GATT control service, so the read test runs on **Mac and Android only** (like Huilian/HR), never iPhone.
 ///
-/// Only ASCII read queries are ever sent (`EQ?#`, `DR?#`, `ANC?`, `aec?`), each through [Guard]. The writes
-/// (`EQ0#`, `ANC`, `aec`) and especially the **FOT/OTA auth magic** are deliberately absent (CLAUDE.md hard rules).
+/// Only the ASCII read queries (`EQ?#`, `DR?#`, `ANC?`, `aec?`) and the three approved ANC frames are ever sent, each
+/// through [Guard]. The other writes (`EQ0#`, `aec`) and especially the **FOT/OTA auth magic** are deliberately absent (CLAUDE.md hard rules).
 public enum Bluetrum {
     /// Serial Port Profile: the Bluetrum debug/OTA endpoint (RFCOMM channel 1, MTU 256).
     public static let sppUUID = "00001101-0000-1000-8000-00805f9b34fb"
@@ -84,13 +85,15 @@ public enum Bluetrum {
     static let approvedAncFrames: [[UInt8]] = AncMode.allCases.map(ancFrame)
 
     /// ACK to an ANC write: 4 bytes `59 00 <err> <chk>` ('Y'), `chk = -(0x59 + err) & 0xFF`. Returns the error
-    /// code (0 = OK, 1 = CRC, 2 = bad channel), or nil if the bytes are not a valid ANC ACK.
+    /// code (0 = OK, 1 = CRC, 2 = bad channel), or nil if no valid ANC ACK is in the bytes. Scans like the read
+    /// parsers do: the earbuds stream log lines all the time, so the ACK can sit behind them. The log is plain
+    /// text and has no zero byte, so it can't be mistaken for an ACK.
     public static func parseAncAck(_ f: [UInt8]) -> Int? {
-        guard f.count >= 4, f[0] == 0x59, f[1] == 0x00 else { return nil }
-        let err = Int(f[2])
-        let chk = UInt8(truncatingIfNeeded: -(0x59 + err))
-        guard f[3] == chk else { return nil }
-        return err
+        scanFrame(f, len: 4) { w in
+            let err = Int(w[2])
+            guard w[0] == 0x59, w[1] == 0x00, w[3] == UInt8(truncatingIfNeeded: -(0x59 + err)) else { return nil }
+            return err
+        }
     }
 
     /// Allowlist: the four ASCII read queries and the three approved ANC write frames, nothing else. The FOT/OTA

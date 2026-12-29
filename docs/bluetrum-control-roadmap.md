@@ -4,11 +4,10 @@ Status: the four **reads** (`EQ?#`, `ANC?`, `DR?#`, `aec?`) are implemented and 
 0.9.19 (one auto-identifying serial-port test on macOS) and are now **verified on real
 hardware** (2026-12-21, issue #13 capture: a Bluetrum pair that showed up as "AirPods Pro"
 alongside the BES2600 returned CRC-valid `EQ1*` / `ANC*` / `DR0*` / `aec` frames, buried in a
-debug-log flood — the parsers now scan past it). The **ANC write** (2a) is approved (2026-12-21)
-and built as a guided macOS test (`BluetrumAncTest` in `ClassicReadSection`, `Bluetrum.ancFrame`,
-`ClassicSPP.bluetrumSetAnc`, allowlisted in `Bluetrum.Guard`) — but **not yet run on real
-hardware**; the guided test *is* the on-hardware test (no Bluetrum buds here), the same way the
-Max V3 TB function test was. The **EQ** math (2b) is now **ported and tested but un-armed**
+debug-log flood — the parsers now scan past it). The **ANC write** (2a) is approved (2026-12-21),
+built as a guided macOS test (`BluetrumAncTest` in `ClassicReadSection`, `Bluetrum.ancFrame`,
+`ClassicSPP.bluetrumSetAnc`, allowlisted in `Bluetrum.Guard`) and **confirmed by ear on a real Pro 3 SE** (2026-12-29,
+0.9.24: ANC and transparency switch). The **EQ** math (2b) is now **ported and tested but un-armed**
 (`tools/bluetrum_peq.py`, RaceKit `Bluetrum.buildEQFrame`, android `BluetrumPeq`; byte-for-byte
 vs Studio in `shared/fixtures/bluetrum-eq-vectors.json`) — it builds the frame only, is **not in
 the allowlist** and is **never sent**. The **aec** write stays reference only. Each write still
@@ -47,7 +46,7 @@ Studio's client calls `assertVerified()` otherwise. No separate unlock.
 **Never send the FOT/OTA magic `CC AA 55 EE 12 19 E4`** — it latches the firmware into OTA
 mode and swallows every later frame (reply `90 <seq> 40`) until the SPP link reconnects.
 
-### 2a. ANC / noise control — 16 bytes, no DSP math — ✅ built 2026-12-21 (guided macOS test, awaiting hardware)
+### 2a. ANC / noise control — 16 bytes, no DSP math — ✅ built 2026-12-21, works on a real Pro 3 SE (2026-12-29, by ear)
 
 ```
 41 4E 43 00 0B <ch> <ctl> 00 <adj0> <adj1> 00 00 00 00 <crcLo> <crcHi>
@@ -58,7 +57,8 @@ mode and swallows every later frame (reply `90 <seq> 40`) until the SPP link rec
 - CRC-16/CCITT-FALSE over bytes 0..13, little-endian
 - ACK `59 00 <err> <chk>` ('Y'), `chk = (-(0x59+err)) & 0xFF`; err 0 = OK (1 = CRC, 2 = bad channel)
 
-This is the easiest first write to CLI-test (off / ANC / transparency), no coefficients involved.
+The 2026-12-29 report shows no ACK for any mode. The parser only looked at offset 0 while the earbuds stream log
+lines; it scans now, and the report keeps the raw bytes when no ACK is found.
 
 ### 2b. EQ / live PEQ — the prize, needs the biquad math
 

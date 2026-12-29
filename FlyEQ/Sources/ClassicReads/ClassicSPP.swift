@@ -111,9 +111,9 @@ enum ClassicSPP {
 
     /// Approved noise-control write (off / ANC / transparency, both channels). Runs the four read queries first, as
     /// Studio's client does (handshake), then sends the one 16-byte ANC frame and reads the `Y` ACK. Returns the ACK
-    /// error code (0 = OK), or nil if no valid ACK arrived in time. Nothing is persisted (RAM/live); there is no
+    /// error code (0 = OK), or nil if no valid ACK arrived in time, and the bytes that came in, for the report. Nothing is persisted (RAM/live); there is no
     /// mode read-back, so the caller confirms the change by ear.
-    static func bluetrumSetAnc(_ device: Device, _ mode: Bluetrum.AncMode) async throws -> Int? {
+    static func bluetrumSetAnc(_ device: Device, _ mode: Bluetrum.AncMode) async throws -> (ack: Int?, raw: [UInt8]) {
         let link = try await Link.open(device)
         defer { link.close() }
         for read in Bluetrum.Read.allCases {
@@ -130,7 +130,7 @@ enum ClassicSPP {
             if let err = Bluetrum.parseAncAck(ackBuffer) { ack = err; return true }
             return false
         }
-        return ack
+        return (ack, ackBuffer)
     }
 
     /// Approved Huilian noise-control write (wind / ANC / transparency / adaptive). Sends the anti-clone handshake

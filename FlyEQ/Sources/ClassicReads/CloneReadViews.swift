@@ -322,7 +322,7 @@ struct HRCheckRow: View {
 /// Mac only: the approved Bluetrum noise-control write test, shown once the read identified a Bluetrum chip. Each
 /// button sends one approved ANC frame (off / ANC / transparency) after a confirmation, shows the `Y` ACK and records
 /// the result in the report. Bluetrum has no mode read-back, so the tester confirms the change by ear and leaves the
-/// earbuds on their preferred mode at the end. Ported from AirReps Studio, first on-hardware test of a Bluetrum write.
+/// earbuds on their preferred mode at the end. Ported from AirReps Studio, confirmed on a real Pro 3 SE 2026-12-29.
 private struct BluetrumAncTest: View {
     let device: ClassicSPP.Device
     let probe: UnknownDevicesProbe
@@ -375,18 +375,23 @@ private struct BluetrumAncTest: View {
         running = mode
         defer { running = nil }
         let label: String
+        let report: String // always English, with the raw answer while no ACK was found
         do {
-            let ack = try await ClassicSPP.bluetrumSetAnc(device, mode)
+            let (ack, raw) = try await ClassicSPP.bluetrumSetAnc(device, mode)
             if let err = ack {
                 label = err == 0 ? String(localized: "sent · ACK OK") : String(localized: "sent · ACK error \(err)")
+                report = err == 0 ? "sent · ACK OK" : "sent · ACK error \(err)"
             } else {
                 label = String(localized: "sent · no ACK")
+                let hex = raw.prefix(512).map { String(format: "%02X", $0) }.joined(separator: " ")
+                report = "sent · no ACK" + (hex.isEmpty ? " · no bytes" : " · " + hex)
             }
         } catch {
             label = error.localizedDescription
+            report = "failed: \((error as NSError).domain) \((error as NSError).code)"
         }
         results[mode] = label
-        probe.mergeClassicProbe(name: device.name, ["ANC-write \(mode.rawValue)": label])
+        probe.mergeClassicProbe(name: device.name, ["ANC-write \(mode.rawValue)": report])
     }
 }
 

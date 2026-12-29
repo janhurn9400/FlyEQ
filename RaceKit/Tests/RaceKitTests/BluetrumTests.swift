@@ -41,6 +41,16 @@ struct BluetrumTests {
         #expect(Bluetrum.parseAncAck([0x59, 0x00]) == nil)             // too short
     }
 
+    /// The log stream runs before and after the ACK, so it must be found at any offset (tester report 2026-12-29:
+    /// the mode switched, but the parser looked at offset 0 only).
+    @Test func findsTheAncAckInTheLogStream() throws {
+        let n = try #require(Self.fixture()["hardwareNoisy"] as? [String: Any])
+        let noise = Self.bytes(n["noiseOnly"] as! String)
+        #expect(Bluetrum.parseAncAck(noise) == nil)
+        #expect(Bluetrum.parseAncAck(noise + [0x59, 0x00, 0x00, 0xA7] + noise) == 0)
+        #expect(Bluetrum.parseAncAck(noise + [0x59, 0x00, 0x01, 0xA6]) == 1)
+    }
+
     @Test func queriesAreTheDocumentedAscii() {
         #expect(Bluetrum.Read.eqCaps.frame == Array("EQ?#".utf8))
         #expect(Bluetrum.Read.ancMode.frame == Array("ANC?".utf8))
