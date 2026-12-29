@@ -8,7 +8,7 @@ It has its own, narrower allowlist: reading, and these five frames.
 
 On the Max the command changes the level of the mode that is running, so with noise cancelling on it would change
 that one instead. The mode is therefore read right before every write, and nothing is sent unless it is transparency.
-The headphones store the level when they switch off, so the test must end at the old value.
+The level did not survive the case on 2026-12-29 (docs/protocol.md); the tests still always end at the old value.
 
     tools/.venv/bin/python tools/transparency_test.py check     # read only
     tools/.venv/bin/python tools/transparency_test.py test      # -3 dB, listen, back again
