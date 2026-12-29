@@ -2,6 +2,11 @@ package io.github.janhurn9400.flyeq.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +18,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -143,26 +151,27 @@ fun HeadphonesColorPage(model: AppModel) {
         Section(null) {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 HeadphonesPicture(shown, Modifier.size(150.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween)) {
-                    HeadsetColor.usbC.forEachIndexed { i, c ->
-                        val name = stringResource(c.title())
-                        androidx.compose.material3.FilledTonalToggleButton(
-                            checked = c == shown, enabled = !writing,
-                            onCheckedChange = {
-                                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
-                                choice = c; written = false; failure = null
-                            },
-                            shapes = when (i) {
-                                0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                HeadsetColor.usbC.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            },
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                            modifier = Modifier.size(56.dp, 52.dp).semantics { contentDescription = name },
-                        ) {
-                            androidx.compose.foundation.layout.Box(Modifier.size(28.dp).background(c.color(isAppDark()), CircleShape)
-                                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), CircleShape))
-                        }
+                // Loose swatches, not a switch with fixed places: Material's standard group, where the neighbours give way.
+                ButtonGroup(overflowIndicator = {}, modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth()) {
+                    HeadsetColor.usbC.forEach { c ->
+                        customItem(buttonGroupContent = {
+                            val name = stringResource(c.title())
+                            val presses = remember { MutableInteractionSource() }
+                            FilledTonalToggleButton(
+                                checked = c == shown, enabled = !writing,
+                                onCheckedChange = {
+                                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
+                                    choice = c; written = false; failure = null
+                                },
+                                shapes = ToggleButtonDefaults.shapesFor(52.dp),
+                                contentPadding = PaddingValues(0.dp),
+                                interactionSource = presses,
+                                modifier = Modifier.weight(1f).animateWidth(presses).height(52.dp).semantics { contentDescription = name },
+                            ) {
+                                Box(Modifier.size(28.dp).background(c.color(isAppDark()), CircleShape)
+                                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), CircleShape))
+                            }
+                        }, menuContent = {})
                     }
                 }
                 SwapText(stringResource(shown.title()), shown, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
