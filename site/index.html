@@ -148,7 +148,7 @@
       .card .meta { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 9px; }
       .card .meta span { font-size: .88rem; color: var(--text); background: rgba(255,255,255,0.06); border-radius: 999px; padding: 6px 13px; }
       .card-media { display: flex; justify-content: center; }
-      .card-media.phone img { width: auto; max-height: min(480px, 54vh); border-radius: 30px; box-shadow: 0 50px 80px -48px rgba(0,0,0,0.95); }
+      .card-media.phone img, .card-media.phone video { width: auto; max-height: min(480px, 54vh); border-radius: 30px; box-shadow: 0 50px 80px -48px rgba(0,0,0,0.95); }
 
       /* feature 5 device cluster with depth */
       .cluster { position: relative; width: 100%; height: clamp(300px, 34vh, 430px); }
@@ -174,7 +174,7 @@
       .paddle svg { width: 17px; height: 17px; }
       @media (max-width: 720px) {
         .card-inner { grid-template-columns: 1fr; gap: 28px; }
-        .card-media.phone img { max-height: 370px; }
+        .card-media.phone img, .card-media.phone video { max-height: 370px; }
       }
 
       /* ---- CTA band ---- */
@@ -230,6 +230,16 @@
               ents.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add("is-visible"); io.unobserve(x.target); } });
             }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
             els.forEach(function (e) { io.observe(e); });
+          }
+
+          // Card videos play only while they can be seen; with reduced motion the poster stays.
+          if (!reduce && "IntersectionObserver" in window) {
+            var vio = new IntersectionObserver(function (ents) {
+              ents.forEach(function (x) {
+                if (x.isIntersecting) { var p = x.target.play(); if (p) p.catch(function () {}); } else x.target.pause();
+              });
+            }, { threshold: 0.5 });
+            document.querySelectorAll(".card video").forEach(function (v) { vio.observe(v); });
           }
 
           // Gallery: native scroll-snap does the magnetic snapping. We drive
@@ -406,6 +416,18 @@
                 <div class="meta"><span>Simple + parametric</span><span>±12 dB</span><span>On-device slots</span></div>
               </div>
               <div class="card-media phone"><img src="./assets/img/ios-editor-parametric.png" alt="FlyEQ parametric equalizer" loading="lazy" /></div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-inner">
+              <div>
+                <span class="eyebrow">Describe your sound</span>
+                <h3>Just say what you want to hear</h3>
+                <p>&ldquo;A bit more bass, less harsh S sounds.&rdquo; FlyEQ shows what it understood, plays it on your earbuds and lets you make it gentler or take it back.</p>
+                <div class="meta"><span>English + German</span><span>Runs on the device</span><span>Undo</span></div>
+              </div>
+              <div class="card-media phone"><video src="./assets/img/describe.mp4" poster="./assets/img/describe-poster.jpg" width="720" height="1566" muted loop playsinline preload="none" aria-label="Typing a wish in FlyEQ and applying the change to the equalizer"></video></div>
             </div>
           </article>
 

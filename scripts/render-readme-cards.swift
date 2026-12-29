@@ -173,9 +173,9 @@ MainActor.assumeIsolated {
     write(Banner(), "banner")
     write(Banner(rounded: false), "social-preview")
     // One card per README section, each with the curve of one of the demo EQs.
-    write(Card(eyebrow: "New in 0.8", title: "Made for your ears", line: "Personal Tuning and Find my sound",
+    write(Card(eyebrow: "Highlights", title: "Made for your ears", line: "Describe it, find it, tune it to your hearing",
                curve: response([(60, 2.5, 1.2), (3000, 3.5, 1.0), (10000, 2.0, 1.2)])), "card-new")
-    write(Card(eyebrow: "iPhone", title: "In your pocket", line: "Liquid Glass, widgets and the Dynamic Island",
+    write(Card(eyebrow: "iPhone", title: "In your pocket", line: "Liquid Glass, everything on one screen",
                curve: response([(70, 4.5, 1.3), (900, -1.5, 1.4), (9000, 3.0, 1.4)])), "card-iphone")
     write(Card(eyebrow: "Mac", title: "In your menu bar", line: "There is no official app, so here is one",
                curve: response([(120, -2.0, 1.5), (2200, 4.5, 1.1), (8000, -1.0, 1.5)])), "card-mac")

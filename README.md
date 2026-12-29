@@ -39,8 +39,10 @@ Your earbuds stay connected as headphones as usual; FlyEQ only adds a control ch
 
 <a name="new"></a>
 <p align="center">
-  <img src="docs/images/card-new.png" alt="New in 0.8: made for your ears" width="100%">
+  <img src="docs/images/card-new.png" alt="Highlights: made for your ears" width="100%">
 </p>
+
+**💬 Describe your sound.** Say it in plain words, in English or German: "a bit more bass, less harsh S sounds", or "I like Pure Voice, but less shrill". FlyEQ shows what it understood, asks when it is unsure, and plays it on your earbuds before you keep it. Every change stays listed in the EQ, so you can make it gentler, reword it or take it back. All of it is understood on the device.
 
 **👂 Personal Tuning.** A hearing test of a few minutes, right through your earbuds. FlyEQ then gently lifts the pitches you heard less well, as a layer on top of every EQ, so you keep the sound you like. A slider sets how much; switch it off to compare. EQs saved on the earbuds take it along. It is never part of a shared preset, and it is not a medical test.
 
@@ -49,9 +51,9 @@ Your earbuds stay connected as headphones as usual; FlyEQ only adds a control ch
 **✨ Native, down to the details.** Rebuilt screen by screen: Liquid Glass on iPhone and Mac with sheets that zoom out of the button you tapped, Material 3 Expressive on Android with predictive back and a two-column layout for tablets and foldables. Each platform uses its own controls, motion and haptics.
 
 <p align="center">
-  <img src="docs/images/ios-find-my-sound-result.png" alt="Find my sound: the result as an EQ" width="30%">
+  <img src="docs/images/ios-describe.webp" alt="Describe a change: typing a wish, seeing what FlyEQ understood, applying it" width="30%">
   &nbsp;
-  <img src="docs/images/ios-settings.png" alt="Settings › Sound" width="30%">
+  <img src="docs/images/ios-find-my-sound-result.png" alt="Find my sound: the result as an EQ" width="30%">
 </p>
 
 <a name="iphone"></a>
@@ -76,10 +78,6 @@ Start from a factory tuning as your **sound base** and shape it from there. Ever
   <img src="docs/images/ios-editor-10band.png" alt="10-band mode" width="30%">
   <img src="docs/images/ios-editor-parametric.png" alt="Parametric mode" width="30%">
 </p>
-
-### Describe your sound
-
-Say it in plain words, in English or German: "too much bass", "vocals too shrill", or "I like Pure Voice, but less shrill". FlyEQ shows what it understood and plays it on your earbuds before you keep it. Everything is understood on the device.
 
 ### Saved on the earbuds
 
