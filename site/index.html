@@ -126,6 +126,7 @@
         .cap-stack { position: relative; min-height: 320px; }
         .story-cap { position: absolute; inset: 0; justify-content: center; opacity: 0; will-change: opacity, transform; }
         .story-device { will-change: transform; }
+        .story.flip .story-device { order: -1; }
       }
 
       /* ---- Features: native scroll-snap gallery ---- */
@@ -148,7 +149,7 @@
       .card .meta { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 9px; }
       .card .meta span { font-size: .88rem; color: var(--text); background: rgba(255,255,255,0.06); border-radius: 999px; padding: 6px 13px; }
       .card-media { display: flex; justify-content: center; }
-      .card-media.phone img, .card-media.phone video { width: auto; max-height: min(480px, 54vh); border-radius: 30px; box-shadow: 0 50px 80px -48px rgba(0,0,0,0.95); }
+      .card-media.phone img { width: auto; max-height: min(480px, 54vh); border-radius: 30px; box-shadow: 0 50px 80px -48px rgba(0,0,0,0.95); }
 
       /* feature 5 device cluster with depth */
       .cluster { position: relative; width: 100%; height: clamp(300px, 34vh, 430px); }
@@ -174,7 +175,7 @@
       .paddle svg { width: 17px; height: 17px; }
       @media (max-width: 720px) {
         .card-inner { grid-template-columns: 1fr; gap: 28px; }
-        .card-media.phone img, .card-media.phone video { max-height: 370px; }
+        .card-media.phone img { max-height: 370px; }
       }
 
       /* ---- CTA band ---- */
@@ -232,16 +233,6 @@
             els.forEach(function (e) { io.observe(e); });
           }
 
-          // Card videos play only while they can be seen; with reduced motion the poster stays.
-          if (!reduce && "IntersectionObserver" in window) {
-            var vio = new IntersectionObserver(function (ents) {
-              ents.forEach(function (x) {
-                if (x.isIntersecting) { var p = x.target.play(); if (p) p.catch(function () {}); } else x.target.pause();
-              });
-            }, { threshold: 0.5 });
-            document.querySelectorAll(".card video").forEach(function (v) { vio.observe(v); });
-          }
-
           // Gallery: native scroll-snap does the magnetic snapping. We drive
           // the paddles and the dot indicator only.
           var g = document.getElementById("gallery");
@@ -278,15 +269,17 @@
           }
 
           // Pinned scroll storytelling (Apple's signature) — desktop + motion only.
-          var story = document.getElementById("story");
-          if (story) {
+          // Each .story scrubs its clip (data-src). A clip with data-loop plays by itself on small screens instead.
+          [].slice.call(document.querySelectorAll(".story")).forEach(function (story) {
             var dev = story.querySelector(".story-device");
             var caps = [].slice.call(story.querySelectorAll(".story-cap"));
             var vid = story.querySelector(".story-video");
-            var vdur = 0, vready = false;
+            var wmMotion = matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)");
+            var vdur = 0, vready = false, near = false, seen = false, loaded = null;
             if (vid) {
               vid.muted = true;
               var tryReady = function () {
+                if (loaded !== "scrub") return;
                 if (!vready && vid.seekable && vid.seekable.length && vid.seekable.end(vid.seekable.length - 1) > 0.1) {
                   vdur = vid.duration || vdur; vready = true; storyUpd();
                 }
@@ -295,16 +288,36 @@
               vid.addEventListener("canplay", tryReady);
               vid.addEventListener("canplaythrough", tryReady);
               vid.addEventListener("seeked", tryReady);
-              // Load the clip as an in-memory blob so it is fully seekable even if
-              // the server does not support HTTP range requests (needed for scrubbing).
-              var srcUrl = vid.getAttribute("data-src");
-              if (window.fetch && srcUrl) {
-                fetch(srcUrl).then(function (r) { return r.blob(); }).then(function (b) {
-                  vid.src = URL.createObjectURL(b); vid.load();
-                }).catch(function () { vid.src = srcUrl; vid.load(); });
-              } else if (srcUrl) { vid.src = srcUrl; vid.load(); }
+              // Only the clip this screen needs, and only once the story comes near; otherwise the poster stays.
+              var setUp = function () {
+                var kind = wmMotion.matches ? "scrub" : (!reduce && vid.getAttribute("data-loop") ? "loop" : null);
+                if (!near || !kind) { vid.pause(); return; }
+                if (kind !== loaded) {
+                  loaded = kind; vready = false; vdur = 0;
+                  vid.pause(); vid.loop = kind === "loop";
+                  var srcUrl = vid.getAttribute(kind === "loop" ? "data-loop" : "data-src");
+                  if (kind === "loop" || !window.fetch) { vid.src = srcUrl; vid.load(); }
+                  else {
+                    // Load the clip as an in-memory blob so it is fully seekable even if
+                    // the server does not support HTTP range requests (needed for scrubbing).
+                    fetch(srcUrl).then(function (r) { return r.blob(); }).then(function (b) { return URL.createObjectURL(b); })
+                      .catch(function () { return srcUrl; })
+                      .then(function (u) { if (loaded === "scrub") { vid.src = u; vid.load(); } });
+                  }
+                }
+                if (kind === "loop") {
+                  if (seen) { var pl = vid.play(); if (pl) pl.catch(function () {}); } else vid.pause();
+                }
+              };
+              if ("IntersectionObserver" in window) {
+                new IntersectionObserver(function (e, o) {
+                  if (e[e.length - 1].isIntersecting) { near = true; o.disconnect(); setUp(); }
+                }, { rootMargin: "150% 0px" }).observe(story);
+                new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; setUp(); }, { threshold: 0.5 }).observe(vid);
+              } else { near = seen = true; }
+              if (wmMotion.addEventListener) wmMotion.addEventListener("change", setUp);
+              setUp();
             }
-            var wmMotion = matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)");
             var seg = [[0.0, 0.28], [0.26, 0.74], [0.72, 1.0]];
             var sTick = false;
             function storyUpd() {
@@ -312,7 +325,7 @@
               if (!wmMotion.matches) {
                 if (dev) dev.style.transform = "";
                 caps.forEach(function (c) { c.style.opacity = ""; c.style.transform = ""; });
-                if (vid && vready && vid.currentTime > 0.05) { try { vid.currentTime = 0; } catch (e) {} }
+                if (loaded === "scrub" && vready && vid.currentTime > 0.05) { try { vid.currentTime = 0; } catch (e) {} }
                 return;
               }
               var dist = story.offsetHeight - window.innerHeight;
@@ -332,7 +345,7 @@
             addEventListener("scroll", onStory, { passive: true });
             addEventListener("resize", onStory, { passive: true });
             storyUpd();
-          }
+          });
         }
         if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
       })();
@@ -399,6 +412,23 @@
         </div>
       </section>
 
+      <!-- Pinned scroll story: describe a change in plain words -->
+      <section class="story flip" id="describe">
+        <div class="story-pin">
+          <div class="story-inner wrap">
+            <div class="story-text">
+              <span class="eyebrow">Describe your sound</span>
+              <div class="cap-stack">
+                <div class="story-cap"><h3>Just say it.</h3><p>Type what you miss or what bothers you, in plain English or German.</p></div>
+                <div class="story-cap"><h3>See what it understood.</h3><p>Every part of your wish becomes a change you hear right away. Make it gentler or stronger.</p></div>
+                <div class="story-cap"><h3>Change your mind.</h3><p>Each change stays listed in the EQ. Switch it off, reword it or take it back.</p></div>
+              </div>
+            </div>
+            <div class="story-device"><video class="story-video" data-src="./assets/img/describe-stages.mp4" data-loop="./assets/img/describe.mp4" poster="./assets/img/describe-poster.jpg" muted playsinline preload="none" aria-label="FlyEQ: typing a wish, seeing what it understood, and the change listed in the equalizer"></video></div>
+          </div>
+        </div>
+      </section>
+
       <!-- Features gallery -->
       <section class="feat" id="features">
         <div class="wrap feat-head reveal">
@@ -416,18 +446,6 @@
                 <div class="meta"><span>Simple + parametric</span><span>±12 dB</span><span>On-device slots</span></div>
               </div>
               <div class="card-media phone"><img src="./assets/img/ios-editor-parametric.png" alt="FlyEQ parametric equalizer" loading="lazy" /></div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-inner">
-              <div>
-                <span class="eyebrow">Describe your sound</span>
-                <h3>Just say what you want to hear</h3>
-                <p>&ldquo;A bit more bass, less harsh S sounds.&rdquo; FlyEQ shows what it understood, plays it on your earbuds and lets you make it gentler or take it back.</p>
-                <div class="meta"><span>English + German</span><span>Runs on the device</span><span>Undo</span></div>
-              </div>
-              <div class="card-media phone"><video src="./assets/img/describe.mp4" poster="./assets/img/describe-poster.jpg" width="720" height="1566" muted loop playsinline preload="none" aria-label="Typing a wish in FlyEQ and applying the change to the equalizer"></video></div>
             </div>
           </article>
 
