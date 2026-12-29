@@ -142,7 +142,8 @@ final class BassFix {
         await performWrite(fixed: fixed, model)
         isWriting = false
         // Also after a failure: a curve that was held back meanwhile goes out now.
-        await model.limiterWritten(turnedOn: outcome == .done(fixed: true))
+        let written: Bool? = if case .done(let fixed) = outcome { fixed } else { nil }
+        await model.limiterWritten(fixed: written)
     }
 
     private func performWrite(fixed: Bool, _ model: AppModel) async {
@@ -246,10 +247,11 @@ private extension MusicLimiterStep {
 extension AppModel {
     /// A write to the limiter ended. The headphones use the new limit only after a restart, so EQs keep the level for
     /// the old one until the next connection reads it (`readMusicLimit`): no jump in volume while music plays.
-    /// The fix only helps with headroom, so Clean Bass goes on with it (its switch stays free).
-    func limiterWritten(turnedOn: Bool) async {
+    /// The fix only helps with headroom, so Clean Bass goes on with it, and off with the way back: without the fix it
+    /// costs a lot of loudness (its switch stays free). `fixed`: what was written, nil after a failure.
+    func limiterWritten(fixed: Bool?) async {
         if musicLimit == nil { await readMusicLimit() }
-        if turnedOn, !cleanBass { setCleanBass(true) } else { applyHearing() }
+        if let fixed, fixed != cleanBass { setCleanBass(fixed) } else { applyHearing() }
     }
 }
 

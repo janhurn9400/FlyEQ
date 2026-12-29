@@ -174,7 +174,7 @@ struct BassFixView: View {
                     }
                     if canGoBack {
                         FlashButton(title: "Restore the Factory Values", confirm: "Restore Now",
-                                    note: "Puts the original 16 bytes back on both ear cups and checks them. Your EQs stay.",
+                                    note: "Puts the original 16 bytes back on both ear cups, checks them and turns off Clean Bass: your EQs play louder then. They stay as they are.",
                                     symbol: "arrow.uturn.backward", color: AppColor.accent) { write(false) }
                             .disabled(batteryLow)
                     }

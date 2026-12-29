@@ -929,6 +929,7 @@
     <string name="collapsed">Collapsed</string>
     <string name="clean_bass">Clean Bass</string>
     <string name="clean_bass_footer">Plays your EQs just quiet enough that the headphones do not have to hold back loud bass. Your EQs, shared EQs and factory presets stay as they are.</string>
+    <string name="clean_bass_without_fix">Without the Bass Fix your EQs get much quieter this way.</string>
     <string name="clean_bass_off_title">Turn Off Clean Bass?</string>
     <string name="clean_bass_off_msg">This EQ gets about %d dB louder right away. Turn the volume down first.</string>
     <string name="turn_off">Turn Off</string>
@@ -1004,7 +1005,7 @@
     <string name="bf_flash_note">Writes the 16 bytes to both ear cups, checks them and turns on Clean Bass.</string>
     <string name="bf_restore">Restore the Factory Values</string>
     <string name="bf_restore_confirm">Restore Now</string>
-    <string name="bf_restore_note">Puts the original 16 bytes back on both ear cups and checks them. Your EQs stay.</string>
+    <string name="bf_restore_note">Puts the original 16 bytes back on both ear cups, checks them and turns off Clean Bass: your EQs play louder then. They stay as they are.</string>
     <string name="bf_flash_footer">Experimental: tested by ear on one pair of headphones so far.</string>
     <string name="bf_pre_on">Keep the headphones on and near, with both ear cups connected.</string>
     <string name="bf_pre_open">Keep FlyEQ open until it is done.</string>

@@ -927,6 +927,7 @@
     <string name="collapsed">Zugeklappt</string>
     <string name="clean_bass">Sauberer Bass</string>
     <string name="clean_bass_footer">Spielt deine EQs gerade so leise, dass die Kopfhörer lauten Bass nicht mehr zurückregeln müssen. Deine EQs, geteilte EQs und Werks-Presets bleiben, wie sie sind.</string>
+    <string name="clean_bass_without_fix">Ohne Bass-Fix werden deine EQs dadurch deutlich leiser.</string>
     <string name="clean_bass_off_title">Sauberen Bass ausschalten?</string>
     <string name="clean_bass_off_msg">Dieser EQ wird sofort etwa %d dB lauter. Stell die Lautstärke vorher leiser.</string>
     <string name="turn_off">Ausschalten</string>
@@ -1002,7 +1003,7 @@
     <string name="bf_flash_note">Schreibt die 16 Bytes auf beide Hörmuscheln, prüft sie und schaltet „Sauberer Bass“ ein.</string>
     <string name="bf_restore">Werkswerte wiederherstellen</string>
     <string name="bf_restore_confirm">Jetzt wiederherstellen</string>
-    <string name="bf_restore_note">Schreibt die originalen 16 Bytes auf beide Hörmuscheln zurück und prüft sie. Deine EQs bleiben.</string>
+    <string name="bf_restore_note">Schreibt die originalen 16 Bytes auf beide Hörmuscheln zurück, prüft sie und schaltet „Sauberer Bass“ aus: Deine EQs spielen dann lauter. Sie bleiben, wie sie sind.</string>
     <string name="bf_flash_footer">Experimentell: bisher nur an einem Paar Kopfhörer nach Gehör getestet.</string>
     <string name="bf_pre_on">Lass die Kopfhörer an und in der Nähe, beide Hörmuscheln verbunden.</string>
     <string name="bf_pre_open">Lass FlyEQ offen, bis es fertig ist.</string>

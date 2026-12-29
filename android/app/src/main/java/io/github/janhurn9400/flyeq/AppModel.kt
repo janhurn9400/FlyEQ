@@ -795,11 +795,12 @@ class AppModel(private val app: Application) {
     /**
      * A write to the limiter ended. The headphones use the new limit only after a restart, so EQs keep the level for the
      * old one until the next connection reads it ([readMusicLimit]): no jump in volume while music plays. The fix only
-     * helps with headroom, so Clean Bass goes on with it (its switch stays free).
+     * helps with headroom, so Clean Bass goes on with it, and off with the way back: without the fix it costs a lot of
+     * loudness (its switch stays free). [fixed]: what was written, null after a failure.
      */
-    internal suspend fun limiterWritten(turnedOn: Boolean) {
+    internal suspend fun limiterWritten(fixed: Boolean?) {
         if (_musicLimit.value == null) readMusicLimit()
-        if (turnedOn && !_cleanBass.value) setCleanBass(true) else applyHearing()
+        if (fixed != null && fixed != _cleanBass.value) setCleanBass(fixed) else applyHearing()
         if (DemoMode.max) demo?.let { restartDemo(it) }
     }
 

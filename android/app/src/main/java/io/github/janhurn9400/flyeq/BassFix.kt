@@ -172,7 +172,7 @@ class BassFix(private val model: AppModel, private val scope: CoroutineScope) {
                 _state.update { it.copy(isWriting = false) }
             }
             // Also after a failure: a curve that was held back meanwhile goes out now.
-            model.limiterWritten(turnedOn = _state.value.outcome == Outcome.Done(true))
+            model.limiterWritten((_state.value.outcome as? Outcome.Done)?.fixed)
         }
     }
 

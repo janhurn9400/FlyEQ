@@ -9349,6 +9349,16 @@
         }
       }
     },
+    "Without the Bass Fix your EQs get much quieter this way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Bass-Fix werden deine EQs dadurch deutlich leiser."
+          }
+        }
+      }
+    },
     "Clean Bass is on, this EQ needs no reduction": {
       "localizations": {
         "de": {
@@ -10359,12 +10369,12 @@
         }
       }
     },
-    "Puts the original 16 bytes back on both ear cups and checks them. Your EQs stay.": {
+    "Puts the original 16 bytes back on both ear cups, checks them and turns off Clean Bass: your EQs play louder then. They stay as they are.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schreibt die originalen 16 Bytes auf beide Hörmuscheln zurück und prüft sie. Deine EQs bleiben."
+            "value": "Schreibt die originalen 16 Bytes auf beide Hörmuscheln zurück, prüft sie und schaltet „Sauberer Bass“ aus: Deine EQs spielen dann lauter. Sie bleiben, wie sie sind."
           }
         }
       }

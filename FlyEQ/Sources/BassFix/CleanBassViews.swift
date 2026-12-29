@@ -41,7 +41,13 @@ struct CleanBassSection: View {
                     .transition(.opacity)
                 }
             } footer: {
-                Text("Plays your EQs just quiet enough that the headphones do not have to hold back loud bass. Your EQs, shared EQs and factory presets stay as they are.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Plays your EQs just quiet enough that the headphones do not have to hold back loud bass. Your EQs, shared EQs and factory presets stay as they are.")
+                    // Still the factory limit: that costs a lot of loudness.
+                    if (model.musicLimit ?? 0) < -1 {
+                        Text("Without the Bass Fix your EQs get much quieter this way.")
+                    }
+                }
             }
         }
     }

@@ -57,6 +57,7 @@ fun hasBassLimiter(model: AppModel): Boolean {
 fun CleanBassSection(model: AppModel) {
     if (!offersCleanBass(model)) return
     val on by model.cleanBass.collectAsStateWithLifecycle()
+    val limit by model.musicLimit.collectAsStateWithLifecycle()
     var louder by remember { mutableStateOf<Int?>(null) }
     fun set(value: Boolean) {
         // How much louder what plays now gets when the switch goes off.
@@ -73,7 +74,9 @@ fun CleanBassSection(model: AppModel) {
                 modifier = Modifier.toggleable(on, role = Role.Switch) { set(it) },
             ) { Text(stringResource(R.string.clean_bass)) }
         }
-        Text(stringResource(R.string.clean_bass_footer), style = MaterialTheme.typography.bodySmall,
+        // Still the factory limit: that costs a lot of loudness.
+        val quiet = if ((limit ?: 0.0) < -1) " " + stringResource(R.string.clean_bass_without_fix) else ""
+        Text(stringResource(R.string.clean_bass_footer) + quiet, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
     }
     louder?.let { db ->
