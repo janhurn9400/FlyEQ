@@ -74,6 +74,7 @@ struct CleanBassNote: View {
                 .contentTransition(.numericText(value: Double(db)))
                 .animation(.smooth, value: db)
                 .animation(.smooth, value: later)
+                .geometryGroup()   // moves with the page as one piece
         }
     }
 }

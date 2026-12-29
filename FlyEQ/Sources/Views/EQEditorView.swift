@@ -258,7 +258,9 @@ struct EQEditorView: View {
             Text(eq.mode.summary)
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
-                .transaction { $0.animation = nil }
+                .fixedSize(horizontal: false, vertical: true)
+                // The words fade; switching the animation off here made the line jump ahead of everything around it.
+                .contentTransition(.opacity)
         }
     }
 
@@ -348,7 +350,7 @@ struct EQEditorView: View {
             Image(systemName: text == nil ? "info.circle" : "waveform")
         }
         .foregroundStyle(.secondary)
-        .transaction { $0.animation = nil }
+        .contentTransition(.opacity)
     }
 
     private func resetRow(_ eq: CustomEQ) -> some View {
@@ -626,6 +628,8 @@ struct EQGraph: View {
             }
         }
         .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.2), value: response)
+        // The spring is for the curve alone: when the page moves, grid and points stay on their card.
+        .geometryGroup()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("EQ curve")
     }
