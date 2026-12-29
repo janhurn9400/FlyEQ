@@ -3,7 +3,8 @@ package io.github.janhurn9400.flyeq.race
 // Transparency (passthrough) level: Airoha's ANC runtime gain, `0x0E06` sub `0F`, read back with `0x0901` module 7.
 // Traced in the AB1571AM firmware and verified with the CLI on 2026-12-16 (docs/protocol.md, "Approved write
 // commands"). The command only changes RAM; the buds store the value in NVKEY 0xE1E0 when they power off, so the level
-// survives a restart by design. Mirror of RaceKit/TransparencyGain.swift; fixtures: shared/fixtures/transparency-gain.json.
+// survives a restart by design. The Max V3 TB (AB1562E) takes the same command, verified on 2026-12-29 at -600, -300,
+// +300 and +600, but forgets the level in the case, so the app keeps it and sets it again. Mirror of RaceKit/TransparencyGain.swift; fixtures: shared/fixtures/transparency-gain.json.
 
 object TransparencyGain {
     /** `0x0E06` RACE_ANC; only sub `0F` (runtime gain) is ever sent. */
@@ -18,8 +19,26 @@ object TransparencyGain {
     /** Where the slider snaps: standard, clearer, clearest. */
     val detents = listOf(0, 300, 600)
 
-    /** Chips whose firmware was traced for this command. Other AB157x builds may differ, so they get no slider. */
-    fun isSupported(chip: ChipInfo?): Boolean = chip?.name?.uppercase()?.startsWith("AB1571") == true
+    /**
+     * Earbuds whose firmware was traced for this command. Other builds may differ, so they get no slider.
+     * [info]: the `0x2100/09` answer.
+     */
+    fun isSupported(chip: ChipInfo?, info: ByteArray?): Boolean =
+        chip?.name?.uppercase()?.startsWith("AB1571") == true || forgetsLevel(chip, info)
+
+    /**
+     * The Max V3 TB (project 0x81 on an AB1562). It does not keep the level itself, and the command changes the level
+     * of whichever mode runs, noise cancelling included.
+     */
+    fun forgetsLevel(chip: ChipInfo?, info: ByteArray?): Boolean =
+        chip != null && info != null && info.size > 1 && chip.name.uppercase().startsWith("AB1562") && info.u8(1) == 0x81
+
+    /**
+     * The level to set again on earbuds that forgot it, else null. [kept]: the user's choice, [reads]: what the
+     * earbuds report. An unread level is no reason to send anything.
+     */
+    fun toRestore(kept: Int?, reads: Int?, mode: NoiseControl?): Int? =
+        kept?.takeIf { reads != null && isAllowed(it) && it != reads && mode == NoiseControl.TRANSPARENCY }
 
     fun isAllowed(centi: Int): Boolean = centi in range && centi % STEP == 0
 

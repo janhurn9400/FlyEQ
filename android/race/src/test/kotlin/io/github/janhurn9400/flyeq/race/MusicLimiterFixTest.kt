@@ -293,4 +293,21 @@ class MusicLimiterFixTest {
         try { s.setHeadsetColor(HeadsetColor.GREEN); fail() } catch (_: BudsError.Rejected) {}
         for (v in 0..255) assertEquals(v in 5..9, OutgoingGuard.check(FlyccCommand.set(27, v)).allowed)
     }
+
+    // ---- The transparency level
+
+    @Test fun transparencyLevelOnlyInTransparency() = runTest {
+        val (s, b) = max(7)
+        b.settings[DeviceSettings.NOISE_CONTROL_INDEX] = 3
+        s.refresh()
+        assertTrue(s.state.value.forgetsTransparencyGain)
+        s.setTransparencyGain(-300)
+        assertEquals(-300, s.state.value.transparencyGain)
+        assertTrue(b.written.any { it.contentEquals(hex("055a0700060e000fd4fe02")) })
+        // Switched to noise cancelling on the headphones, which the session has not heard yet: nothing goes out.
+        b.settings[DeviceSettings.NOISE_CONTROL_INDEX] = 2
+        val before = b.written.size
+        try { s.setTransparencyGain(600); fail() } catch (_: BudsError.Rejected) {}
+        assertFalse(b.written.drop(before).any { it[4].toInt() == 0x06 && it[5].toInt() == 0x0E })
+    }
 }

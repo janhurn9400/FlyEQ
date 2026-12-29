@@ -49,10 +49,40 @@ struct TransparencyGainTests {
     }
 
     @Test func supportedChips() {
-        #expect(TransparencyGain.isSupported(chip: ChipInfo(name: "AB1571AM_Earbuds")))
-        #expect(!TransparencyGain.isSupported(chip: ChipInfo(name: "AB1562E")))
-        #expect(!TransparencyGain.isSupported(chip: nil))
+        #expect(TransparencyGain.isSupported(chip: ChipInfo(name: "AB1571AM_Earbuds"), info: nil))
+        for info: [UInt8]? in [nil, [0x09], [0x09, 0x80], [0x09, 0x45]] {
+            #expect(!TransparencyGain.isSupported(chip: ChipInfo(name: "AB1562E"), info: info))
+        }
+        #expect(TransparencyGain.isSupported(chip: ChipInfo(name: "AB1562E"), info: [0x09, 0x81]))
+        #expect(!TransparencyGain.forgetsLevel(chip: ChipInfo(name: "AB1571AM_Earbuds"), info: [0x09, 0x81]))
+        #expect(!TransparencyGain.isSupported(chip: nil, info: [0x09, 0x81]))
         #expect(TransparencyGain.label(300) == "+3 dB")
         #expect(TransparencyGain.label(-600) == "-6 dB")
+    }
+
+    @Test func setsAForgottenLevelAgain() {
+        #expect(TransparencyGain.toRestore(kept: 300, reads: 0, mode: .transparency) == 300)
+        #expect(TransparencyGain.toRestore(kept: 300, reads: 300, mode: .transparency) == nil)
+        #expect(TransparencyGain.toRestore(kept: 300, reads: nil, mode: .transparency) == nil)
+        #expect(TransparencyGain.toRestore(kept: nil, reads: 300, mode: .transparency) == nil)
+        #expect(TransparencyGain.toRestore(kept: 50, reads: 0, mode: .transparency) == nil)
+        for mode in [NoiseControl.off, .anc, .adaptive, nil] {
+            #expect(TransparencyGain.toRestore(kept: 300, reads: 0, mode: mode) == nil)
+        }
+    }
+
+    @MainActor @Test func onTheMaxOnlyInTransparency() async throws {
+        let (s, buds) = HeadsetColorTests.max(color: 7)
+        buds.settings[9] = 3
+        try await s.refresh()
+        #expect(s.supportsTransparencyGain && s.forgetsTransparencyGain)
+        try await s.setTransparencyGain(-300)
+        #expect(s.transparencyGain == -300)
+        #expect(buds.written.contains(hex("055a0700060e000fd4fe02")))
+        // Switched to noise cancelling on the headphones, which the session has not heard yet: nothing goes out.
+        buds.settings[9] = 2
+        let before = buds.written.count
+        await #expect(throws: BudsError.rejected) { try await s.setTransparencyGain(600) }
+        #expect(!buds.written[before...].contains { $0[4] == 0x06 && $0[5] == 0x0E })
     }
 }

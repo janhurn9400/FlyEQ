@@ -552,8 +552,8 @@ private struct AudioLinkRow: View {
 // MARK: - Transparency level
 
 /// Transparency level (`TransparencyGain`): −6 … +6 dB in 1 dB steps, snapping to Standard (0), Clearer (+3) and
-/// Clearest (+6) with a firmer haptic there. Written when the slider is released. Lives in Settings (set once, the buds
-/// keep it); changeable only while transparency is on, because the buds apply the gain to the mode that plays.
+/// Clearest (+6) with a firmer haptic there. Written when the slider is released. Lives in Settings (set once: the
+/// buds keep it, or FlyEQ does for the Max V3 TB); changeable only while transparency is on, because the buds apply the gain to the mode that plays.
 struct TransparencyLevelSlider: View {
     @Environment(AppModel.self) private var model
     @State private var dragging: Double?
@@ -563,7 +563,7 @@ struct TransparencyLevelSlider: View {
     private static let snapRadius = 0.75
     private static let range = Double(TransparencyGain.range.lowerBound) / 100...Double(TransparencyGain.range.upperBound) / 100
 
-    private var stored: Double? { model.session.transparencyGain.map { Double($0) / 100 } }
+    private var stored: Double? { model.transparencyLevel.map { Double($0) / 100 } }
     /// While dragging the finger's value, while writing the value on its way (so the thumb does not jump back to the
     /// old one until the buds confirm), else what the buds report.
     private var shown: Double { dragging ?? model.pendingTransparency.map { Double($0) / 100 } ?? stored ?? 0 }
@@ -619,6 +619,12 @@ struct TransparencyLevelSlider: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
+            if model.session.forgetsTransparencyGain {
+                Text("The headphones forget this level in the case. FlyEQ sets it again while it is connected.")
+                    .font(.app(.caption))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .animation(.smooth, value: shown)
         .sensoryFeedback(trigger: shown) { _, new in

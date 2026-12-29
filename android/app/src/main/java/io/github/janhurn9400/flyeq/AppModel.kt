@@ -42,6 +42,7 @@ import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.StockCurve
 import io.github.janhurn9400.flyeq.race.SoundAxes
 import io.github.janhurn9400.flyeq.race.ToneEQ
+import io.github.janhurn9400.flyeq.race.TransparencyGain
 import io.github.janhurn9400.flyeq.race.hex
 import io.github.janhurn9400.flyeq.race.hexBytes
 import io.github.janhurn9400.flyeq.race.NoiseControl
@@ -316,8 +317,11 @@ class AppModel(private val app: Application) {
             buds.combine(_showsConnected) { b, shown -> shown && b.isReady && b.supportsTransparencyGain }
                 .distinctUntilChanged().filter { it }.collect {
                 session.readTransparencyGain()
+                failedRestores = 0
+                keepTransparencyLevel()
             }
         }
+        session.onSettings = ::keepTransparencyLevel
     }
 
     fun start() {
@@ -2221,11 +2225,57 @@ class AppModel(private val app: Application) {
         prefs.edit().putString(preset.name, data.hex()).apply()
     }
 
-    /** The transparency level slider (Settings): on chips whose firmware has it (AB1571). */
+    /** The transparency level slider (Settings): on earbuds whose firmware has it (AB1571, Max V3 TB). */
     fun showsTransparencyLevel(s: BudsState): Boolean = canWrite(s) && s.supportsTransparencyGain
+
+    /** The level these earbuds report, or while transparency is off the one FlyEQ will set again. */
+    fun transparencyLevel(s: BudsState): Int? =
+        if (s.forgetsTransparencyGain && s.noiseControl != NoiseControl.TRANSPARENCY && s.transparencyGain != null) {
+            store.transparencyLevel ?: s.transparencyGain
+        } else s.transparencyGain
 
     /** Picked while another level was being written; sent right after it. */
     private var queuedTransparency: Int? = null
+    /** Levels in a row that could not be set again: after a few FlyEQ stops asking until the next connection. */
+    private var failedRestores = 0
+
+    /**
+     * The Max V3 TB forgets the level in the case: whenever its settings were read and transparency plays, the level is
+     * checked and set again if needed. Quiet when it fails; the next read of the settings tries again.
+     */
+    private fun keepTransparencyLevel() {
+        val s = buds.value
+        if (!canWrite(s) || !s.forgetsTransparencyGain || s.noiseControl != NoiseControl.TRANSPARENCY) return
+        if (_pendingTransparency.value != null || failedRestores >= 3) return
+        val kept = store.transparencyLevel ?: return
+        _pendingTransparency.value = kept
+        viewModelScope.launch {
+            try {
+                // Just switched to: let the mode start first.
+                kotlinx.coroutines.delay(700)
+                val reads = session.readTransparencyGain()
+                val now = buds.value
+                if (canWrite(now) && queuedTransparency == null) {
+                    TransparencyGain.toRestore(kept, reads, now.noiseControl)?.let {
+                        session.setTransparencyGain(it)
+                        failedRestores = 0
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Switched to another mode meanwhile is no failure.
+                if (buds.value.noiseControl == NoiseControl.TRANSPARENCY) failedRestores += 1
+            } finally {
+                transparencyWritten()
+            }
+        }
+    }
+
+    private fun transparencyWritten() {
+        _pendingTransparency.value = null
+        queuedTransparency?.let { queuedTransparency = null; setTransparencyGain(it) }
+    }
 
     fun setTransparencyGain(centi: Int) {
         // Only in transparency: the buds apply the gain to the mode that plays.
@@ -2238,16 +2288,20 @@ class AppModel(private val app: Application) {
         }
         if (centi == buds.value.transparencyGain) return
         _pendingTransparency.value = centi
+        val store = store // the profile it was chosen for
         viewModelScope.launch {
             try {
                 session.setTransparencyGain(centi)
+                if (buds.value.forgetsTransparencyGain) {
+                    store.transparencyLevel = centi.takeIf { it != 0 }
+                    failedRestores = 0
+                }
                 _error.value = null
             } catch (e: Exception) {
                 report(e)
                 session.readTransparencyGain()
             } finally {
-                _pendingTransparency.value = null
-                queuedTransparency?.let { queuedTransparency = null; setTransparencyGain(it) }
+                transparencyWritten()
             }
         }
     }

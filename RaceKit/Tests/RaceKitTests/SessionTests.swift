@@ -19,6 +19,7 @@ final class MockBuds: RaceTransport {
     var peqFrames: [[UInt8]] = []
     var chipName = "AB1571AM_Earbuds"  // NVKEY 0x1002, as the real buds report it
     var nvkeys: [UInt16: [UInt8]] = [:]  // further NVKEY values (anything else answers [0])
+    var transparencyGain: [UInt8] = [0, 0]  // 0x0E06 0F / 0x0901 module 7
     var group = 1                         // 0x0900 / 0x0901 EQ group
     var failWritesTo: UInt16?             // simulate a 0x0A01 that is refused for this key
     var failPartnerWritesTo: UInt16?      // the same on the second cup
@@ -92,6 +93,10 @@ final class MockBuds: RaceTransport {
             settings[10] = settings[10] & 0xF0 | UInt8(group - 1)
             showOldLayoutGroup()
             answer([0, 0, 0]); return
+        case TransparencyGain.ancID:
+            transparencyGain = Array(p.payload[2...3])
+            answer([0, 0x0F] + transparencyGain + [2, 2]); return
+        case RaceID.eqCurrent where p.payload == [7, 0]: answer([7, 0, 0] + transparencyGain); return
         case RaceID.eqCurrent: answer([0, 0, 0, UInt8(group)]); return
         case RaceID.targets: answer(targets); return
         default: break

@@ -215,6 +215,8 @@ class DemoBuds(
 
     fun disconnect() {
         isReady = false
+        // The Max V3 TB forgets the level.
+        if (TransparencyGain.forgetsLevel(ChipInfo(chipName), info)) transparencyGain = bytesOf(0, 0)
         listener?.onDisconnect()
     }
 

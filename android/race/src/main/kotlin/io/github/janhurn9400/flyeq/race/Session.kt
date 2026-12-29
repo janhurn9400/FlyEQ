@@ -135,8 +135,10 @@ data class BudsState(
 ) {
     val isBES: Boolean get() = chip?.name == BesControl.CHIP_NAME
     val noiseControl: NoiseControl? get() = settings?.noiseControl
-    /** Whether this chip has the transparency level (firmware traced: AB1571 only). */
-    val supportsTransparencyGain: Boolean get() = TransparencyGain.isSupported(chip)
+    /** Whether these earbuds have the transparency level (firmware traced: AB1571 and the Max V3 TB). */
+    val supportsTransparencyGain: Boolean get() = TransparencyGain.isSupported(chip, deviceInfo)
+    /** They forget the level (in the case), so the app has to keep it. */
+    val forgetsTransparencyGain: Boolean get() = TransparencyGain.forgetsLevel(chip, deviceInfo)
 
     /** The factory preset playing; null while a custom slot plays. */
     val eqPreset: EQPreset?
@@ -306,6 +308,9 @@ class BudsSession(
         try { task.await() } finally { if (batteryTask === task) batteryTask = null }
     }
 
+    /** Called after each read of the settings: when something changed, and with every keep-alive. */
+    var onSettings: (() -> Unit)? = null
+
     suspend fun readSettings(): DeviceSettings {
         bes?.let { bes ->
             val state = bes.readState() ?: throw BudsError.Timeout
@@ -318,6 +323,7 @@ class BudsSession(
         if (msg.settings.eqSelection == 1 && _state.value.hasOldLayoutSlotSaved) {
             runCatching { readEQSelection() }.getOrNull()?.let { group -> _state.update { it.copy(playingGroup = group) } }
         }
+        onSettings?.invoke()
         return msg.settings
     }
 
@@ -362,9 +368,11 @@ class BudsSession(
         return g
     }
 
-    /** Sets the transparency level (RAM; the buds store it on power-off) and verifies it by reading it back. */
+    /** Sets the transparency level (RAM; the AB1571 stores it on power-off) and verifies it by reading it back. */
     suspend fun setTransparencyGain(centi: Int) {
         checkWritable()
+        // The Max would change the noise cancelling level instead if the mode was just switched on the headphones.
+        if (_state.value.forgetsTransparencyGain) readSettings()
         // Only in transparency: the buds apply the gain to the mode that plays (and store it for that mode on power-off).
         val s = _state.value
         if (!s.supportsTransparencyGain || !TransparencyGain.isAllowed(centi) || s.noiseControl != NoiseControl.TRANSPARENCY) {

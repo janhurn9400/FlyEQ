@@ -65,6 +65,11 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
         get() = prefs.getString(key("hearing.v1"), null)?.let(HearingCompensation::parse)
         set(v) = prefs.edit().putString(key("hearing.v1"), v?.json()).apply()
 
+    /** The transparency level chosen for earbuds that forget it (Max V3 TB), 0.01 dB; null = standard. */
+    var transparencyLevel: Int?
+        get() = key("transparencyLevel").let { if (prefs.contains(it)) prefs.getInt(it, 0) else null }
+        set(v) = prefs.edit().apply { if (v == null) remove(key("transparencyLevel")) else putInt(key("transparencyLevel"), v) }.apply()
+
     /** Clean Bass: EQs play quiet enough to stay below the headphones' music limiter ([AppModel.cleanBass]). */
     var cleanBass: Boolean
         get() = prefs.getBoolean(key("cleanBass"), false)
@@ -201,6 +206,6 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
     companion object {
         /** Everything a profile keeps here (the factory tunings sit in their own preferences, `stock@<id>`). */
         val KEYS = listOf("list.v2", "active.v2", "activeOverSelection", "hearing.v1", "cleanBass", "musicLimit",
-            "limiterBackup", "bassFixUnlocked", "bassFixSuggested")
+            "limiterBackup", "bassFixUnlocked", "bassFixSuggested", "transparencyLevel")
     }
 }

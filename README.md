@@ -189,7 +189,7 @@ With a free Apple ID, apps installed this way need a refresh in AltStore Classic
 
 - ✅ **AB1571 / AB157x:** tested, all features. These are the TigerBuilder builds the official Flycc app supports (e.g. *Pro 3 V7 TB*).
 - ✅ **Max V3 TB (AB1562E), headphones:** pick the model once in Settings, then FlyEQ offers:
-  - battery, noise control (off, ANC, transparency) and the factory presets *Z EQ*, *Ultra Bass* and *Pure Voice*
+  - battery, noise control (off, ANC, transparency), the transparency level and the factory presets *Z EQ*, *Ultra Bass* and *Pure Voice*
   - wear detection, ANC filter, game mode, wind noise (and its sensitivity) and end call, as in Flycc
   - **custom EQs, Personal Tuning and Find my sound**, live and saved on the headphones
   - Clean Bass, the headphones' colour, and an experimental [Bass Fix](docs/max-v3-bass.md) behind a warning

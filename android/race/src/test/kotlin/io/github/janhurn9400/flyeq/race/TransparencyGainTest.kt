@@ -56,10 +56,24 @@ class TransparencyGainTest {
     }
 
     @Test fun supportedChips() {
-        assertTrue(TransparencyGain.isSupported(ChipInfo("AB1571AM_Earbuds")))
-        assertFalse(TransparencyGain.isSupported(ChipInfo("AB1562E")))
-        assertFalse(TransparencyGain.isSupported(null))
+        assertTrue(TransparencyGain.isSupported(ChipInfo("AB1571AM_Earbuds"), null))
+        for (info in listOf(null, bytesOf(9), bytesOf(9, 0x80), bytesOf(9, 0x45))) {
+            assertFalse(TransparencyGain.isSupported(ChipInfo("AB1562E"), info))
+        }
+        assertTrue(TransparencyGain.isSupported(ChipInfo("AB1562E"), bytesOf(9, 0x81)))
+        assertFalse(TransparencyGain.forgetsLevel(ChipInfo("AB1571AM_Earbuds"), bytesOf(9, 0x81)))
+        assertFalse(TransparencyGain.isSupported(null, bytesOf(9, 0x81)))
         assertEquals("+3 dB", TransparencyGain.label(300))
         assertEquals("-6 dB", TransparencyGain.label(-600))
+    }
+
+    @Test fun setsAForgottenLevelAgain() {
+        val on = NoiseControl.TRANSPARENCY
+        assertEquals(300, TransparencyGain.toRestore(300, 0, on))
+        assertEquals(null, TransparencyGain.toRestore(300, 300, on))
+        assertEquals(null, TransparencyGain.toRestore(300, null, on))
+        assertEquals(null, TransparencyGain.toRestore(null, 300, on))
+        assertEquals(null, TransparencyGain.toRestore(50, 0, on))
+        for (mode in NoiseControl.entries - on + null) assertEquals(null, TransparencyGain.toRestore(300, 0, mode))
     }
 }

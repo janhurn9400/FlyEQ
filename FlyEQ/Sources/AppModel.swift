@@ -160,6 +160,7 @@ final class AppModel {
             link = nil
             session = BudsSession(transport: demo)
             session.onConnected = { [weak self] in self?.connected() }
+            session.onSettings = { [weak self] in self?.keepTransparencyLevel() }
             session.liveEQUnlocked = { [weak self] in self?.modelHasLiveEQ ?? false }
             session.onBattery = { [weak self] in self?.logBattery($0) }
             return
@@ -176,6 +177,7 @@ final class AppModel {
         transport = link
         session = BudsSession(transport: link)
         session.onConnected = { [weak self] in self?.connected() }
+        session.onSettings = { [weak self] in self?.keepTransparencyLevel() }
         session.liveEQUnlocked = { [weak self] in self?.modelHasLiveEQ ?? false }
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) {
             [weak self] _ in MainActor.assumeIsolated { self?.modelMayHaveChanged() }
@@ -561,14 +563,55 @@ final class AppModel {
     /// Transparency level (`TransparencyGain`, 0.01 dB) being written, for the slider's busy state.
     private(set) var pendingTransparency: Int?
 
-    /// The transparency level slider (Settings): on chips whose firmware has it (AB1571).
+    /// The transparency level slider (Settings): on earbuds whose firmware has it (AB1571, Max V3 TB).
     var showsTransparencyLevel: Bool { canWrite && session.supportsTransparencyGain }
 
     /// The level can be changed only while transparency plays: the buds apply the gain to the active mode.
     var transparencyLevelActive: Bool { session.noiseControl == .transparency }
 
+    /// The level these earbuds report, or while transparency is off the one FlyEQ will set again.
+    var transparencyLevel: Int? {
+        guard session.forgetsTransparencyGain, !transparencyLevelActive, session.transparencyGain != nil,
+              let kept = store.transparencyLevel else { return session.transparencyGain }
+        return kept
+    }
+
     /// Picked while another level was being written; sent right after it.
     private var queuedTransparency: Int?
+    /// Levels in a row that could not be set again: after a few FlyEQ stops asking until the next connection.
+    @ObservationIgnored private var failedRestores = 0
+
+    /// The Max V3 TB forgets the level in the case: whenever its settings were read and transparency plays, the level
+    /// is checked and set again if needed. Quiet when it fails; the next read of the settings tries again.
+    private func keepTransparencyLevel() {
+        guard canWrite, session.forgetsTransparencyGain, transparencyLevelActive, pendingTransparency == nil,
+              failedRestores < 3, let kept = store.transparencyLevel else { return }
+        pendingTransparency = kept
+        Task {
+            // Just switched to: let the mode start first.
+            try? await Task.sleep(for: .milliseconds(700))
+            let reads = await session.readTransparencyGain()
+            if canWrite, queuedTransparency == nil,
+               let level = TransparencyGain.toRestore(kept: kept, reads: reads, mode: session.noiseControl) {
+                do {
+                    try await session.setTransparencyGain(level)
+                    failedRestores = 0
+                } catch {
+                    // Switched to another mode meanwhile is no failure.
+                    if transparencyLevelActive { failedRestores += 1 }
+                }
+            }
+            transparencyWritten()
+        }
+    }
+
+    private func transparencyWritten() {
+        pendingTransparency = nil
+        if let next = queuedTransparency {
+            queuedTransparency = nil
+            setTransparencyGain(next)
+        }
+    }
 
     func setTransparencyGain(_ centi: Int) {
         guard canWrite, transparencyLevelActive else { return }
@@ -580,19 +623,20 @@ final class AppModel {
         }
         guard centi != session.transparencyGain else { return }
         pendingTransparency = centi
+        let store = store  // the profile it was chosen for
         Task {
             do {
                 try await session.setTransparencyGain(centi)
+                if session.forgetsTransparencyGain {
+                    store.transparencyLevel = centi == 0 ? nil : centi
+                    failedRestores = 0
+                }
                 errorMessage = nil
             } catch {
                 errorMessage = Self.message(for: error)
                 await session.readTransparencyGain()
             }
-            pendingTransparency = nil
-            if let next = queuedTransparency {
-                queuedTransparency = nil
-                setTransparencyGain(next)
-            }
+            transparencyWritten()
         }
     }
 
@@ -1459,6 +1503,8 @@ final class AppModel {
             // Personal Tuning over a preset, or a slot that is outdated (then its EQ plays live).
             if activeCustomID == nil, preview == nil { applyHearing() }
             await session.readTransparencyGain()
+            failedRestores = 0
+            keepTransparencyLevel()
             rememberCapabilities()
         }
     }

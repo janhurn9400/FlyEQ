@@ -48,8 +48,8 @@ private fun detail(db: Float): Int = when {
 
 /**
  * Transparency level ([TransparencyGain]): −6 … +6 dB in 1 dB steps, snapping to Standard (0), Clearer (+3) and
- * Clearest (+6) with a firmer haptic there. Written when the slider is released. Lives in Settings (set once, the buds
- * keep it); changeable only while transparency is on, because the buds apply the gain to the mode that plays.
+ * Clearest (+6) with a firmer haptic there. Written when the slider is released. Lives in Settings (set once: the
+ * buds keep it, or FlyEQ does for the Max V3 TB); changeable only while transparency is on, because the buds apply the gain to the mode that plays.
  * Mirror of `TransparencyLevelSlider` in the Apple app.
  */
 @Composable
@@ -57,7 +57,7 @@ fun TransparencyLevel(model: AppModel, buds: BudsState) {
     val pending by model.pendingTransparency.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     var dragging by remember { mutableStateOf<Float?>(null) }
-    val stored = buds.transparencyGain?.let { it / 100f }
+    val stored = model.transparencyLevel(buds)?.let { it / 100f }
     val shown = dragging ?: pending?.let { it / 100f } ?: stored ?: 0f
     val active = buds.noiseControl == io.github.janhurn9400.flyeq.race.NoiseControl.TRANSPARENCY
     val enabled = stored != null && active
@@ -103,6 +103,10 @@ fun TransparencyLevel(model: AppModel, buds: BudsState) {
         }
         AnimatedContent(if (active) detail(shown) else R.string.transparency_inactive, label = "detail") { res ->
             Text(stringResource(res), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        }
+        if (buds.forgetsTransparencyGain) {
+            Text(stringResource(R.string.transparency_forgets), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
     }

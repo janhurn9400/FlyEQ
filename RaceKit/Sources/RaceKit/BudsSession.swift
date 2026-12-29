@@ -127,6 +127,8 @@ public final class BudsSession {
     public private(set) var isSilent = false
     /// Called each time the link is ready and the first refresh finished (also after reconnects).
     public var onConnected: (() -> Void)?
+    /// Called after each read of the settings: when something changed, and with every keep-alive.
+    @ObservationIgnored public var onSettings: (() -> Void)?
 
     public var noiseControl: NoiseControl? { settings?.noiseControl }
     /// The factory preset playing; nil while a custom slot plays.
@@ -232,8 +234,10 @@ public final class BudsSession {
     /// Transparency level in 0.01 dB (`TransparencyGain`), nil until read or on chips without it.
     public private(set) var transparencyGain: Int?
 
-    /// Whether this chip has the transparency level (firmware traced: AB1571 only).
-    public var supportsTransparencyGain: Bool { TransparencyGain.isSupported(chip: chip) }
+    /// Whether these earbuds have the transparency level (firmware traced: AB1571 and the Max V3 TB).
+    public var supportsTransparencyGain: Bool { TransparencyGain.isSupported(chip: chip, info: deviceInfo) }
+    /// They forget the level (in the case), so the app has to keep it.
+    public var forgetsTransparencyGain: Bool { TransparencyGain.forgetsLevel(chip: chip, info: deviceInfo) }
 
     /// Reads the transparency level (`0x0901` module 7, read only).
     @discardableResult
@@ -246,9 +250,11 @@ public final class BudsSession {
         return transparencyGain
     }
 
-    /// Sets the transparency level (RAM; the buds store it on power-off) and verifies it by reading it back.
+    /// Sets the transparency level (RAM; the AB1571 stores it on power-off) and verifies it by reading it back.
     public func setTransparencyGain(_ centi: Int) async throws {
         try await checkWritable()
+        // The Max would change the noise cancelling level instead if the mode was just switched on the headphones.
+        if forgetsTransparencyGain { try await readSettings() }
         // Only in transparency: the buds apply the gain to the mode that plays (and store it for that mode on power-off).
         guard supportsTransparencyGain, TransparencyGain.isAllowed(centi), noiseControl == .transparency else {
             throw BudsError.rejected
@@ -298,6 +304,7 @@ public final class BudsSession {
         guard case .settings(let s) = msg else { throw BudsError.rejected }
         settings = s
         if s.eqSelection == 1, hasOldLayoutSlotSaved, let group = try? await readEQSelection() { playingGroup = group }
+        onSettings?()
         return s
     }
 
