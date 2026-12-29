@@ -49,7 +49,7 @@ struct ModelPicker: View {
                     Text("I don't know").tag(CloneModels.unknown)
                 }
                 .pickerStyle(.menu)
-                .onChange(of: choice) { model?.modelChoices += 1 }
+                .onChange(of: choice) { withAnimation(.smooth) { model?.modelChoices += 1 } }
                 Text(footnote)
                     .font(.app(.caption))
                     .foregroundStyle(.secondary)

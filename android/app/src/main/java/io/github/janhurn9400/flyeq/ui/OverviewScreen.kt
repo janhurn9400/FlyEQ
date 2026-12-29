@@ -303,10 +303,18 @@ private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermi
     // Earbuds without RACE are never found: offer a read-only report on what the phone knows about them.
     val offersUnknown by model.offersUnknownReport.collectAsStateWithLifecycle()
     if (offersUnknown && c !is Connection.Ready) UnknownDevicesOffer(model)
-    // Other earbuds: a read-only report helps to unlock them (GitHub issue).
-    if (c is Connection.Ready && !buds.isSilent && buds.writeAccess != WriteAccess.VERIFIED) {
-        val chip = buds.chip?.name
-        cloneModelKey(chip)?.let { ModelPicker(model, it, CloneModels.candidates(chip), model.detectedModel()) }
+    // Which model these are, only while that is open; Settings › About These Earbuds always has the picker.
+    val other = c is Connection.Ready && !buds.isSilent && buds.writeAccess != WriteAccess.VERIFIED
+    val picked by model.cloneModels.collectAsStateWithLifecycle()
+    val shownBuds by model.buds.collectAsStateWithLifecycle()
+    val shows by model.showsConnected.collectAsStateWithLifecycle()
+    val asks = other && remember(picked, buds, shownBuds) { model.modelQuestion() } != null
+    val key = cloneModelKey(buds.chip?.name)
+    if (key != null) AnimatedVisibility(asks, enter = expandIn(), exit = collapseOut()) {
+        ModelPicker(model, key, CloneModels.candidates(buds.chip?.name), model.detectedModel())
+    }
+    // Earbuds without full support: a read-only report helps to unlock them (GitHub issue).
+    if (other && !remember(picked, buds, shownBuds, shows) { model.modelHasLiveEQ() }) {
         val export = rememberDiagnosticsExport(model)
         FilledTonalButton(onClick = export.start, enabled = !export.reading) {
             Text(stringResource(if (export.reading) R.string.diagnostics_reading else R.string.diagnostics_export))

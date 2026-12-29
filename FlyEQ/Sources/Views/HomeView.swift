@@ -53,13 +53,13 @@ struct HomeView: View {
             StatusHeader().liveRow()
             if !model.isUnsupported, model.hint != nil || model.readOnlyNotice != nil || model.experimentalNotice != nil { HintText() }
             // Unverified buds that still answer (battery or settings): the way to unlock them right here, not only in
-            // Settings (issue #1: the reporter did not find the export).
+            // Settings (issue #1: the reporter did not find the export). Which model they are is asked only while that is
+            // open, and models with full support need no report; both stay in Settings › About These Earbuds.
             if model.isReady, !model.isUnsupported, !model.session.isSilent, model.session.writeAccess != .verified {
-                if let key = CloneModels.key(chipName: model.session.chip?.name) {
-                    ModelPicker(key: key, candidates: CloneModels.candidates(chipName: model.session.chip?.name),
-                                detected: model.detectedModel)
+                if let q = model.modelQuestion {
+                    ModelPicker(key: q.key, candidates: q.candidates)
                 }
-                DiagnosticsExportButton()
+                if !model.isConfirmedModel { DiagnosticsExportButton() }
             }
         }
         .auraRows()

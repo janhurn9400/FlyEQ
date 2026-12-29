@@ -469,6 +469,7 @@ final class AppModel {
     /// Which models to ask about, where the model matters (sharing, the gallery's "My Earbuds"): only while the user
     /// has not answered for this chip and the chip fits more than one model.
     var modelQuestion: (key: String, candidates: [CloneModel])? {
+        _ = modelChoices  // the choice lives in UserDefaults, which Observation does not see
         guard isReady, let key = CloneModels.key(chipName: session.chip?.name) else { return nil }
         let candidates = CloneModels.candidates(chipName: session.chip?.name)
         guard candidates.count > 1, detectedModel == nil,
