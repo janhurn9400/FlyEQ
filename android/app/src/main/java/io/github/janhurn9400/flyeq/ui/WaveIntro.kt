@@ -6,6 +6,7 @@ import android.os.Build
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -110,6 +111,7 @@ fun Modifier.waveIntroGesture(state: WaveIntroState, onHaptic: (Int) -> Unit): M
             var moved = 0f
             var last = down.position
             state.touching = true
+            state.sim.finger = Offset(down.position.x / density, state.height - down.position.y / density)
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -224,12 +226,16 @@ fun WaveIntroLayers(state: WaveIntroState, dark: Boolean, onHaptic: (Int) -> Uni
             // Blue light where the finger holds the water.
             Canvas(Modifier.fillMaxSize()) {
                 state.frame
-                val f = state.sim.finger ?: return@Canvas
+                // Eased, so it starts gently too.
+                val glow = state.sim.glow.let { it * it * (3f - 2f * it) }
+                if (glow < 0.004f) return@Canvas
+                val at = Offset(state.sim.glowAt.x * density, size.height - state.sim.glowAt.y * density)
+                // Spreads out from the finger while it brightens, and draws back in when it lets go.
+                val radius = size.width * (0.2f + 0.25f * glow)
                 val path = wavePath(state.sim.surface(), size.width, size.height, density)
                 clipPath(path) {
-                    drawCircle(Brush.radialGradient(listOf(INTRO_ACCENT.copy(alpha = 0.4f), INTRO_ACCENT.copy(alpha = 0f)),
-                        Offset(f.x * density, size.height - f.y * density), size.width * 0.45f),
-                        size.width * 0.45f, Offset(f.x * density, size.height - f.y * density))
+                    drawCircle(Brush.radialGradient(listOf(INTRO_ACCENT.copy(alpha = 0.4f * glow), INTRO_ACCENT.copy(alpha = 0f)), at, radius),
+                        radius, at)
                 }
             }
         }
@@ -247,6 +253,8 @@ fun WaveIntroLayers(state: WaveIntroState, dark: Boolean, onHaptic: (Int) -> Uni
             drawPath(wavePath(surface, size.width, size.height, density, edgeOnly = true),
                 Color.White.copy(alpha = (if (dark) 0.35f else 0.9f) * fade), style = Stroke(1.2.dp.toPx()))
         }
+        val hint by animateFloatAsState(if (state.touching || state.flooded) 0f else 1f,
+            MaterialTheme.motionScheme.defaultEffectsSpec(), label = "hint")
         Text(stringResource(R.string.intro_pull), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.TopCenter)
@@ -254,7 +262,7 @@ fun WaveIntroLayers(state: WaveIntroState, dark: Boolean, onHaptic: (Int) -> Uni
                     state.frame
                     IntOffset(0, ((state.height - state.sim.level - 54f) * density).roundToInt())
                 }
-                .graphicsLayer { alpha = if (state.touching || state.flooded) 0f else 1f })
+                .graphicsLayer { alpha = hint })
     }
 }
 
@@ -294,6 +302,11 @@ internal class WaveSim {
     private var smoothSpeed = 0f
 
     var finger: Offset? = null
+    /** The light under the finger, 0 to 1: comes up under a touch, follows it and fades after it. */
+    var glow = 0f
+        private set
+    var glowAt = Offset.Zero
+        private set
     var fingerSpeed = 0f
     var lift = 0f
 
@@ -309,6 +322,11 @@ internal class WaveSim {
         val frame = if (last == 0L) 0f else ((now - last) / 1e9f).coerceIn(0f, 1f / 20)
         last = now
         val target = if (flooding) h + 180f else rest + lift
+        finger?.let { f ->
+            // A new touch starts where it lands; while the last light is still there, it glides over.
+            glowAt = if (glow < 0.02f) f else glowAt + (f - glowAt) * (1f - exp(-frame / 0.07f))
+        }
+        glow += ((if (finger != null) 1f else 0f) - glow) * (1f - exp(-frame / (if (finger != null) 0.22f else 0.35f)))
         val sub = 4
         val dt = frame / sub
         val e = min(energy, 1.5f)

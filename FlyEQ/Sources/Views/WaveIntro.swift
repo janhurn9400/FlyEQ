@@ -168,6 +168,9 @@ private final class WaveSim {
 
     /// Finger position (x, height from the bottom) while touching.
     var finger: CGPoint?
+    /// The light under the finger, 0 to 1: comes up under a touch, follows it and fades after it.
+    private(set) var light: CGFloat = 0
+    private(set) var lightAt = CGPoint.zero
     var fingerSpeed: CGFloat = 0
     /// How far the drag has lifted the water level.
     var lift: CGFloat = 0
@@ -187,6 +190,13 @@ private final class WaveSim {
         width = size.width
         let frame = min(max(date.timeIntervalSince(last ?? date), 0), 1.0 / 20)
         last = date
+        if let finger {
+            // A new touch starts where it lands; while the last light is still there, it glides over.
+            let step = light < 0.02 ? 1 : 1 - exp(-CGFloat(frame) / 0.07)
+            lightAt.x += (finger.x - lightAt.x) * step
+            lightAt.y += (finger.y - lightAt.y) * step
+        }
+        light += ((finger == nil ? 0 : 1) - light) * (1 - exp(-CGFloat(frame) / (finger == nil ? 0.35 : 0.22)))
         let target = flooding ? size.height + 180 : rest + lift
         let sub = 4, dt = CGFloat(frame) / CGFloat(sub), n = Self.count
         let e = CGFloat(min(energy, 1.5))
@@ -272,10 +282,12 @@ private struct WaveLayers<Behind: View>: View {
                     .blur(radius: 22)
                     .opacity(glow)
                 // Blue light where the finger holds the water (the tone blob's grabbed rail).
-                if let f = sim.finger {
-                    shape.fill(RadialGradient(colors: [AppColor.accent.opacity(0.4), AppColor.accent.opacity(0)],
-                                              center: UnitPoint(x: f.x / size.width, y: 1 - f.y / size.height),
-                                              startRadius: 0, endRadius: size.width * 0.45))
+                // Eased, and spreading out from the finger while it brightens.
+                let light = sim.light * sim.light * (3 - 2 * sim.light)
+                if light > 0.004 {
+                    shape.fill(RadialGradient(colors: [AppColor.accent.opacity(0.4 * light), AppColor.accent.opacity(0)],
+                                              center: UnitPoint(x: sim.lightAt.x / size.width, y: 1 - sim.lightAt.y / size.height),
+                                              startRadius: 0, endRadius: size.width * (0.2 + 0.25 * light)))
                 }
             }
             .layerEffect(ShaderLibrary.waveLens(.float2(size.width, size.height), .floatArray(surface.map(Float.init)),

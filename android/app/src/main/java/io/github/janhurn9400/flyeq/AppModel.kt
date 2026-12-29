@@ -1103,10 +1103,11 @@ class AppModel(private val app: Application) {
 
     init {
         // Declared after `_cloneModels`, which it reads. The session asks whether the picked model has its live EQ
-        // confirmed (Max V3 TB): follow chip, what the buds give away about their model, and choice.
+        // confirmed (Max V3 TB): follow chip, what the buds give away about their model, choice, and the profile shown
+        // (earbuds that were just added are the shown ones only from then on).
         viewModelScope.launch {
             val identity = buds.map { Triple(it.chip?.name, it.chip?.firmware, it.deviceInfo?.getOrNull(1)) }.distinctUntilChanged()
-            kotlinx.coroutines.flow.combine(identity, _cloneModels) { _, _ ->
+            combine(identity, _cloneModels, _showsConnected, _currentProfileID) { _, _, _, _ ->
                 modelHasLiveEQ()
             }.distinctUntilChanged().collect { session.setLiveEQUnlocked(it) }
         }
