@@ -984,6 +984,8 @@
     <string name="bf_st_failed_d">Beide Hörmuscheln müssen an und verbunden sein.</string>
     <string name="bf_st_reading">Wird gelesen …</string>
     <string name="bf_st_reading_d">Beide Hörmuscheln werden geprüft.</string>
+    <string name="bf_st_again">Wird erneut gelesen …</string>
+    <string name="bf_st_again_d">Eine Antwort hat gefehlt. Das kann einen Moment dauern.</string>
     <string name="bf_st_original">Bass-Fix ist nicht aktiv</string>
     <string name="bf_st_original_d">Werksgrenze: Lauter Bass wird ab −5 dB zurückgeregelt, und der ganze Song mit ihm.</string>
     <string name="bf_st_fixed">Bass-Fix ist aktiv</string>

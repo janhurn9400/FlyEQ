@@ -320,11 +320,39 @@ extension BudsSession {
     }
 
     /// Reads the music limiter's key from both cups (read only), for the state of the bass fix and its backup. The 960
-    /// bytes take the second cup longer than a slot does.
-    public func readMusicLimiterBothCups() async throws -> MusicLimiterReading {
-        let agent = try await readNVKey(MusicLimiter.nvkey, timeout: .seconds(10))
-        guard let partner = try await oldLayoutPartner() else { return MusicLimiterReading(agent: agent, partner: nil) }
-        return MusicLimiterReading(agent: agent, partner: try await readNVKey(MusicLimiter.nvkey, via: partner, timeout: .seconds(25)))
+    /// bytes take the second cup longer than a slot does. An answer that is missing or cut short is asked for again, up
+    /// to `attempts` times in all; what was read stays. `onRetry` runs before each new attempt.
+    public func readMusicLimiterBothCups(
+        attempts: Int = 1, pause: Duration = .seconds(1), timeouts: (connected: Duration, other: Duration) = (.seconds(10), .seconds(25)),
+        onRetry: (Error?) -> Void = { _ in }
+    ) async throws -> MusicLimiterReading {
+        let link = link
+        var agent: [UInt8]?
+        var attempt = 1
+        while true {
+            let last = attempt >= attempts
+            var failure: Error?
+            do {
+                if agent == nil {
+                    let value = try await readNVKey(MusicLimiter.nvkey, timeout: timeouts.connected)
+                    if last || value.count >= MusicLimiter.length { agent = value }
+                }
+                if let agent {
+                    guard let partner = try await oldLayoutPartner() else { return MusicLimiterReading(agent: agent, partner: nil) }
+                    let value = try await readNVKey(MusicLimiter.nvkey, via: partner, timeout: timeouts.other)
+                    if last || value.count >= MusicLimiter.length { return MusicLimiterReading(agent: agent, partner: value) }
+                }
+            } catch {
+                if last { throw error }
+                failure = error
+            }
+            // After a new connection these may be other headphones: nothing read before may be mixed in.
+            guard isReady, link == self.link else { throw failure ?? BudsError.notConnected }
+            onRetry(failure)
+            try await Task.sleep(for: pause)
+            guard isReady, link == self.link else { throw BudsError.notConnected }
+            attempt += 1
+        }
     }
 
     /// Applies the old-layout slot's coefficients on both cups (prepare + `0x09FD`), like `applySlot`.

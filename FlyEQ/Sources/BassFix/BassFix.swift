@@ -18,6 +18,10 @@ final class BassFix {
     private(set) var reading: MusicLimiterReading?
     private(set) var isReading = false
     private(set) var readFailed = false
+    /// An answer was missing and is asked for again.
+    private(set) var isRetrying = false
+    /// Asked for while a read was running, e.g. connected again before the old one gave up.
+    @ObservationIgnored private var readAgain = false
     /// A write runs: nothing else is sent meanwhile.
     private(set) var isWriting = false
     private(set) var outcome: Outcome?
@@ -98,16 +102,35 @@ final class BassFix {
     }
 
     func read(_ model: AppModel) async {
-        guard !isReading, !isWriting, model.isReady else { return }
+        guard !isWriting, model.isReady else { return }
+        if isReading { readAgain = true; return }
         isReading = true
-        defer { isReading = false }
+        // On its own: leaving the page does not cut the read off.
+        await Task {
+            repeat {
+                readAgain = false
+                await readOnce(model)
+            } while readAgain && reading == nil && model.isReady
+            isReading = false
+        }.value
+    }
+
+    private func readOnce(_ model: AppModel) async {
+        defer { isRetrying = false }
         note("Reading 0xE106 from both cups")
         do {
-            took(try await model.readLimiterData(), model)
+            took(try await readData(model), model)
         } catch {
             reading = nil
-            readFailed = model.isReady
+            readFailed = model.isReady && !readAgain
             note("Not read: \(error)")
+        }
+    }
+
+    private func readData(_ model: AppModel) async throws -> MusicLimiterReading {
+        try await model.readLimiterData { error in
+            isRetrying = true
+            note("Reading again: \(error.map { "\($0)" } ?? "answer cut short")")
         }
     }
 
@@ -177,7 +200,8 @@ final class BassFix {
             note("Failed: \(error)")
             outcome = .failed(Self.message(for: error))
             do {
-                took(try await model.readLimiterData(), model)
+                defer { isRetrying = false }
+                took(try await readData(model), model)
             } catch {
                 reading = nil
                 readFailed = model.isReady

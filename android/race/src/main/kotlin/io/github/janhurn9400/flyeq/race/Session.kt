@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.race
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -925,11 +926,41 @@ class BudsSession(
         _state.update { it.copy(exclusive = on) }
     }
 
-    /** Reads the music limiter's key from both cups (read only), for the state of the bass fix and its backup. */
-    suspend fun readMusicLimiterBothCups(): MusicLimiterReading {
-        val agent = readNVKey(MusicLimiter.NVKEY, LIMITER_TIMEOUT_MILLIS)
-        val partner = oldLayoutPartner() ?: return MusicLimiterReading(agent, null)
-        return MusicLimiterReading(agent, readNVKeyVia(MusicLimiter.NVKEY, partner, LIMITER_TIMEOUT_MILLIS))
+    /**
+     * Reads the music limiter's key from both cups (read only), for the state of the bass fix and its backup. An answer
+     * that is missing or cut short is asked for again, up to [attempts] times in all; what was read stays. [onRetry]
+     * runs before each new attempt.
+     */
+    suspend fun readMusicLimiterBothCups(attempts: Int = 1, onRetry: (Exception?) -> Unit = {}): MusicLimiterReading {
+        val link = linkCount
+        fun sameLink() = link == linkCount && _state.value.isReady
+        var agent: ByteArray? = null
+        var attempt = 1
+        while (true) {
+            val last = attempt >= attempts
+            var failure: Exception? = null
+            try {
+                if (agent == null) {
+                    agent = readNVKey(MusicLimiter.NVKEY, LIMITER_TIMEOUT_MILLIS).takeIf { last || it.size >= MusicLimiter.LENGTH }
+                }
+                agent?.let { a ->
+                    val partner = oldLayoutPartner() ?: return MusicLimiterReading(a, null)
+                    val value = readNVKeyVia(MusicLimiter.NVKEY, partner, LIMITER_TIMEOUT_MILLIS)
+                    if (last || value.size >= MusicLimiter.LENGTH) return MusicLimiterReading(a, value)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (last) throw e
+                failure = e
+            }
+            // After a new connection these may be other headphones: nothing read before may be mixed in.
+            if (!sameLink()) throw failure ?: BudsError.NotConnected
+            onRetry(failure)
+            delay(1_000)
+            if (!sameLink()) throw BudsError.NotConnected
+            attempt += 1
+        }
     }
 
     /**

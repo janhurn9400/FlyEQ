@@ -941,7 +941,13 @@ final class AppModel {
     }
 
     /// The limiter's raw data from both cups, for the byte view (read only).
-    func readLimiterData() async throws -> MusicLimiterReading { try await session.readMusicLimiterBothCups() }
+    /// Not right in the middle of other commands, and asked for again when an answer is missing.
+    func readLimiterData(onRetry: (Error?) -> Void = { _ in }) async throws -> MusicLimiterReading {
+        for _ in 0..<150 where isReady && (startupReads > 0 || isSendingCommands) {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return try await session.readMusicLimiterBothCups(attempts: 3, onRetry: onRetry)
+    }
 
     /// How much quieter this EQ plays because of Clean Bass (≤ 0; 0 when it needs nothing or its base is unknown).
     /// From the target curve, within the fit's error of what is sent.
@@ -1091,6 +1097,9 @@ final class AppModel {
         applyCustom(eq.id)
         return eq.id
     }
+
+    /// Reads after connecting that still run (`startProfileSession`).
+    @ObservationIgnored private var startupReads = 0
 
     /// An EQ command is on its way (preset, live curve, slot or noise control).
     var isSendingCommands: Bool { pendingEQ != nil || pendingNoise != nil || pendingSlot != nil || isSendingCustom }
@@ -1489,7 +1498,9 @@ final class AppModel {
         guard isReady else { return }
         readingsProfile = currentProfileID
         lastLiveEQ = modelHasLiveEQ
+        startupReads += 1
         Task {
+            defer { startupReads -= 1 }
             // First on the old layout: its settings count saved slots as presets until the slots are known.
             if usesOldLayoutSlots { _ = try? await session.readOldLayoutSlots() }
             await readMusicLimit()

@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHR", false)) { DemoMode.enabled = true; DemoMode.hr = true }
         // Debug: `--ez demoMax true` = simulated Max V3 TB headphones (live EQ, Clean Bass, colour).
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoMax", false)) { DemoMode.enabled = true; DemoMode.max = true }
+        // Debug: with `demoMax`, so many reads of the bass fix data are not answered by the second cup (`--ei demoLost 1`).
+        if (BuildConfig.DEBUG) DemoMode.lostReads = intent.getIntExtra("demoLost", 0)
         // Debug: `--ez demoBES true` = simulated BES2600 earbuds; `demoBESForeign`: holding an EQ from another app.
         if (BuildConfig.DEBUG) {
             DemoMode.besForeign = intent.getBooleanExtra("demoBESForeign", false)

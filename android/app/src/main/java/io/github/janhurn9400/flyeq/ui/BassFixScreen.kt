@@ -49,6 +49,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Warning
@@ -158,7 +159,8 @@ private fun status(model: AppModel, fix: BassFix.State, ready: Boolean): Status 
     if (fix.isWriting) return Status(R.string.bf_writing, R.string.bf_writing_d, Icons.Rounded.Bolt, AppColor.warn)
     if (fix.readFailed) return Status(R.string.bf_st_failed, R.string.bf_st_failed_d, Icons.Rounded.Warning, AppColor.warn)
     return when (fix.cups) {
-        null -> Status(R.string.bf_st_reading, R.string.bf_st_reading_d, Icons.Rounded.MoreHoriz, quiet)
+        null -> if (fix.isRetrying) Status(R.string.bf_st_again, R.string.bf_st_again_d, Icons.Rounded.Refresh, quiet)
+            else Status(R.string.bf_st_reading, R.string.bf_st_reading_d, Icons.Rounded.MoreHoriz, quiet)
         MusicLimiterFix.State.ORIGINAL -> Status(R.string.bf_st_original, R.string.bf_st_original_d, Icons.AutoMirrored.Rounded.VolumeDown, quiet)
         MusicLimiterFix.State.FIXED -> Status(R.string.bf_st_fixed, R.string.bf_st_fixed_d, Icons.Rounded.CheckCircle, AppColor.good)
         MusicLimiterFix.State.MIXED -> Status(R.string.bf_st_mixed, R.string.bf_st_mixed_d, Icons.Rounded.Warning, AppColor.warn)

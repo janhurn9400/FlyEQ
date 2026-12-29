@@ -28,6 +28,8 @@ final class MockBuds: RaceTransport {
     var targets: [UInt8] = [0, 0]         // 0x0D00 answer; default = one cup (no relay partner)
     var prepareStatus: UInt8 = 1          // 0x0A03 ack; the Max's partner cup answers 2, the AB157x 1
     var partnerNVKeys: [UInt16: [UInt8]] = [:]  // the second cup's own store, reached through the relay 0x0D01
+    var losesLimiter = (connected: 0, other: 0)  // so many reads of 0xE106 are not answered
+    var cutsLimiter = 0  // so many of the second cup's answers are cut short
     var nvkeyDelays: [UInt16: Duration] = [:]  // answer these NVKEY reads late
 
     func write(_ frame: [UInt8]) throws(TransportError) {
@@ -43,6 +45,7 @@ final class MockBuds: RaceTransport {
             let frame = RaceFrame.encode(type: .response, id: RaceID.nvkeyRead,
                                          payload: [UInt8(value.count & 0xFF), UInt8(value.count >> 8)] + value)
             let delay = nvkeyDelays[key]
+            if key == MusicLimiter.nvkey, losesLimiter.connected > 0 { losesLimiter.connected -= 1; return }
             Task { @MainActor in
                 if let delay { try? await Task.sleep(for: delay) }
                 self.onData?(frame)
@@ -80,6 +83,10 @@ final class MockBuds: RaceTransport {
             case RaceID.nvkeyRead:
                 let v = partnerNVKeys[key] ?? [0]
                 inner = [UInt8(v.count & 0xFF), UInt8(v.count >> 8)] + v
+                if key == MusicLimiter.nvkey {
+                    if losesLimiter.other > 0 { losesLimiter.other -= 1; return }
+                    if cutsLimiter > 0 { cutsLimiter -= 1; inner = Array(inner.prefix(500)) }
+                }
             default: break
             }
             answer([0])

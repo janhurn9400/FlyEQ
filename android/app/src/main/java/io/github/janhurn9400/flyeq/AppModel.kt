@@ -29,6 +29,7 @@ import io.github.janhurn9400.flyeq.race.EQChange
 import io.github.janhurn9400.flyeq.race.BassRoom
 import io.github.janhurn9400.flyeq.race.MusicHeadroom
 import io.github.janhurn9400.flyeq.race.MusicLimiter
+import io.github.janhurn9400.flyeq.race.MusicLimiterReading
 import io.github.janhurn9400.flyeq.race.HeadsetColor
 import io.github.janhurn9400.flyeq.race.CustomSlot
 import io.github.janhurn9400.flyeq.race.CustomSlotContent
@@ -298,18 +299,21 @@ class AppModel(private val app: Application) {
             // Keyed on the live EQ too: picking a model that unlocks it (Max V3 TB) reads its factory tunings then.
             buds.combine(_showsConnected) { b, shown -> shown && b.isReady && b.chip != null && b.allowsCustomEQ }
                 .distinctUntilChanged().filter { it }.collect {
-                // First on the old layout: its settings count saved slots as presets until the slots are known.
-                if (usesOldLayoutSlots(buds.value)) runCatching { session.readOldLayoutSlots() }
-                readMusicLimit()
-                readStockCurves()
-                // The buds keep a custom curve in RAM only: send the active one again.
-                // Reconnected during a test or comparison: that goes on, not the own EQ.
-                if (hearingSuspended || preview != null) resendLiveCurve()
-                else if (keepActiveCustom()) activeCustomID.value?.let(::customEQ)?.let { send(it) }
-                readSlots()
-                // Personal Tuning over a preset, or a slot that is outdated (then its EQ plays live).
-                if (activeCustomID.value == null && preview == null) applyHearing()
-                rememberCapabilities()
+                startupReads = true
+                try {
+                    // First on the old layout: its settings count saved slots as presets until the slots are known.
+                    if (usesOldLayoutSlots(buds.value)) runCatching { session.readOldLayoutSlots() }
+                    readMusicLimit()
+                    readStockCurves()
+                    // The buds keep a custom curve in RAM only: send the active one again.
+                    // Reconnected during a test or comparison: that goes on, not the own EQ.
+                    if (hearingSuspended || preview != null) resendLiveCurve()
+                    else if (keepActiveCustom()) activeCustomID.value?.let(::customEQ)?.let { send(it) }
+                    readSlots()
+                    // Personal Tuning over a preset, or a slot that is outdated (then its EQ plays live).
+                    if (activeCustomID.value == null && preview == null) applyHearing()
+                    rememberCapabilities()
+                } finally { startupReads = false }
             }
         }
         // The transparency level, once per connection after the chip is known (read only).
@@ -1449,6 +1453,17 @@ class AppModel(private val app: Application) {
         endPreview()
         applyCustom(eq.id)
         return eq.id
+    }
+
+    /** The reads after connecting still run. */
+    private var startupReads = false
+
+    /** The limiter's data from both cups: not in the middle of other commands, and asked for again when an answer is missing. */
+    suspend fun readLimiterData(onRetry: (Exception?) -> Unit): MusicLimiterReading {
+        for (i in 0 until 150) {
+            if (buds.value.isReady && (startupReads || isSendingCommands())) kotlinx.coroutines.delay(100) else break
+        }
+        return session.readMusicLimiterBothCups(attempts = 3, onRetry = onRetry)
     }
 
     /** An EQ command is on its way (preset, live curve, slot or noise control). */
@@ -2625,6 +2640,8 @@ object DemoMode {
     var screenshots = false
     /** Debug: the demo buds answer nothing (`--ez demoSilent true`), to see the "no answer" hint. */
     var silent = false
+    /** Debug: so many reads of the bass fix data the simulated Max's second cup leaves unanswered (`--ei demoLost 1`). */
+    var lostReads = 0
     /** Debug: the demo buds are Max V3 TB headphones (`--ez demoMax true`). */
     var max = false
     /** Debug: BES2600 earbuds (`--ez demoBES true`); `demoBESForeign`: they hold an EQ from another app. */
@@ -2661,6 +2678,7 @@ private object DemoMax {
         buds.nvkeys = keys.keys().asSequence().associate { it.removePrefix("0x").toInt(16) to hexBytes(keys.getString(it))!! }
         buds.settings = hexBytes(o.getString("settings"))!!.also { if (it.size > HeadsetColor.SETTING) it[HeadsetColor.SETTING] = 6 }
         buds.info = buds.info.copyOf().also { it[1] = 0x81.toByte(); it[7] = 0x5B }
+        buds.losesLimiter[1] = DemoMode.lostReads
     }
 }
 

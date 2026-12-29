@@ -9629,6 +9629,26 @@
         }
       }
     },
+    "An answer was missing. This can take a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Antwort hat gefehlt. Das kann einen Moment dauern."
+          }
+        }
+      }
+    },
+    "Reading Again …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird erneut gelesen …"
+          }
+        }
+      }
+    },
     "Both ear cups are being checked.": {
       "localizations": {
         "de": {

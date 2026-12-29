@@ -152,6 +152,37 @@ struct MusicLimiterWriteTests {
         }
     }
 
+    @Test func asksAgainForMissingAnswers() async throws {
+        func read(_ s: BudsSession, _ retries: inout Int) async throws -> MusicLimiterReading {
+            var n = 0
+            defer { retries = n }
+            return try await s.readMusicLimiterBothCups(attempts: 3, pause: .milliseconds(10),
+                                                        timeouts: (.milliseconds(200), .milliseconds(200))) { _ in n += 1 }
+        }
+        func reads(_ buds: MockBuds) -> Int {
+            buds.written.filter { $0 == FlyccCommand.requestNVKey(MusicLimiter.nvkey) }.count
+        }
+        for (connected, other, cut) in [(0, 0, 0), (1, 0, 0), (0, 2, 0), (0, 0, 2), (1, 1, 0)] {
+            try await run { s, buds in
+                buds.losesLimiter = (connected, other)
+                buds.cutsLimiter = cut
+                var retries = 0
+                let now = try await read(s, &retries)
+                #expect(now.state == .original)
+                #expect(retries == connected + other + cut)
+                #expect(reads(buds) == connected + 1)  // what was read stays
+                #expect(writes(buds) == 0)
+            }
+        }
+        // Three times nothing: that is the end of it.
+        try await run { s, buds in
+            buds.losesLimiter = (0, 9)
+            var retries = 0
+            await #expect(throws: BudsError.timeout) { _ = try await read(s, &retries) }
+            #expect(retries == 2 && buds.losesLimiter.other == 6)
+        }
+    }
+
     @Test func repairsOneCup() async throws {
         for fixed in [true, false] {
             try await run(agent: Self.original, partner: Self.fixed) { s, buds in

@@ -9,6 +9,7 @@ import io.github.janhurn9400.flyeq.race.MusicLimiterStep
 import io.github.janhurn9400.flyeq.race.RaceFrame
 import io.github.janhurn9400.flyeq.race.RaceID
 import io.github.janhurn9400.flyeq.race.hexBytes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -35,6 +36,8 @@ class BassFix(private val model: AppModel, private val scope: CoroutineScope) {
         val reading: MusicLimiterReading? = null,
         val isReading: Boolean = false,
         val readFailed: Boolean = false,
+        /** An answer was missing and is asked for again. */
+        val isRetrying: Boolean = false,
         /** A write runs: nothing else is sent meanwhile. */
         val isWriting: Boolean = false,
         val outcome: Outcome? = null,
@@ -116,21 +119,41 @@ class BassFix(private val model: AppModel, private val scope: CoroutineScope) {
 
     private var readJob: Job? = null
 
+    /** Asked for while a read was running, e.g. connected again before the old one gave up. */
+    private var readAgain = false
+
     fun read() {
         val s = _state.value
-        if (s.isReading || s.isWriting || !model.buds.value.isReady) return
+        if (s.isWriting || !model.buds.value.isReady) return
+        if (s.isReading) { readAgain = true; return }
         _state.update { it.copy(isReading = true) }
         readJob = scope.launch {
-            note("Reading 0xE106 from both cups")
             try {
-                took(model.session.readMusicLimiterBothCups())
-            } catch (e: Exception) {
-                failedToRead()
-                note("Not read: $e")
+                do {
+                    readAgain = false
+                    note("Reading 0xE106 from both cups")
+                    try {
+                        took(readData())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (!readAgain) failedToRead()
+                        note("Not read: $e")
+                    }
+                } while (readAgain && _state.value.reading == null && model.buds.value.isReady)
             } finally {
-                _state.update { it.copy(isReading = false) }
+                _state.update { it.copy(isReading = false, isRetrying = false) }
             }
         }
+    }
+
+    private suspend fun readData(): MusicLimiterReading = try {
+        model.readLimiterData { e ->
+            _state.update { it.copy(isRetrying = true) }
+            note("Reading again: ${e ?: "answer cut short"}")
+        }
+    } finally {
+        _state.update { it.copy(isRetrying = false) }
     }
 
     private fun failedToRead() = _state.update { it.copy(reading = null, readFailed = model.buds.value.isReady) }
@@ -187,7 +210,7 @@ class BassFix(private val model: AppModel, private val scope: CoroutineScope) {
         } catch (e: Exception) {
             note("Failed: $e")
             _state.update { it.copy(outcome = Outcome.Failed(message(e))) }
-            try { took(model.session.readMusicLimiterBothCups()) } catch (_: Exception) { failedToRead() }
+            try { took(readData()) } catch (_: Exception) { failedToRead() }
         }
     }
 

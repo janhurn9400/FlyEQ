@@ -57,6 +57,10 @@ class DemoBuds(
     var failPartnerWritesTo: Int? = null
     /** Answers OK, but stores something else, once. */
     var garbleWritesTo: Int? = null
+    /** So many reads of the music limiter are not answered, per cup. */
+    val losesLimiter = intArrayOf(0, 0)
+    /** So many of the second cup's answers with the music limiter are cut short. */
+    var cutsLimiter = 0
     /** The link breaks right after this key was written. */
     var dropAfterWriteTo: Int? = null
 
@@ -124,7 +128,12 @@ class DemoBuds(
             RaceID.PEQ_GROUP_APPLY -> p.id to bytesOf(0)
             RaceID.NVKEY_READ -> {
                 val value = stored[bud][d.u16(0)] ?: nvkeys[d.u16(0)] ?: bytesOf(0)
-                p.id to (le16(value.size) + value)
+                val answer = le16(value.size) + value
+                if (d.u16(0) == MusicLimiter.NVKEY) {
+                    if (losesLimiter[1] > 0) { losesLimiter[1] -= 1; return null }
+                    if (cutsLimiter > 0) { cutsLimiter -= 1; return p.id to answer.copyOf(500) }
+                }
+                p.id to answer
             }
             else -> null
         }
@@ -175,6 +184,7 @@ class DemoBuds(
         }
         if (p.id == RaceID.NVKEY_READ && p.payload.size == 4) {
             val key = p.payload.u16(0)
+            if (key == MusicLimiter.NVKEY && losesLimiter[0] > 0) { losesLimiter[0] -= 1; return }
             val value = when (key) {
                 ChipInfo.NAME_KEY -> chipName.toByteArray()
                 ChipInfo.FIRMWARE_KEY -> firmware.toByteArray()

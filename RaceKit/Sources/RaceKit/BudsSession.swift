@@ -161,7 +161,7 @@ public final class BudsSession {
     @ObservationIgnored private var heardOnThisLink = false
     /// Counts connections. Work that outlives its connection compares it before it stores or reports anything: other
     /// earbuds may be connected by then.
-    @ObservationIgnored private var link = 0
+    @ObservationIgnored private(set) var link = 0
     /// The connections `settings` and `battery` were read on, and the chip of the last earbuds.
     @ObservationIgnored private var settingsLink = 0
     @ObservationIgnored private var batteryLink = 0

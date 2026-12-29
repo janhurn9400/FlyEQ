@@ -986,6 +986,8 @@
     <string name="bf_st_failed_d">Both ear cups have to be on and connected.</string>
     <string name="bf_st_reading">Reading …</string>
     <string name="bf_st_reading_d">Both ear cups are being checked.</string>
+    <string name="bf_st_again">Reading again …</string>
+    <string name="bf_st_again_d">An answer was missing. This can take a moment.</string>
     <string name="bf_st_original">Bass Fix Is Off</string>
     <string name="bf_st_original_d">Factory limit: loud bass is held back from −5 dB on, and the whole song with it.</string>
     <string name="bf_st_fixed">Bass Fix Is On</string>

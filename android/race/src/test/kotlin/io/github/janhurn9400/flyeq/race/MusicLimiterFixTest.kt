@@ -147,6 +147,26 @@ class MusicLimiterFixTest {
         assertHolds(b, original, original)
     }
 
+    @Test fun asksAgainForMissingAnswers() = runTest {
+        for ((connected, other, cut) in listOf(Triple(0, 0, 0), Triple(1, 0, 0), Triple(0, 2, 0), Triple(0, 0, 2), Triple(1, 1, 0))) {
+            val (s, b) = buds()
+            b.losesLimiter[0] = connected; b.losesLimiter[1] = other; b.cutsLimiter = cut
+            var retries = 0
+            assertEquals(MusicLimiterFix.State.ORIGINAL, s.readMusicLimiterBothCups(3) { retries += 1 }.state)
+            assertEquals(connected + other + cut, retries)
+            // What was read stays.
+            assertEquals(connected + 1, b.written.count { it.contentEquals(FlyccCommand.requestNVKey(key)) })
+            assertEquals(0, writes(b))
+        }
+        // Three times nothing: that is the end of it.
+        val (s, b) = buds()
+        b.losesLimiter[1] = 9
+        var retries = 0
+        try { s.readMusicLimiterBothCups(3) { retries += 1 }; fail() } catch (_: BudsError.Timeout) {}
+        assertEquals(2, retries)
+        assertEquals(6, b.losesLimiter[1])
+    }
+
     @Test fun repairsOneCup() = runTest {
         for (wanted in listOf(true, false)) {
             val (s, b) = buds(original, fixed)
