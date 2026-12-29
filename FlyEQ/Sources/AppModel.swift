@@ -884,6 +884,8 @@ final class AppModel {
     /// read fails the last known limit stays.
     func readMusicLimit() async {
         guard hasBassLimiter, usesOldLayoutSlots else { return }
+        // Written, but they still play with the old limit.
+        if bassFix.needsRestart, musicLimit != nil { return }
         let profile = currentProfileID
         let limit: Double?
         do { limit = try await session.readMusicLimiter()?.limitDB } catch { return }
@@ -900,6 +902,13 @@ final class AppModel {
     /// From the target curve, within the fit's error of what is sent.
     func headroom(bands: [PEQBand], base: EQPreset?) -> Double {
         sharedHeadroom([(bands, 0)], base: base)
+    }
+
+    /// The same once the headphones were restarted after a write of the bass fix; nil when no restart is due.
+    func headroomAfterRestart(bands: [PEQBand], base: EQPreset?) -> Double? {
+        guard headroomLimit != nil, bassFix.needsRestart, let value = bassFix.reading?.agent,
+              let limit = MusicLimiter(nvkeyValue: value)?.limitDB, limit != musicLimit else { return nil }
+        return sharedHeadroom([(bands, 0)], base: base, limit: limit)
     }
 
     /// For "more bass" while Clean Bass is on: where the curve on this base still has room below the limiter. Nil: the

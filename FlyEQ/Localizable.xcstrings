@@ -9339,6 +9339,16 @@
         }
       }
     },
+    "Plays %lld dB quieter for clean bass, %lld dB once the headphones were restarted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielt für sauberen Bass %1$lld dB leiser, nach dem Neustart der Kopfhörer %2$lld dB"
+          }
+        }
+      }
+    },
     "Clean Bass is on, this EQ needs no reduction": {
       "localizations": {
         "de": {

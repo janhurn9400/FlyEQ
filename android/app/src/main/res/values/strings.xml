@@ -933,6 +933,7 @@
     <string name="clean_bass_off_msg">This EQ gets about %d dB louder right away. Turn the volume down first.</string>
     <string name="turn_off">Turn Off</string>
     <string name="clean_bass_quieter">Plays %d dB quieter for clean bass</string>
+    <string name="clean_bass_restart">Plays %1$d dB quieter for clean bass, %2$d dB once the headphones were restarted</string>
     <string name="clean_bass_fits">Clean Bass is on, this EQ needs no reduction</string>
     <string name="color_menu">Color …</string>
     <string name="color_title">Headphones Color</string>

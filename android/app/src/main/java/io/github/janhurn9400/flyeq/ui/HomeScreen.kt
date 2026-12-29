@@ -167,6 +167,15 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
         tab = Tab.EQUALIZER.ordinal
         model.newCustom()?.let { open("eq:$it"); open("describe:$it") }
     }
+    // An editor that left the stack: a new EQ nobody touched goes with it. By the stack, not when the page leaves the
+    // screen: folding the device or "Describe your sound" over it does that too.
+    LaunchedEffect(Unit) {
+        var open = emptyList<String>()
+        androidx.compose.runtime.snapshotFlow { stack.filter { it.startsWith("eq:") } }.collect { now ->
+            (open - now.toSet()).forEach { model.discardUntouchedDraft(it.removePrefix("eq:")) }
+            open = now
+        }
+    }
     val scheme = MaterialTheme.motionScheme
     val distance = sharedAxisDistance()
 

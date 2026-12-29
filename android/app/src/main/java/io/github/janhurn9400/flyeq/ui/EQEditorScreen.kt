@@ -114,7 +114,11 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
     val list by model.customEQs.collectAsStateWithLifecycle()
     val active by model.activeCustomID.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
-    val eq = list.firstOrNull { it.id == id }
+    val stored = list.firstOrNull { it.id == id }
+    // A new EQ nobody touched is dropped as its editor closes: the page still shows it while it slides away.
+    var last by remember { mutableStateOf(stored) }
+    if (stored != null && stored != last) last = stored
+    val eq = stored ?: last.takeIf { model.discardedDraft == id }
     var renaming by remember { mutableStateOf(false) }
     var pendingMode by remember { mutableStateOf<EQMode?>(null) }
     /** An EQ from "Find my sound" opens on its result; this switches to the normal controls. */

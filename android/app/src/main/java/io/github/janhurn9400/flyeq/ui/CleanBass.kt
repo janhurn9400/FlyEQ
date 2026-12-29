@@ -96,11 +96,21 @@ fun CleanBassNote(model: AppModel, bands: List<PEQBand>, base: EQPreset?, color:
     val on by model.cleanBass.collectAsStateWithLifecycle()
     val stock by model.stockCurves.collectAsStateWithLifecycle()
     val hearing by model.hearing.collectAsStateWithLifecycle()
+    val limit by model.musicLimit.collectAsStateWithLifecycle()
+    val fix by model.bassFix.state.collectAsStateWithLifecycle()
     if (!on || !offersCleanBass(model) || (base != null && stock[base] == null)) return
-    val db = remember(bands, base, stock, hearing) { -model.headroom(bands, base).roundToInt() }
+    val db = remember(bands, base, stock, hearing, limit) { -model.headroom(bands, base).roundToInt() }
+    // The bass fix was written, but the headphones use it only after a restart: what will play then.
+    val later = remember(bands, base, stock, hearing, limit, fix.needsRestart, fix.reading) {
+        model.limitAfterRestart()?.let { -model.headroom(bands, base, it).roundToInt() }?.takeIf { it != db }
+    }
     Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(if (db >= 1) Icons.AutoMirrored.Rounded.VolumeDown else Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(16.dp), tint = color)
-        SwapText(if (db >= 1) stringResource(R.string.clean_bass_quieter, db) else stringResource(R.string.clean_bass_fits), db,
+        SwapText(when {
+            later != null -> stringResource(R.string.clean_bass_restart, db, later)
+            db >= 1 -> stringResource(R.string.clean_bass_quieter, db)
+            else -> stringResource(R.string.clean_bass_fits)
+        }, db to later,
             style = MaterialTheme.typography.bodySmall, color = color)
     }
 }

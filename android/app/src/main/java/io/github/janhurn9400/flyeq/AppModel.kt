@@ -96,6 +96,9 @@ class AppModel(private val app: Application) {
     @Suppress("UNCHECKED_CAST")
     private fun <T : Application> getApplication(): T = app as T
     val isDemo: Boolean = DemoMode.enabled
+    /** EQs made by [newCustom] that the user has not touched yet, and what played before each was made. */
+    private val draftEQs = mutableSetOf<String>()
+    private val playedBeforeDraft = mutableMapOf<String, Choice>()
     private val link: BudsLink? = if (isDemo) null else BudsLink(app, viewModelScope, ::besBackup, ::saveBesBackup)
     private val demo: DemoBuds? = if (isDemo) DemoBuds(viewModelScope, nvkeys = DemoStock.nvkeys).apply {
         seedForeignSlot()
@@ -718,6 +721,7 @@ class AppModel(private val app: Application) {
         val list = _customEQs.value
         val i = list.indexOfFirst { it.id == clean.id }.takeIf { it >= 0 } ?: return
         setList(list.toMutableList().also { it[i] = clean })
+        draftEQs -= clean.id // a real edit: this EQ is kept now
         // Also when it plays from its slot: edits are heard live (the slot is updated with the buds button).
         if (_activeCustomID.value == clean.id || (_activeCustomID.value == null && choice(buds.value) == Choice.Custom(clean.id))) {
             setActive(clean.id)
@@ -796,7 +800,24 @@ class AppModel(private val app: Application) {
     internal suspend fun limiterWritten(turnedOn: Boolean) {
         if (_musicLimit.value == null) readMusicLimit()
         if (turnedOn && !_cleanBass.value) setCleanBass(true) else applyHearing()
+        if (DemoMode.max) demo?.let { restartDemo(it) }
     }
+
+    /** The simulated headphones restart by themselves after a write, as real ones do in their case. */
+    private fun restartDemo(buds: DemoBuds) {
+        if (!bassFix.state.value.needsRestart) return
+        DemoMax.keep(buds, app)
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(20_000)
+            buds.disconnect()
+            kotlinx.coroutines.delay(2_500)
+            buds.reconnect()
+        }
+    }
+
+    /** Clean Bass will use this limit once the headphones were restarted after a write; null when no restart is due. */
+    fun limitAfterRestart(): Double? = bassFix.state.value.takeIf { it.needsRestart }?.reading?.agent
+        ?.let(MusicLimiter::parse)?.limitDB?.takeIf { it != _musicLimit.value }
 
     private val _bassFixSuggested = MutableStateFlow(store.bassFixSuggested)
     /** The note that suggests the bass fix was closed for these headphones, or its page was opened. */
@@ -847,6 +868,8 @@ class AppModel(private val app: Application) {
     private suspend fun readMusicLimit() {
         val s = buds.value
         if (!hasBassLimiter() || s.chip?.isVerified == true || s.settings?.hasFullFlyccLayout == true) return
+        // Written, but they still play with the old limit.
+        if (bassFix.state.value.needsRestart && _musicLimit.value != null) return
         val profile = _currentProfileID.value
         val value = runCatching { session.readNVKey(MusicLimiter.NVKEY) }.getOrElse { return }
         // Null: read, but not the layout we know. Then the switch goes away instead of using an old value.
@@ -868,7 +891,8 @@ class AppModel(private val app: Application) {
      * How much quieter this EQ plays because of Clean Bass (≤ 0; 0 when it needs nothing or its base is unknown). From
      * the target curve, within the fit's error of what is sent.
      */
-    fun headroom(bands: List<PEQBand>, base: EQPreset?): Double = sharedHeadroom(listOf(bands to 0.0), base)
+    fun headroom(bands: List<PEQBand>, base: EQPreset?, limit: Double? = headroomLimit()): Double =
+        sharedHeadroom(listOf(bands to 0.0), base, limit)
 
     /** For "more bass" while Clean Bass is on: where the curve still has room below the limiter. Null: the plain lift. */
     fun bassRoom(base: EQPreset?): BassRoom? {
@@ -957,11 +981,51 @@ class AppModel(private val app: Application) {
         var n = _customEQs.value.size + 1
         while (_customEQs.value.any { it.name == c.getString(R.string.my_eq, n) }) n++
         val eq = CustomEQ.new(c.getString(R.string.my_eq, n), currentBase())
+        choice(buds.value)?.let { playedBeforeDraft[eq.id] = it }
         setList(_customEQs.value + eq)
+        draftEQs += eq.id // not kept unless the user actually changes something
         return eq.id
     }
 
+    /** The draft that was dropped last: its editor still shows it while the page slides away. */
+    var discardedDraft: String? = null
+        private set
+
+    /**
+     * An EQ editor closed. If "New EQ" made this EQ and nobody touched it (still flat and simple), it goes again, so
+     * opening "New EQ" and leaving saves nothing. What played before plays again. Mirror of the iOS app.
+     */
+    fun discardUntouchedDraft(id: String) {
+        if (!draftEQs.remove(id)) return
+        val before = playedBeforeDraft.remove(id)
+        val eq = customEQ(id)?.takeIf(::isUntouched) ?: return
+        discardedDraft = id
+        val back = when (before) {
+            is Choice.Custom -> customEQ(before.id) != null
+            is Choice.Slot -> canWrite(buds.value)
+            else -> false // a factory tuning: deleting goes back to it
+        }
+        if (choice(buds.value) == Choice.Custom(id) && back) {
+            setList(_customEQs.value - eq)
+            setActive(null)
+            restore(before)
+        } else deleteCustom(id, undoable = false)
+    }
+
+    /** Before another profile is shown: new EQs nobody touched do not stay behind in this one. */
+    private fun discardUntouchedDrafts() {
+        val gone = draftEQs.filter { id -> customEQ(id)?.let(::isUntouched) == true }
+        draftEQs.clear()
+        playedBeforeDraft.clear()
+        if (gone.isEmpty()) return
+        setList(_customEQs.value.filter { it.id !in gone })
+        if (_activeCustomID.value in gone) setActive(null)
+    }
+
+    private fun isUntouched(eq: CustomEQ) = eq.mode == EQMode.BASIC && eq.found == null && eq.bands.all { it.gain == 0.0 }
+
     fun renameCustom(id: String, name: String) {
+        draftEQs -= id
         val trimmed = name.take(MAX_NAME_LENGTH)
         setList(_customEQs.value.map { if (it.id == id) it.copy(name = trimmed) else it })
     }
@@ -2383,6 +2447,7 @@ class AppModel(private val app: Application) {
         }
         _switchOffer.value = null
         val changed = _currentProfileID.value != id
+        if (changed) discardUntouchedDrafts()
         _currentProfileID.value = id
         profileStore.currentID = id
         if (changed) loadProfileData()
@@ -2514,6 +2579,14 @@ object DemoMode {
 
 /** Debug (`--ez demoMax true`): the simulated buds are Max V3 TB headphones (shared/fixtures/stock-presets-ab1562e.json). */
 private object DemoMax {
+    private fun file(app: Application, cup: Int) = java.io.File(app.filesDir, "demo-e106-$cup")
+    private fun kept(app: Application, cup: Int) = runCatching { file(app, cup).readBytes() }.getOrNull()
+
+    /** What was written stays over a start of the app, as on real headphones. */
+    fun keep(buds: DemoBuds, app: Application) {
+        for (cup in 0..1) buds.value(MusicLimiter.NVKEY, cup)?.let { file(app, cup).writeBytes(it) }
+    }
+
     fun apply(buds: DemoBuds, app: Application) {
         val o = runCatching { app.assets.open("stock-presets-ab1562e.json").use { org.json.JSONObject(it.reader().readText()) } }.getOrNull() ?: return
         buds.chipName = "AB1562E"
@@ -2529,7 +2602,7 @@ private object DemoMax {
         // emulator stands in for it. There is no Bluetooth in demo mode.
         val real = runCatching { hexBytes(java.io.File(app.getExternalFilesDir(null), "e106.txt").readText().filter(Char::isLetterOrDigit)) }.getOrNull()
         buds.targets = hexBytes("0000020805070305")
-        for (cup in 0..1) buds.store(MusicLimiter.NVKEY, real ?: limiter, cup)
+        for (cup in 0..1) buds.store(MusicLimiter.NVKEY, kept(app, cup) ?: real ?: limiter, cup)
         buds.nvkeys = keys.keys().asSequence().associate { it.removePrefix("0x").toInt(16) to hexBytes(keys.getString(it))!! }
         buds.settings = hexBytes(o.getString("settings"))!!.also { if (it.size > HeadsetColor.SETTING) it[HeadsetColor.SETTING] = 6 }
         buds.info = buds.info.copyOf().also { it[1] = 0x81.toByte(); it[7] = 0x5B }

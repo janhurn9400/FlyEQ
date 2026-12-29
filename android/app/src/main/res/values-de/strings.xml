@@ -931,6 +931,7 @@
     <string name="clean_bass_off_msg">Dieser EQ wird sofort etwa %d dB lauter. Stell die Lautstärke vorher leiser.</string>
     <string name="turn_off">Ausschalten</string>
     <string name="clean_bass_quieter">Spielt für sauberen Bass %d dB leiser</string>
+    <string name="clean_bass_restart">Spielt für sauberen Bass %1$d dB leiser, nach dem Neustart der Kopfhörer %2$d dB</string>
     <string name="clean_bass_fits">Sauberer Bass ist an, dieser EQ braucht keine Absenkung</string>
     <string name="color_menu">Farbe …</string>
     <string name="color_title">Farbe der Kopfhörer</string>

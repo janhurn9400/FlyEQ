@@ -57,13 +57,17 @@ struct CleanBassNote: View {
     var body: some View {
         if model.headroomLimit != nil, base.map({ model.stockCurves[$0] != nil }) ?? true {
             let db = Int(-model.headroom(bands: bands, base: base).rounded())
-            let text: LocalizedStringKey = db >= 1 ? "Plays \(db) dB quieter for clean bass"
-                : "Clean Bass is on, this EQ needs no reduction"
+            // The bass fix was written, but the headphones use it only after a restart: what will play then.
+            let later = model.headroomAfterRestart(bands: bands, base: base).map { Int(-$0.rounded()) }.flatMap { $0 == db ? nil : $0 }
+            let text: LocalizedStringKey = if let later { "Plays \(db) dB quieter for clean bass, \(later) dB once the headphones were restarted" }
+                else if db >= 1 { "Plays \(db) dB quieter for clean bass" }
+                else { "Clean Bass is on, this EQ needs no reduction" }
             Label(text, systemImage: db >= 1 ? "speaker.wave.1" : "speaker.wave.2")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .contentTransition(.numericText(value: Double(db)))
                 .animation(.smooth, value: db)
+                .animation(.smooth, value: later)
         }
     }
 }
