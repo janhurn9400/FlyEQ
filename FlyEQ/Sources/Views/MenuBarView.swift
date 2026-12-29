@@ -1349,6 +1349,12 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
     /// "Describe your sound" in its own window (not a sheet in the menu bubble, which would dim the panel behind it grey).
+    /// From the setup: the menu stands on the new EQ's editor, so leaving that one drops it if nothing was described.
+    func showDescribe(new id: UUID) {
+        state.editing = id
+        showDescribe(id)
+    }
+
     func showDescribe(_ id: UUID, rewording: EQChange? = nil) {
         close()
         if let describeWindow, describeWindow.isVisible || describeWindow.isMiniaturized {

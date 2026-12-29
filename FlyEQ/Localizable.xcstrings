@@ -2612,12 +2612,12 @@
         }
       }
     },
-    "Battery, noise control and a fully adjustable EQ for earbuds with an Airoha chip (AB157x).": {
+    "Battery, noise control and a fully adjustable EQ for earbuds and headphones with an Airoha or BES chip.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akku, Noise Control und ein frei einstellbarer EQ für Earbuds mit Airoha-Chip (AB157x)."
+            "value": "Akku, Noise Control und ein frei einstellbarer EQ für Earbuds und Kopfhörer mit Airoha- oder BES-Chip."
           }
         }
       }
@@ -3503,12 +3503,12 @@
         }
       }
     },
-    "EQ presets and custom EQ": {
+    "EQ presets, your own EQs and EQs from the gallery": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "EQ-Presets und eigener EQ"
+            "value": "EQ-Presets, eigene EQs und EQs aus der Galerie"
           }
         }
       }
@@ -3914,12 +3914,12 @@
         }
       }
     },
-    "FlyEQ only sends verified settings commands. Firmware and flash memory stay untouched.": {
+    "FlyEQ only sends verified settings commands. The firmware is never changed.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "FlyEQ sendet nur geprüfte Einstellungs-Befehle. Firmware und Flash-Speicher bleiben unberührt."
+            "value": "FlyEQ sendet nur geprüfte Einstellungs-Befehle. Die Firmware wird nie verändert."
           }
         }
       }
@@ -4175,12 +4175,12 @@
         }
       }
     },
-    "Optional. Both are in Settings › Sound any time.": {
+    "Optional. You can do all of this later in the app, too.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional. Beides findest du jederzeit unter Einstellungen › Klang."
+            "value": "Optional. Das alles geht auch später in der App."
           }
         }
       }
@@ -11049,6 +11049,26 @@
         }
       }
     },
+    "Do you like a factory EQ, but something bothers you? Just say it in your own words, like “less harsh, a bit more bass”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefällt dir ein Werks-EQ, aber etwas stört dich? Sag es einfach in deinen Worten, zum Beispiel „weniger scharf, etwas mehr Bass“."
+          }
+        }
+      }
+    },
+    "Describe Your Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang beschreiben"
+          }
+        }
+      }
+    },
     "Describe your sound": {
       "localizations": {
         "de": {
@@ -11179,12 +11199,12 @@
         }
       }
     },
-    "Saving EQs onto the earbuds is still being verified for this model; every change is read back.": {
+    "Clean Bass, so loud music doesn't get quieter with every beat": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Speichern von EQs auf den Earbuds wird für dieses Modell noch geprüft. Jede Änderung wird zurückgelesen."
+            "value": "Sauberer Bass, damit laute Musik nicht bei jedem Beat leiser wird"
           }
         }
       }

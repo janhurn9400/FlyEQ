@@ -2294,6 +2294,46 @@
           "intensity": "strong"
         }
       ]
+    },
+    {
+      "text": "weniger scharf, etwas mehr Bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "harsh",
+          "direction": "reduce"
+        },
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "less harsh, a bit more bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "harsh",
+          "direction": "reduce"
+        },
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "weniger scharfe S-Laute",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "sibilance",
+          "direction": "reduce"
+        }
+      ]
     }
   ]
 }

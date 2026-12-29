@@ -118,6 +118,15 @@ struct EQEditorView: View {
                 model.isEditing = true
                 if model.activeCustomID != id { model.applyCustom(id) }
             }
+            #if os(iOS)
+            // From the setup: straight on to describing, once the editor has slid in.
+            .task {
+                guard model.describeRequest == id else { return }
+                model.describeRequest = nil
+                try? await Task.sleep(for: .milliseconds(500))
+                describe()
+            }
+            #endif
             // Fewer bands than before (undo, "Describe a change"): the selection stays on one that exists.
             .onChange(of: eq.bands.count) { _, n in selected = min(selected, max(n - 1, 0)) }
             // Known earbuds that connect meanwhile are offered, not switched to under the editor.

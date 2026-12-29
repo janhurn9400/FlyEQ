@@ -19,7 +19,7 @@ mixing cheat-sheets; they are starting points, not laws — the chip and the ear
 | `boxy` | ~450 Hz | boxy, topfig, hohl, "wie im Karton" | — |
 | `nasal` | ~1 kHz | nasal, honky, quäkig, "durch die Nase" | — |
 | `presence` | ~3 kHz upper-mid | "too forward", shouty, "zu präsent", "nach vorne" | recessed, buried, distant, unclear, "zu leise", klarer, **detaillierter / mehr Details** |
-| `harsh` | ~3.6 kHz (narrow, Q 2) | schrill, harsch, aggressiv, spitz, sticht, piekt, "zu scharf", "zu hart", "ohren weh", glasig, **kratzig, scratchy, raspelig, sägend, kreischt, screechy** | — |
+| `harsh` | ~3.6 kHz (narrow, Q 2) | schrill, harsch, aggressiv, spitz, sticht, piekt, scharf ("weniger scharf"), "zu hart", "ohren weh", glasig, **kratzig, scratchy, raspelig, sägend, kreischt, screechy** | — |
 | `sibilance` | ~7 kHz | zischelt, sibilant, "das S zu scharf", de-ess, **fizzy, fizz** · subject nouns: Becken, cymbals, hi-hats | — |
 | `air` | ~11 kHz+ | grell, "zu hell", höhenlastig, "harsh highs" | dull, dumpf, muffled, **muted**, veiled, verhangen, "too dark" · subject nouns: **shimmer, schimmer, sparkle, glitzer, sheen** |
 | `warmth` | ~220 Hz | "too warm", **overly warm** | cold, clinical, steril, "needs more warmth", wärmer, **body, more body, fuller, fullness, voller, mehr fülle, substanz** |

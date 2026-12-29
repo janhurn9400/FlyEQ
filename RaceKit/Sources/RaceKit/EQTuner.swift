@@ -140,7 +140,8 @@ public enum EQTuner {
 
     /// Quality words first (always fire), subject nouns last (need a cue). First accepted edit per target wins.
     private static let triggers: [Trigger] = [
-        .init(["zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess",
+        .init(["scharfe s-laut", "scharfen s-laut", "scharfe zisch", "scharfen zisch", "scharfes zisch",
+               "zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess",
                // guitar/cymbal "fizz" is high and narrow — the sibilance notch tames it
                "fizzy", "fizz", "fizzelt", "fizzelig"], .sibilance, .reduce),
         // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
@@ -155,6 +156,8 @@ public enum EQTuner {
                // "scratchy/rasping/screechy" edge — same bite, instrument-centric words
                "kratzig", "scratchy", "raspel", "raspelig", "sägend", "kreischt", "kreischen", "screechy"],
               .harsh, .reduce),
+        // "weniger scharf": the word on its own, so that "unscharf" (blurred) is not taken for it.
+        .init(["scharf", "scharfe", "scharfen", "scharfes"], .harsh, .reduce, wordBoundary: true),
         // "too much presence / too forward" is the whole presence region, not just the edge → broad presence cut.
         .init(["zu present", "zu präsent", "nach vorne", "too forward", "zu forward", "shouty", "shout"],
               .presence, .reduce),

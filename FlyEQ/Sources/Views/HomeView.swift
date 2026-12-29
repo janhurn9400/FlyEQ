@@ -96,6 +96,10 @@ struct HomeView: View {
                 if wide { sideBySide { settings } } else { settings }
             }
         }
+        // The setup made a new EQ to describe: its editor opens in the equalizer tab.
+        .onChange(of: model.describeRequest, initial: true) { _, id in
+            if let id { tab = .equalizer; editing = id }
+        }
     }
 
     /// Wide screens: the overview next to `right`, split at the screen's middle so on a foldable it runs along the

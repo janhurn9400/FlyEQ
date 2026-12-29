@@ -10,7 +10,7 @@ enum AppLinks {
 
 /// First launch: welcome, look (Standard or Aura), then connect the earbuds and show what FlyEQ can do with
 /// their chip. Unsupported earbuds get the way to a diagnostics export instead. Earbuds that can take the hearing
-/// features get a last, voluntary step: the hearing test or Find my sound, or later.
+/// features get a last, voluntary step: describe a sound, Find my sound or the hearing test, or later.
 struct SetupView: View {
     static let doneKey = "setup.done"
     /// Debug: `-showSetup` shows the setup even after it was finished.
@@ -131,7 +131,7 @@ struct SetupView: View {
                     if introPlayed { Text("Good to know") } else { Text("Welcome to FlyEQ") }
                 }
                 .font(.app(.largeTitle, weight: .bold))
-                Text("Battery, noise control and a fully adjustable EQ for earbuds with an Airoha chip (AB157x).")
+                Text("Battery, noise control and a fully adjustable EQ for earbuds and headphones with an Airoha or BES chip.")
                     .font(.app(.body))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -139,7 +139,7 @@ struct SetupView: View {
             }
             Spacer()
             VStack(alignment: .leading, spacing: 10) {
-                point("lock.shield", String(localized: "FlyEQ only sends verified settings commands. Firmware and flash memory stay untouched."))
+                point("lock.shield", String(localized: "FlyEQ only sends verified settings commands. The firmware is never changed."))
                 point("antenna.radiowaves.left.and.right", String(localized: "The earbuds stay connected as headphones as usual; FlyEQ uses an additional control channel."))
             }
             .frame(maxWidth: 400)
@@ -216,15 +216,22 @@ struct SetupView: View {
         ScrollView {
             VStack(spacing: 22) {
                 title(String(localized: "Personalize your sound"),
-                      String(localized: "Optional. Both are in Settings › Sound any time."))
+                      String(localized: "Optional. You can do all of this later in the app, too."))
                 VStack(spacing: 12) {
-                    choice("ear", String(localized: "Hearing Test"),
-                           String(localized: "About 5 minutes with quiet tones. FlyEQ then boosts the pitches you hear less well in every EQ.")) {
-                        finish { Self.openHearingTest(model) }
+                    // With the list full (setup opened again) there is no room for the EQ it would make.
+                    if model.canAddEQ {
+                        choice("sparkles", String(localized: "Describe Your Sound"),
+                               String(localized: "Do you like a factory EQ, but something bothers you? Just say it in your own words, like “less harsh, a bit more bass”.")) {
+                            finish { Self.openDescribe(model) }
+                        }
                     }
                     choice("music.note.list", String(localized: "Find My Sound"),
                            String(localized: "Compare two versions of your own music at a time and get an EQ to your taste.")) {
                         finish { SoundFinder.open(model, after: Self.handover) }
+                    }
+                    choice("ear", String(localized: "Hearing Test"),
+                           String(localized: "About 5 minutes with quiet tones. FlyEQ then boosts the pitches you hear less well in every EQ.")) {
+                        finish { Self.openHearingTest(model) }
                     }
                 }
                 .frame(maxWidth: 420)
@@ -245,6 +252,18 @@ struct SetupView: View {
     #else
     private static let handover: Duration = .zero
     #endif
+
+    /// A new EQ on the tuning that plays now, opened with its "Describe your sound"; left without a wish it goes again.
+    private static func openDescribe(_ model: AppModel) {
+        Task { @MainActor in
+            #if os(iOS)
+            try? await Task.sleep(for: handover)
+            model.describeRequest = model.newCustom()
+            #else
+            if let id = model.newCustom() { MenuBarController.shared?.showDescribe(new: id) }
+            #endif
+        }
+    }
 
     private static func openHearingTest(_ model: AppModel) {
         #if os(iOS)
@@ -564,7 +583,7 @@ struct EarbudsCheck: View {
             VStack(alignment: .leading, spacing: 8) {
                 row(true, String(localized: "Battery for left, right and the case"))
                 row(true, String(localized: "Noise control: off, ANC, transparency, adaptive"))
-                row(true, String(localized: "EQ presets and custom EQ"))
+                row(true, String(localized: "EQ presets, your own EQs and EQs from the gallery"))
                 row(true, String(localized: "More settings (wear detection, game mode …)"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -580,11 +599,8 @@ struct EarbudsCheck: View {
                 VStack(alignment: .leading, spacing: 8) {
                     row(true, String(localized: "Battery for left, right and the case"))
                     row(true, String(localized: "Noise control"))
-                    row(true, String(localized: "EQ presets and custom EQ"))
-                    Text("Saving EQs onto the earbuds is still being verified for this model; every change is read back.")
-                        .font(.app(.callout))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    row(true, String(localized: "EQ presets, your own EQs and EQs from the gallery"))
+                    row(true, String(localized: "Clean Bass, so loud music doesn't get quieter with every beat"))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {

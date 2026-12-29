@@ -123,6 +123,8 @@ final class AppModel {
     /// EQs made by `newCustom` that the user has not touched yet. A draft is discarded when its editor closes
     /// untouched, so merely opening "New EQ" and leaving never saves an empty one.
     @ObservationIgnored private var draftEQs: Set<UUID> = []
+    /// A new EQ the setup made to describe a sound: the iPhone opens its editor with "Describe your sound".
+    var describeRequest: UUID?
     /// What played before a draft was made; it plays again when the draft is discarded.
     @ObservationIgnored private var playedBeforeDraft: [UUID: EQChoice] = [:]
     /// Set while another profile's data is put in place: nothing is sent or re-matched meanwhile.

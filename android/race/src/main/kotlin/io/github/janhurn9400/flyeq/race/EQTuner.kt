@@ -100,7 +100,8 @@ object EQTuner {
 
     /** Quality words first (always fire), subject nouns last (need a cue). First accepted edit per target wins. */
     private val triggers: List<Trigger> = listOf(
-        Trigger(listOf("zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess",
+        Trigger(listOf("scharfe s-laut", "scharfen s-laut", "scharfe zisch", "scharfen zisch", "scharfes zisch",
+               "zischel", "zisch", "sibilan", "s-laut", "ess-laut", "de-ess", "deess",
             // guitar/cymbal "fizz" is high and narrow — the sibilance notch tames it
             "fizzy", "fizz", "fizzelt", "fizzelig"), Target.SIBILANCE, Direction.REDUCE),
         // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
@@ -115,6 +116,8 @@ object EQTuner {
             // "scratchy/rasping/screechy" edge — same bite, instrument-centric words
             "kratzig", "scratchy", "raspel", "raspelig", "sägend", "kreischt", "kreischen", "screechy"),
             Target.HARSH, Direction.REDUCE),
+        // "weniger scharf": the word on its own, so that "unscharf" (blurred) is not taken for it.
+        Trigger(listOf("scharf", "scharfe", "scharfen", "scharfes"), Target.HARSH, Direction.REDUCE, wordBoundary = true),
         // "too much presence / too forward" is the whole presence region, not just the edge → broad presence cut.
         Trigger(listOf("zu present", "zu präsent", "nach vorne", "too forward", "zu forward", "shouty", "shout"),
             Target.PRESENCE, Direction.REDUCE),
