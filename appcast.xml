@@ -4,31 +4,43 @@
     <title>FlyEQ</title>
     <link>https://github.com/janhurn9400/FlyEQ</link>
     <item>
-      <title>FlyEQ 0.9.23</title>
-      <sparkle:version>55</sparkle:version>
-      <sparkle:shortVersionString>0.9.23</sparkle:shortVersionString>
+      <title>FlyEQ 0.9.24</title>
+      <sparkle:version>56</sparkle:version>
+      <sparkle:shortVersionString>0.9.24</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.23</link>
+      <link>https://github.com/janhurn9400/FlyEQ/releases/tag/v0.9.24</link>
       <description><![CDATA[
-<h3>FlyEQ 0.9.23</h3>
-<p><b>Mac</b></p>
+<h3>FlyEQ 0.9.24: The Big Android Update</h3>
+<p>Android now has everything FlyEQ can do for the Max V3 TB and BES2600 earbuds on iPhone and Mac, and a new look on top.</p>
+<p><b>Android: new look</b></p>
 <ul>
-<li><b>Uses far less power:</b> with no earbuds connected, FlyEQ kept drawing in the background although its menu was closed, at about 18 % CPU. Now it rests. If you use FlyEQ on the Mac, please update.</li>
-<li><b>Shorter menu:</b> "New EQ", "Find My Sound" and "Import Preset" are behind a "+" next to "Custom Equalizer", like on the iPhone.</li>
-<li>The menu's shadow no longer ends in a hard line at the bottom.</li>
+<li><b>Material 3 Expressive throughout:</b> buttons change shape when you press them and their neighbours give way, with new menus, row groups and loading indicators.</li>
+<li><b>Tablets and foldables:</b> overview and equalizer side by side, split at the fold. Half open on the table, the curve is above the fold and the controls below.</li>
+<li>Menus and pages in the same order as on the iPhone, a calmer Aura look, and light text on see-through pages at night.</li>
 </ul>
-<p><b>iPhone</b></p>
+<p><b>Android: new features</b></p>
 <ul>
-<li>The headphone colour (Max V3 TB) is picked with the system's own control, with the Liquid Glass lens on iOS 26.</li>
+<li><b>Max V3 TB:</b> save your EQs on the headphones, so they play without FlyEQ. Plus Clean Bass, the experimental Bass Fix and the colour of your headphones.</li>
+<li><b>BES2600 earbuds</b> (HBluetooth app, experimental): battery, noise control and your own EQ, which the earbuds keep. "Original EQ" brings the sound they came with back. FlyEQ asks for the "Nearby devices" permission to find them.</li>
+<li>A new EQ you did not change disappears again, and custom EQs work right after adding a Max V3 TB.</li>
+</ul>
+<p><b>Please note:</b> on Android, saving to the Max V3 TB, Bass Fix, the colour and BES2600 control were only checked on simulated headphones so far. FlyEQ backs up and reads back what it changes. Please report anything odd. Bass Fix stays at your own risk: <a href="https://github.com/janhurn9400/FlyEQ/blob/main/docs/max-v3-bass.md">how it works</a></p>
+<p><b>Android, iPhone and Mac</b></p>
+<ul>
+<li><b>Describe your sound understands how much:</b> "a tiny bit less bass, a lot more vocals". If it is unclear whether you want more or less, FlyEQ asks.</li>
+<li><b>Described changes stay with the EQ:</b> switch one off, change its strength, reword or remove it. After applying, Undo stays for 10 seconds.</li>
+<li>Wishes FlyEQ did not understand can be reported together as one GitHub issue. Nothing is sent by itself.</li>
+<li><b>Transparency level on the Max V3 TB</b>, from −6 to +6 dB. The headphones forget it in the case, so FlyEQ sets it again when it connects.</li>
+<li><b>Bass Fix:</b> reads again by itself when the headphones do not answer, and says plainly whether the fix is on or off. Going back to the factory values also turns Clean Bass off, so your EQs no longer get much quieter.</li>
+<li>"Advanced Settings" is now called "Experimental Settings".</li>
 </ul>
 <p><b>iPhone and Mac</b></p>
 <ul>
-<li>Changing texts, such as the noise control mode, use the system's own animation.</li>
-<li>"Describe your sound": the strength has a standard plus/minus control, and the change from the intro to the text field is cleaner.</li>
+<li>The cursor stays at the end of the text when you describe a sound over several lines.</li>
+<li>iPhone: changing texts are animated in the Standard look too.</li>
 </ul>
-<p><b>Android:</b> no changes, only the new version number.</p>
       ]]></description>
-      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.23/FlyEQ-0.9.23.dmg" length="12508160" type="application/x-apple-diskimage" sparkle:edSignature="+9VQPoVXBGd+a50NhXTh5IXV2HaPKEUnp0TVcjeen7QCtP3msckZeElPs55ddJgC++WCZrBRh2q0KtdDSBKvBg=="/>
+      <enclosure url="https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.24/FlyEQ-0.9.24.dmg" length="12869632" type="application/x-apple-diskimage" sparkle:edSignature="6xAJy/wUhYKP6CxBbSDOQ6Gyg5hBCEkU6j0SPwMVwPrYk1qYLyH18ev9vNjLCYT5hIKCAb+ltKlz6ZCKkSkcBw=="/>
     </item>
   </channel>
 </rss>
