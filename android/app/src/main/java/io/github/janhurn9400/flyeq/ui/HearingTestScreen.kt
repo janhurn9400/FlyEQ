@@ -616,7 +616,9 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
     val custom by model.customEQs.collectAsStateWithLifecycle()
     val pendingSlot by model.pendingSlot.collectAsStateWithLifecycle()
     // Personal Tuning switched or changed: the slots keep the old one until written again.
-    val old = remember(custom, buds, hearing, pendingSlot) { model.slotsWithOldTuning(buds) }
+    val old = remember(custom, buds, hearing, pendingSlot) {
+        model.slotsWithOldTuning(buds).filter { (it.first.slotHearing ?: emptyList()) != model.hearingBands() }
+    }
     val usable = model.canUseHearing(buds)
     @Composable
     fun row(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean = true, onClick: () -> Unit) = ListItem(
@@ -646,17 +648,7 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                         model.setHearing(h.copy(strength = (it * 10).roundToInt() / 10.0))
                     }, valueRange = 0f..1f, steps = 9, enabled = h.enabled && usable)
                 }
-                AnimatedVisibility(old.isNotEmpty(), enter = expandIn(), exit = collapseOut()) {
-                    Column(Modifier.padding(16.dp, 4.dp, 16.dp, 0.dp)) {
-                        // Kept while it folds away, so it does not count down to 0 on the way.
-                        var count by remember { mutableIntStateOf(old.size) }
-                        if (old.isNotEmpty()) count = old.size
-                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.slots_old_tuning, count, count),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(onClick = model::updateSlotsForTuning, enabled = pendingSlot == null,
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(stringResource(R.string.slots_update_tuning)) }
-                    }
-                }
+                OldSlotsNote(model, old, R.plurals.slots_old_tuning)
                 row(R.string.hearing_adjust, Icons.Rounded.Tune) { onHearing(true) }
             }
             row(R.string.sound_finder_row, Icons.Rounded.LibraryMusic, usable, onFindSound)

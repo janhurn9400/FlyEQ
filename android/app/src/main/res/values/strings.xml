@@ -698,6 +698,10 @@
         <item quantity="one">%1$d EQ on the earbuds still has the previous Personal Tuning. Without FlyEQ it plays that way.</item>
         <item quantity="other">%1$d EQs on the earbuds still have the previous Personal Tuning. Without FlyEQ they play that way.</item>
     </plurals>
+    <plurals name="slots_old_level">
+        <item quantity="one">%1$d EQ on the headphones was saved at another level. Without FlyEQ it plays that way.</item>
+        <item quantity="other">%1$d EQs on the headphones were saved at another level. Without FlyEQ they play that way.</item>
+    </plurals>
     <string name="slots_update_tuning">Update earbuds</string>
     <string name="sound_finder_listen_bass">Listen to the bass: a part with drums or a bassline works best.</string>
     <string name="sound_finder_listen_vocals">Listen to the vocals: close and clear, or more relaxed? A part with singing works best.</string>

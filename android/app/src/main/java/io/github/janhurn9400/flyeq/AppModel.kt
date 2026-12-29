@@ -881,7 +881,7 @@ class AppModel(private val app: Application) {
     }
 
     /** Clean Bass (or the bass fix) changed what this EQ's level has to be since its slot was written. */
-    private fun slotLevelChanged(eq: CustomEQ): Boolean {
+    fun slotLevelChanged(eq: CustomEQ): Boolean {
         val limit = headroomLimit()
         if (eq.slotLimit == limit) return false
         val side = listOf(eq.bands to 0.0)
@@ -2046,8 +2046,8 @@ class AppModel(private val app: Application) {
     }
 
     /**
-     * EQs on the buds that are outdated only because Personal Tuning changed since they were written (switched,
-     * strength, new test): the buds play them with the old tuning when FlyEQ is not connected.
+     * EQs on the buds that are outdated only because Personal Tuning (switched, strength, new test) or their level for
+     * Clean Bass ([slotLevelChanged]) changed since they were written: the buds play them with the old tuning when FlyEQ is not connected.
      */
     fun slotsWithOldTuning(s: BudsState): List<Pair<CustomEQ, Int>> {
         if (!canUseSlots(s)) return emptyList()

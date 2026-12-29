@@ -1,7 +1,9 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,18 +19,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.race.CustomEQ
 import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.PEQBand
 import kotlin.math.roundToInt
@@ -58,6 +63,15 @@ fun CleanBassSection(model: AppModel) {
     if (!offersCleanBass(model)) return
     val on by model.cleanBass.collectAsStateWithLifecycle()
     val limit by model.musicLimit.collectAsStateWithLifecycle()
+    val custom by model.customEQs.collectAsStateWithLifecycle()
+    val buds by model.buds.collectAsStateWithLifecycle()
+    val hearing by model.hearing.collectAsStateWithLifecycle()
+    val stock by model.stockCurves.collectAsStateWithLifecycle()
+    val pendingSlot by model.pendingSlot.collectAsStateWithLifecycle()
+    // Saved on the headphones at the level Clean Bass gave them before.
+    val old = remember(custom, buds, hearing, stock, pendingSlot, on, limit) {
+        model.slotsWithOldTuning(buds).filter { model.slotLevelChanged(it.first) }
+    }
     var louder by remember { mutableStateOf<Int?>(null) }
     fun set(value: Boolean) {
         // How much louder what plays now gets when the switch goes off.
@@ -73,6 +87,7 @@ fun CleanBassSection(model: AppModel) {
                 colors = transparentItem(),
                 modifier = Modifier.toggleable(on, role = Role.Switch) { set(it) },
             ) { Text(stringResource(R.string.clean_bass)) }
+            OldSlotsNote(model, old, R.plurals.slots_old_level)
         }
         // Still the factory limit: that costs a lot of loudness.
         val quiet = if ((limit ?: 0.0) < -1) " " + stringResource(R.string.clean_bass_without_fix) else ""
@@ -115,5 +130,23 @@ fun CleanBassNote(model: AppModel, bands: List<PEQBand>, base: EQPreset?, color:
             else -> stringResource(R.string.clean_bass_fits)
         }, db to later,
             style = MaterialTheme.typography.bodySmall, color = color)
+    }
+}
+
+/** "2 EQs on the earbuds still …" with the button that writes them again ([AppModel.updateSlotsForTuning]). */
+@Composable
+fun OldSlotsNote(model: AppModel, old: List<Pair<CustomEQ, Int>>, text: Int) {
+    val pendingSlot by model.pendingSlot.collectAsStateWithLifecycle()
+    AnimatedVisibility(old.isNotEmpty(), enter = expandIn(), exit = collapseOut()) {
+        Column(Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp)) {
+            // Kept while it folds away, so it does not count down to 0 on the way.
+            var count by remember { mutableIntStateOf(old.size) }
+            if (old.isNotEmpty()) count = old.size
+            Text(pluralStringResource(text, count, count), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = model::updateSlotsForTuning, enabled = pendingSlot == null, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.slots_update_tuning))
+            }
+        }
     }
 }
