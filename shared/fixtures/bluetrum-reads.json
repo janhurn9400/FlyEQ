@@ -23,6 +23,12 @@
       "anc": "414e43000b030100000000000000996e",
       "transparency": "414e43000b032100000000000000f115"
     },
+    "allowedEQTest": {
+      "_comment": "The three EQ0# frames of the guided Mac EQ test (approved 2026-12-29), built with tools/bluetrum_peq.py: one low shelf at 150 Hz, Q 0.71, +6 / -6 dB with -6 dB overall gain, and a flat band at 0 dB. Guard allows exactly these; any other EQ0# frame stays blocked.",
+      "moreBass": "4551302322000001000000000000e726400033ba0a085b61c207d820cc0f763234f0c03733f81cec",
+      "lessBass": "4551302322000001000000000000e72640001d54f507ae60c20763bbb60fbef148f056f847f8828f",
+      "neutral": "4551302322000001000000000000000080000000000800000000000000000000000000000000ca42"
+    },
     "eq": {
       "stream": "4551312a06000c04050127db",
       "maxBands": 12,

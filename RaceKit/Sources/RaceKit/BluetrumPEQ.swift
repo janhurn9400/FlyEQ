@@ -8,10 +8,9 @@ import Foundation
 /// against `shared/fixtures/bluetrum-eq-vectors.json`, which is generated from Studio's own code. The EQ capability
 /// bytes it builds for were confirmed on real hardware (EQ1* = Q27, 12 bands; see `Bluetrum.parseEqCaps`).
 ///
-/// **REFERENCE / UN-ARMED.** This only *builds* the frame bytes. It is wired to no transport, is on no outgoing
-/// allowlist (`Bluetrum.Guard` still allows only the four read queries and the three approved ANC writes), and is
-/// never sent to earbuds. The `EQ0#` write needs user approval and a hardware test before it may be armed
-/// (CLAUDE.md hard rules 3/6/7; `docs/protocol.md` → "Approved write commands"). The FOT/OTA magic is never sent.
+/// This only *builds* the frame bytes. `Bluetrum.Guard` lets through exactly the three fixed frames of the guided Mac
+/// test (`Bluetrum.EQTest`, approved 2026-12-29); every other EQ is blocked until that test passed on real earbuds and
+/// the maintainer approves more (CLAUDE.md hard rules 3/6/7; `docs/protocol.md` → "Approved write commands").
 public extension Bluetrum {
     static let eqSampleRate = 44100
 
@@ -81,7 +80,7 @@ public extension Bluetrum {
         return [clamp32(b0 * scale), clamp32(b2 * scale), clamp32(-a1 * scale), clamp32(b1 * scale), clamp32(-a2 * scale)]
     }
 
-    /// Build the full `EQ0#` frame. **REFERENCE ONLY** — not sent, not allowlisted.
+    /// Build the full `EQ0#` frame. Only the `EQTest` frames pass `Guard`.
     static func buildEQFrame(_ bands: [EQBand], protocolVersion: Int = 1, maxBands: Int = 12,
                              preGainDb: Double? = nil, sampleRate: Int = eqSampleRate, bandNum: Int = 0) -> [UInt8] {
         let cap = max(1, min(12, maxBands))

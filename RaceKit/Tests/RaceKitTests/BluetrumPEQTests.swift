@@ -3,8 +3,8 @@ import Testing
 @testable import RaceKit
 
 /// Bluetrum custom-EQ math (`EQ0#` frame builder). Vectors: shared/fixtures/bluetrum-eq-vectors.json, generated
-/// from AirReps Studio's own code, so these assert byte-for-byte parity. The builder is reference/un-armed: it is on
-/// no allowlist and nothing here is sent to earbuds.
+/// from AirReps Studio's own code, so these assert byte-for-byte parity. Only the three frames of the
+/// guided test pass the guard (`BluetrumTests.guardAllowsOnlyTheEQTestFrames`).
 struct BluetrumPEQTests {
     static func fixture() throws -> [String: Any] {
         let url = URL(filePath: #filePath).deletingLastPathComponent()

@@ -16,6 +16,8 @@ struct ClassicReadSection: View {
     @State private var running: String?
     @State private var results: [String: Result] = [:]
     @State private var asking: ClassicSPP.Device?
+    /// One write at a time: both Bluetrum tests use the same serial port.
+    @State private var writing = false
 
     struct Result {
         /// "xiaobai", "huilian", or nil when neither protocol answered.
@@ -27,7 +29,7 @@ struct ClassicReadSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Read test over the serial port").font(.app(.headline, weight: .demiBold))
-            Text("For earbuds without the Airoha channel — a Huilian or a Bluetrum chip (Pro 3 SE / XiaoBai). FlyEQ can't tell those apart from the serial port alone, so it tries both read protocols, identifies the chip from what answers, and writes nothing. The Bluetrum part is ported from AirReps Studio and not yet tested on these earbuds.")
+            Text("For earbuds without the Airoha channel — a Huilian or a Bluetrum chip (Pro 3 SE / XiaoBai). FlyEQ can't tell those apart from the serial port alone, so it tries both read protocols, identifies the chip from what answers, and writes nothing. The Bluetrum part is ported from AirReps Studio.")
                 .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -87,7 +89,8 @@ struct ClassicReadSection: View {
                         }
                     }
                     if results[device.id]?.chip == "xiaobai" {
-                        BluetrumAncTest(device: device, probe: probe)
+                        BluetrumAncTest(device: device, probe: probe, writing: $writing)
+                        BluetrumEQTest(device: device, probe: probe, writing: $writing)
                     } else if results[device.id]?.chip == "huilian" {
                         HuilianNoiseTest(device: device, probe: probe)
                     }
@@ -326,6 +329,7 @@ struct HRCheckRow: View {
 private struct BluetrumAncTest: View {
     let device: ClassicSPP.Device
     let probe: UnknownDevicesProbe
+    @Binding var writing: Bool
     @State private var running: Bluetrum.AncMode?
     @State private var asking: Bluetrum.AncMode?
     @State private var results: [Bluetrum.AncMode: String] = [:]
@@ -352,7 +356,7 @@ private struct BluetrumAncTest: View {
                         }
                     }
                     .glassButton()
-                    .disabled(running != nil)
+                    .disabled(writing)
                 }
             }
             ForEach(Bluetrum.AncMode.allCases, id: \.self) { mode in
@@ -373,11 +377,24 @@ private struct BluetrumAncTest: View {
 
     private func run(_ mode: Bluetrum.AncMode) async {
         running = mode
-        defer { running = nil }
-        let label: String
-        let report: String // always English, with the raw answer while no ACK was found
+        writing = true
+        defer { running = nil; writing = false }
+        let outcome = await BluetrumWriteOutcome { try await ClassicSPP.bluetrumSetAnc(device, mode) }
+        results[mode] = outcome.label
+        probe.mergeClassicProbe(name: device.name, ["ANC-write \(mode.rawValue)": outcome.report])
+    }
+}
+
+/// What a Bluetrum write came back with: the line on screen and the one in the report, which is always English and
+/// keeps the raw answer while no ACK was found.
+@MainActor
+private struct BluetrumWriteOutcome {
+    let label: String
+    let report: String
+
+    init(_ write: @MainActor () async throws -> (ack: Int?, raw: [UInt8])) async {
         do {
-            let (ack, raw) = try await ClassicSPP.bluetrumSetAnc(device, mode)
+            let (ack, raw) = try await write()
             if let err = ack {
                 label = err == 0 ? String(localized: "sent · ACK OK") : String(localized: "sent · ACK error \(err)")
                 report = err == 0 ? "sent · ACK OK" : "sent · ACK error \(err)"
@@ -390,8 +407,114 @@ private struct BluetrumAncTest: View {
             label = error.localizedDescription
             report = "failed: \((error as NSError).domain) \((error as NSError).code)"
         }
-        results[mode] = label
-        probe.mergeClassicProbe(name: device.name, ["ANC-write \(mode.rawValue)": report])
+    }
+}
+
+/// Mac only: the approved Bluetrum EQ test (2026-12-29), below the noise-control test. Three fixed settings, each sent
+/// after a confirmation, then two questions whose answers go into the report: these earbuds can't report the curve
+/// that plays, so only the listener knows whether it worked and whether a restart brings the original sound back.
+private struct BluetrumEQTest: View {
+    let device: ClassicSPP.Device
+    let probe: UnknownDevicesProbe
+    @Binding var writing: Bool
+    @State private var running: Bluetrum.EQTest?
+    @State private var asking: Bluetrum.EQTest?
+    @State private var results: [Bluetrum.EQTest: String] = [:]
+    @State private var bassChanged: Answer?
+    @State private var restartRestored: Answer?
+
+    enum Answer: String, CaseIterable {
+        case yes, no, notSure = "not sure"
+
+        var label: LocalizedStringKey {
+            switch self {
+            case .yes: "Yes"
+            case .no: "No"
+            case .notSure: "Not sure"
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Divider().padding(.vertical, 2)
+            Text("EQ test (this writes to the earbuds)")
+                .font(.app(.caption, weight: .demiBold))
+                .foregroundStyle(.orange)
+            note("Play music with some bass at a moderate volume and compare “More Bass” with “Less Bass”. Both play a little quieter than usual. “Neutral” plays without an EQ and may not be the original sound: FlyEQ can't read that one, restarting the earbuds should bring it back.")
+            HStack(spacing: 8) {
+                ForEach(Bluetrum.EQTest.allCases, id: \.self) { step in
+                    Button {
+                        asking = step
+                    } label: {
+                        if running == step {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Text(Self.title(step)).font(.app(.caption))
+                        }
+                    }
+                    .glassButton()
+                    .disabled(writing)
+                }
+            }
+            ForEach(Bluetrum.EQTest.allCases, id: \.self) { step in
+                if let value = results[step] {
+                    LabeledContent(Self.title(step), value: value).font(.app(.caption))
+                }
+            }
+            if !results.isEmpty {
+                question("Could you hear the bass change?", $bassChanged, key: "EQ-answer bass changed")
+                note("Last step: put both earbuds in the case, close it for ten seconds, take them out again and play the same music.")
+                question("Is the original sound back?", $restartRestored, key: "EQ-answer original after restart")
+            }
+        }
+        .animation(.smooth, value: results)
+        .alert("Change the EQ for this test?",
+               isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+               presenting: asking) { step in
+            Button("Set \(Self.title(step))") { Task { await run(step) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("FlyEQ sends one fixed EQ setting. According to AirReps Studio the earbuds keep it only until they restart. The sound changes right away, so keep the volume moderate.")
+        }
+    }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.app(.caption))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func question(_ text: LocalizedStringKey, _ answer: Binding<Answer?>, key: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(text).font(.app(.caption, weight: .demiBold))
+            Picker(text, selection: answer) {
+                ForEach(Answer.allCases, id: \.self) { Text($0.label).tag(Answer?.some($0)) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+        }
+        .onChange(of: answer.wrappedValue) { _, new in
+            if let new { probe.mergeClassicProbe(name: device.name, [key: new.rawValue]) }
+        }
+    }
+
+    private static func title(_ step: Bluetrum.EQTest) -> String {
+        switch step {
+        case .moreBass: String(localized: "More Bass")
+        case .lessBass: String(localized: "Less Bass")
+        case .neutral: String(localized: "Neutral")
+        }
+    }
+
+    private func run(_ step: Bluetrum.EQTest) async {
+        running = step
+        writing = true
+        defer { running = nil; writing = false }
+        let outcome = await BluetrumWriteOutcome { try await ClassicSPP.bluetrumSetEQ(device, step) }
+        results[step] = outcome.label
+        probe.mergeClassicProbe(name: device.name, ["EQ-write \(step.rawValue)": outcome.report])
     }
 }
 

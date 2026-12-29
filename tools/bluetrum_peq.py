@@ -7,10 +7,9 @@ Checked byte-for-byte against shared/fixtures/bluetrum-eq-vectors.json (generate
 
 FlyEQ is licensed under the GNU General Public License v3.0 (see LICENSE).
 
-REFERENCE / UN-ARMED: this module only *builds* the frame bytes. It is not wired to any transport, is not on any
-outgoing allowlist (`race_cli.py check_outgoing`, RaceKit `Bluetrum.Guard`), and nothing here is ever sent to real
-earbuds. The `EQ0#` write still needs user approval and a hardware test before it may be armed (CLAUDE.md hard rules
-3/6/7; docs/protocol.md "Approved write commands"). Never send the FOT/OTA magic `CC AA 55 EE 12 19 E4`.
+This module only *builds* the frame bytes and is not wired to any transport. RaceKit's `Bluetrum.Guard` lets through
+three fixed frames for the guided Mac test (approved 2026-12-29, shared/fixtures/bluetrum-reads.json
+`allowedEQTest`); every other `EQ0#` stays blocked (docs/protocol.md "Approved write commands"). Never send the FOT/OTA magic `CC AA 55 EE 12 19 E4`.
 
 Frame layout (bsp_eq.c:498-531):
     [0..3]   "EQ0#"  (always 'EQ0#', even on EQ1* firmware)

@@ -7,10 +7,11 @@ alongside the BES2600 returned CRC-valid `EQ1*` / `ANC*` / `DR0*` / `aec` frames
 debug-log flood — the parsers now scan past it). The **ANC write** (2a) is approved (2026-12-21),
 built as a guided macOS test (`BluetrumAncTest` in `ClassicReadSection`, `Bluetrum.ancFrame`,
 `ClassicSPP.bluetrumSetAnc`, allowlisted in `Bluetrum.Guard`) and **confirmed by ear on a real Pro 3 SE** (2026-12-29,
-0.9.24: ANC and transparency switch). The **EQ** math (2b) is now **ported and tested but un-armed**
+0.9.24: ANC and transparency switch). The **EQ** math (2b) is **ported and tested**
 (`tools/bluetrum_peq.py`, RaceKit `Bluetrum.buildEQFrame`, android `BluetrumPeq`; byte-for-byte
-vs Studio in `shared/fixtures/bluetrum-eq-vectors.json`) — it builds the frame only, is **not in
-the allowlist** and is **never sent**. The **aec** write stays reference only. Each write still
+vs Studio in `shared/fixtures/bluetrum-eq-vectors.json`) — and since 2026-12-29 **three
+fixed frames** (more bass, less bass, neutral) are approved for a guided Mac test (`Bluetrum.EQTest`,
+`BluetrumEQTest`), not yet run on real earbuds; any other EQ stays blocked. The **aec** write stays reference only. Each write still
 needs approval before it goes anywhere near `Bluetrum.Guard` (CLAUDE.md hard rules 3/6/7).
 
 Transport: classic SPP (`0x1101`, RFCOMM), 256-byte MTU chunks with ~25 ms gaps. Mac + Android
@@ -74,13 +75,13 @@ lines; it scans now, and the report keeps the raw bytes when no ACK is found.
 - CRC-16/CCITT-FALSE, little-endian; sent in 256-byte chunks
 - ACK `41 <band_num> <err> <chk>` ('A'), `chk = (-(0x41+band_num+err)) & 0xFF`; err 0 = OK (1 = CRC)
 - RAM-only (resets on reboot; TWS-synced on EQ1*). No flash/persist opcode in Studio.
-- **Math ported (2026-12-21), reference/un-armed:** the biquad is Studio's `peq.ts` `designBiquad()`
+- **Math ported (2026-12-21):** the biquad is Studio's `peq.ts` `designBiquad()`
   (RBJ "Audio EQ Cookbook"), the frame is `bluetrum.ts` `buildBluetrumEqFrame`. Ported to
   `tools/bluetrum_peq.py`, RaceKit `Bluetrum.buildEQFrame` and android `BluetrumPeq`, each checked
   **byte-for-byte** against `shared/fixtures/bluetrum-eq-vectors.json` (generated from Studio's own
   code via Node; `Math.round` = `floor(x+0.5)`, replicated in all three ports). The real `EQ1*`
-  (Q27, 12 bands) caps came from the #13 hardware read. **Still not sent and not in `Bluetrum.Guard`**
-  — arming needs user approval + a CLI/guided hardware test first. Our Airoha PEQ port
+  (Q27, 12 bands) caps came from the #13 hardware read. `Bluetrum.Guard` lets
+  through only the three test frames (2026-12-29); a free EQ needs that test's result and another approval. Our Airoha PEQ port
   (`tools/airoha_peq.py`) does **not** apply (different chip/format).
 
 ### 2c. AEC / call mic — 10 bytes, no CRC (low priority)

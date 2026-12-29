@@ -32,6 +32,39 @@ struct BluetrumTests {
         #expect(!Bluetrum.Guard.check(Self.bytes("414e43000b0000000000000000000000")))
     }
 
+    @Test func guardAllowsOnlyTheEQTestFrames() throws {
+        let f = try #require(Self.fixture()["allowedEQTest"] as? [String: Any])
+        for step in Bluetrum.EQTest.allCases {
+            let expected = Self.bytes(f[step.rawValue] as! String)
+            #expect(step.frame == expected, "\(step): bytes match the fixture")
+            #expect(Bluetrum.Guard.check(expected))
+            var changed = expected; changed[14] ^= 0x01
+            #expect(!Bluetrum.Guard.check(changed), "\(step): one changed byte is blocked")
+        }
+        #expect(!Bluetrum.Guard.check(Bluetrum.buildEQFrame([.init(freq: 1000, gain: 6, q: 1.41)])))
+        #expect(!Bluetrum.Guard.check(Bluetrum.buildEQFrame([.init(freq: 150, gain: 6, q: 0.71, type: .lowshelf)],
+                                                            protocolVersion: 0, preGainDb: -6)))
+    }
+
+    @Test func eqTestNeedsEQ1Firmware() {
+        let eq1 = Bluetrum.EqCaps(protocolVersion: 1, maxBands: 12, ancEqSupported: true)
+        let eq0 = Bluetrum.EqCaps(protocolVersion: 0, maxBands: 10, ancEqSupported: false)
+        let onEQ1 = Bluetrum.EQTest.supported(eq1), onEQ0 = Bluetrum.EQTest.supported(eq0)
+        let unread = Bluetrum.EQTest.supported(nil)
+        #expect(onEQ1 == true)
+        #expect(onEQ0 == false)
+        #expect(unread == false)
+    }
+
+    @Test func findsTheEQAckInTheLogStream() throws {
+        let n = try #require(Self.fixture()["hardwareNoisy"] as? [String: Any])
+        let noise = Self.bytes(n["noiseOnly"] as! String)
+        #expect(Bluetrum.parseEQAck(noise) == nil)
+        #expect(Bluetrum.parseEQAck(noise + [0x41, 0x00, 0x00, 0xBF] + noise) == 0)
+        #expect(Bluetrum.parseEQAck([0x41, 0x00, 0x01, 0xBE]) == 1)
+        #expect(Bluetrum.parseEQAck([0x59, 0x00, 0x00, 0xA7]) == nil) // the ANC ACK
+    }
+
     @Test func parsesAncAck() {
         #expect(Bluetrum.parseAncAck([0x59, 0x00, 0x00, 0xA7]) == 0)
         #expect(Bluetrum.parseAncAck([0x59, 0x00, 0x01, 0xA6]) == 1)

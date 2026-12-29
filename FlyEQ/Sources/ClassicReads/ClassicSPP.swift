@@ -133,6 +133,31 @@ enum ClassicSPP {
         return (ack, ackBuffer)
     }
 
+    /// Approved EQ write of the guided test: one of the three fixed `Bluetrum.EQTest` frames. Reads first on the same
+    /// connection and sends nothing unless the earbuds just reported `EQ1*`. Same result as `bluetrumSetAnc`.
+    static func bluetrumSetEQ(_ device: Device, _ step: Bluetrum.EQTest) async throws -> (ack: Int?, raw: [UInt8]) {
+        let link = try await Link.open(device)
+        defer { link.close() }
+        var caps: Bluetrum.EqCaps?
+        for read in Bluetrum.Read.allCases {
+            var buffer: [UInt8] = []
+            try? await link.exchange(read.frame, guard: Bluetrum.Guard.check, timeout: Bluetrum.timeout) { bytes in
+                buffer += bytes
+                return Self.bluetrumComplete(read, buffer)
+            }
+            if read == .eqCaps { caps = Bluetrum.parseEqCaps(buffer) }
+        }
+        guard Bluetrum.EQTest.supported(caps) else { throw SPPError.blocked }
+        var ackBuffer: [UInt8] = []
+        var ack: Int?
+        try await link.exchange(step.frame, guard: Bluetrum.Guard.check, timeout: Bluetrum.timeout) { bytes in
+            ackBuffer += bytes
+            if let err = Bluetrum.parseEQAck(ackBuffer) { ack = err; return true }
+            return false
+        }
+        return (ack, ackBuffer)
+    }
+
     /// Approved Huilian noise-control write (wind / ANC / transparency / adaptive). Sends the anti-clone handshake
     /// frame first (blind, no crypto on our side), then `C0 69 01 <code>`, then reads back `C0 59`. Returns the
     /// read-back mode, or nil if no `C0 59` reply came. RAM/live; set codes differ from the read mapping.

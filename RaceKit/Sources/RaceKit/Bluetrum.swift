@@ -12,8 +12,8 @@ import Foundation
 /// Transport: classic Bluetooth, **SPP/RFCOMM channel 1** (`0x1101`, MTU 256). iOS cannot do SPP and these buds expose
 /// no GATT control service, so the read test runs on **Mac and Android only** (like Huilian/HR), never iPhone.
 ///
-/// Only the ASCII read queries (`EQ?#`, `DR?#`, `ANC?`, `aec?`) and the three approved ANC frames are ever sent, each
-/// through [Guard]. The other writes (`EQ0#`, `aec`) and especially the **FOT/OTA auth magic** are deliberately absent (CLAUDE.md hard rules).
+/// Only the ASCII read queries (`EQ?#`, `DR?#`, `ANC?`, `aec?`) the three approved ANC frames and the three EQ frames
+/// of the guided test ([EQTest]) are ever sent, each through [Guard]. Any other `EQ0#`, the `aec` write and especially the **FOT/OTA auth magic** are deliberately absent (CLAUDE.md hard rules).
 public enum Bluetrum {
     /// Serial Port Profile: the Bluetrum debug/OTA endpoint (RFCOMM channel 1, MTU 256).
     public static let sppUUID = "00001101-0000-1000-8000-00805f9b34fb"
@@ -96,11 +96,49 @@ public enum Bluetrum {
         }
     }
 
-    /// Allowlist: the four ASCII read queries and the three approved ANC write frames, nothing else. The FOT/OTA
-    /// magic, the EQ/aec writes and any other ANC frame (different mode, channel or gain trim) are rejected.
+    /// The EQ settings of the guided Mac test. Approved write (2026-12-29), these three frames only; see
+    /// docs/protocol.md → Approved write commands. The earbuds keep an `EQ0#` in RAM and can't report the curve that
+    /// plays, so there is no backup: restarting them is the way back (AirReps Studio; the test checks it).
+    public enum EQTest: String, CaseIterable, Sendable {
+        case moreBass, lessBass, neutral
+
+        /// One low shelf. Both bass steps carry the same overall gain, so between them only the bass changes and the
+        /// boost can't clip; "neutral" is a flat band at full level.
+        public var frame: [UInt8] {
+            let gain: Double = switch self {
+            case .moreBass: 6
+            case .lessBass: -6
+            case .neutral: 0
+            }
+            return buildEQFrame([EQBand(freq: 150, gain: gain, q: 0.71, type: .lowshelf)],
+                                preGainDb: self == .neutral ? 0 : -6)
+        }
+
+        /// The frames are built for `EQ1*` firmware (Q27). Anything else would read the numbers 16 times too large.
+        public static func supported(_ caps: EqCaps?) -> Bool {
+            guard let caps else { return false }
+            return caps.protocolVersion == 1 && caps.maxBands >= 1
+        }
+    }
+
+    static let approvedEQFrames: [[UInt8]] = EQTest.allCases.map(\.frame)
+
+    /// ACK to an EQ write: 4 bytes `41 <band_num> <err> <chk>` ('A'), `chk = -(0x41 + band_num + err) & 0xFF`; we
+    /// always send band_num 0. Returns the error code (0 = OK, 1 = CRC), or nil if no valid ACK is in the bytes.
+    public static func parseEQAck(_ f: [UInt8]) -> Int? {
+        scanFrame(f, len: 4) { w in
+            let err = Int(w[2])
+            guard w[0] == 0x41, w[1] == 0x00, w[3] == UInt8(truncatingIfNeeded: -(0x41 + err)) else { return nil }
+            return err
+        }
+    }
+
+    /// Allowlist: the four ASCII read queries, the three approved ANC frames and the three frames of the guided EQ
+    /// test, nothing else. The FOT/OTA magic, the aec write, any other EQ and any other ANC frame are rejected.
     public enum Guard {
         public static func check(_ frame: [UInt8]) -> Bool {
             Read.allCases.contains { $0.frame == frame } || approvedAncFrames.contains(frame)
+                || approvedEQFrames.contains(frame)
         }
     }
 

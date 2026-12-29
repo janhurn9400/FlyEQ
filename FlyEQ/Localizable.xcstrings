@@ -1,6 +1,106 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "EQ test (this writes to the earbuds)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ-Test (schreibt auf die Earbuds)"
+          }
+        }
+      }
+    },
+    "Play music with some bass at a moderate volume and compare “More Bass” with “Less Bass”. Both play a little quieter than usual. “Neutral” plays without an EQ and may not be the original sound: FlyEQ can't read that one, restarting the earbuds should bring it back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel Musik mit etwas Bass bei mittlerer Lautstärke und vergleiche „Mehr Bass“ mit „Weniger Bass“. Beide spielen etwas leiser als sonst. „Neutral“ spielt ohne EQ und muss nicht der Originalklang sein: Den kann FlyEQ nicht auslesen, ein Neustart der Earbuds sollte ihn zurückbringen."
+          }
+        }
+      }
+    },
+    "Could you hear the bass change?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat sich der Bass hörbar geändert?"
+          }
+        }
+      }
+    },
+    "Last step: put both earbuds in the case, close it for ten seconds, take them out again and play the same music.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Schritt: Leg beide Earbuds ins Case, schließ es zehn Sekunden, nimm sie wieder heraus und spiel dieselbe Musik."
+          }
+        }
+      }
+    },
+    "Is the original sound back?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist der Originalklang zurück?"
+          }
+        }
+      }
+    },
+    "Change the EQ for this test?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ für diesen Test ändern?"
+          }
+        }
+      }
+    },
+    "FlyEQ sends one fixed EQ setting. According to AirReps Studio the earbuds keep it only until they restart. The sound changes right away, so keep the volume moderate.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ sendet eine feste EQ-Einstellung. Laut AirReps Studio behalten die Earbuds sie nur bis zum Neustart. Der Klang ändert sich sofort, stell die Lautstärke also nicht zu hoch."
+          }
+        }
+      }
+    },
+    "More Bass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Bass"
+          }
+        }
+      }
+    },
+    "Less Bass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger Bass"
+          }
+        }
+      }
+    },
+    "Neutral": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neutral"
+          }
+        }
+      }
+    },
     "Connect your earbuds first, then open it again: FlyEQ keeps EQs per pair of earbuds.": {
       "localizations": {
         "de": {
@@ -10709,12 +10809,12 @@
         }
       }
     },
-    "For earbuds without the Airoha channel — a Huilian or a Bluetrum chip (Pro 3 SE / XiaoBai). FlyEQ can't tell those apart from the serial port alone, so it tries both read protocols, identifies the chip from what answers, and writes nothing. The Bluetrum part is ported from AirReps Studio and not yet tested on these earbuds.": {
+    "For earbuds without the Airoha channel — a Huilian or a Bluetrum chip (Pro 3 SE / XiaoBai). FlyEQ can't tell those apart from the serial port alone, so it tries both read protocols, identifies the chip from what answers, and writes nothing. The Bluetrum part is ported from AirReps Studio.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für Earbuds ohne Airoha-Kanal, also mit Huilian- oder Bluetrum-Chip (Pro 3 SE / XiaoBai). An der seriellen Schnittstelle allein kann FlyEQ sie nicht unterscheiden. Es probiert deshalb beide Leseprotokolle, erkennt den Chip an der Antwort und schreibt nichts. Der Bluetrum-Teil stammt aus AirReps Studio und ist mit diesen Earbuds noch nicht getestet."
+            "value": "Für Earbuds ohne Airoha-Kanal, also mit Huilian- oder Bluetrum-Chip (Pro 3 SE / XiaoBai). An der seriellen Schnittstelle allein kann FlyEQ sie nicht unterscheiden. Es probiert deshalb beide Leseprotokolle, erkennt den Chip an der Antwort und schreibt nichts. Der Bluetrum-Teil stammt aus AirReps Studio."
           }
         }
       }
