@@ -3,6 +3,7 @@ package io.github.janhurn9400.flyeq.ui
 import io.github.janhurn9400.flyeq.ui.share.AddEQButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -112,6 +113,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.race.BesEQ
 import io.github.janhurn9400.flyeq.race.EQPreset
 import kotlin.math.pow
 
@@ -179,6 +181,9 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
                                     onClick = { model.setEQ(preset) },
                                 )
                             }
+                            AnimatedVisibility(buds.isReady && buds.besEQ == BesEQ.Opened.OTHER_EQ, enter = popIn(), exit = popOut()) {
+                                BesForeignEQNote(model, enabled && !sending)
+                            }
                         }
                     }
                 }
@@ -245,7 +250,8 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
                 // Only when there is something in it, or as the way to the first EQ.
                 if (appOnly.isNotEmpty() || custom.isEmpty()) item(key = "app") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Section(stringResource(if (nothingOnBuds) R.string.section_app_only else R.string.section_custom_eq)) {
+                        val bes = model.isBES(buds)
+                        Section(stringResource(if (bes) R.string.section_custom_eq_only else if (nothingOnBuds) R.string.section_app_only else R.string.section_custom_eq)) {
                             Column(Modifier.padding(vertical = 4.dp).animateContentSize()) {
                                 if (custom.isEmpty()) Column(Modifier.padding(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Text(stringResource(R.string.custom_empty), style = MaterialTheme.typography.bodyMedium,
@@ -264,7 +270,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
                                 appOnly.forEach { row(it)() }
                             }
                         }
-                        Footer(stringResource(R.string.custom_footer))
+                        Footer(stringResource(if (bes) R.string.bes_custom_footer else R.string.custom_footer))
                     }
                 }
                 item(key = "gallery") {

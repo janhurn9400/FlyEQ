@@ -11,7 +11,11 @@ import io.github.janhurn9400.flyeq.race.HR
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.race.DeviceProfile
 import io.github.janhurn9400.flyeq.race.ProfileMatch
+import io.github.janhurn9400.flyeq.bt.BudsLink
 import io.github.janhurn9400.flyeq.bt.SppLink
+import io.github.janhurn9400.flyeq.race.Bes
+import io.github.janhurn9400.flyeq.race.BesControl
+import io.github.janhurn9400.flyeq.race.BesEQ
 import io.github.janhurn9400.flyeq.race.BudsError
 import io.github.janhurn9400.flyeq.race.BudsOption
 import io.github.janhurn9400.flyeq.race.BudsSession
@@ -28,6 +32,7 @@ import io.github.janhurn9400.flyeq.race.MusicLimiter
 import io.github.janhurn9400.flyeq.race.HeadsetColor
 import io.github.janhurn9400.flyeq.race.CustomSlot
 import io.github.janhurn9400.flyeq.race.CustomSlotContent
+import io.github.janhurn9400.flyeq.race.OldLayoutSlots
 import io.github.janhurn9400.flyeq.race.PEQSlots
 import io.github.janhurn9400.flyeq.race.DemoBuds
 import io.github.janhurn9400.flyeq.race.PEQBand
@@ -91,7 +96,7 @@ class AppModel(private val app: Application) {
     @Suppress("UNCHECKED_CAST")
     private fun <T : Application> getApplication(): T = app as T
     val isDemo: Boolean = DemoMode.enabled
-    private val link: SppLink? = if (isDemo) null else SppLink(app, viewModelScope)
+    private val link: BudsLink? = if (isDemo) null else BudsLink(app, viewModelScope, ::besBackup, ::saveBesBackup)
     private val demo: DemoBuds? = if (isDemo) DemoBuds(viewModelScope, nvkeys = DemoStock.nvkeys).apply {
         seedForeignSlot()
         // HR demo: another Airoha chip whose settings answer is not Flycc's layout, so the app shows "read only".
@@ -100,7 +105,9 @@ class AppModel(private val app: Application) {
         if (DemoMode.silent) silent = true
         if (DemoMode.max) DemoMax.apply(this, app)
     } else null
-    val session = BudsSession(link ?: demo!!, viewModelScope)
+    val session = BudsSession(link ?: if (DemoMode.bes) DemoBes(viewModelScope) else demo!!, viewModelScope)
+    /** BES2600 earbuds are connected, but the search for their control channel still needs its permission. */
+    val needsScanPermission: StateFlow<Boolean> = link?.besLink?.needsScanPermission ?: MutableStateFlow(false)
 
     /**
      * The state of the earbuds shown. While another profile is looked at, or new earbuds wait for "Add", it reads as not
@@ -244,6 +251,7 @@ class AppModel(private val app: Application) {
         resendJob?.cancel()
         resendJob = viewModelScope.launch {
             delay(1500)
+            if (buds.value.isBES) return@launch // they keep their EQ
             // Another device may have chosen an EQ since: read what the buds play before sending ours over it.
             if (activeCustomID.value != null) runCatching { session.readSettings() }
             resendLiveCurve()
@@ -253,7 +261,7 @@ class AppModel(private val app: Application) {
     /** Sends the live curve that should play now again; nothing when a preset or a current slot plays as stored. */
     private fun resendLiveCurve() {
         val s = buds.value
-        if (!canWrite(s) || _pendingEQ.value != null || _pendingSlot.value != null) return
+        if (!canWrite(s) || s.isBES || _pendingEQ.value != null || _pendingSlot.value != null) return
         if (hearingSuspended) { hearingTestPreset?.let(::playForHearingTest); return }
         val active = if (keepActiveCustom()) activeCustomID.value?.let(::customEQ) else null
         val slot = activeSlot(s)
@@ -286,6 +294,8 @@ class AppModel(private val app: Application) {
             // Keyed on the live EQ too: picking a model that unlocks it (Max V3 TB) reads its factory tunings then.
             buds.combine(_showsConnected) { b, shown -> shown && b.isReady && b.chip != null && b.allowsCustomEQ }
                 .distinctUntilChanged().filter { it }.collect {
+                // First on the old layout: its settings count saved slots as presets until the slots are known.
+                if (usesOldLayoutSlots(buds.value)) runCatching { session.readOldLayoutSlots() }
                 readMusicLimit()
                 readStockCurves()
                 // The buds keep a custom curve in RAM only: send the active one again.
@@ -353,7 +363,9 @@ class AppModel(private val app: Application) {
         connectedBuds.first { it.isReady && (it.chip != null || it.chipUnknown) }
         // Another profile is shown, or new earbuds wait for "Add": nothing may be sent to these.
         kotlinx.coroutines.withTimeoutOrNull(1_000) { _showsConnected.first { it } } ?: return@withTimeoutOrNull false
-        buds.first { it.isReady && (it.chip != null || it.chipUnknown) && (it.chip?.isVerified != true || it.customSlots != null) }
+        buds.first { it.isReady && (it.chip != null || it.chipUnknown) &&
+            ((it.chip?.isVerified != true && !usesOldLayoutSlots(it)) || it.customSlots != null) &&
+            (!it.isBES || it.besEQ != null) }
         true
     } ?: false
 
@@ -389,7 +401,7 @@ class AppModel(private val app: Application) {
         releaseJob = viewModelScope.launch {
             delay(delayMillis)
             awaitIdle()
-            if (!uiVisible && _activeCustomID.value == null && !session.state.value.exclusive) link?.stop()
+            if (!uiVisible && (_activeCustomID.value == null || session.state.value.isBES) && !session.state.value.exclusive) link?.stop()
         }
     }
 
@@ -426,12 +438,12 @@ class AppModel(private val app: Application) {
      * serials) is kept for the diagnostics export. Throws with the reason when the channel cannot be opened.
      */
     /** Chip name and SDP cache fit an HR build (nothing sent): the check is offered. */
-    fun mightBeHR(chipName: String?): Boolean = HR.mightBeHR(chipName, link?.connectedUuids)
+    fun mightBeHR(chipName: String?): Boolean = HR.mightBeHR(chipName, link?.race?.connectedUuids)
 
     suspend fun probeHR(): HRResult {
         val text = try {
             if (DemoMode.hr) { delay(800); DEMO_HR_ANSWER }
-            else (link ?: throw java.io.IOException("Bluetooth not available")).probeHR()
+            else (link ?: throw java.io.IOException("Bluetooth not available")).race.probeHR()
         } catch (e: Exception) {
             _hrResult.value = HRResult(false, emptyMap(), mapOf("AT+CB" to "channel not open: ${e.message ?: e.javaClass.simpleName}"))
             throw e
@@ -488,7 +500,7 @@ class AppModel(private val app: Application) {
     /** Paired audio devices for the report dialog, with their address (memory only, never in the report). */
     fun unknownDeviceEntries(): List<Pair<String, io.github.janhurn9400.flyeq.race.UnknownDevice>> =
         (if (DemoMode.huilian) listOf(DemoHuilian.ADDRESS to DemoHuilian.device) else emptyList()) +
-            link?.unknownDeviceEntries().orEmpty()
+            link?.race?.unknownDeviceEntries().orEmpty()
 
     /** Results of a read test (Huilian or BES) by device address; memory only, merged into the report as `probe`. */
     private val probeResults = mutableMapOf<String, Map<String, String>>()
@@ -506,7 +518,7 @@ class AppModel(private val app: Application) {
     suspend fun probeHuilian(address: String): List<SppLink.ProbeAnswer> {
         val answers = try {
             if (DemoMode.huilian && address == DemoHuilian.ADDRESS) DemoHuilian.probe()
-            else (link ?: throw java.io.IOException("Bluetooth not available")).probeHuilian(address)
+            else (link ?: throw java.io.IOException("Bluetooth not available")).race.probeHuilian(address)
         } catch (e: Exception) {
             probeResults[address] = mapOf("SPP" to "could not connect: ${e.message ?: e.javaClass.simpleName}")
             throw e
@@ -524,7 +536,7 @@ class AppModel(private val app: Application) {
     suspend fun probeBes(address: String): io.github.janhurn9400.flyeq.bt.BesGatt.Result {
         val link = link ?: throw java.io.IOException("Bluetooth not available")
         val result = try {
-            link.probeBes(address)
+            link.race.probeBes(address)
         } catch (e: Exception) {
             probeResults[address] = mapOf("GATT" to "could not connect: ${e.message ?: e.javaClass.simpleName}")
             besProbed.add(address)
@@ -546,7 +558,7 @@ class AppModel(private val app: Application) {
      */
     suspend fun probeBluetrum(address: String): List<SppLink.BluetrumAnswer> {
         val answers = try {
-            (link ?: throw java.io.IOException("Bluetooth not available")).probeBluetrum(address)
+            (link ?: throw java.io.IOException("Bluetooth not available")).race.probeBluetrum(address)
         } catch (e: Exception) {
             probeResults[address] = mapOf("SPP" to "could not connect: ${e.message ?: e.javaClass.simpleName}")
             bluetrumProbed.add(address)
@@ -577,7 +589,7 @@ class AppModel(private val app: Application) {
     }
 
     fun setNoise(value: NoiseControl) {
-        if (!canWrite(buds.value) || _pendingNoise.value != null || value == buds.value.noiseControl) return
+        if (!canSetNoise(buds.value) || _pendingNoise.value != null || value == buds.value.noiseControl) return
         _pendingNoise.value = value
         viewModelScope.launch {
             try {
@@ -665,6 +677,13 @@ class AppModel(private val app: Application) {
      */
     private fun keepActiveCustom(): Boolean {
         if (_activeCustomID.value == null) return false
+        val s = buds.value
+        if (s.isBES) {
+            // They keep the EQ themselves. Their original one, or a foreign one: chosen elsewhere meanwhile.
+            if (s.besEQ == BesEQ.Opened.CHANGED || (s.besEQ == BesEQ.Opened.ORIGINAL && store.activeOverSelection == null)) return true
+            setActive(null)
+            return false
+        }
         val then = store.activeOverSelection ?: return true
         val now = buds.value.eqSelection ?: return true
         if (then == now) return true
@@ -735,7 +754,7 @@ class AppModel(private val app: Application) {
             val now = customEQ(before.id)
             if (now != null && now.bands == after.bands) {
                 updateCustom(before.copy(slotBands = now.slotBands, slotSource = now.slotSource, slotBase = now.slotBase,
-                    slotHearing = now.slotHearing))
+                    slotHearing = now.slotHearing, slotLimit = now.slotLimit, slotCoef = now.slotCoef))
             }
         }
         undoWatches = before.id to after.bands
@@ -837,6 +856,14 @@ class AppModel(private val app: Application) {
         store.musicLimit = limit
     }
 
+    /** Clean Bass (or the bass fix) changed what this EQ's level has to be since its slot was written. */
+    private fun slotLevelChanged(eq: CustomEQ): Boolean {
+        val limit = headroomLimit()
+        if (eq.slotLimit == limit) return false
+        val side = listOf(eq.bands to 0.0)
+        return sharedHeadroom(side, eq.base, eq.slotLimit) != sharedHeadroom(side, eq.base, limit)
+    }
+
     /**
      * How much quieter this EQ plays because of Clean Bass (≤ 0; 0 when it needs nothing or its base is unknown). From
      * the target curve, within the fit's error of what is sent.
@@ -851,8 +878,8 @@ class AppModel(private val app: Application) {
     }
 
     /** The headroom both sides of a comparison (bands, trim) share, so they stay equally loud. */
-    private fun sharedHeadroom(sides: List<Pair<List<PEQBand>, Double>>, base: EQPreset?): Double {
-        val limit = headroomLimit() ?: return 0.0
+    private fun sharedHeadroom(sides: List<Pair<List<PEQBand>, Double>>, base: EQPreset?, limit: Double? = headroomLimit()): Double {
+        if (limit == null) return 0.0
         val curve = base?.let { _stockCurves.value[it] ?: return 0.0 }
         val need = sides.minOf { (bands, trim) ->
             val target = PEQFit.targetDB(curve, bands + hearingBands())
@@ -1417,9 +1444,10 @@ class AppModel(private val app: Application) {
 
     /**
      * Hearing compensation needs the live EQ and the factory curves for presets: verified chips, and chips whose live
-     * EQ is unlocked (their factory tunings come from the old layout).
+     * EQ is unlocked (their factory tunings come from the old layout). Not on BES2600 earbuds yet: they store every EQ
+     * sent, and the level match of the comparisons was never tried.
      */
-    fun canUseHearing(s: BudsState) = canWrite(s) && s.allowsCustomEQ
+    fun canUseHearing(s: BudsState) = canWrite(s) && s.allowsCustomEQ && !s.isBES
 
     /** Sends what plays now again, with or without the hearing compensation (it was switched or changed). */
     fun applyHearing() {
@@ -1465,7 +1493,8 @@ class AppModel(private val app: Application) {
         // The slot is freed (flat curve) only when the undo time is up, and only if it still holds this curve.
         val commit = {
             val now = buds.value.customSlots?.firstOrNull { it.index == slot?.index }
-            if (slot != null && _currentProfileID.value == profile && canUseSlots(buds.value) && now?.content == slot.content && slotOwner(now) == null) freeSlot(slot.index)
+            if (slot != null && _currentProfileID.value == profile && canUseSlots(buds.value) && now?.content == slot.content &&
+                now.coef.contentEquals(slot.coef) && slotOwner(now) == null) freeSlot(slot.index)
         }
         if (!undoable) return whenIdle(commit)
         offerUndo(getApplication<Application>().getString(R.string.eq_deleted, eq.name), commit = commit) {
@@ -1534,6 +1563,12 @@ class AppModel(private val app: Application) {
             while (true) {
                 val (next, trim, ownHeadroom) = queuedCurve ?: break
                 queuedCurve = null
+                if (buds.value.isBES) {
+                    // The earbuds store every EQ, so only the one a slider rests on goes out.
+                    delay(350)
+                    if (queuedCurve == null) sendBes(next)
+                    continue
+                }
                 val base = next.base?.let { _stockCurves.value[it] }
                 if (next.base != null && base == null) {
                     _error.value = getApplication<Application>().getString(
@@ -1559,6 +1594,50 @@ class AppModel(private val app: Application) {
             }
             _isSendingCustom.value = false
         }
+    }
+
+    private suspend fun sendBes(eq: CustomEQ) = try {
+        session.setBesEQ((eq.bands + hearingBands()).filter { it.enabled }, flat = eq.base == null)
+        _error.value = null
+    } catch (e: Exception) {
+        report(e)
+    }
+
+    // ---- BES2600 (they keep one EQ themselves; no slots)
+
+    /**
+     * The saved EQ of one BES2600 pair. It stays when the profile is deleted: the earbuds may still hold one of ours.
+     */
+    private fun besBackup(id: String): BesEQ.Backup? =
+        app.getSharedPreferences(BES_PREFS, android.content.Context.MODE_PRIVATE).getString(id, null)?.let { text ->
+            runCatching {
+                val o = org.json.JSONObject(text)
+                fun list(key: String) = o.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) } }
+                BesEQ.Backup(o.getString("original"), list("ours"), list("replaced"))
+            }.getOrNull()
+        }
+
+    /** On the disk before anything is written to the earbuds, hence `commit`. */
+    private fun saveBesBackup(id: String, backup: BesEQ.Backup): Boolean {
+        val text = org.json.JSONObject().put("original", backup.original).put("ours", org.json.JSONArray(backup.ours))
+            .put("replaced", org.json.JSONArray(backup.replaced)).toString()
+        return app.getSharedPreferences(BES_PREFS, android.content.Context.MODE_PRIVATE).edit().putString(id, text).commit() &&
+            besBackup(id) == backup
+    }
+
+    /** The connected earbuds are reached over the BES channel (also when they answer nothing). */
+    val linkIsBES: Boolean get() = link?.bes != null
+
+    /** The earbuds shown have a BES2600: one EQ, which they keep themselves. */
+    fun isBES(s: BudsState): Boolean = s.isBES || (s.chip == null && shownChipName() == BesControl.CHIP_NAME)
+
+    fun canSetNoise(s: BudsState): Boolean = canWrite(s) && (!s.isBES || Bes.Setting.NOISE in s.besWritable)
+
+    /** The EQ from another app that a BES2600 pair holds becomes its original one. */
+    fun adoptBesEQ() {
+        if (!canWrite(buds.value) || sendJob?.isActive == true || _pendingEQ.value != null || !session.adoptBesEQ()) return
+        setActive(null)
+        viewModelScope.launch { readStockCurves() }
     }
 
     // ---- Slots on the buds
@@ -1612,8 +1691,15 @@ class AppModel(private val app: Application) {
     val slotChoice: StateFlow<String?> = _slotChoice.asStateFlow()
     fun dismissSlotChoice() { _slotChoice.value = null }
 
+    /**
+     * The old-layout slot path (Max V3 TB): live EQ unlocked, but neither a verified AB157x chip nor the full Flycc
+     * layout. Slots live under `0xF27C + i`, hold no band data, and are written to both cups.
+     */
+    fun usesOldLayoutSlots(s: BudsState) =
+        s.isReady && !s.isBES && s.allowsCustomEQ && s.chip?.isVerified != true && s.settings?.hasFullFlyccLayout != true
+
     fun canUseSlots(s: BudsState) =
-        canWrite(s) && s.chip?.isVerified == true && !s.customSlots.isNullOrEmpty() && _pendingSlot.value == null &&
+        canWrite(s) && (s.chip?.isVerified == true || usesOldLayoutSlots(s)) && !s.customSlots.isNullOrEmpty() && _pendingSlot.value == null &&
             !hearingSuspended
 
     fun choice(s: BudsState): Choice? {
@@ -1635,6 +1721,7 @@ class AppModel(private val app: Application) {
      * identical values.
      */
     fun slotOwner(slot: CustomSlot): CustomEQ? {
+        slot.coef?.let { coef -> val hex = coef.hex(); return _customEQs.value.firstOrNull { it.slotCoef == hex } }
         val bands = (slot.content as? CustomSlotContent.Bands)?.bands ?: return null
         val list = _customEQs.value
         return list.firstOrNull { it.slotBands == bands }
@@ -1645,25 +1732,58 @@ class AppModel(private val app: Application) {
 
     fun budsState(eq: CustomEQ, s: BudsState): BudsSlotState {
         if (_savingEQ.value == eq.id) return BudsSlotState.Saving
-        if (s.chip?.isVerified != true || s.customSlots == null) return BudsSlotState.Unknown
+        if ((s.chip?.isVerified != true && !usesOldLayoutSlots(s)) || s.customSlots == null) return BudsSlotState.Unknown
         val slot = savedSlot(eq, s) ?: return BudsSlotState.AppOnly
-        // Also outdated when the hearing compensation changed since the slot was written (it is baked in).
-        val current = eq.slotBands == null ||
-            (eq.slotSource == eq.bands && eq.slotBase == eq.base && (eq.slotHearing ?: emptyList()) == hearingBands())
+        // Also outdated when the hearing compensation or the headroom changed since the slot was written (baked in).
+        val current = (slot.coef == null && eq.slotBands == null) ||
+            (eq.slotSource == eq.bands && eq.slotBase == eq.base && (eq.slotHearing ?: emptyList()) == hearingBands() &&
+                !slotLevelChanged(eq))
         return if (current) BudsSlotState.Saved(slot.index) else BudsSlotState.Outdated(slot.index)
     }
 
     /** "On the buds" block (at most four); without a connection the last known state is used. */
     fun isOnBuds(eq: CustomEQ, s: BudsState): Boolean = when (budsState(eq, s)) {
         is BudsSlotState.Saved, is BudsSlotState.Outdated -> true
-        BudsSlotState.Unknown, BudsSlotState.Saving -> eq.slotBands != null
+        BudsSlotState.Unknown, BudsSlotState.Saving -> eq.slotBands != null || eq.slotCoef != null
         BudsSlotState.AppOnly -> false
     }
 
     private suspend fun readSlots() {
+        if (usesOldLayoutSlots(buds.value)) {
+            repeat(2) { if (buds.value.customSlots == null) runCatching { session.readOldLayoutSlots() } }
+            return matchSlotsByCoef()
+        }
         if (buds.value.chip?.isVerified != true) return
         repeat(2) { if (buds.value.customSlots == null) runCatching { session.readSlots() } }
         matchSlotsByCurve()
+    }
+
+    /** [matchSlotsByCurve] for the old layout: compares the stored coefficients instead of the bands. */
+    private suspend fun matchSlotsByCoef() {
+        val hearing = hearingBands()
+        // Also the limits before and after the bass fix: another device may have saved the slot on the other side of it.
+        val limits = _musicLimit.value?.let { now -> listOf(null, now) + listOf(-5.0, 0.0).filter { it != now } } ?: listOf(null)
+        val variants = (if (hearing.isEmpty()) listOf(emptyList()) else listOf(emptyList(), hearing)).flatMap { extra -> limits.map { extra to it } }
+        for (eq in _customEQs.value.filter { savedSlot(it, buds.value) == null }) {
+            val open = buds.value.customSlots.orEmpty().filter { it.coef != null && slotOwner(it) == null }.map { it.coef!!.hex() }
+            if (open.isEmpty()) return
+            val curve = eq.base?.let { _stockCurves.value[it] }
+            if (eq.base != null && curve == null) continue
+            for ((extra, limit) in variants) {
+                val coef = withContext(Dispatchers.Default) {
+                    runCatching {
+                        val (bands, master) = curveToSend(eq.bands + extra, curve, limit = limit)
+                        OldLayoutSlots.coefficientData(bands, master).hex()
+                    }.getOrNull()
+                }
+                if (coef == null || coef !in open) continue
+                setList(_customEQs.value.map {
+                    if (it.id == eq.id) it.copy(slotCoef = coef, slotSource = eq.bands, slotBase = eq.base,
+                        slotHearing = extra.ifEmpty { null }, slotLimit = limit) else it
+                })
+                break
+            }
+        }
     }
 
     /**
@@ -1671,6 +1791,7 @@ class AppModel(private val app: Application) {
      * is recomputed from the EQ and the factory tuning, the same way it was saved. Nothing is written.
      */
     private suspend fun matchSlotsByCurve() {
+        if (usesOldLayoutSlots(buds.value)) return matchSlotsByCoef()
         val slots = buds.value.customSlots ?: return
         val open = slots.filter { slotOwner(it) == null }.mapNotNull { (it.content as? CustomSlotContent.Bands)?.bands }
         if (open.isEmpty()) return
@@ -1722,15 +1843,15 @@ class AppModel(private val app: Application) {
 
     /** All four slots in order (copies of a curve shown above count as free); null while they are not known (not read, or a chip whose layout is unknown). */
     fun slotEntries(s: BudsState): List<SlotEntry>? {
-        if (s.chip?.isVerified != true) return null
+        if (s.chip?.isVerified != true && !usesOldLayoutSlots(s)) return null
         val slots = s.customSlots ?: return null
         return slots.map { slot ->
             val c = slot.content
             when {
                 // A second copy of a curve shown above is overwritten like a free slot, so it is shown as one.
                 c.isFree || isDuplicate(slot, slots) -> SlotEntry.Free(slot)
-                c is CustomSlotContent.Bands -> slotOwner(slot)?.let { SlotEntry.Own(slot, it) } ?: SlotEntry.Foreign(slot, c.bands)
-                else -> SlotEntry.Unknown(slot)
+                else -> slotOwner(slot)?.let { SlotEntry.Own(slot, it) }
+                    ?: if (c is CustomSlotContent.Bands) SlotEntry.Foreign(slot, c.bands) else SlotEntry.Unknown(slot)
             }
         }
     }
@@ -1829,7 +1950,22 @@ class AppModel(private val app: Application) {
         eq.base?.let { if (_stockCurves.value[it] == null && it in availablePresets(buds.value)) readStockCurve(it) }
         val base = eq.base?.let { _stockCurves.value[it] }
         val hearing = hearingBands()
-        val (fitted, master) = withContext(Dispatchers.Default) { curveToSend(eq.bands + hearing, base) }
+        val limit = headroomLimit()
+        val (fitted, master) = withContext(Dispatchers.Default) { curveToSend(eq.bands + hearing, base, limit = limit) }
+        if (usesOldLayoutSlots(buds.value)) {
+            // This layout keeps only coefficients: remember those to recognise the slot.
+            session.saveOldLayoutSlot(index, fitted, master, select)
+            val coef = buds.value.customSlots?.firstOrNull { it.index == index }?.coef?.hex()
+            setList(_customEQs.value.map {
+                when {
+                    it.id == eq.id -> it.copy(slotCoef = coef, slotBands = null, slotSource = eq.bands, slotBase = eq.base,
+                        slotHearing = hearing.ifEmpty { null }, slotLimit = limit)
+                    coef != null && it.slotCoef == coef -> it.copy(slotCoef = null)
+                    else -> it
+                }
+            })
+            return
+        }
         // Exactly what the buds will hold (two decimals), so the slot can be matched to this EQ later.
         val stored = PEQSlots.decodeUI(PEQSlots.uiData(fitted)) ?: throw BudsError.Rejected
         session.saveSlot(index, stored, master, select)
@@ -1876,7 +2012,7 @@ class AppModel(private val app: Application) {
                 // Writing goes back to the selection the buds had, without the live curve: play on as before.
                 val active = _activeCustomID.value?.let(::customEQ)
                 when {
-                    playing != null -> { session.selectSlot(playing); slotPlays() }
+                    playing != null -> { sessionSelectSlot(playing); slotPlays() }
                     active != null -> send(active)
                     else -> apply = true
                 }
@@ -1891,6 +2027,10 @@ class AppModel(private val app: Application) {
         }
     }
 
+    /** Selects a slot on the buds, through the keys of whichever layout is connected. */
+    private suspend fun sessionSelectSlot(index: Int) =
+        if (usesOldLayoutSlots(buds.value)) session.selectOldLayoutSlot(index) else session.selectSlot(index)
+
     /** Plays a slot (stored on the buds, stays after a restart). */
     private fun selectSlot(index: Int) {
         if (!canUseSlots(buds.value) || _pendingEQ.value != null) return
@@ -1900,7 +2040,7 @@ class AppModel(private val app: Application) {
             try {
                 queuedCurve = null
                 sendJob?.join()
-                session.selectSlot(index)
+                sessionSelectSlot(index)
                 slotPlays()
                 _error.value = null
             } catch (e: Exception) {
@@ -1911,7 +2051,7 @@ class AppModel(private val app: Application) {
         }
     }
 
-    /** Writes a flat curve: the slot counts as free again (the buds cannot delete a slot). */
+    /** Frees a slot: a flat curve on AB157x (these buds cannot delete one), off the list on the old layout. */
     private fun freeSlot(index: Int) {
         if (!canUseSlots(buds.value)) return
         _pendingSlot.value = index
@@ -1921,7 +2061,7 @@ class AppModel(private val app: Application) {
         viewModelScope.launch {
             try {
                 sendJob?.join()
-                session.resetSlot(index)
+                if (usesOldLayoutSlots(buds.value)) session.resetOldLayoutSlot(index) else session.resetSlot(index)
             } catch (e: Exception) {
                 report(e)
             } finally {
@@ -1974,7 +2114,8 @@ class AppModel(private val app: Application) {
      * index), else Flycc's names on tested chips, else neutral numbers.
      */
     fun presetName(preset: EQPreset, state: BudsState): String =
-        CloneModels.model(myModel())?.presetNames?.getOrNull(preset.raw)
+        if (isBES(state)) getApplication<Application>().getString(R.string.bes_original_eq)
+        else CloneModels.model(myModel())?.presetNames?.getOrNull(preset.raw)
             ?: if (state.chip?.isVerified ?: (currentProfile()?.chip?.let { ChipInfo(it, null).isVerified } == true)) preset.displayName
             else getApplication<Application>().getString(io.github.janhurn9400.flyeq.R.string.preset_number, preset.raw + 1)
 
@@ -1982,6 +2123,14 @@ class AppModel(private val app: Application) {
         val chip = buds.value.chip ?: return
         // AB157x keys on verified chips, the old layout on chips whose live EQ is unlocked (e.g. the Max V3 TB).
         if (!buds.value.allowsCustomEQ) return
+        if (buds.value.isBES) {
+            // Their own EQ, already read and saved on this device.
+            val own = session.besOriginalEQ() ?: return
+            val curve = Bes.parseEq(own)?.stockCurve ?: return
+            prefs.edit().clear().putString(BES_STOCK, own.hex()).apply()
+            _stockCurves.value = mapOf(EQPreset.SL_EQ to curve)
+            return
+        }
         // The cached curves belong to one pair of buds: other buds (or new firmware) may be tuned differently.
         val owner = "${chip.name} ${chip.firmware ?: "?"}"
         if (prefs.getString("owner", null) != owner) {
@@ -2037,13 +2186,20 @@ class AppModel(private val app: Application) {
         }
     }
 
-    private fun loadStock(): Map<EQPreset, StockCurve> = EQPreset.entries.mapNotNull { p ->
-        prefs.getString(p.name, null)?.let(::hexBytes)?.let(StockCurve::parse)?.let { p to it }
-    }.toMap()
+    private fun loadStock(): Map<EQPreset, StockCurve> {
+        prefs.getString(BES_STOCK, null)?.let(::hexBytes)?.let(Bes::parseEq)?.let { return mapOf(EQPreset.SL_EQ to it.stockCurve) }
+        return EQPreset.entries.mapNotNull { p ->
+            prefs.getString(p.name, null)?.let(::hexBytes)?.let(StockCurve::parse)?.let { p to it }
+        }.toMap()
+    }
 
     /** A further setting can be changed: buds writable and the command approved (tested with the CLI). */
     fun optionWritable(option: BudsOption, state: BudsState): Boolean =
-        canWrite(state) && OutgoingGuard.isApproved(option) && optionShown(option)
+        if (state.isBES) canWrite(state) && when (option) {
+            BudsOption.WEAR_DETECTION -> Bes.Setting.WEAR_DETECTION in state.besWritable
+            BudsOption.GAME_MODE -> Bes.Setting.GAME_MODE in state.besWritable
+            else -> false
+        } else canWrite(state) && OutgoingGuard.isApproved(option) && optionShown(option)
 
     /** The picked model's settings as Flycc shows them (no stem or head-tracking settings on the Max V3 TB). */
     fun optionShown(option: BudsOption): Boolean = CloneModels.model(myModel())?.options?.contains(option) ?: true
@@ -2319,6 +2475,8 @@ class AppModel(private val app: Application) {
         private const val IDLE_TIMEOUT = 20_000L
         const val MAX_NAME_LENGTH = 40
         const val MAX_EQS = 30
+        private const val BES_PREFS = "besEQ"
+        private const val BES_STOCK = "bes"
 
         fun canWrite(s: BudsState) = s.isReady && s.writeAccess != WriteAccess.READ_ONLY && !s.exclusive
 
@@ -2327,7 +2485,7 @@ class AppModel(private val app: Application) {
 
         fun availablePresets(s: BudsState): List<EQPreset> =
             if (s.chip?.isVerified == true) EQPreset.entries
-            else EQPreset.entries.take(s.settings?.eqPresetCount ?: s.offlinePresetCount ?: EQPreset.entries.size)
+            else EQPreset.entries.take(s.eqPresetCount ?: s.offlinePresetCount ?: EQPreset.entries.size)
     }
 }
 
@@ -2348,6 +2506,9 @@ object DemoMode {
     var silent = false
     /** Debug: the demo buds are Max V3 TB headphones (`--ez demoMax true`). */
     var max = false
+    /** Debug: BES2600 earbuds (`--ez demoBES true`); `demoBESForeign`: they hold an EQ from another app. */
+    var bes = false
+    var besForeign = false
 }
 
 /** Debug (`--ez demoMax true`): the simulated buds are Max V3 TB headphones (shared/fixtures/stock-presets-ab1562e.json). */

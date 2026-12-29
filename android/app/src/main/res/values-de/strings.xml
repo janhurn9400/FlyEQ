@@ -1095,4 +1095,16 @@
     <string name="all_0db">Alles auf 0 dB</string>
     <string name="gallery_all">Alle Earbuds</string>
     <string name="gallery_filter">Filter</string>
+    <string name="bes_original_eq">Original-EQ</string>
+    <string name="bes_foreign">Die Ohrhörer spielen einen EQ aus einer anderen App oder von einem anderen Gerät. Wähle „Original-EQ“ oder einen eigenen, um ihn zu ersetzen, oder lass FlyEQ ihn ab jetzt als Original verwenden.</string>
+    <string name="bes_adopt">Als Original-EQ verwenden</string>
+    <string name="bes_share">Spielt zu %1$s: Mehr wäre lauter, als der Original-EQ zulässt.</string>
+    <string name="section_custom_eq_only">Eigene Equalizer</string>
+    <string name="bes_custom_footer">Die Ohrhörer behalten den gewählten EQ, auch ohne App und nach einem Neustart. Nach links wischen zum Löschen, nach rechts zum Bearbeiten oder Teilen.</string>
+    <string name="bes_notice">Experimentell: FlyEQ wurde bisher mit einem Paar BES2600-Ohrhörer getestet. EQ und Geräuschkontrolle lassen sich ändern, die übrigen Einstellungen werden nur angezeigt.</string>
+    <string name="bes_no_answer">Die Ohrhörer antworten nicht. Beende die App HBluetooth ganz, leg die Ohrhörer kurz ins Case und verbinde sie neu.</string>
+    <string name="bes_scan_permission">FlyEQ muss den Steuerkanal dieser Ohrhörer in der Nähe suchen. Android fragt dafür nach „Geräte in der Nähe“; dein Standort wird nicht verwendet.</string>
+    <string name="bes_feature_eq">Eigener EQ und zurück zum Original</string>
+    <string name="bes_feature_noise">Geräuschkontrolle</string>
+    <string name="info_connection_ble">Bluetooth Low Energy (GATT)</string>
 </resources>

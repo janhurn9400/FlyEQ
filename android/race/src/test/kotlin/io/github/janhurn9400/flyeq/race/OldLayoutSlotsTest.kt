@@ -11,6 +11,15 @@ class OldLayoutSlotsTest {
     private fun frame(id: Int, payload: ByteArray) = RaceFrame.encode(RaceType.COMMAND, id, payload)
     private val list = hexBytes("0400" + "0100000060f2" + "0100000061f2" + "0100000062f2" + "0100000063f2")!!
 
+    @Test fun groupListAddRemove() {
+        val added = OldLayoutSlots.groupList(list, 1)!!
+        assertEquals(5, OldLayoutSlots.selectionIndex(added.first, 1))
+        assertTrue(OldLayoutSlots.groupListRemoving(added.first, 1)!!.contentEquals(list))
+        assertNull(OldLayoutSlots.selectionIndex(list, 1))
+        assertTrue(OldLayoutSlots.groupListRemoving(list, 2)!!.contentEquals(list))
+        assertNull(OldLayoutSlots.groupListRemoving(hexBytes("0100" + "0100" + "00007cf2")!!, 0)) // would empty the list
+    }
+
     @Test fun guard() {
         val coef = OldLayoutSlots.coefficientData(listOf(PEQBand(80.0, 9.0, 0.8)), -6.0)
         val longer = OldLayoutSlots.groupList(list, 0)!!

@@ -209,4 +209,11 @@ data class CustomSlot(
     val content: CustomSlotContent,
     /** `0x0900` index, null when the slot is not in the group list. */
     val selection: Int?,
-)
+    /** Old layout only: the stored coefficients. The app recognises its own EQs by them. */
+    val coef: ByteArray? = null,
+) {
+    override fun equals(other: Any?) = other is CustomSlot && index == other.index && content == other.content &&
+        selection == other.selection && coef.contentEquals(other.coef)
+
+    override fun hashCode() = (31 * index + (selection ?: 0)) * 31 + coef.contentHashCode()
+}

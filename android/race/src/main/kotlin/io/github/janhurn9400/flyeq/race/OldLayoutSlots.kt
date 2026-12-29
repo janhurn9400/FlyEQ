@@ -8,7 +8,8 @@ package io.github.janhurn9400.flyeq.race
  * Slot i (0…3): coefficients 0xF27C + i (the 0x0E03 payload without its leading 00, same block layout as the factory
  * keys 0xF260 + n). The slot is appended to the group list 0xF234 (the A2DP subset 0xF233 points to), then
  * 0x09FD 00 <key> and 0x0900 00 00 <index>. Approved by the maintainer 2026-12-15 for the function test's save trial
- * on the Max V3 TB; until a tester's report confirms it, nothing else writes these keys.
+ * on the Max V3 TB, 2026-12-26 for "Save to earbuds" (both cups, verified on the headphones with the Mac) and 2026-12-29
+ * for Android in the same scope.
  */
 object OldLayoutSlots {
     const val COUNT = 4
@@ -24,6 +25,12 @@ object OldLayoutSlots {
     fun coefKey(slot: Int): Int {
         require(slot in 0 until COUNT)
         return COEF_BASE + slot
+    }
+
+    /** 1-based `0x0900` index of the group holding this slot's coefficients, null when it is not in the list. */
+    fun selectionIndex(groupList: ByteArray, slot: Int): Int? {
+        val key = coefKey(slot)
+        return PEQSlots.parseGroupList(groupList)?.indexOfFirst { g -> g.any { it.key == key } }?.takeIf { it >= 0 }?.plus(1)
     }
 
     internal fun isCoefKey(key: Int): Boolean = key - COEF_BASE in 0 until COUNT
@@ -51,12 +58,23 @@ object OldLayoutSlots {
         val key = coefKey(addingSlot)
         if (groups.any { g -> g.any { it.key == key } }) return null
         groups += listOf(GroupEntry(0, key))
+        return encode(groups) to groups.size
+    }
+
+    /** The group list with the slot's group removed (freeing it), null when it is malformed or that would empty it. */
+    fun groupListRemoving(current: ByteArray, slot: Int): ByteArray? {
+        val key = coefKey(slot)
+        val groups = PEQSlots.parseGroupList(current)?.filterNot { g -> g.any { it.key == key } } ?: return null
+        return if (groups.isEmpty()) null else encode(groups)
+    }
+
+    private fun encode(groups: List<List<GroupEntry>>): ByteArray {
         var out = le16(groups.size)
         for (g in groups) {
             out += le16(g.size)
             for (e in g) out += le16(e.path) + le16(e.key)
         }
-        return out to groups.size
+        return out
     }
 
     /** Result of checking a `0x0A01` write to an old-layout key. */

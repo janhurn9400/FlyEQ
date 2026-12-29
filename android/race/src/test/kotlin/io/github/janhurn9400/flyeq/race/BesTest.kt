@@ -12,8 +12,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * BES2600 read-only decoding (HBluetooth, issue #13), same vectors as RaceKit (shared/fixtures/bes-reads.json).
- * Everything here is checked against the documented bytes; none of it is verified on real BES buds.
+ * BES2600 frames and replies (HBluetooth, issue #13), same vectors as RaceKit (shared/fixtures/bes-reads.json). The
+ * session on top of them: [BesControlTest].
  */
 class BesTest {
     private val dir = File(System.getProperty("fixtures") ?: "../../shared/fixtures")

@@ -3,6 +3,8 @@
 
     <!-- RACE runs over RFCOMM (Classic) to buds that are already paired: no scanning, no location. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Only for BES2600 earbuds: their control channel is a second, advertising device. Same "Nearby devices" question. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <!-- Widget and tile taps: a few seconds in the foreground to connect, switch and read back. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />

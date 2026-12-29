@@ -78,9 +78,26 @@ class DemoBuds(
     private val groupCount
         get() = stored[0][PEQSlots.GROUP_LIST]?.let { PEQSlots.parseGroupList(it)?.size }
             ?: (settings[DeviceSettings.EQ_PRESET_INDEX].toInt() shr 4 and 0x0F)
-    private val selection get() = (settings[DeviceSettings.EQ_PRESET_INDEX].toInt() and 0x0F) + 1
+    private val selection get() = if (oldGroups != null) oldGroup else (settings[DeviceSettings.EQ_PRESET_INDEX].toInt() and 0x0F) + 1
+
+    /** Groups in the old layout's list (the Max V3 TB), null on the others. */
+    private val oldGroups get() = (stored[0][OldLayoutSlots.GROUP_LIST] ?: nvkeys[OldLayoutSlots.GROUP_LIST])?.let { PEQSlots.parseGroupList(it)?.size }
+    private var oldGroup = 1
+
+    /**
+     * The Max's settings EQ byte: the groups in the list minus the hidden fourth one, and the selected index. With one
+     * slot saved and playing that is 0x44; from group 6 on it reports index 0 (log of 2026-12-26).
+     */
+    private fun showOldGroup() {
+        val groups = oldGroups ?: return
+        settings[DeviceSettings.EQ_PRESET_INDEX] = ((groups - 1 shl 4) or if (oldGroup > 5) 0 else oldGroup - 1).toByte()
+    }
 
     private fun select(index: Int) {
+        if (oldGroups != null) {
+            oldGroup = index
+            return showOldGroup()
+        }
         settings[DeviceSettings.EQ_PRESET_INDEX] = ((groupCount shl 4) or (index - 1)).toByte()
     }
 
@@ -88,7 +105,8 @@ class DemoBuds(
     private fun slotAnswer(p: RacePacket, bud: Int): Pair<Int, ByteArray>? {
         val d = p.payload
         return when (p.id) {
-            RaceID.NVKEY_PREPARE -> p.id to bytesOf(1)
+            // The Max's second cup answers 2.
+            RaceID.NVKEY_PREPARE -> p.id to bytesOf(if (bud == 1 && oldGroups != null) 2 else 1)
             RaceID.NVKEY_WRITE -> {
                 val key = d.u16(0)
                 when {
@@ -99,6 +117,7 @@ class DemoBuds(
                     }
                     else -> stored[bud][key] = d.copyOfRange(2, d.size)
                 }
+                if (key == OldLayoutSlots.GROUP_LIST && bud == 0) showOldGroup()
                 if (key == dropAfterWriteTo) { disconnect(); return null }
                 p.id to bytesOf(0)
             }
@@ -181,7 +200,8 @@ class DemoBuds(
                 if (!ignoreSets) {
                     when {
                         id == SettingID.NOISE_CONTROL -> settings[DeviceSettings.NOISE_CONTROL_INDEX] = value.toByte()
-                        id == SettingID.EQ_PRESET -> select(value + 1)
+                        // The Max answers OK but ignores the preset setting while group 6 or later plays.
+                        id == SettingID.EQ_PRESET -> if (oldGroups == null || oldGroup <= 5) select(value + 1)
                         (BudsOption.of(id) != null || id == HeadsetColor.SETTING) && id < settings.size -> settings[id] = value.toByte()
                     }
                 }

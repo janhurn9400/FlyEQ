@@ -60,6 +60,10 @@ data class CustomEQ(
     val slotBase: EQPreset? = null,
     /** The hearing compensation baked into the slot when it was written (null = none). */
     val slotHearing: List<PEQBand>? = null,
+    /** The music limiter the slot's level was made for (Clean Bass), null = none. */
+    val slotLimit: Double? = null,
+    /** Old layout (Max V3 TB): the coefficients written, as hex. It stores no bands, so the slot is recognised by them. */
+    val slotCoef: String? = null,
     /** Set when "Find my sound" made this EQ: its original result. Stays when the EQ is adjusted later. */
     val found: FoundSound? = null,
     /** Set when "Describe your sound" built this EQ from a description (marks the row with a ✨). */

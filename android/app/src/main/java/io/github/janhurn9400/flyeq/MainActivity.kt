@@ -14,6 +14,7 @@ import io.github.janhurn9400.flyeq.ui.share.QRReader
 import io.github.janhurn9400.flyeq.ui.share.linksInImage
 import io.github.janhurn9400.flyeq.ui.share.readLimited
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
@@ -31,8 +32,8 @@ import androidx.compose.runtime.setValue
 class MainActivity : ComponentActivity() {
     private val model: AppModel get() = flyEQ
 
-    private val askPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) model.permissionGranted()
+    private val askPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted.values.any { it }) model.permissionGranted()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +43,11 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHR", false)) { DemoMode.enabled = true; DemoMode.hr = true }
         // Debug: `--ez demoMax true` = simulated Max V3 TB headphones (live EQ, Clean Bass, colour).
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoMax", false)) { DemoMode.enabled = true; DemoMode.max = true }
+        // Debug: `--ez demoBES true` = simulated BES2600 earbuds; `demoBESForeign`: holding an EQ from another app.
+        if (BuildConfig.DEBUG) {
+            DemoMode.besForeign = intent.getBooleanExtra("demoBESForeign", false)
+            if (DemoMode.besForeign || intent.getBooleanExtra("demoBES", false)) { DemoMode.enabled = true; DemoMode.bes = true }
+        }
         // Debug: `--ez demoHuilian true` adds simulated Huilian earbuds to the report for unknown earbuds.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHuilian", false)) DemoMode.huilian = true
         // Debug: `--es demoName "<name>"` names the demo buds and hides the "Demo" badge, for screenshots.
@@ -78,6 +84,11 @@ class MainActivity : ComponentActivity() {
         }
         // During the first launch the earbuds step asks for Bluetooth, after explaining why.
         if (!model.isDemo && !hasPermission() && !showSetup) requestPermission()
+        // Updated from a version without the search: Android grants it without a dialog, as the group is allowed already.
+        lifecycleScope.launch {
+            model.needsScanPermission.first { it }
+            if (hasPermission() && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) requestPermission()
+        }
         if (savedInstanceState == null) handle(intent)
     }
 
@@ -132,6 +143,7 @@ class MainActivity : ComponentActivity() {
         ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     private fun requestPermission() {
-        askPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        // One question ("Nearby devices"). The search is only used for BES2600 earbuds (`BesLink`).
+        askPermission.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN))
     }
 }

@@ -105,6 +105,7 @@ import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.Connection
 import io.github.janhurn9400.flyeq.R
 import io.github.janhurn9400.flyeq.race.BudsState
+import io.github.janhurn9400.flyeq.race.BesControl
 import io.github.janhurn9400.flyeq.race.ChipInfo
 import io.github.janhurn9400.flyeq.race.WriteAccess
 import io.github.janhurn9400.flyeq.ui.share.PresetTheme
@@ -383,19 +384,26 @@ private fun Badge(access: WriteAccess) {
 @Composable
 private fun Features(model: AppModel, chip: ChipInfo, access: WriteAccess) {
     when (access) {
-        WriteAccess.VERIFIED -> Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(R.string.setup_feature_battery, R.string.setup_feature_noise, R.string.setup_feature_eq, R.string.setup_feature_more).forEach {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.CheckCircle, null, Modifier.size(20.dp), tint = AppColor.good)
-                    Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-        WriteAccess.EXPERIMENTAL -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        WriteAccess.VERIFIED -> FeatureList(R.string.setup_feature_battery, R.string.setup_feature_noise, R.string.setup_feature_eq, R.string.setup_feature_more)
+        WriteAccess.EXPERIMENTAL -> if (chip.name == BesControl.CHIP_NAME) {
+            FeatureList(R.string.setup_feature_battery, R.string.bes_feature_eq, R.string.bes_feature_noise)
+        } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Hint(stringResource(R.string.setup_experimental_detail, chip.shortName), TextAlign.Start)
             Contribute(model)
         }
         WriteAccess.READ_ONLY -> Unsupported(model, chip)
+    }
+}
+
+@Composable
+private fun FeatureList(vararg features: Int) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        features.forEach {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.CheckCircle, null, Modifier.size(20.dp), tint = AppColor.good)
+                Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 

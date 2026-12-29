@@ -15,7 +15,10 @@ Runs on Android 12 (API 31) and later.
 
 Flycc for Android speaks RACE over **RFCOMM/SPP**, not GATT (HCI snoop 2026-12-05, `docs/protocol.md`).
 FlyEQ opens the Airoha SPP service `00000000-0000-0000-0099-AABBCCDDEEFF` on the buds that are already paired and
-connected for audio. No scan, no location permission, only "Nearby devices" (`BLUETOOTH_CONNECT`).
+connected for audio. No location permission, only "Nearby devices" (`BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`).
+
+BES2600 earbuds are the exception: they are controlled over BLE GATT (`bt/BesLink.kt`), and their control channel has to
+be searched for. FlyEQ only scans while headphones with such a name are connected. `bt/BudsLink.kt` picks between both.
 
 In-app updates (`update/Updater.kt`): once a day (switch in Settings › Updates) the app reads the latest GitHub
 release, downloads `FlyEQ-<version>.apk`, verifies it against `SHA256SUMS.txt` and the installed app's signing
@@ -41,7 +44,8 @@ Demo mode without Bluetooth (debug build only):
 adb shell am start -n io.github.janhurn9400.flyeq.debug/io.github.janhurn9400.flyeq.MainActivity --ez demo true
 ```
 
-`--ez demoMax true` simulates Max V3 TB headphones (live EQ, Clean Bass, Bass Fix, colour).
+`--ez demoMax true` simulates Max V3 TB headphones (live EQ, saving to the headphones, Clean Bass, Bass Fix, colour).
+`--ez demoBES true` simulates BES2600 earbuds, `--ez demoBESForeign true` ones that hold an EQ from another app.
 
 The debug build has the package ID `io.github.janhurn9400.flyeq.debug` and can be installed next to a release.
 The debug log (terminal icon at the top right) shows every frame sent and received.
@@ -102,5 +106,5 @@ From 640 × 480 dp the overview stays on the left and equalizer or settings, wit
 (`HomeScreen.kt`, `isWide`). The split is the middle of the window, so the fold lies between the columns. "Describe",
 sharing and the QR scanner take the whole window. Folding and unfolding keeps the open page and a half-typed wish.
 
-Not on Android: saving EQs permanently on the Max V3 TB, and control of BES2600
-earbuds. They write to the earbuds and are approved for iOS and Mac only so far.
+Since 2026-12-29 EQs can also be saved on the Max V3 TB, and BES2600 earbuds can be controlled (battery, noise control,
+custom EQ), as on iOS and Mac. Both were only tested on simulated earbuds so far.

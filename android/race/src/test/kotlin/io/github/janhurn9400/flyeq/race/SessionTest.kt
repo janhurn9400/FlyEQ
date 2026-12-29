@@ -327,6 +327,121 @@ class OldLayoutSessionTest {
         assertTrue(s.readNVKey(0xF27C).contentEquals(bytesOf(0)))
     }
 
+    /** The Max V3 TB as measured: two cups with their own stores, prepare status 2, EQ byte 0x44 with a slot playing. */
+    private suspend fun TestScope.max(configure: DemoBuds.() -> Unit = {}): Pair<BudsSession, DemoBuds> {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(dispatcher + SupervisorJob())
+        val keys = (fixture["nvkeys"] as kotlinx.serialization.json.JsonObject).mapKeys { it.key.removePrefix("0x").toInt(16) }
+            .mapValues { hexBytes(str(it.value))!! }
+        val buds = DemoBuds(scope, replyDelayMillis = 20, chipName = "AB1562E", nvkeys = keys).apply {
+            settings = hexBytes(str(fixture["settings"]))!!
+            targets = hexBytes("000005070305")
+        }.apply(configure)
+        val s = BudsSession(buds, scope, keepAliveMillis = 0, requestTimeoutMillis = 300, compute = dispatcher)
+        s.setLiveEQUnlocked(true)
+        runCurrent()
+        s.refresh()
+        return s to buds
+    }
+
+    private suspend fun BudsSession.group() = readEQGroup()
+
+    /** The real old-layout "Save to earbuds" on both cups. Everything must stay writable while a slot plays. */
+    @Test fun oldLayoutSaveReadSelectReset() = runTest {
+        val (s, buds) = max()
+        val list0 = s.readNVKey(0xF234)
+        val groups0 = PEQSlots.parseGroupList(list0)!!.size
+        assertEquals(3, s.state.value.eqPresetCount)
+        val bands = listOf(PEQBand(80.0, 9.0, 0.8))
+        val coef = OldLayoutSlots.coefficientData(bands, -6.0)
+
+        s.saveOldLayoutSlot(2, bands, -6.0)
+        assertArrayEquals(coef, buds.value(0xF27E, 0))
+        assertArrayEquals(coef, buds.value(0xF27E, 1))
+        assertArrayEquals(buds.value(0xF234, 0), buds.value(0xF234, 1))
+        assertEquals(groups0 + 1, s.group())
+        assertEquals(0x44, s.state.value.settings!!.byte(10))
+        // The slot must not lock the app, nor show up as a fourth factory preset.
+        s.state.value.let {
+            assertTrue(it.writeAccess == WriteAccess.EXPERIMENTAL && it.allowsCustomEQ)
+            assertTrue(it.eqSelection == groups0 + 1 && it.eqPreset == null && it.eqPresetCount == 3)
+            val slots = it.customSlots!!
+            assertTrue(slots[2].content == CustomSlotContent.Unknown && slots[2].selection == groups0 + 1)
+            assertArrayEquals(coef, slots[2].coef)
+            assertTrue(listOf(0, 1, 3).all { i -> slots[i].content == CustomSlotContent.Empty && slots[i].coef == null })
+        }
+
+        // Back to a factory preset and to the slot again.
+        s.setEQPreset(EQPreset.SL_EQ)
+        assertTrue(s.group() == 1 && s.state.value.eqPreset == EQPreset.SL_EQ)
+        assertTrue(runCatching { s.setEQPreset(EQPreset.entries[3]) }.exceptionOrNull() is BudsError.Rejected)
+        s.selectOldLayoutSlot(2)
+        assertEquals(groups0 + 1, s.group())
+
+        s.resetOldLayoutSlot(2)
+        for (cup in 0..1) {
+            assertArrayEquals(bytesOf(0), buds.value(0xF27E, cup))
+            assertArrayEquals(list0, buds.value(0xF234, cup))
+        }
+        assertTrue(s.group() == 1 && s.state.value.eqPresetCount == 3)
+        assertEquals(CustomSlotContent.Empty, s.state.value.customSlots!![2].content)
+    }
+
+    /** Freeing a slot moves the groups behind it up: the slot that was playing plays on under its new number. */
+    @Test fun oldLayoutResetKeepsLaterSlotPlaying() = runTest {
+        val (s, _) = max()
+        s.saveOldLayoutSlot(0, listOf(PEQBand(80.0, 3.0, 1.0)))
+        s.saveOldLayoutSlot(1, listOf(PEQBand(80.0, 6.0, 1.0)))
+        assertTrue(s.group() == 6 && s.state.value.eqPresetCount == 3 && s.state.value.writeAccess == WriteAccess.EXPERIMENTAL)
+        s.resetOldLayoutSlot(0)
+        assertTrue(s.group() == 5 && s.state.value.customSlots!![1].selection == 5 && s.state.value.eqSelection == 5)
+    }
+
+    /** The second saved slot plays, but the settings answer names the first preset: `0x0901` decides. */
+    @Test fun oldLayoutSecondSlotIsShownAsPlaying() = runTest {
+        val (s, buds) = max()
+        s.saveOldLayoutSlot(0, listOf(PEQBand(80.0, 3.0, 1.0)))
+        s.saveOldLayoutSlot(1, listOf(PEQBand(80.0, 6.0, 1.0)))
+        assertTrue(buds.settings.u8(10) == 0x50 && s.state.value.settings!!.eqPreset == EQPreset.SL_EQ)
+        assertTrue(s.state.value.let { it.eqSelection == 6 && it.eqPreset == null && it.eqPresetCount == 3 })
+        s.selectOldLayoutSlot(0)
+        assertTrue(s.state.value.let { it.eqSelection == 5 && it.eqPreset == null })
+        s.selectOldLayoutSlot(1)
+        assertEquals(6, s.state.value.eqSelection)
+        s.setEQPreset(EQPreset.SL_EQ)
+        assertTrue(s.group() == 1 && s.state.value.let { it.eqSelection == 1 && it.eqPreset == EQPreset.SL_EQ })
+        // To another preset, also with a live curve over the slot.
+        s.selectOldLayoutSlot(1)
+        s.setCustomEQ(listOf(PEQBand(80.0, 3.0, 1.0)))
+        s.setEQPreset(EQPreset.entries[2])
+        assertTrue(s.group() == 3 && s.state.value.let { it.eqPreset == EQPreset.entries[2] && it.customEQ == null })
+    }
+
+    /** A cup that refuses the write, or stores something else: an error, the preset keeps playing. */
+    @Test fun oldLayoutSaveStopsWhenACupFails() = runTest {
+        for (fail in listOf<DemoBuds.() -> Unit>({ failPartnerWritesTo = 0xF27C }, { failWritesTo = 0xF27C }, { garbleWritesTo = 0xF27C })) {
+            val (s, buds) = max(fail)
+            assertTrue(runCatching { s.saveOldLayoutSlot(0, listOf(PEQBand(80.0, 3.0, 1.0))) }.exceptionOrNull() is BudsError)
+            assertEquals(1, s.group())
+            assertFalse(buds.written.any { RaceFrame.decode(it).id == RaceID.EQ_SELECT })
+        }
+    }
+
+    /** Never without the model's confirmed live EQ, and never on earbuds with the AB157x keys. */
+    @Test fun oldLayoutSaveNeedsTheUnlockedModel() = runTest {
+        val (s, _) = max()
+        s.setLiveEQUnlocked(false)
+        assertTrue(runCatching { s.saveOldLayoutSlot(0, listOf(PEQBand(80.0, 3.0, 1.0))) }.exceptionOrNull() is BudsError.UnverifiedChip)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(dispatcher + SupervisorJob())
+        val buds = DemoBuds(scope, replyDelayMillis = 20)
+        val v = BudsSession(buds, scope, keepAliveMillis = 0, requestTimeoutMillis = 300, compute = dispatcher)
+        runCurrent()
+        v.refresh()
+        assertTrue(runCatching { v.saveOldLayoutSlot(0, listOf(PEQBand(80.0, 3.0, 1.0))) }.exceptionOrNull() is BudsError.UnverifiedChip)
+        assertFalse(buds.written.any { RaceFrame.decode(it).id == RaceID.NVKEY_WRITE })
+    }
+
     @Test fun readsFactoryTuningsAndUnlocksLiveEQ() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val scope = CoroutineScope(dispatcher + SupervisorJob())

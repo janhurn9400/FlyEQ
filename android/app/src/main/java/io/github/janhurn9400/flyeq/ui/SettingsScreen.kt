@@ -346,7 +346,8 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 InfoRow(R.string.info_chip, buds.chip?.name ?: profile?.chip)
                                 InfoRow(R.string.info_firmware, buds.chip?.firmware ?: profile?.firmware)
                                 buds.buildInfo?.summary?.takeIf(String::isNotEmpty)?.let { InfoRow(R.string.info_firmware_build, it) }
-                                if (buds.isReady) {
+                                if (buds.isReady && buds.isBES) InfoRow(R.string.info_connection, stringResource(R.string.info_connection_ble))
+                                else if (buds.isReady) {
                                     // The codec answer is only valid while audio plays, so ask again now and then.
                                     LaunchedEffect(Unit) {
                                         while (true) {
@@ -372,11 +373,11 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 DiagnosticsRow(model, enabled = buds.isReady)
                                 if (!buds.isReady) UnknownDevicesRow(model)
                                 // Earbuds not verified yet: the guided test (same steps and report as on iOS and the Mac).
-                                if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED) FunctionTestRow(model)
+                                if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED && !buds.isBES) FunctionTestRow(model)
                             }
                         }
                     }
-                    if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED && model.mightBeHR(buds.chip?.name)) item { HRCheck(model) }
+                    if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED && !buds.isBES && model.mightBeHR(buds.chip?.name)) item { HRCheck(model) }
                 }
             }
         }

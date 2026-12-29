@@ -27,6 +27,8 @@ interface RaceTransport {
     /** Called once the link can send, with raw received bytes (may hold partial or several frames), and on loss. */
     fun attach(listener: Listener)
     val isReady: Boolean
+    /** Set while BES2600 earbuds are connected: it does the talking, and nothing of RACE goes out. */
+    val bes: BesControl? get() = null
 
     /** Sends one complete frame. Implementations must refuse frames the guard does not allow. */
     fun write(frame: ByteArray)
@@ -96,6 +98,11 @@ data class BudsState(
     /** The four custom EQ slots stored on the buds, null until read on this connection. */
     val customSlots: List<CustomSlot>? = null,
     /**
+     * The group `0x0901` last named on the old layout. The settings EQ byte is not enough there: with two slots saved
+     * and the second one (group 6) playing, the Max V3 TB reports index 0 as if its first preset played (2026-12-26).
+     */
+    val playingGroup: Int? = null,
+    /**
      * Connected, but the buds answered nothing since: usually another device (FlyEQ on a computer or tablet, or
      * Flycc) holds their control channel. Clears itself, and everything is read, as soon as anything arrives.
      */
@@ -117,22 +124,72 @@ data class BudsState(
     val offlinePresetCount: Int? = null,
     /** The bass fix is being written: nothing else may be sent meanwhile ([BudsSession.setExclusive]). */
     val exclusive: Boolean = false,
+    /** What a BES2600 pair's EQ is: its own, one of ours, or one from another app. Null on all other earbuds. */
+    val besEQ: BesEQ.Opened? = null,
+    /** BES2600: the EQ was read and backed up, so own ones can be built on it. */
+    val besHasEQ: Boolean = false,
+    /** The settings that can be changed on the connected BES2600 earbuds. */
+    val besWritable: Set<Bes.Setting> = emptySet(),
+    /** How much of the custom EQ sent last fits a BES2600 pair's limits (1 = all of it). */
+    val customEQShare: Double = 1.0,
 ) {
+    val isBES: Boolean get() = chip?.name == BesControl.CHIP_NAME
     val noiseControl: NoiseControl? get() = settings?.noiseControl
     /** Whether this chip has the transparency level (firmware traced: AB1571 only). */
     val supportsTransparencyGain: Boolean get() = TransparencyGain.isSupported(chip)
-    val eqPreset: EQPreset? get() = settings?.eqPreset
+
+    /** The factory preset playing; null while a custom slot plays. */
+    val eqPreset: EQPreset?
+        get() {
+            if (isBES) return if (besEQ == BesEQ.Opened.ORIGINAL) EQPreset.SL_EQ else null
+            val preset = settings?.eqPreset ?: return null
+            if (eqSelection != settings.eqSelection) return null
+            val n = eqPresetCount
+            return if (chip?.isVerified == true || n == null || preset.raw < n) preset else null
+        }
 
     /** Whether [BudsSession.setHeadsetColor] works on these headphones. */
     val canSetHeadsetColor: Boolean
         get() = isReady && writeAccess != WriteAccess.READ_ONLY && settingsCurrent && HeadsetColor.canChange(settings?.raw, deviceInfo)
 
-    /** The selected EQ group (1–5 factory presets, 6+ custom slots). */
-    val eqSelection: Int? get() = settings?.eqSelection
+    /**
+     * The selected EQ group (1–5 factory presets, 6+ custom slots), from the settings answer; a saved slot on the old
+     * layout that the settings answer cannot name comes from `0x0901` ([playingGroup]).
+     */
+    val eqSelection: Int?
+        get() {
+            // BES2600: the earbuds' own EQ counts as the one factory preset, one of ours as a custom slot.
+            if (isBES) return when (besEQ) { BesEQ.Opened.ORIGINAL -> 1; BesEQ.Opened.CHANGED -> 6; else -> null }
+            val announced = settings?.eqSelection
+            val group = playingGroup
+            return if (announced == 1 && group != null && hasOldLayoutSlotSaved && customSlots?.any { it.selection == group } == true) group
+            else announced
+        }
+
+    /** A custom slot is saved on an old-layout chip, so index 0 in the settings answer may be wrong. */
+    internal val hasOldLayoutSlotSaved: Boolean
+        get() = isOldLayout && customSlots?.any { it.selection != null } == true
+
+    private val isOldLayout: Boolean get() = chip?.isVerified != true && settings?.hasFullFlyccLayout != true
+
+    /**
+     * How many factory presets the buds have. The old layout counts saved custom slots in the settings EQ byte (the Max
+     * V3 TB: 3, with one slot saved 4), so they are taken out once the slots were read.
+     */
+    val eqPresetCount: Int?
+        get() {
+            if (isBES) return if (allowsCustomEQ) 1 else 0
+            val groups = settings?.eqPresetCount ?: return null
+            val slots = customSlots
+            if (!isOldLayout || slots == null) return groups
+            val announced = settings.byte(DeviceSettings.EQ_PRESET_INDEX)!! shr 4
+            return (announced - slots.count { it.selection != null }).coerceIn(0, EQPreset.entries.size)
+        }
 
     val writeAccess: WriteAccess
         get() {
             val chip = chip ?: return WriteAccess.READ_ONLY
+            if (isBES) return if (settings == null) WriteAccess.READ_ONLY else WriteAccess.EXPERIMENTAL
             if (chip.isVerified) return WriteAccess.VERIFIED
             return if (settings?.looksLikeFlycc == true) WriteAccess.EXPERIMENTAL else WriteAccess.READ_ONLY
         }
@@ -142,7 +199,8 @@ data class BudsState(
      * experimental chip whose picked model has its live EQ confirmed ([liveEQUnlocked], e.g. the Max V3 TB).
      */
     val allowsCustomEQ: Boolean
-        get() = chip?.isVerified == true || (chip != null && settings?.hasFullFlyccLayout == true) ||
+        get() = if (isBES) besHasEQ && besEQ != null
+        else chip?.isVerified == true || (chip != null && settings?.hasFullFlyccLayout == true) ||
             (writeAccess == WriteAccess.EXPERIMENTAL && liveEQUnlocked)
 }
 
@@ -197,6 +255,8 @@ class BudsSession(
      */
     private var linkCount = 0
     private var lastChipName: String? = null
+    /** BES2600 earbuds are connected: [BesControl] does the talking. */
+    private var bes: BesControl? = null
 
     /** NVKEY answers do not name their key, so NVKEY reads run one after another (never two in flight). */
     private val nvkeyLock = Mutex()
@@ -217,6 +277,13 @@ class BudsSession(
         refreshTask?.let { return it.await() }
         val task = scope.async {
             ensureChip()
+            val bes = bes
+            if (bes != null) {
+                readSettings()
+                bes.readEQ()
+                if (this@BudsSession.bes === bes) updateBesEQ(bes, if (bes.hasEQ) bes.eq.holds else bes.opened)
+                return@async
+            }
             readBattery()
             readSettings()
             readBuildInfoOnce()
@@ -228,6 +295,7 @@ class BudsSession(
 
     /** Reads only the device info (battery levels and the case lid). Concurrent calls share one read. */
     suspend fun readBattery() {
+        if (bes != null) { readSettings(); return } // one reply holds both
         batteryTask?.let { return it.await() }
         val task = scope.async {
             val info = request(FlyccCommand.requestInfo()) { it is FlyccMessage.Info } as FlyccMessage.Info
@@ -239,8 +307,17 @@ class BudsSession(
     }
 
     suspend fun readSettings(): DeviceSettings {
+        bes?.let { bes ->
+            val state = bes.readState() ?: throw BudsError.Timeout
+            if (this.bes !== bes) throw BudsError.NotConnected
+            heard()
+            return showBesState(state)
+        }
         val msg = request(FlyccCommand.requestSettings()) { it is FlyccMessage.Settings } as FlyccMessage.Settings
         _state.update { it.copy(settings = msg.settings, settingsCurrent = true) }
+        if (msg.settings.eqSelection == 1 && _state.value.hasOldLayoutSlotSaved) {
+            runCatching { readEQSelection() }.getOrNull()?.let { group -> _state.update { it.copy(playingGroup = group) } }
+        }
         return msg.settings
     }
 
@@ -310,6 +387,13 @@ class BudsSession(
     internal suspend fun ensureChip() {
         val s = _state.value
         if (s.chip != null || s.chipUnknown) return
+        if (bes != null) {
+            if (lastChipName != BesControl.CHIP_NAME) dropReadingsOfOtherEarbuds()
+            lastChipName = BesControl.CHIP_NAME
+            _state.update { it.copy(chip = ChipInfo(BesControl.CHIP_NAME)) }
+            append(LogEntry.Direction.INFO, "Chip ${BesControl.CHIP_NAME}")
+            return
+        }
         chipTask?.let { return it.await() }
         val task = scope.async { readChip() }
         chipTask = task
@@ -367,6 +451,11 @@ class BudsSession(
 
     /** Sets noise control and verifies it by reading the settings back. */
     suspend fun setNoiseControl(value: NoiseControl) {
+        if (bes != null) {
+            val raw = Bes.noiseModes.indexOf(value)
+            if (raw < 0) throw BudsError.Rejected
+            return setBes(Bes.Setting.NOISE, raw) { it.noise == value }
+        }
         checkWritable()
         setAndVerify(FlyccCommand.set(value), SettingID.NOISE_CONTROL, value.logName) { it.noiseControl == value }
     }
@@ -376,10 +465,28 @@ class BudsSession(
      * still report the same preset, it switches via a neighbour so the firmware reloads it.
      */
     suspend fun setEQPreset(value: EQPreset) {
+        bes?.let { bes ->
+            checkBesWritable()
+            val result = bes.eq.restore(force = true)
+            if (this.bes !== bes) throw BudsError.NotConnected
+            updateBesEQ(bes)
+            append(LogEntry.Direction.INFO, "BES EQ, original: $result")
+            when (result) {
+                BesEQ.Restored.RESTORED -> _state.update { it.copy(customEQ = null, customEQShare = 1.0) }
+                BesEQ.Restored.UNREADABLE -> throw BudsError.Timeout
+                else -> throw BudsError.VerificationFailed("EQ not applied")
+            }
+            return
+        }
         checkWritable()
         val s = _state.value
-        val all = EQPreset.entries.take(if (s.chip?.isVerified == true) 5 else s.settings?.eqPresetCount ?: 5)
+        val all = EQPreset.entries.take(if (s.chip?.isVerified == true) 5 else s.eqPresetCount ?: 5)
         if (value !in all) throw BudsError.Rejected
+        // From a saved slot on the old layout the group is switched like the slots are: with group 6 playing, the Max V3
+        // TB answers the preset setting with OK and ignores it (2026-12-26).
+        if (s.hasOldLayoutSlotSaved && s.customSlots?.any { it.selection != null && it.selection == s.eqSelection } == true) {
+            return selectFactoryGroup(value.raw + 1)
+        }
         if (s.customEQ != null && s.settings?.eqPreset == value) {
             val other = all[(all.indexOf(value) + 1) % all.size]
             setAndVerify(FlyccCommand.set(other), SettingID.EQ_PRESET, other.displayName) { it.eqPreset == other }
@@ -390,6 +497,11 @@ class BudsSession(
 
     /** Sets a further setting and verifies it by reading back. Refused unless approved in [OutgoingGuard]. */
     suspend fun setOption(option: BudsOption, value: Int) {
+        if (bes != null) return when (option) {
+            BudsOption.WEAR_DETECTION -> setBes(Bes.Setting.WEAR_DETECTION, value) { it.wearDetection == (value == 1) }
+            BudsOption.GAME_MODE -> setBes(Bes.Setting.GAME_MODE, value) { it.gameMode == (value == 1) }
+            else -> throw BudsError.Rejected
+        }
         checkWritable()
         if (value !in option.values) throw BudsError.Rejected
         // Unverified chips: only settings their answer carries (the Max V3 TB's is shorter), and only from a value we
@@ -423,6 +535,70 @@ class BudsSession(
         _state.update { it.copy(customEQ = bands) }
     }
 
+    // ---- BES2600
+
+    /** The app's say on writes counts here too (earbuds not recognised yet, another profile shown). */
+    private fun checkBesWritable() {
+        if (!writesAllowed()) throw BudsError.Blocked("earbuds not recognised yet")
+    }
+
+    private fun updateBesEQ(bes: BesControl, holds: BesEQ.Opened = bes.eq.holds) =
+        _state.update { it.copy(besEQ = holds, besHasEQ = bes.hasEQ) }
+
+    private fun showBesState(state: Bes.State): DeviceSettings {
+        val settings = DeviceSettings.of(state)
+        _state.update { it.copy(settings = settings, settingsCurrent = true, battery = state.battery, batteryCurrent = true) }
+        return settings
+    }
+
+    private suspend fun setBes(setting: Bes.Setting, value: Int, check: (Bes.State) -> Boolean) {
+        val bes = bes ?: throw BudsError.NotConnected
+        checkBesWritable()
+        try {
+            bes.set(setting, value, check)
+        } finally {
+            if (this.bes === bes) bes.state?.let(::showBesState)
+        }
+    }
+
+    /**
+     * Plays the earbuds' own EQ with [changes] on top; [flat]: [changes] alone, without their own EQ. The earbuds keep
+     * it, also without the app. Replaces an EQ from another app, so only call it for the user's choice.
+     */
+    suspend fun setBesEQ(changes: List<PEQBand>, flat: Boolean = false) {
+        val bes = bes ?: throw BudsError.NotConnected
+        checkBesWritable()
+        val own = bes.eq.backup?.let { Bes.parseEq(it.originalBytes) } ?: throw BudsError.NotConnected
+        val undo = if (flat) own.peqBands.map { it.copy(gain = -it.gain) } else emptyList()
+        val result = bes.eq.apply(changes + undo, force = true)
+        if (this.bes !== bes) throw BudsError.NotConnected
+        updateBesEQ(bes)
+        append(LogEntry.Direction.INFO, "BES EQ: $result")
+        when (result) {
+            is BesEQ.Applied.Done -> _state.update {
+                it.copy(customEQShare = result.share, customEQ = if (it.besEQ == BesEQ.Opened.ORIGINAL) null else changes)
+            }
+            BesEQ.Applied.Lost -> throw BudsError.Timeout
+            BesEQ.Applied.NotTaken -> throw BudsError.VerificationFailed("EQ not applied")
+            is BesEQ.Applied.Differs -> throw BudsError.VerificationFailed(
+                if (result.restored) "The earbuds took other values, so their own EQ is back"
+                else "The earbuds took other values. Choose “Original EQ”")
+            BesEQ.Applied.Refused -> throw BudsError.Rejected
+        }
+    }
+
+    /** The EQ a BES2600 pair holds now becomes its original one: what own EQs build on and what comes back. */
+    fun adoptBesEQ(): Boolean {
+        val bes = bes ?: return false
+        if (!writesAllowed() || !bes.eq.adoptCurrent()) return false
+        updateBesEQ(bes)
+        _state.update { it.copy(customEQ = null) }
+        return true
+    }
+
+    /** The BES2600 earbuds' own EQ as they reported it (backed up): their factory tuning, see [Bes.Eq.stockCurve]. */
+    fun besOriginalEQ(): ByteArray? = bes?.eq?.backup?.originalBytes
+
     /** Reads a preset's factory tuning (NVKEY `0xE410 + preset`, `0x0A00`, read only). */
     suspend fun readStockCurve(preset: EQPreset): StockCurve =
         StockCurve.parse(readStockCurveData(preset)) ?: throw BudsError.Rejected
@@ -434,7 +610,7 @@ class BudsSession(
             StockCurve.NVKEY_BASE + preset.raw
         } else {
             // Old layout (Max V3 TB): 0xF233 audio path → group list (0xF234) → 0xF260 + n, presets the buds announce.
-            if (preset.raw >= (s.settings?.eqPresetCount ?: 0)) throw BudsError.Rejected
+            if (preset.raw >= (s.eqPresetCount ?: 0)) throw BudsError.Rejected
             val list = StockCurve.oldLayoutGroupList(readNVKey(StockCurve.OLD_AUDIO_PATH_KEY)) ?: throw BudsError.Rejected
             val keys = PEQSlots.parseGroupList(readNVKey(list))?.map { it.firstOrNull()?.key } ?: throw BudsError.Rejected
             keys.getOrNull(preset.raw) ?: throw BudsError.Rejected
@@ -521,8 +697,8 @@ class BudsSession(
     suspend fun resetSlot(slot: Int) = saveSlot(slot, PEQSlots.flatBands, select = false)
 
     /**
-     * Slots are written only on verified chips: other layouts keep their curves under other keys (the Max V3 TB uses
-     * `0xF27C + i, i = 0…3`, see docs/protocol.md), so FlyEQ's AB1571AM keys would land in the wrong place.
+     * These slots are written only on verified chips: other layouts keep their curves under other keys (the Max V3 TB
+     * uses `0xF27C + i`, see [saveOldLayoutSlot]), so FlyEQ's AB1571AM keys would land in the wrong place.
      */
     private fun checkSlotsWritable() {
         val chip = _state.value.chip
@@ -551,7 +727,7 @@ class BudsSession(
      */
     suspend fun selectFactoryGroup(index: Int) {
         checkWritable()
-        val count = _state.value.settings?.eqPresetCount ?: 0
+        val count = _state.value.eqPresetCount ?: 0
         if (index < 1 || index > count) throw BudsError.Rejected
         selectEQ(index)
         _state.update { it.copy(customEQ = null) }
@@ -626,6 +802,113 @@ class BudsSession(
         }
     }
 
+    // ---- Old-layout slots (Max V3 TB, 0xF27C), the real "Save to earbuds", on both cups
+
+    /**
+     * Reads the four old-layout custom slots: the group list 0xF234 and which coefficient keys hold data. The old layout
+     * stores no band data, so a used slot's curve cannot be read back: its content is Unknown (selectable) or Empty. The
+     * app recognises its own EQs by the stored coefficients ([CustomSlot.coef]).
+     */
+    suspend fun readOldLayoutSlots(): List<CustomSlot> {
+        // Only when A2DP really plays from 0xF234: the slot keys mean nothing with another group list.
+        if (StockCurve.oldLayoutGroupList(readNVKey(StockCurve.OLD_AUDIO_PATH_KEY)) != OldLayoutSlots.GROUP_LIST) throw BudsError.Rejected
+        val list = readNVKey(OldLayoutSlots.GROUP_LIST)
+        if (PEQSlots.parseGroupList(list) == null) throw BudsError.Rejected
+        val slots = (0 until OldLayoutSlots.COUNT).map { i ->
+            val selection = OldLayoutSlots.selectionIndex(list, i)
+            val coef = selection?.let { readNVKey(OldLayoutSlots.coefKey(i)).takeIf { it.size > 1 } }
+            CustomSlot(i, if (coef == null) CustomSlotContent.Empty else CustomSlotContent.Unknown, selection, coef)
+        }
+        val group = runCatching { readEQSelection() }.getOrNull()
+        _state.update { it.copy(customSlots = slots, playingGroup = group ?: it.playingGroup) }
+        return slots
+    }
+
+    /**
+     * Saves bands to an old-layout slot and activates it, on both cups (relay to the second one first, then the
+     * connected one, each read back): like [saveSlot], but with the old-layout keys and no UI data.
+     */
+    suspend fun saveOldLayoutSlot(slot: Int, bands: List<PEQBand>, masterGain: Double = 0.0, select: Boolean = true) {
+        checkWritable()
+        checkOldLayoutSlotsWritable()
+        if (slot !in 0 until OldLayoutSlots.COUNT) throw BudsError.Rejected
+        AirohaPEQ.validate(bands)
+        val key = OldLayoutSlots.coefKey(slot)
+        val coef = withContext(compute) { OldLayoutSlots.coefficientData(bands, masterGain) }
+        val previous = readEQSelection()
+        val partner = oldLayoutPartner()
+        val list = readNVKey(OldLayoutSlots.GROUP_LIST)
+        // Overwriting keeps the slot's place in the list; a fresh slot is appended.
+        val existing = OldLayoutSlots.selectionIndex(list, slot)
+        val (newList, index) = if (existing != null) list to existing else OldLayoutSlots.groupList(list, slot) ?: throw BudsError.Rejected
+        val data = mutableListOf(key to coef)
+        if (!newList.contentEquals(list)) {
+            if (partner != null && !readNVKeyVia(OldLayoutSlots.GROUP_LIST, partner).contentEquals(list)) {
+                throw BudsError.VerificationFailed("EQ list differs between the cups")
+            }
+            data += OldLayoutSlots.GROUP_LIST to newList
+        }
+        writeOldLayout(data, partner)
+        val apply = RaceFrame.encode(RaceType.COMMAND, RaceID.PEQ_GROUP_APPLY, bytesOf(0) + le16(key))
+        expectPrepared(response(RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_PREPARE, bytesOf(6, 0))))
+        if (partner != null) expect(relay(apply, partner), bytesOf(0))
+        expect(response(apply), bytesOf(0))
+        selectEQ(index)
+        if (!select && previous != null && previous != index) selectEQ(previous)
+        _state.update { it.copy(customEQ = null) }
+        readOldLayoutSlots()
+    }
+
+    /**
+     * Frees an old-layout slot on both cups: writes the empty marker to its key and drops it from the group list. If it
+     * was playing, the first preset plays; another slot that was playing keeps playing.
+     */
+    suspend fun resetOldLayoutSlot(slot: Int) {
+        checkWritable()
+        checkOldLayoutSlotsWritable()
+        if (slot !in 0 until OldLayoutSlots.COUNT) throw BudsError.Rejected
+        val list = readNVKey(OldLayoutSlots.GROUP_LIST)
+        val index = OldLayoutSlots.selectionIndex(list, slot) ?: run { readOldLayoutSlots(); return } // already free
+        val reduced = OldLayoutSlots.groupListRemoving(list, slot) ?: throw BudsError.Rejected
+        val current = readEQSelection()
+        writeOldLayout(listOf(OldLayoutSlots.coefKey(slot) to OldLayoutSlots.EMPTY, OldLayoutSlots.GROUP_LIST to reduced), oldLayoutPartner())
+        // Groups behind the removed one moved up by one: select the same curve again under its new number.
+        if (current != null && current >= index) selectEQ(if (current == index) 1 else current - 1)
+        _state.update { it.copy(customEQ = null) }
+        runCatching { readSettings() } // the announced group count changed
+        readOldLayoutSlots()
+    }
+
+    /** Writes the keys to both cups, then reads each back from both. */
+    private suspend fun writeOldLayout(data: List<Pair<Int, ByteArray>>, partner: ByteArray?) {
+        for ((k, v) in data) writeNVKey(k, v, partner)
+        for ((k, v) in data) {
+            if (!readNVKey(k).contentEquals(v)) throw BudsError.VerificationFailed("NVKEY 0x%04X not applied".format(k))
+            if (partner != null && !readNVKeyVia(k, partner).contentEquals(v)) {
+                throw BudsError.VerificationFailed("NVKEY 0x%04X not applied on the second cup".format(k))
+            }
+        }
+    }
+
+    /** Activates a saved old-layout slot (`0x0900`, read back with `0x0901`). */
+    suspend fun selectOldLayoutSlot(slot: Int) {
+        checkWritable()
+        checkOldLayoutSlotsWritable()
+        selectEQ(_state.value.customSlots?.firstOrNull { it.index == slot }?.selection ?: throw BudsError.Rejected)
+        _state.update { it.copy(customEQ = null) }
+    }
+
+    /**
+     * Writes are allowed on the old layout when the model's live EQ is unlocked (e.g. the Max V3 TB) and the chip is not
+     * a verified or full-Flycc-layout one (those use the AB157x keys, [checkSlotsWritable]).
+     */
+    private fun checkOldLayoutSlotsWritable() {
+        val s = _state.value
+        if (!s.allowsCustomEQ || s.chip?.isVerified == true || s.settings?.hasFullFlyccLayout == true) {
+            throw BudsError.UnverifiedChip(s.chip?.shortName ?: "unknown")
+        }
+    }
+
     // ---- The Max V3 TB bass fix on both cups (MusicLimiterFix.kt): read, back up, write, read back, undo on any
     // failure. Mirror of RaceKit's BudsSession+MusicLimiter.swift.
 
@@ -694,11 +977,6 @@ class BudsSession(
         progress(MusicLimiterStep(MusicLimiterStep.Kind.WRITING, connected))
         val prepare = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_PREPARE, le16(value.size))
         val write = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_WRITE, le16(MusicLimiter.NVKEY) + value)
-        // The Max's other cup answers "prepare" with 2, others with 1; both mean ready (the write status and the
-        // read-back are the real guard).
-        fun expectPrepared(got: ByteArray) {
-            if (!got.contentEquals(bytesOf(1)) && !got.contentEquals(bytesOf(2))) throw BudsError.Rejected
-        }
         val back = if (partner != null) {
             expectPrepared(relay(prepare, partner, LIMITER_TIMEOUT_MILLIS))
             expect(relay(write, partner, LIMITER_TIMEOUT_MILLIS), bytesOf(0))
@@ -746,6 +1024,7 @@ class BudsSession(
     private suspend fun selectEQ(index: Int) {
         response(RaceFrame.encode(RaceType.COMMAND, RaceID.EQ_SELECT, bytesOf(0, 0, index)))
         val now = readEQSelection()
+        _state.update { it.copy(playingGroup = now) }
         runCatching { readSettings() }
         if (now != index) throw BudsError.VerificationFailed("EQ selection not applied")
     }
@@ -763,17 +1042,17 @@ class BudsSession(
         val prep = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_PREPARE, le16(data.size))
         val write = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_WRITE, le16(key) + data)
         if (partner != null) {
-            expect(relay(prep, partner), bytesOf(1))
+            expectPrepared(relay(prep, partner))
             expect(relay(write, partner), bytesOf(0))
         }
-        expect(response(prep), bytesOf(1))
+        expectPrepared(response(prep))
         expect(response(write), bytesOf(0))
     }
 
     private suspend fun applySlot(slot: Int, partner: ByteArray?) {
         val prep = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_PREPARE, bytesOf(6, 0))
         val apply = RaceFrame.encode(RaceType.COMMAND, RaceID.PEQ_GROUP_APPLY, bytesOf(0) + le16(PEQSlots.keys(slot).coef))
-        expect(response(prep), bytesOf(1))
+        expectPrepared(response(prep))
         if (partner != null) expect(relay(apply, partner), bytesOf(0))
         expect(response(apply), bytesOf(0))
     }
@@ -782,11 +1061,20 @@ class BudsSession(
         val d = relay(FlyccCommand.requestNVKey(key), partner, timeoutMillis)
         if (d.size < 2) throw BudsError.Rejected
         val n = d.u16(0)
-        if (d.size >= 2 + n && n > 1) d.copyOfRange(2, 2 + n) else ByteArray(0)
+        // One-byte values count too (the empty slot marker), as in the agent's `readNVKey`.
+        if (d.size >= 2 + n) d.copyOfRange(2, 2 + n) else ByteArray(0)
     }
 
     private fun expect(got: ByteArray, wanted: ByteArray) {
         if (!got.contentEquals(wanted)) throw BudsError.Rejected
+    }
+
+    /**
+     * Accepts an NVKEY-prepare ack. The Max's other cup answers "prepare" with 2, others with 1; both mean ready (the
+     * write status and the read-back are the real guard).
+     */
+    private fun expectPrepared(got: ByteArray) {
+        if (!got.contentEquals(bytesOf(1)) && !got.contentEquals(bytesOf(2))) throw BudsError.Rejected
     }
 
     /** Payload of the agent's response to one command. */
@@ -813,6 +1101,7 @@ class BudsSession(
     /** Reads everything for a diagnostic report. Only read commands; unanswered reads are recorded as such. */
     suspend fun collectDiagnostics(platform: String? = null): Diagnostics {
         runCatching { ensureChip() }
+        bes?.let { return besDiagnostics(it, platform) }
         val info = runCatching {
             (request(FlyccCommand.requestInfo()) { it is FlyccMessage.Info } as FlyccMessage.Info).data.hex()
         }.getOrNull()
@@ -859,14 +1148,33 @@ class BudsSession(
             }
         }
         val s = _state.value
-        val log = _log.value.takeLast(200).map { e ->
-            "${java.time.Instant.ofEpochMilli(e.time)} ${e.direction.name} ${e.text}" + if (e.bytes.isEmpty()) "" else " | " + e.bytes.hex()
-        }
+        val log = logLines()
         return Diagnostics(
             created = java.time.Instant.now(), chip = s.chip?.name, firmware = s.chip?.firmware,
             access = s.writeAccess.rawName, info = info, settings = settings, nvkeys = nvkeys, mmiConfig = mmi, queries = queries,
             log = log, platform = platform,
         )
+    }
+
+    private suspend fun besDiagnostics(bes: BesControl, platform: String?): Diagnostics {
+        fun hex(b: ByteArray?) = b?.hex() ?: "none"
+        val q = linkedMapOf(
+            "BES EQ now" to hex(bes.eq.current), "BES EQ original" to hex(bes.eq.backup?.originalBytes),
+            "BES EQ state" to (_state.value.besEQ?.name ?: "none"), "BES writes" to "${bes.eq.steps.size}")
+        for (read in listOf(Bes.Read.SupportedFunctions, Bes.Read.Battery, Bes.Read.NoiseState)) q["BES ${read.label}"] = hex(bes.read(read))
+        bes.eq.steps.lastOrNull()?.let {
+            q["BES EQ last sent"] = hex(it.sent)
+            q["BES EQ last answer"] = hex(it.answer)
+            q["BES EQ last read back"] = hex(it.readBack)
+        }
+        q["Link"] = "BES2600 over GATT"
+        val s = _state.value
+        return Diagnostics(created = java.time.Instant.now(), chip = s.chip?.name, firmware = s.chip?.firmware,
+            access = s.writeAccess.rawName, queries = q, log = logLines(), platform = platform)
+    }
+
+    private fun logLines() = _log.value.takeLast(200).map { e ->
+        "${java.time.Instant.ofEpochMilli(e.time)} ${e.direction.name} ${e.text}" + if (e.bytes.isEmpty()) "" else " | " + e.bytes.hex()
     }
 
     // ---- Internals
@@ -918,6 +1226,7 @@ class BudsSession(
     }
 
     private fun send(frame: ByteArray) {
+        if (bes != null) throw BudsError.NotConnected // these earbuds speak no RACE
         val verdict = OutgoingGuard.check(frame)
         if (!verdict.allowed) throw BudsError.Blocked(verdict.reason)
         try {
@@ -934,16 +1243,7 @@ class BudsSession(
         for (item in stream.feed(chunk)) {
             when (item) {
                 is StreamItem.Packet -> {
-                    heardOnThisLink = true
-                    if (_state.value.isSilent) {
-                        _state.update { it.copy(isSilent = false) }
-                        append(LogEntry.Direction.INFO, "The earbuds answer again")
-                        val link = linkCount
-                        scope.launch {
-                            runCatching { refresh() }
-                            if (_state.value.isReady && link == linkCount) onConnected?.invoke()
-                        }
-                    }
+                    heard()
                     val p = item.packet
                     val msg = FlyccMessage.of(p)
                     if (maskNVKeyReply && msg is FlyccMessage.NvkeyValue) {
@@ -969,6 +1269,19 @@ class BudsSession(
         }
     }
 
+    /** Something arrived from the earbuds; after a silent start everything is read now. */
+    private fun heard() {
+        heardOnThisLink = true
+        if (!_state.value.isSilent) return
+        _state.update { it.copy(isSilent = false) }
+        append(LogEntry.Direction.INFO, "The earbuds answer again")
+        val link = linkCount
+        scope.launch {
+            runCatching { refresh() }
+            if (_state.value.isReady && link == linkCount) onConnected?.invoke()
+        }
+    }
+
     private fun apply(msg: FlyccMessage) {
         when (msg) {
             is FlyccMessage.BatteryMsg -> _state.update { it.copy(battery = msg.battery, batteryCurrent = true) }
@@ -986,9 +1299,10 @@ class BudsSession(
     private fun resetLink(ready: Boolean) {
         // Custom curve unknown after a reconnect (RAM only), other buds may connect next.
         _state.update {
-            it.copy(isReady = ready, isSilent = false, customEQ = null, customSlots = null, chip = null, chipUnknown = false,
+            it.copy(isReady = ready, isSilent = false, customEQ = null, customSlots = null, playingGroup = null, chip = null, chipUnknown = false,
                 deviceInfo = null, buildInfo = null, audioLink = null, transparencyGain = null,
-                batteryCurrent = false, settingsCurrent = false)
+                batteryCurrent = false, settingsCurrent = false,
+                besEQ = null, besHasEQ = false, besWritable = bes?.writable.orEmpty(), customEQShare = 1.0)
         }
         buildInfoRead = false
         heardOnThisLink = false
@@ -1000,6 +1314,9 @@ class BudsSession(
     private fun linkReady() {
         linkCount += 1
         val link = linkCount
+        bes = transport.bes
+        bes?.onChange = { scope.launch { runCatching { readSettings() } } }
+        bes?.onLog = { dir, text, bytes -> append(dir, text, bytes) }
         resetLink(ready = true)
         stream.reset()
         append(LogEntry.Direction.INFO, "Connected")
@@ -1039,6 +1356,7 @@ class BudsSession(
     }
 
     private fun linkLost() {
+        bes = null
         resetLink(ready = false)
         keepAlive?.cancel()
         append(LogEntry.Direction.INFO, "Disconnected")

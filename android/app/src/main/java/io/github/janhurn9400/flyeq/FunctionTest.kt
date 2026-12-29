@@ -94,7 +94,7 @@ class FunctionTest(private val model: AppModel) {
             val current = state.noiseControl
             kinds += model.noiseModes().filter { it != current }.map { Kind.Noise(it) }
             // A preset the buds have that is not playing (the Max V3 TB has only 3).
-            val count = state.settings?.eqPresetCount ?: EQPreset.entries.size
+            val count = state.eqPresetCount ?: EQPreset.entries.size
             val playing = state.eqPreset
             val preset = when {
                 playing == EQPreset.ULTRA_BASS -> EQPreset.SL_EQ
@@ -282,7 +282,7 @@ class FunctionTest(private val model: AppModel) {
      * only when the presets map to the groups 1…n one to one, so nothing but a factory curve is picked.
      */
     private suspend fun testGroups() {
-        val count = state.settings?.eqPresetCount ?: 0
+        val count = state.eqPresetCount ?: 0
         if (count < 2) {
             set(Outcome.SKIPPED, "Settings announce $count presets")
             return

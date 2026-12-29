@@ -116,6 +116,8 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
             e.slotSource?.let { put("slotSource", bandsJSON(it)) }
             e.slotBase?.let { put("slotBase", it.raw) }
             e.slotHearing?.let { put("slotHearing", bandsJSON(it)) }
+            e.slotLimit?.let { put("slotLimit", it) }
+            e.slotCoef?.let { put("slotCoef", it) }
             e.found?.let { f ->
                 put("found", JSONObject().put("tone", JSONArray(f.tone)).put("baseIndex", f.base.raw).put("date", f.date).put("axes", f.axes)
                     .apply { f.tuning?.let { put("tuning", bandsJSON(it)) }; f.chosen?.let { put("chosen", JSONArray(it)) } })
@@ -182,6 +184,8 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
             slotSource = bands(o.optJSONArray("slotSource")),
             slotBase = if (o.has("slotBase")) EQPreset.of(o.getInt("slotBase")) else null,
             slotHearing = bands(o.optJSONArray("slotHearing")),
+            slotLimit = if (o.has("slotLimit")) o.getDouble("slotLimit") else null,
+            slotCoef = if (o.has("slotCoef")) o.getString("slotCoef") else null,
             found = o.optJSONObject("found")?.let { f ->
                 val t = f.optJSONArray("tone") ?: return@let null
                 FoundSound((0 until t.length()).map { t.getDouble(it) }, EQPreset.of(f.optInt("baseIndex", 0)) ?: EQPreset.SL_EQ,

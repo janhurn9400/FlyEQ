@@ -298,6 +298,11 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
         return (connectedAiroha + connectedUnknown).distinctBy { it.address }
     }
 
+    /** Devices connected for audio right now, without ones whose link just went down. */
+    internal fun connectedAudio(): List<BluetoothDevice> =
+        (a2dp?.connectedDevices.orEmpty() + headset?.connectedDevices.orEmpty())
+            .distinctBy { it.address }.filter { it.address !in linkDown }
+
     /**
      * Paired devices for the report on earbuds without RACE (read only): name, class, type and the SDP UUIDs the
      * system has cached. Nothing is sent to the devices; no SDP query, no socket. Only audio devices and devices
@@ -507,7 +512,7 @@ class SppLink(private val context: Context, private val scope: CoroutineScope) :
         if (headset == null) adapter.getProfileProxy(context, l, BluetoothProfile.HEADSET)
     }
 
-    private fun displayName(d: BluetoothDevice): String = runCatching { d.alias ?: d.name }.getOrNull() ?: d.address
+    internal fun displayName(d: BluetoothDevice): String = runCatching { d.alias ?: d.name }.getOrNull() ?: d.address
 
     /** Waits for a Bluetooth event (or [timeoutMillis]; null = only an event). */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

@@ -195,6 +195,7 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
                     if (eq.switchIsLossless(target)) model.updateCustom(eq.withMode(target)) else pendingMode = target
                 }
                 CleanBassNote(model, eq.bands, eq.base)
+                BesShareNote(model, eq.id)
                 // Simple, 10 bands and parametric are siblings: they fade through while the height follows with a spring.
                 val scheme = MaterialTheme.motionScheme
                 AnimatedContent(targetState = eq.mode, label = "mode", transitionSpec = {

@@ -1097,4 +1097,16 @@
     <string name="all_0db">All to 0 dB</string>
     <string name="gallery_all">All Earbuds</string>
     <string name="gallery_filter">Filter</string>
+    <string name="bes_original_eq">Original EQ</string>
+    <string name="bes_foreign">The earbuds play an EQ from another app or device. Pick “Original EQ” or one of yours to replace it, or let FlyEQ use it as the original from now on.</string>
+    <string name="bes_adopt">Use as Original EQ</string>
+    <string name="bes_share">Plays at %1$s: more would be louder than the original EQ allows.</string>
+    <string name="section_custom_eq_only">Custom Equalizer</string>
+    <string name="bes_custom_footer">The earbuds keep the EQ you pick, also without the app and after a restart. Swipe left to delete, right to edit or share.</string>
+    <string name="bes_notice">Experimental: FlyEQ was tested on one pair of BES2600 earbuds so far. The EQ and noise control can be changed, the other settings are only shown.</string>
+    <string name="bes_no_answer">The earbuds don’t answer. Close the HBluetooth app completely, put the earbuds in the case for a moment and connect them again.</string>
+    <string name="bes_scan_permission">FlyEQ has to look for the control channel of these earbuds nearby. Android asks for “Nearby devices” for that; your location is not used.</string>
+    <string name="bes_feature_eq">Custom EQ, and back to the original one</string>
+    <string name="bes_feature_noise">Noise control</string>
+    <string name="info_connection_ble">Bluetooth Low Energy (GATT)</string>
 </resources>

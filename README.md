@@ -191,9 +191,9 @@ With a free Apple ID, apps installed this way need a refresh in AltStore Classic
 - ✅ **Max V3 TB (AB1562E), headphones:** pick the model once in Settings, then FlyEQ offers:
   - battery, noise control (off, ANC, transparency) and the factory presets *Z EQ*, *Ultra Bass* and *Pure Voice*
   - wear detection, ANC filter, game mode, wind noise (and its sensitivity) and end call, as in Flycc
-  - **custom EQs, Personal Tuning and Find my sound**, live and (iPhone and Mac) saved on the headphones
-  - iPhone and Mac: Clean Bass, the headphones' colour, and an experimental [Bass Fix](docs/max-v3-bass.md) behind a warning
-- 🧪 **BES2600 earbuds (HBluetooth app), iPhone and Mac:** experimental, tested on one pair. Battery, noise control (off, ANC, transparency) and a custom EQ that the earbuds keep.
+  - **custom EQs, Personal Tuning and Find my sound**, live and saved on the headphones
+  - Clean Bass, the headphones' colour, and an experimental [Bass Fix](docs/max-v3-bass.md) behind a warning
+- 🧪 **BES2600 earbuds (HBluetooth app):** experimental, tested on one pair with iPhone; on Android not tried on real earbuds yet. Battery, noise control (off, ANC, transparency) and a custom EQ that the earbuds keep.
 - 🧪 **Other Airoha chips** on the same control channel: experimental, every change is read back.
 - 👀 **Everything else:** read only. Earbuds without an Airoha chip, such as Huilian builds (StarFun app) or the Jenny *Pro 3 SE* (XiaoBai chip, no app), are recognised and marked as not supported.
 

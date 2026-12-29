@@ -168,7 +168,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                 if (!otherShown && !noEarbuds) item {
                     Section(stringResource(R.string.section_battery)) {
                         Column {
-                            BatteryRow(buds.battery, model.isHeadphones(), rememberBudsColor(model))
+                            BatteryRow(buds.battery, model.isHeadphones(), !model.isBES(buds), rememberBudsColor(model))
                             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                             BatteryRemainingRow(model, onBattery)
                         }
@@ -284,15 +284,18 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
 @Composable
 private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermission: () -> Unit) {
     val chip = buds.chip
+    val needsScan by model.needsScanPermission.collectAsStateWithLifecycle()
     val (icon, text) = when {
-        c is Connection.Ready && buds.isSilent -> null to stringResource(R.string.hint_no_answer)
+        c is Connection.Ready && buds.isSilent -> null to stringResource(if (model.linkIsBES) R.string.bes_no_answer else R.string.hint_no_answer)
         c is Connection.Ready && buds.chipUnknown -> Icons.Rounded.Lock to stringResource(R.string.notice_read_only_unknown)
         c is Connection.Ready && chip != null && buds.writeAccess == WriteAccess.READ_ONLY ->
             Icons.Rounded.Lock to stringResource(R.string.notice_read_only, chip.shortName)
+        c is Connection.Ready && buds.isBES -> Icons.Rounded.Science to stringResource(R.string.bes_notice)
         c is Connection.Ready && chip != null && buds.writeAccess == WriteAccess.EXPERIMENTAL && !model.modelHasLiveEQ() ->
             Icons.Rounded.Science to stringResource(R.string.notice_experimental, chip.shortName)
         c == Connection.NoPermission -> null to stringResource(R.string.hint_permission)
         c == Connection.BluetoothOff -> null to stringResource(R.string.hint_bluetooth_off)
+        needsScan && c !is Connection.Ready -> null to stringResource(R.string.bes_scan_permission)
         c == Connection.Searching || c is Connection.Reconnecting -> null to stringResource(R.string.hint_searching)
         else -> null to null
     }
@@ -300,7 +303,7 @@ private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermi
         if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.tertiary)
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (c == Connection.NoPermission) {
+    if (c == Connection.NoPermission || (needsScan && c !is Connection.Ready)) {
         FilledTonalButton(onClick = onRequestPermission) { Text(stringResource(R.string.allow)) }
     }
     // Earbuds without RACE are never found: offer a read-only report on what the phone knows about them.
@@ -332,7 +335,7 @@ fun Section(title: String?, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BatteryRow(battery: Battery?, headphones: Boolean, color: io.github.janhurn9400.flyeq.race.HeadsetColor?) {
+private fun BatteryRow(battery: Battery?, headphones: Boolean, showsLid: Boolean, color: io.github.janhurn9400.flyeq.race.HeadsetColor?) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         if (headphones) {
             // Over-ear headphones report their one battery in the right slot (Max V3 TB, checked against macOS).
@@ -347,7 +350,7 @@ private fun BatteryRow(battery: Battery?, headphones: Boolean, color: io.github.
             BatteryGauge(stringResource(R.string.battery_left), battery?.left, null)
             BatteryGauge(stringResource(R.string.battery_right), battery?.right, null)
             BatteryGauge(stringResource(R.string.battery_case), battery?.case,
-                battery?.let { stringResource(if (it.lidOpen) R.string.lid_open else R.string.lid_closed) })
+                battery?.takeIf { showsLid }?.let { stringResource(if (it.lidOpen) R.string.lid_open else R.string.lid_closed) })
         }
     }
 }
@@ -434,7 +437,7 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
     val pending by model.pendingNoise.collectAsStateWithLifecycle()
     val pendingOption by model.pendingOption.collectAsStateWithLifecycle()
     val current = pending ?: buds.noiseControl
-    val enabled = AppModel.canWrite(buds)
+    val enabled = model.canSetNoise(buds)
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(buds.noiseControl) { if (buds.noiseControl != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
 
@@ -468,7 +471,7 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
             }
             SwapText(current?.let { stringResource(it.title()) } ?: "–", current,
                 Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), style = MaterialTheme.typography.labelLarge)
-            AnimatedVisibility(current == NoiseControl.ANC, enter = expandIn(), exit = collapseOut()) {
+            AnimatedVisibility(current == NoiseControl.ANC && model.optionShown(BudsOption.ANC_FILTER), enter = expandIn(), exit = collapseOut()) {
                 Column(Modifier.padding(top = 8.dp)) {
                     Row(Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)) {
                         ProvideTextStyle(MaterialTheme.typography.titleSmall) {

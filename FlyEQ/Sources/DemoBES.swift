@@ -27,7 +27,7 @@ final class DemoBES: RaceTransport {
         if ProcessInfo.processInfo.arguments.contains("-demoBESForeign") {
             Task {
                 try? await Task.sleep(for: .seconds(4))
-                self.eq[16] ^= 0x01
+                self.eq[15] ^= 0x80  // total gain right 4 dB instead of 2
                 self.eq[self.eq.count - 1] = BES.crc8Maxim(self.eq.dropLast())
             }
         }

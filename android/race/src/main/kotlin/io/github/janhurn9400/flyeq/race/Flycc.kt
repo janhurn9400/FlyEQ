@@ -210,6 +210,16 @@ class DeviceSettings(val raw: ByteArray) {
     override fun hashCode() = raw.contentHashCode()
 
     companion object {
+        /** BES2600 earbuds have no such array: their switches in the places Flycc has them, the rest unknown (FF). */
+        internal fun of(state: Bes.State): DeviceSettings {
+            val raw = ByteArray(12) { 0xFF.toByte() }
+            raw[0] = VendorSub.SETTINGS.toByte()
+            state.wearDetection?.let { raw[BudsOption.WEAR_DETECTION.raw] = if (it) 1 else 0 }
+            state.noise?.let { raw[NOISE_CONTROL_INDEX] = it.raw.toByte() }
+            state.gameMode?.let { raw[BudsOption.GAME_MODE.raw] = if (it) 1 else 0 }
+            return DeviceSettings(raw)
+        }
+
         const val NOISE_CONTROL_INDEX = 9
         const val ANC_FILTER_INDEX = 8
 
