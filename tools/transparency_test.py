@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""WRITE TEST, Max V3 TB only: transparency level to -3 dB, read back, then back to the old value.
+"""WRITE TEST, Max V3 TB only: transparency level, read back, then back to the old value.
 
 The command is the one approved for the AB1571 (`0x0E06` sub `0F`, docs/protocol.md, "Approved write commands").
-The Max's firmware (H25, AB1562E) takes the same payload, traced offline on 2026-12-29. The user approved this
-test, for this file only: -300 and back to 0. It has its own, narrower allowlist: reading, and these two frames.
+The Max's firmware (H25, AB1562E) takes the same payload, traced offline on 2026-12-29. The user approved
+these levels, for this file only: -300 and back to 0 (heard and read back the same day), then -600, +300 and +600.
+It has its own, narrower allowlist: reading, and these five frames.
 
 On the Max the command changes the level of the mode that is running, so with noise cancelling on it would change
 that one instead. The mode is therefore read right before every write, and nothing is sent unless it is transparency.
@@ -11,7 +12,9 @@ The headphones store the level when they switch off, so the test must end at the
 
     tools/.venv/bin/python tools/transparency_test.py check     # read only
     tools/.venv/bin/python tools/transparency_test.py test      # -3 dB, listen, back again
-    tools/.venv/bin/python tools/transparency_test.py restore   # back again, if "test" was interrupted
+    tools/.venv/bin/python tools/transparency_test.py levels    # -6, +3, +6 dB one by one, back again
+    tools/.venv/bin/python tools/transparency_test.py restart   # -3 dB: does it survive the case? back again
+    tools/.venv/bin/python tools/transparency_test.py restore   # back again, if a test was interrupted
 
 Quit FlyEQ and Flycc first (Mac and iPhone), and switch the headphones to transparency yourself.
 """
@@ -35,6 +38,7 @@ from parse_pklg import decode_race, hexs  # noqa: E402
 ID_GAIN, SUB_GAIN, TARGET = 0x0E06, 0x0F, 2     # target 2 = the value used on the AB1571
 ID_ENUM, MODULE_GAIN = 0x0901, b"\x07\x00"
 TEST, ORIGINAL = -300, 0                        # hundredths of a dB
+LEVELS = (-600, 300, 600)                       # quiet to loud: a loud level can whistle
 KEY_GAINS = 0xE1E0                              # where the headphones keep the levels over a restart; read only
 TRANSPARENCY = 3
 STATE = rc.ROOT / "captures" / "transparency-test-state.json"
@@ -42,7 +46,7 @@ Stop = pt.Stop
 
 
 def build_gain(gain: int) -> bytes:
-    if gain not in (TEST, ORIGINAL):
+    if gain not in (TEST, ORIGINAL, *LEVELS):
         raise ValueError(f"level {gain} is not approved")
     return rc.encode(rc.CMD, ID_GAIN, bytes([0, SUB_GAIN]) + struct.pack("<h", gain) + bytes([TARGET]))
 
@@ -54,7 +58,7 @@ def request_gain() -> bytes:
 def check_frame(frame: bytes) -> bool:
     """Everything this test may send."""
     return frame in (rc.request_info(), rc.request_settings(), request_gain(), rc.request_nvkey(KEY_GAINS),
-                     build_gain(TEST), build_gain(ORIGINAL))
+                     *(build_gain(g) for g in (TEST, ORIGINAL, *LEVELS)))
 
 
 class GainSession(pt.PopupSession):
@@ -165,40 +169,127 @@ async def run_restore(log) -> None:
     print(f"Done: the level is {db(ORIGINAL)} again, as before the test.")
 
 
-async def run_test(log) -> None:
+async def yes(text: str) -> bool:
+    return await ask(f"{text} [y/N] ") in ("y", "yes", "j", "ja")
+
+
+async def start(log) -> dict:
+    """Read and check everything before the first write. Nothing is sent."""
     if STATE.exists():
         raise Stop("An earlier test was not finished. Run 'restore' first.")
     async with await session(log) as s:
         before = await read_state(s)
-        show(before)
-        if why := why_not(before):
-            raise Stop(f"{why} Nothing was changed.")
-        print(f"\nWill send {hexs(build_gain(TEST))} (transparency {db(ORIGINAL)} -> {db(TEST)}).\n"
-              "Pause the music and listen to the room: your surroundings should get a little quieter.")
-        if await ask("Continue? [y/N] ") not in ("y", "yes", "j", "ja"):
-            raise Stop("Cancelled, nothing was changed.")
-        STATE.write_text(json.dumps(before, indent=1) + "\n")
-        gain = await set_gain(s, TEST)
-    print(f"\nLevel read back: {db(gain)}   ({'taken over' if gain == TEST else 'NOT taken over'})\n"
-          "Stay in transparency and leave the headphones on.")
+    show(before)
+    if why := why_not(before):
+        raise Stop(f"{why} Nothing was changed.")
+    return before
+
+
+async def write_level(log, gain: int) -> bool:
+    """One level over a new connection, with the model checked again. True if it was read back."""
+    async with await session(log) as s:
+        if not pt.is_max(await s.read_info()):
+            raise Stop("These are not Max V3 TB headphones. Nothing was sent.")
+        now = await set_gain(s, gain)
+    print(f"Level read back: {db(now)}   ({'taken over' if now == gain else 'NOT taken over'})")
+    return now == gain
+
+
+async def go_back(log, text: str = "") -> None:
+    """Back to the old value, tried until it is read back. Without a text the first try comes at once."""
     while True:
-        await ask(f"Press Return to go back to {db(ORIGINAL)} and hear the difference … ")
+        if text:
+            await ask(text)
         try:
             await run_restore(log)
-            break
+            return
         except Exception as e:  # noqa: BLE001
             print(f"\nNot restored yet: {e}")
+            text = f"Press Return to try again to go back to {db(ORIGINAL)} … "
+
+
+async def run_test(log) -> None:
+    before = await start(log)
+    print(f"\nWill send {hexs(build_gain(TEST))} (transparency {db(ORIGINAL)} -> {db(TEST)}).\n"
+          "Pause the music and listen to the room: your surroundings should get a little quieter.")
+    if not await yes("Continue?"):
+        raise Stop("Cancelled, nothing was changed.")
+    STATE.write_text(json.dumps(before, indent=1) + "\n")
+    taken = await write_level(log, TEST)
+    print("Stay in transparency and leave the headphones on.")
+    await go_back(log, f"Press Return to go back to {db(ORIGINAL)} and hear the difference … ")
     heard = await ask("Were your surroundings quieter before that? [y/n/?] ")
-    log("INFO", f"Heard: {heard or '?'}; read back {gain}")
+    log("INFO", f"Heard: {heard or '?'}; {'taken over' if taken else 'not taken over'}")
+
+
+async def run_levels(log) -> None:
+    before = await start(log)
+    print("\nPause the music and let something quiet and steady run in the room.\n"
+          "Louder levels can whistle. Then answer w, or take the headphones off your head.")
+    results = []
+    try:
+        for gain in LEVELS:
+            print(f"\nNext: {db(gain)}, {hexs(build_gain(gain))}")
+            if not await yes("Send?"):
+                print("Stopping here.")
+                break
+            if not STATE.exists():
+                STATE.write_text(json.dumps(before, indent=1) + "\n")
+            if not await write_level(log, gain):
+                results.append(f"{db(gain)}: not taken over")
+                break
+            heard = await ask("Compared with before: quieter, louder, same or whistling? [q/l/s/w] ")
+            results.append(f"{db(gain)}: {heard or '?'}")
+            if heard.startswith("w"):
+                break
+    except EOFError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        print(f"\nStopped: {e}")
+    if STATE.exists():
+        print(f"\nGoing back to {db(ORIGINAL)} …")
+        await go_back(log)
+    log("INFO", f"Results: {'; '.join(results) or 'nothing sent'}")
+
+
+async def run_restart(log) -> None:
+    before = await start(log)
+    print(f"\nWill send {hexs(build_gain(TEST))} (transparency {db(ORIGINAL)} -> {db(TEST)}) and read it again after "
+          "the headphones were in the case.")
+    if not await yes("Continue?"):
+        raise Stop("Cancelled, nothing was changed.")
+    STATE.write_text(json.dumps(before, indent=1) + "\n")
+    if await write_level(log, TEST):
+        print("\nPut the headphones into the case and wait two minutes, so that they really switch off.\n"
+              "Then take them out, connect them to this Mac and switch to transparency.")
+        while True:
+            await ask("Press Return when they are connected again … ")
+            try:
+                async with await session(log) as s:
+                    after = await read_state(s)
+                break
+            except Exception as e:  # noqa: BLE001
+                print(f"\nNot read yet: {e}")
+        show(after)
+        kept, stored = after["gain"] == TEST, after["stored"] != before["stored"]
+        log("INFO", f"After the case: level {after['gain']}, stored {before['stored'] or '-'} -> {after['stored'] or '-'}")
+        print("\n" + (f"The level is still {db(TEST)}" + (
+            " and was stored: it survives switching off." if stored else
+            ", but the stored value is the same as before: they probably never switched off.") if kept
+            else f"The level reads {db(after['gain'])}: it did not survive."))
+    print(f"\nGoing back to {db(ORIGINAL)} …")
+    await go_back(log)
+    print("The headphones store this the next time they switch off. Run 'check' after that: both levels should be 0.")
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["check", "test", "restore"])
+    ap.add_argument("cmd", choices=["check", "test", "levels", "restart", "restore"])
     args = ap.parse_args(argv)
     log = rc._open_log(Namespace(log=None))
     try:
-        asyncio.run({"check": run_check, "test": run_test, "restore": run_restore}[args.cmd](log))
+        asyncio.run({"check": run_check, "test": run_test, "levels": run_levels, "restart": run_restart,
+                     "restore": run_restore}[args.cmd](log))
         return 0
     except (KeyboardInterrupt, EOFError):
         print("\nStopped.")

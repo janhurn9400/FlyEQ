@@ -20,6 +20,7 @@ from test_popup_test import INFO, SETTINGS  # noqa: E402
 class FakeMax:
     def __init__(self, info=INFO, mode=3, gain=0, answers=True, takes=True, reports=True):
         self.info, self.gain = bytes.fromhex(info), gain
+        self.stored = bytes.fromhex("000900000000000004000000")     # read from the maintainer's Max, 2026-12-29
         self.settings = bytearray.fromhex(SETTINGS)
         self.settings[rc.SETTING_NOISE] = mode
         self.answers, self.takes, self.reports = answers, takes, reports
@@ -40,7 +41,7 @@ class FakeMax:
         q = decode_race(frame)
         d = bytes(q.payload)
         if q.cmd_id == rc.ID_NVKEY_READ:
-            out = b"\x00\x00"
+            out = struct.pack("<H", 12) + self.stored
         elif q.cmd_id == tt.ID_ENUM:
             if not self.reports:
                 raise asyncio.TimeoutError
@@ -57,6 +58,12 @@ class FakeMax:
         p = decode_race(rc.encode(rc.RSP, q.cmd_id, out))
         assert pred(p)
         return p
+
+    def power_cycle(self, keeps=True):
+        """Off and on again: noise control comes back as something else, the level from the stored value."""
+        if keeps:
+            self.stored = self.stored[:6] + struct.pack("<h", self.gain) + self.stored[8:]
+        self.gain = struct.unpack_from("<h", self.stored, 6)[0]
 
     read_info = rc.Session.read_info
     read_settings = rc.Session.read_settings
@@ -91,7 +98,8 @@ class TestTransparency(unittest.TestCase):
         self.assertEqual(tt.build_gain(-300).hex(), "055a0700060e000fd4fe02")
         self.assertEqual(tt.build_gain(0).hex(), "055a0700060e000f000002")
         self.assertEqual(tt.request_gain().hex(), "055a0400010907 00".replace(" ", ""))
-        for gain in (-301, -600, 100, 300, 600):
+        self.assertEqual(tt.build_gain(600).hex(), "055a0700060e000f580202")
+        for gain in (-301, -1200, 100, 900, 601):
             self.assertRaises(ValueError, tt.build_gain, gain)
         for frame in (rc.build_set(rc.SETTING_NOISE, 3), rc.request_nvkey(0xE106),
                       rc.encode(rc.CMD, rc.ID_NVKEY_WRITE, b"\xe0\xe1" + bytes(12)),
@@ -149,6 +157,46 @@ class TestTransparency(unittest.TestCase):
         self.assertEqual(self.run_cmd(fake, "restore"), 0)
         self.assertEqual(fake.gain, 0)
         self.assertFalse(self.state.exists())
+
+    def test_levels(self):
+        fake = FakeMax()
+        self.assertEqual(self.run_cmd(fake, "levels", ("y", "q", "y", "l", "y", "l")), 0)
+        self.assertEqual(fake.writes, [tt.build_gain(g) for g in (-600, 300, 600, 0)])
+        self.assertFalse(self.state.exists())
+
+    def test_levels_stop_early(self):
+        for inputs, sent in ((("n",), []), (("y", "q", "n"), [-600, 0]), (("y", "q", "y", "w"), [-600, 300, 0])):
+            fake = FakeMax()
+            self.assertEqual(self.run_cmd(fake, "levels", inputs), 0)
+            self.assertEqual(fake.writes, [tt.build_gain(g) for g in sent])
+            self.assertFalse(self.state.exists())
+
+    def test_levels_mode_changed(self):
+        """Noise cancelling switched on in between: nothing more is sent until transparency is back."""
+        fake = FakeMax()
+
+        def mode(value, answer):
+            return lambda: fake.settings.__setitem__(rc.SETTING_NOISE, value) or answer
+        self.assertEqual(self.run_cmd(fake, "levels", ("y", mode(2, "q"), "y", mode(3, ""))), 0)
+        self.assertEqual(fake.writes, [tt.build_gain(-600), tt.build_gain(0)])
+
+    def test_levels_interrupted(self):
+        fake = FakeMax()
+
+        def stop():
+            raise EOFError
+        self.assertEqual(self.run_cmd(fake, "levels", ("y", stop)), 1)
+        self.assertTrue(self.state.exists())
+        self.assertEqual(self.run_cmd(fake, "restore"), 0)
+        self.assertEqual(fake.gain, 0)
+
+    def test_restart(self):
+        for keeps, sent in ((True, [-300, 0]), (False, [-300])):
+            fake = FakeMax()
+            self.assertEqual(self.run_cmd(fake, "restart", ("y", lambda: fake.power_cycle(keeps))), 0)
+            self.assertEqual(fake.writes, [tt.build_gain(g) for g in sent])
+            self.assertEqual(fake.gain, 0)
+            self.assertFalse(self.state.exists())
 
     def test_check_only_reads(self):
         fake = FakeMax()
