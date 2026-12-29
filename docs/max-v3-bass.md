@@ -177,6 +177,19 @@ keys.** FlyEQ's guards do not allow it.
 A safer idea for more loudness: let Clean Bass lower only the deep bass that hits the limit instead of the whole curve.
 Not built.
 
+**"More bass" next to the peak** (`BassRoom`, 2026-12-29, not yet judged by ear). A wish like "a bit more bass" used to
+lift the curve on its bass peak, and Clean Bass took the same amount off everything. With Clean Bass on it now fills in
+beside the peak first, by 5 dB at most, and raises the peak only for the rest, until the bass (30-125 Hz) has as much more
+energy as with the plain lift. Calculated for Clean Punch, limit at 0 dB:
+
+| Wish | Level before | Lift on the peak | Next to it first |
+|---|---|---|---|
+| a bit more bass | -3.3 dB | -5.3 dB | -3.3 dB |
+| more bass | -3.3 dB | -6.4 dB | -4.2 dB |
+| a lot more bass | -3.3 dB | -7.9 dB | -6.3 dB |
+
+The price is a wider, less narrow bass.
+
 ## Headroom
 
 An EQ needs headroom so that its loudest bass stays under the limit. FlyEQ's **Clean Bass** does that when an EQ is sent:

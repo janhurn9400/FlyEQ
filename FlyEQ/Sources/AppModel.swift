@@ -881,6 +881,15 @@ final class AppModel {
         sharedHeadroom([(bands, 0)], base: base)
     }
 
+    /// For "more bass" while Clean Bass is on: where the curve on this base still has room below the limiter. Nil: the
+    /// plain lift (Clean Bass is off, or the base is unknown).
+    func bassRoom(base: EQPreset?) -> BassRoom? {
+        guard let limit = headroomLimit else { return nil }
+        let curve = base.flatMap { stockCurves[$0] }
+        if base != nil, curve == nil { return nil }
+        return BassRoom(base: curve, extra: hearingBands, limitDB: limit)
+    }
+
     /// The slot of `eq` was written at another level than Clean Bass gives it now. An EQ that needs no headroom either
     /// way keeps its slot.
     func slotLevelChanged(_ eq: CustomEQ) -> Bool {

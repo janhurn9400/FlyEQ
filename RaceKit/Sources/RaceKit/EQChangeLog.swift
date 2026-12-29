@@ -12,6 +12,8 @@ public struct EQChange: Codable, Hashable, Identifiable, Sendable {
     /// 1 = as suggested, lower gentler, higher stronger.
     public var strength: Double
     public var isOn: Bool
+    /// Bands that give "more bass" next to the bass peak instead of on it (`BassRoom`); nil: the plain lift.
+    public internal(set) var fill: [PEQBand]?
 
     public static let strengthRange = 0.4...1.7
 
@@ -29,10 +31,19 @@ public struct EQChange: Codable, Hashable, Identifiable, Sendable {
     /// What it adds to the curve now (nothing while it is off).
     var bands: [PEQBand] {
         guard isOn else { return [] }
-        return edits.map { e in
-            PEQBand(frequency: e.target.centerHz, gain: min(12, max(-12, e.gainDB * strength)), q: e.qValue).clamped
-        }
+        return edits.flatMap { e in e.isMoreBass ? fill ?? [plain(e)] : [plain(e)] }
     }
+
+    /// The plain "more bass" lift, if the change has one.
+    var bassLift: PEQBand? { edits.first(where: \.isMoreBass).map(plain) }
+
+    private func plain(_ e: EQTuner.Edit) -> PEQBand {
+        PEQBand(frequency: e.target.centerHz, gain: min(12, max(-12, e.gainDB * strength)), q: e.qValue).clamped
+    }
+}
+
+private extension EQTuner.Edit {
+    var isMoreBass: Bool { target == .bass && direction == .boost }
 }
 
 /// The described changes of one EQ, oldest first. Each can be turned off, made gentler or stronger, reworded or removed
@@ -58,10 +69,21 @@ public struct EQChangeLog: Codable, Hashable, Sendable {
     public var hasActive: Bool { changes.contains { $0.isOn } }
     public func isEditedByHand(_ bands: [PEQBand]) -> Bool { editedByHand || bands != result }
 
-    /// Changes the list and returns the curve that goes with it; `bands` is the curve now.
-    public mutating func update(_ bands: [PEQBand], _ change: (inout [EQChange]) -> Void) -> [PEQBand] {
-        let before = changes.flatMap(\.bands)
+    /// Changes the list and returns the curve that goes with it; `bands` is the curve now. `room` (Clean Bass is on):
+    /// new or changed "more bass" fills in next to the bass peak first. Changes nobody touched stay as they are.
+    public mutating func update(_ bands: [PEQBand], room: BassRoom? = nil, _ change: (inout [EQChange]) -> Void) -> [PEQBand] {
+        let old = changes, before = changes.flatMap(\.bands)
         change(&changes)
+        for i in changes.indices {
+            let new = changes[i]
+            if let same = old.first(where: { $0.id == new.id }), same.edits == new.edits, same.strength == new.strength { continue }
+            changes[i].fill = nil
+            guard let room, new.isOn, let lift = new.bassLift else { continue }
+            let others = changes.indices.filter { $0 != i }.flatMap { changes[$0].bands }
+            let user = zip(zip(PEQFit.targetDB(base: nil, user: bands), PEQFit.targetDB(base: nil, user: before)).map(-),
+                           PEQFit.targetDB(base: nil, user: others)).map(+)
+            changes[i].fill = room.fill(for: lift, user: user, bands: bands)
+        }
         while changes.count > Self.maxChanges {
             origin = Self.applying(changes[0].bands, to: origin)
             changes.removeFirst()

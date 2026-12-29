@@ -399,6 +399,12 @@ struct DescribeEQView: View {
                              : "Interpreted by on-device AI — please check it matches.", systemImage: "sparkles")
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
+            if previewEQ(r)?.changes?.changes.contains(where: { $0.text == interpreted && $0.fill != nil }) == true {
+                Label(wishDE ? "Füllt zuerst neben der Bassspitze auf, damit es möglichst laut bleibt."
+                             : "Fills in next to the bass peak first, so it stays as loud as it can.", systemImage: "speaker.wave.2")
+                    .font(.app(.caption)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             // Iteratively dial the whole suggestion gentler or stronger, instead of re-describing from scratch.
             if !r.intent.suggestedBands.isEmpty {
                 // Without an action the stepper greys that side out by itself.
@@ -465,7 +471,7 @@ struct DescribeEQView: View {
         let change = EQChange(text: interpreted, german: wishDE, edits: r.intent.edits, strength: strength)
         var new = makesNew(r) ? CustomEQ.new(named: describeName(), base: usedBase(r)) : eq
         new.base = usedBase(r)
-        new.updateChanges { list in
+        new.updateChanges(room: model.bassRoom(base: new.base)) { list in
             if !makesNew(r), let rewording, let i = list.firstIndex(where: { $0.id == rewording.id }) {
                 list[i] = change
             } else {

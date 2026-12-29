@@ -145,11 +145,11 @@ private struct CardDisclosure: DisclosureGroupStyle {
 
 extension CustomEQ {
     /// Changes the described changes and the curve with them. With all of them off, the way of editing the EQ had
-    /// before the first one comes back too.
-    mutating func updateChanges(_ change: (inout [EQChange]) -> Void) {
+    /// before the first one comes back too. `room`: Clean Bass is on, "more bass" fills in next to the bass peak first.
+    mutating func updateChanges(room: BassRoom? = nil, _ change: (inout [EQChange]) -> Void) {
         var log = changes ?? EQChangeLog(origin: bands)
         if changes == nil { modeBeforeChanges = mode }
-        bands = log.update(bands, change)
+        bands = log.update(bands, room: room, change)
         mode = !log.hasActive && bands == log.origin ? modeBeforeChanges ?? .parametric : .parametric
         changes = log.changes.isEmpty ? nil : log
         if changes == nil { modeBeforeChanges = nil }
@@ -160,7 +160,7 @@ extension AppModel {
     /// Edits the described changes of an EQ; stored and, while it plays, heard at once.
     func editDescribed(_ id: UUID, _ change: (inout [EQChange]) -> Void) {
         guard var eq = customEQ(id) else { return }
-        eq.updateChanges(change)
+        eq.updateChanges(room: bassRoom(base: eq.base), change)
         updateCustom(eq)
     }
 
