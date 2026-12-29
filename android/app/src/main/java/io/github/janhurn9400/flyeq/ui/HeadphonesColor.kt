@@ -18,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -171,16 +170,14 @@ fun HeadphonesColorPage(model: AppModel) {
         }
         Footer(stringResource(R.string.cw_intro))
         Section(null) {
-            Column {
-                if (stored != null) ColorInfo(R.string.cw_stored, stored)
-                HeadsetColor.of(profile?.originalColor)?.takeIf { it != stored }?.let { ColorInfo(R.string.cw_before, it) }
-                androidx.compose.material3.ListItem(
-                    onClick = { asks = true },
-                    enabled = model.canWriteColor(buds) && !writing && choice != null && choice != stored,
-                    trailingContent = { if (writing) androidx.compose.material3.LoadingIndicator(Modifier.size(28.dp)) },
-                    colors = transparentItem(),
-                ) { Text(stringResource(R.string.cw_write)) }
-            }
+            if (stored != null) ColorInfo(R.string.cw_stored, stored)
+            HeadsetColor.of(profile?.originalColor)?.takeIf { it != stored }?.let { ColorInfo(R.string.cw_before, it) }
+            androidx.compose.material3.ListItem(
+                onClick = { asks = true },
+                enabled = model.canWriteColor(buds) && !writing && choice != null && choice != stored,
+                trailingContent = { if (writing) androidx.compose.material3.LoadingIndicator(Modifier.size(28.dp)) },
+                colors = transparentItem(),
+            ) { Text(stringResource(R.string.cw_write)) }
         }
         val (text, tint) = when {
             failure != null -> failure!! to AppColor.warn
@@ -213,8 +210,7 @@ fun HeadphonesColorPage(model: AppModel) {
 @Composable
 private fun ColorInfo(title: Int, color: HeadsetColor) {
     androidx.compose.material3.ListItem(
-        headlineContent = { Text(stringResource(title)) },
         trailingContent = { SwapText(stringResource(color.title()), color, style = MaterialTheme.typography.bodyMedium) },
         colors = transparentItem(),
-    )
+    ) { Text(stringResource(title)) }
 }

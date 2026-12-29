@@ -68,7 +68,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -164,11 +163,9 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (otherShown) OtherProfileCard(model)
                     Section(stringResource(R.string.section_earbuds)) {
-                        Column {
-                            if (!otherShown) listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.MORE)
-                                .filter { it.shows(buds, model) }.forEach { PageRow(it, onOpen) }
-                            PageRow(SettingsPage.ABOUT, onOpen)
-                        }
+                        if (!otherShown) listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.MORE)
+                            .filter { it.shows(buds, model) }.forEach { PageRow(it, onOpen) }
+                        PageRow(SettingsPage.ABOUT, onOpen)
                     }
                     if (!buds.isReady && !otherShown) Footer(stringResource(R.string.not_connected_footer))
                     if (BudsOption.entries.any { !OutgoingGuard.isApproved(it) }) Footer(stringResource(R.string.locked_footer))
@@ -176,45 +173,41 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             }
             item(key = "app") {
                 Section(stringResource(R.string.section_app)) {
-                    Column {
-                        PageRow(SettingsPage.APPEARANCE, onOpen)
-                        PageRow(SettingsPage.TRANSFER, onOpen)
-                        // Per-app language is a system page from Android 13 on; Android 12 follows the system language.
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ListItem(
-                            onClick = { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
-                            leadingContent = { Icon(Icons.Rounded.Translate, null) },
-                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
-                            colors = transparentItem(),
-                        ) { Text(stringResource(R.string.language)) }
-                        if (experimental) PageRow(SettingsPage.ADVANCED, onOpen)
-                    }
+                    PageRow(SettingsPage.APPEARANCE, onOpen)
+                    PageRow(SettingsPage.TRANSFER, onOpen)
+                    // Per-app language is a system page from Android 13 on; Android 12 follows the system language.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ListItem(
+                        onClick = { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
+                        leadingContent = { Icon(Icons.Rounded.Translate, null) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
+                        colors = transparentItem(),
+                    ) { Text(stringResource(R.string.language)) }
+                    if (experimental) PageRow(SettingsPage.ADVANCED, onOpen)
                 }
             }
             item(key = "about") {
                 Section(stringResource(R.string.section_about_flyeq)) {
-                    Column {
-                        InfoRow(R.string.info_app_version, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-                        // The first-launch setup with its intro, again. Nothing is reset.
-                        val showSetup = LocalShowSetup.current
-                        ListItem(
-                            onClick = showSetup,
-                            leadingContent = { Icon(Icons.Rounded.AutoAwesome, null) },
-                            colors = transparentItem(),
-                        ) { Text(stringResource(R.string.show_setup_again)) }
-                        ListItem(
-                            onClick = onShowLog,
-                            leadingContent = { Icon(Icons.Rounded.Terminal, null) },
-                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
-                            colors = transparentItem(),
-                        ) { Text(stringResource(R.string.debug_log)) }
-                        PageRow(SettingsPage.UPDATES, onOpen)
-                        ListItem(
-                            onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) } },
-                            leadingContent = { Icon(Icons.Rounded.Code, null) },
-                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
-                            colors = transparentItem(),
-                        ) { Text(stringResource(R.string.about_github)) }
-                    }
+                    InfoRow(R.string.info_app_version, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    // The first-launch setup with its intro, again. Nothing is reset.
+                    val showSetup = LocalShowSetup.current
+                    ListItem(
+                        onClick = showSetup,
+                        leadingContent = { Icon(Icons.Rounded.AutoAwesome, null) },
+                        colors = transparentItem(),
+                    ) { Text(stringResource(R.string.show_setup_again)) }
+                    ListItem(
+                        onClick = onShowLog,
+                        leadingContent = { Icon(Icons.Rounded.Terminal, null) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                        colors = transparentItem(),
+                    ) { Text(stringResource(R.string.debug_log)) }
+                    PageRow(SettingsPage.UPDATES, onOpen)
+                    ListItem(
+                        onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) } },
+                        leadingContent = { Icon(Icons.Rounded.Code, null) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
+                        colors = transparentItem(),
+                    ) { Text(stringResource(R.string.about_github)) }
                 }
             }
         }
@@ -250,10 +243,8 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
             when (page) {
                 SettingsPage.PLAYBACK -> item {
                     Section(null) {
-                        Column {
-                            OptionSwitch(model, buds, BudsOption.WEAR_DETECTION, R.string.option_wear_detection, R.string.option_wear_detection_detail)
-                            OptionSwitch(model, buds, BudsOption.GAME_MODE, R.string.option_game_mode, R.string.option_game_mode_detail)
-                        }
+                        OptionSwitch(model, buds, BudsOption.WEAR_DETECTION, R.string.option_wear_detection, R.string.option_wear_detection_detail)
+                        OptionSwitch(model, buds, BudsOption.GAME_MODE, R.string.option_game_mode, R.string.option_game_mode_detail)
                     }
                     if (buds.shows(model, BudsOption.HEAD_TRACKING)) {
                         Spacer(Modifier.height(12.dp))
@@ -265,34 +256,30 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                 }
                 SettingsPage.NOISE -> item {
                     Section(null) {
-                        Column {
-                            if (buds.shows(model, BudsOption.ANC_FILTER)) {
-                                ChoiceRow(model, buds, BudsOption.ANC_FILTER, R.string.option_anc_filter, R.string.option_anc_filter_detail,
-                                    ANCFilter.entries.map { it.raw to it.title() })
-                            }
-                            if (model.showsTransparencyLevel(buds)) {
-                                Box(Modifier.padding(vertical = 8.dp)) { TransparencyLevel(model, buds) }
-                            }
-                            OptionSwitch(model, buds, BudsOption.CONVERSATION_AWARENESS, R.string.option_conversation, R.string.option_conversation_detail)
-                            OptionSwitch(model, buds, BudsOption.WIND_NOISE, R.string.option_wind_noise, R.string.option_wind_noise_detail)
-                            if (buds.shows(model, BudsOption.WIND_SENSITIVITY)) {
-                                ChoiceRow(model, buds, BudsOption.WIND_SENSITIVITY, R.string.option_wind_sensitivity, R.string.option_wind_sensitivity_detail,
-                                    listOf(0 to R.string.wind_low, 1 to R.string.wind_medium, 2 to R.string.wind_high))
-                            }
+                        if (buds.shows(model, BudsOption.ANC_FILTER)) {
+                            ChoiceRow(model, buds, BudsOption.ANC_FILTER, R.string.option_anc_filter, R.string.option_anc_filter_detail,
+                                ANCFilter.entries.map { it.raw to it.title() })
+                        }
+                        if (model.showsTransparencyLevel(buds)) {
+                            Box(Modifier.padding(vertical = 8.dp)) { TransparencyLevel(model, buds) }
+                        }
+                        OptionSwitch(model, buds, BudsOption.CONVERSATION_AWARENESS, R.string.option_conversation, R.string.option_conversation_detail)
+                        OptionSwitch(model, buds, BudsOption.WIND_NOISE, R.string.option_wind_noise, R.string.option_wind_noise_detail)
+                        if (buds.shows(model, BudsOption.WIND_SENSITIVITY)) {
+                            ChoiceRow(model, buds, BudsOption.WIND_SENSITIVITY, R.string.option_wind_sensitivity, R.string.option_wind_sensitivity_detail,
+                                listOf(0 to R.string.wind_low, 1 to R.string.wind_medium, 2 to R.string.wind_high))
                         }
                     }
                 }
                 SettingsPage.CONTROLS -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Section(null) {
-                            Column {
-                                if (buds.shows(model, BudsOption.PRESS_SENSITIVITY_LEFT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_LEFT, R.string.option_press_left)
-                                if (buds.shows(model, BudsOption.PRESS_SENSITIVITY_RIGHT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_RIGHT, R.string.option_press_right)
-                                if (buds.shows(model, BudsOption.PRESS_TIMING)) PressTiming(model, buds)
-                                if (buds.shows(model, BudsOption.END_CALL)) {
-                                    ChoiceRow(model, buds, BudsOption.END_CALL, R.string.option_end_call, R.string.option_end_call_detail,
-                                        listOf(0 to R.string.end_call_once, 1 to R.string.end_call_twice))
-                                }
+                            if (buds.shows(model, BudsOption.PRESS_SENSITIVITY_LEFT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_LEFT, R.string.option_press_left)
+                            if (buds.shows(model, BudsOption.PRESS_SENSITIVITY_RIGHT)) PressSlider(model, buds, BudsOption.PRESS_SENSITIVITY_RIGHT, R.string.option_press_right)
+                            if (buds.shows(model, BudsOption.PRESS_TIMING)) PressTiming(model, buds)
+                            if (buds.shows(model, BudsOption.END_CALL)) {
+                                ChoiceRow(model, buds, BudsOption.END_CALL, R.string.option_end_call, R.string.option_end_call_detail,
+                                    listOf(0 to R.string.end_call_once, 1 to R.string.end_call_twice))
                             }
                         }
                         if (!model.isHeadphones()) Footer(stringResource(R.string.controls_footer))
@@ -304,16 +291,14 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                         val rows = readings.filter { it.setting.group == g }
                         if (rows.isNotEmpty()) item(key = "extra-$g") { Column {
                             Section(extraGroupTitle(g)) {
-                                Column {
-                                    rows.forEach { r ->
-                                        ListItem(
-                                            trailingContent = {
-                                                Text(extraValue(r.value), style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
-                                            },
-                                            colors = transparentItem(),
-                                        ) { Text(extraTitle(r.setting)) }
-                                    }
+                                rows.forEach { r ->
+                                    ListItem(
+                                        trailingContent = {
+                                            Text(extraValue(r.value), style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+                                        },
+                                        colors = transparentItem(),
+                                    ) { Text(extraTitle(r.setting)) }
                                 }
                             }
                             // S705 test 2026-12-16: the stored press-and-hold bytes did not change the press while the
@@ -334,47 +319,45 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                 SettingsPage.ABOUT -> {
                     item {
                         Section(null) {
-                            Column {
-                                val profile = model.currentProfile()
-                                InfoRow(R.string.info_device, profile?.name ?: when (val c = connection) {
-                                    is Connection.Ready -> c.name
-                                    is Connection.Connecting -> c.name
-                                    is Connection.Reconnecting -> c.name
-                                    else -> null
-                                })
-                                // Not connected (or other earbuds are): what the profile remembers.
-                                InfoRow(R.string.info_chip, buds.chip?.name ?: profile?.chip)
-                                InfoRow(R.string.info_firmware, buds.chip?.firmware ?: profile?.firmware)
-                                buds.buildInfo?.summary?.takeIf(String::isNotEmpty)?.let { InfoRow(R.string.info_firmware_build, it) }
-                                if (buds.isReady && buds.isBES) InfoRow(R.string.info_connection, stringResource(R.string.info_connection_ble))
-                                else if (buds.isReady) {
-                                    // The codec answer is only valid while audio plays, so ask again now and then.
-                                    LaunchedEffect(Unit) {
-                                        while (true) {
-                                            // Slower while no codec is reported (no audio, or buds that answer FF),
-                                            // so the log in the diagnostics report is not filled with it.
-                                            val link = model.session.readAudioLink()
-                                            delay(if (link == null) 30_000 else 5_000)
-                                        }
+                            val profile = model.currentProfile()
+                            InfoRow(R.string.info_device, profile?.name ?: when (val c = connection) {
+                                is Connection.Ready -> c.name
+                                is Connection.Connecting -> c.name
+                                is Connection.Reconnecting -> c.name
+                                else -> null
+                            })
+                            // Not connected (or other earbuds are): what the profile remembers.
+                            InfoRow(R.string.info_chip, buds.chip?.name ?: profile?.chip)
+                            InfoRow(R.string.info_firmware, buds.chip?.firmware ?: profile?.firmware)
+                            buds.buildInfo?.summary?.takeIf(String::isNotEmpty)?.let { InfoRow(R.string.info_firmware_build, it) }
+                            if (buds.isReady && buds.isBES) InfoRow(R.string.info_connection, stringResource(R.string.info_connection_ble))
+                            else if (buds.isReady) {
+                                // The codec answer is only valid while audio plays, so ask again now and then.
+                                LaunchedEffect(Unit) {
+                                    while (true) {
+                                        // Slower while no codec is reported (no audio, or buds that answer FF),
+                                        // so the log in the diagnostics report is not filled with it.
+                                        val link = model.session.readAudioLink()
+                                        delay(if (link == null) 30_000 else 5_000)
                                     }
-                                    InfoRow(R.string.info_audio, buds.audioLink?.summary ?: stringResource(R.string.info_audio_idle))
-                                    InfoRow(R.string.info_connection, stringResource(R.string.info_connection_rfcomm))
                                 }
-                                InfoRow(R.string.info_access, if (!buds.isReady) null else stringResource(when (buds.writeAccess) {
-                                    WriteAccess.VERIFIED -> R.string.access_verified
-                                    WriteAccess.EXPERIMENTAL ->
-                                        if (CloneModels.model(model.myModel())?.liveEQ == true) R.string.access_supported else R.string.access_experimental
-                                    WriteAccess.READ_ONLY -> R.string.access_read_only
-                                }))
-                                // Always offered: besides the diagnostics report, the gallery's "My earbuds" filter goes by the model.
-                                if (buds.isReady) cloneModelKey(buds.chip?.name)?.let { key ->
-                                    Box(Modifier.padding(16.dp, 8.dp)) { ModelPicker(model, key, CloneModels.candidates(buds.chip?.name), model.detectedModel()) }
-                                }
-                                DiagnosticsRow(model, enabled = buds.isReady)
-                                if (!buds.isReady) UnknownDevicesRow(model)
-                                // Earbuds not verified yet: the guided test (same steps and report as on iOS and the Mac).
-                                if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED && !buds.isBES) FunctionTestRow(model)
+                                InfoRow(R.string.info_audio, buds.audioLink?.summary ?: stringResource(R.string.info_audio_idle))
+                                InfoRow(R.string.info_connection, stringResource(R.string.info_connection_rfcomm))
                             }
+                            InfoRow(R.string.info_access, if (!buds.isReady) null else stringResource(when (buds.writeAccess) {
+                                WriteAccess.VERIFIED -> R.string.access_verified
+                                WriteAccess.EXPERIMENTAL ->
+                                    if (CloneModels.model(model.myModel())?.liveEQ == true) R.string.access_supported else R.string.access_experimental
+                                WriteAccess.READ_ONLY -> R.string.access_read_only
+                            }))
+                            // Always offered: besides the diagnostics report, the gallery's "My earbuds" filter goes by the model.
+                            if (buds.isReady) cloneModelKey(buds.chip?.name)?.let { key ->
+                                Box(Modifier.padding(16.dp, 8.dp)) { ModelPicker(model, key, CloneModels.candidates(buds.chip?.name), model.detectedModel()) }
+                            }
+                            DiagnosticsRow(model, enabled = buds.isReady)
+                            if (!buds.isReady) UnknownDevicesRow(model)
+                            // Earbuds not verified yet: the guided test (same steps and report as on iOS and the Mac).
+                            if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED && !buds.isBES) FunctionTestRow(model)
                         }
                     }
                     if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED && !buds.isBES && model.mightBeHR(buds.chip?.name)) item { HRCheck(model) }

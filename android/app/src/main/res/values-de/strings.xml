@@ -350,8 +350,8 @@
     <string name="show_setup_again">Setup erneut zeigen</string>
     <string name="setup_good_to_know">Gut zu wissen</string>
     <string name="intro_pull">Zieh die Welle hoch</string>
-    <string name="setup_welcome_detail">Akku, Noise Control und ein frei einstellbarer EQ für Earbuds mit Airoha-Chip (AB157x).</string>
-    <string name="setup_point_safe">FlyEQ sendet nur geprüfte Einstellungs-Befehle. Firmware und Flash-Speicher bleiben unberührt.</string>
+    <string name="setup_welcome_detail">Akku, Noise Control und ein frei einstellbarer EQ für Earbuds und Kopfhörer mit Airoha- oder BES-Chip.</string>
+    <string name="setup_point_safe">FlyEQ sendet nur geprüfte Einstellungs-Befehle. Die Firmware wird nie verändert.</string>
     <string name="setup_point_channel">Die Earbuds bleiben normal als Kopfhörer verbunden; FlyEQ nutzt zusätzlich einen Steuerkanal.</string>
     <string name="setup_look_detail">Wähle, wie FlyEQ aussieht. Das lässt sich später in den Einstellungen ändern.</string>
     <string name="setup_aura_detail">Glas mit Farbschein</string>
@@ -365,7 +365,7 @@
     <string name="setup_read_only">Nur lesen</string>
     <string name="setup_feature_battery">Akku links, rechts und Case</string>
     <string name="setup_feature_noise">Noise Control: Aus, ANC, Transparenz, Adaptiv</string>
-    <string name="setup_feature_eq">EQ-Presets und eigener EQ</string>
+    <string name="setup_feature_eq">EQ-Presets, eigene EQs und EQs aus der Galerie</string>
     <string name="setup_feature_more">Weitere Einstellungen (Ohrerkennung, Gaming-Modus …)</string>
     <string name="setup_experimental_detail">%1$s spricht denselben Steuerkanal wie die getesteten Earbuds, ist aber selbst noch nicht getestet. FlyEQ liest jede Änderung zurück und meldet, was nicht übernommen wurde.</string>
     <string name="setup_not_supported">%1$s wird noch nicht unterstützt.</string>
@@ -605,7 +605,9 @@
     <string name="section_app">App</string>
     <string name="about_buds">Über diese Earbuds</string>
     <string name="setup_personalize">Klang personalisieren</string>
-    <string name="setup_personalize_detail">Optional. Beides findest du jederzeit unter Einstellungen › Klang.</string>
+    <string name="setup_personalize_detail">Optional. Das alles geht auch später in der App.</string>
+    <string name="setup_describe_detail">Gefällt dir ein Werks-EQ, aber etwas stört dich? Sag es einfach in deinen Worten, zum Beispiel „weniger scharf, etwas mehr Bass“.</string>
+    <string name="setup_feature_clean_bass">Sauberer Bass, damit laute Musik nicht bei jedem Beat leiser wird</string>
     <string name="setup_hearing_detail">Etwa 5 Minuten mit leisen Tönen. FlyEQ hebt dann in jedem EQ die Tonhöhen an, die du schlechter hörst.</string>
     <string name="setup_sound_detail">Vergleiche jeweils zwei Versionen deiner eigenen Musik und bekomme einen EQ nach deinem Geschmack.</string>
     <string name="setup_personalize_later">Später</string>

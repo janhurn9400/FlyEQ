@@ -40,15 +40,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
@@ -78,9 +74,6 @@ import io.github.janhurn9400.flyeq.race.EQMode
 import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.GraphicEQ
 import io.github.janhurn9400.flyeq.race.PEQBand
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlin.math.log10
@@ -256,7 +249,7 @@ fun BackButton(onBack: () -> Unit) {
 
 @Composable
 private fun EditorCard(content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
         content()
     }
 }
@@ -497,21 +490,14 @@ private fun ParametricEditor(model: AppModel, eq: CustomEQ) {
                         Text(stringResource(R.string.band_n, selected + 1), style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                         // A switched-off band stays in the list and adds nothing to the curve.
-                        androidx.compose.material3.Switch(checked = band.enabled, onCheckedChange = { update(selected, band.copy(enabled = it)) },
+                        Switch(checked = band.enabled, onCheckedChange = { update(selected, band.copy(enabled = it)) },
                             modifier = Modifier.semantics { contentDescription = bandOn })
                     }
                     // Shelves are drawn and fitted into peaking bands before sending: the buds only play peaking bands.
                     val kinds = listOf(PEQBand.Kind.PEAKING to R.string.band_filter_peak, PEQBand.Kind.LOW_SHELF to R.string.band_filter_low_shelf,
                         PEQBand.Kind.HIGH_SHELF to R.string.band_filter_high_shelf)
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        kinds.forEachIndexed { k, (kind, label) ->
-                            SegmentedButton(
-                                selected = band.kind == kind,
-                                onClick = { update(selected, band.copy(kind = kind)) },
-                                shape = SegmentedButtonDefaults.itemShape(k, kinds.size),
-                            ) { Text(stringResource(label), maxLines = 1) }
-                        }
-                    }
+                    ConnectedChoice(kinds.map { stringResource(it.second) }, kinds.indexOfFirst { it.first == band.kind },
+                        Modifier.padding(vertical = 4.dp)) { update(selected, band.copy(kind = kinds[it].first)) }
                     LabeledSlider(stringResource(R.string.frequency), BandText.frequency(band.frequency),
                         log10(band.frequency).toFloat(), log10(AirohaPEQ.FREQUENCY_MIN).toFloat()..log10(AirohaPEQ.FREQUENCY_MAX).toFloat()) { v ->
                         val f = 10.0.pow(v.toDouble())

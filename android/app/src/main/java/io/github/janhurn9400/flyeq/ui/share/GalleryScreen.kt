@@ -1,9 +1,13 @@
 package io.github.janhurn9400.flyeq.ui.share
 
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextField
+import io.github.janhurn9400.flyeq.ui.cardShape
+import io.github.janhurn9400.flyeq.ui.ConnectedChoice
 import io.github.janhurn9400.flyeq.ui.MenuAction
 import io.github.janhurn9400.flyeq.ui.ExpressiveMenu
 import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material3.IconButton
+import io.github.janhurn9400.flyeq.ui.IconButton
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -16,9 +20,6 @@ import io.github.janhurn9400.flyeq.race.SoundMatch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -63,7 +64,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.janhurn9400.flyeq.ui.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -217,18 +218,18 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                        // Material's search field: a filled pill.
+                        TextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape,
+                            colors = TextFieldDefaults.colors(focusedContainerColor = paneColor(), unfocusedContainerColor = paneColor(),
+                                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
                             leadingIcon = { Icon(Icons.Rounded.Search, null) },
                             placeholder = { Text(stringResource(R.string.gallery_search)) })
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            listOf(R.string.gallery_newest, R.string.gallery_best_match).forEachIndexed { i, title ->
-                                SegmentedButton(bestMatch == (i == 1), {
-                                    bestMatch = i == 1
-                                    ui.edit().putBoolean("gallery.bestMatch", bestMatch).apply()
-                                }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(title)) }
-                            }
+                        ConnectedChoice(listOf(stringResource(R.string.gallery_newest), stringResource(R.string.gallery_best_match)),
+                            if (bestMatch) 1 else 0) {
+                            bestMatch = it == 1
+                            ui.edit().putBoolean("gallery.bestMatch", bestMatch).apply()
                         }
                     }
                     if (bestMatch && mine == null) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -339,7 +340,7 @@ private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, mine: Bool
  */
 @Composable
 private fun MineHint(mine: CloneModel?, noTuning: Boolean, onShowAll: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(io.github.janhurn9400.flyeq.ui.budsIcon(mine), null, tint = MaterialTheme.colorScheme.primary)
             Column { Text(when {
@@ -356,7 +357,7 @@ private fun MineHint(mine: CloneModel?, noTuning: Boolean, onShowAll: () -> Unit
 /** "Best match" before there is a sound to match: what it needs, and the way there. */
 @Composable
 private fun FindMySoundHint(onFindSound: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Rounded.LibraryMusic, null, tint = MaterialTheme.colorScheme.primary)
             Column {

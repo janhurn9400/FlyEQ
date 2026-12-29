@@ -23,10 +23,7 @@ import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,29 +51,23 @@ fun DescribeSettingsSection() {
     val misses = entries.filter { !it.understood }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Section(null) {
-            Column {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.ds_keep)) },
-                    trailingContent = {
-                        Switch(checked = keep, onCheckedChange = {
-                            keep = it; prefs.edit { putBoolean(DescribeHistory.KEY_KEEP, it) }
-                        })
-                    },
-                    colors = transparentItem(),
-                )
-                AnimatedVisibility(keep, enter = expandIn(), exit = collapseOut()) {
-                    Column {
-                        if (entries.isEmpty()) Text(
-                            stringResource(R.string.ds_empty),
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) else {
-                            entries.forEach { e -> HistoryRow(e) }
-                            ActionRow(R.string.ds_clear, Icons.Rounded.Delete, MaterialTheme.colorScheme.error) {
-                                DescribeHistory.clear(context); entries = emptyList()
-                            }
-                        }
-                    }
+            ListItem(
+                trailingContent = {
+                    Switch(checked = keep, onCheckedChange = {
+                        keep = it; prefs.edit { putBoolean(DescribeHistory.KEY_KEEP, it) }
+                    })
+                },
+                colors = transparentItem(),
+            ) { Text(stringResource(R.string.ds_keep)) }
+            AnimatedVisibility(keep && entries.isEmpty(), enter = expandIn(), exit = collapseOut()) {
+                Text(stringResource(R.string.ds_empty),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+            }
+            entries.forEach { e -> AnimatedVisibility(keep, enter = expandIn(), exit = collapseOut()) { HistoryRow(e) } }
+            AnimatedVisibility(keep && entries.isNotEmpty(), enter = expandIn(), exit = collapseOut()) {
+                ActionRow(R.string.ds_clear, Icons.Rounded.Delete, MaterialTheme.colorScheme.error) {
+                    DescribeHistory.clear(context); entries = emptyList()
                 }
             }
         }
@@ -84,19 +75,17 @@ fun DescribeSettingsSection() {
         AnimatedVisibility(misses.isNotEmpty(), enter = expandIn(), exit = collapseOut()) {
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Section(null) {
-                    Column {
-                        // One prefilled issue with all of them; the user creates it on GitHub.
-                        ActionRow(R.string.ds_report, Icons.Rounded.Feedback) {
-                            val issue = IssueLink.unreadWishes(misses.map { it.text }, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), Android")
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(issue.url))) }
+                    // One prefilled issue with all of them; the user creates it on GitHub.
+                    ActionRow(R.string.ds_report, Icons.Rounded.Feedback) {
+                        val issue = IssueLink.unreadWishes(misses.map { it.text }, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), Android")
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(issue.url))) }
+                    }
+                    ActionRow(R.string.ds_share, Icons.Rounded.Share) {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, DescribeHistory.notUnderstoodExport(entries))
                         }
-                        ActionRow(R.string.ds_share, Icons.Rounded.Share) {
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, DescribeHistory.notUnderstoodExport(entries))
-                            }
-                            context.startActivity(Intent.createChooser(send, null))
-                        }
+                        context.startActivity(Intent.createChooser(send, null))
                     }
                 }
                 Footer(stringResource(R.string.ds_share_sub))
@@ -104,14 +93,13 @@ fun DescribeSettingsSection() {
         }
         Section(stringResource(R.string.ds_intro)) {
             ListItem(
-                headlineContent = { Text(stringResource(R.string.ds_intro_always)) },
                 trailingContent = {
                     Switch(checked = always, onCheckedChange = {
                         always = it; prefs.edit { putBoolean(DescribeHistory.KEY_ALWAYS_INTRO, it) }
                     })
                 },
                 colors = transparentItem(),
-            )
+            ) { Text(stringResource(R.string.ds_intro_always)) }
         }
         Footer(stringResource(R.string.ds_intro_always_sub))
     }
@@ -134,7 +122,6 @@ private fun HistoryRow(entry: DescribeHistory.Entry) {
                 modifier = Modifier.size(22.dp),
             )
         },
-        headlineContent = { Text(entry.text) },
         supportingContent = {
             Text(
                 entry.summary.ifEmpty { stringResource(R.string.ds_unknown) },
@@ -142,5 +129,5 @@ private fun HistoryRow(entry: DescribeHistory.Entry) {
             )
         },
         colors = transparentItem(),
-    )
+    ) { Text(entry.text) }
 }

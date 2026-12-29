@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material3.LoadingIndicator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
@@ -29,19 +32,14 @@ import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -169,7 +167,7 @@ private fun StepPage(model: AppModel, test: FunctionTest) {
             enabled = !test.isRunning,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            if (test.isRunning) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            if (test.isRunning) LoadingIndicator(Modifier.size(24.dp))
             else Text(stringResource(if (step.outcome == Outcome.PENDING) actionTitle(step.kind) else R.string.ft_again))
         }
         OutcomeCard(step)
@@ -213,7 +211,7 @@ private fun OutcomeCard(step: FunctionTest.Step) {
         Outcome.BLOCKED -> Triple(Icons.Rounded.Lock, MaterialTheme.colorScheme.onSurfaceVariant, R.string.ft_outcome_blocked)
         Outcome.SKIPPED -> Triple(Icons.Rounded.FastForward, MaterialTheme.colorScheme.onSurfaceVariant, R.string.ft_outcome_skipped)
     }
-    Card(colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(icon, null, tint = tint)

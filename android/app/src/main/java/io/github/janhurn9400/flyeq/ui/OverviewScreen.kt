@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.foundation.selection.toggleable
 import io.github.janhurn9400.flyeq.race.CloneModels
@@ -25,7 +26,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,7 +52,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -62,7 +61,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.FilledTonalToggleButton
@@ -72,7 +70,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -167,11 +164,8 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                 if (noEarbuds) item { NoEarbudsCard() }
                 if (!otherShown && !noEarbuds) item {
                     Section(stringResource(R.string.section_battery)) {
-                        Column {
-                            BatteryRow(buds.battery, model.isHeadphones(), !model.isBES(buds), rememberBudsColor(model))
-                            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                            BatteryRemainingRow(model, onBattery)
-                        }
+                        BatteryRow(buds.battery, model.isHeadphones(), !model.isBES(buds), rememberBudsColor(model))
+                        BatteryRemainingRow(model, onBattery)
                     }
                 }
                 if (!otherShown && !noEarbuds) item { NoiseSection(model, buds) }
@@ -203,7 +197,7 @@ fun statusText(c: Connection, buds: BudsState): String = when (c) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NoEarbudsCard() {
-    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(64.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center) {
@@ -243,7 +237,7 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
     val angle by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "angle")
     val settle by animateFloatAsState(if (ready) 0f else 1f, MaterialTheme.motionScheme.slowSpatialSpec(), label = "settle")
 
-    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(contentAlignment = Alignment.Center) {
@@ -260,7 +254,7 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
                         Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     } else {
                         ProfileMenu(model) { open ->
-                            androidx.compose.material3.TextButton(onClick = open, contentPadding = PaddingValues(0.dp)) {
+                            TextButton(onClick = open, contentPadding = PaddingValues(0.dp)) {
                                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1,
                                     color = MaterialTheme.colorScheme.onSurface)
                                 Icon(Icons.Rounded.UnfoldMore, null, Modifier.size(18.dp),
@@ -322,15 +316,15 @@ private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermi
 
 /** A titled card (the Android counterpart of an inset-grouped list section). */
 @Composable
-fun Section(title: String?, content: @Composable () -> Unit) {
+fun Section(title: String?, animated: Boolean = false, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (title != null) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp))
         }
-        Card(colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
-            content()
-        }
+        // animated: rows come and go in this list.
+        SegmentedColumn(if (animated) Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()) else Modifier.fillMaxWidth(),
+            content = content)
     }
 }
 
@@ -525,9 +519,6 @@ fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: In
                 checked = on == true,
                 onCheckedChange = null,
                 enabled = enabled,
-                thumbContent = if (on == true) {
-                    { Icon(Icons.Rounded.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
-                } else null,
             )
         },
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),

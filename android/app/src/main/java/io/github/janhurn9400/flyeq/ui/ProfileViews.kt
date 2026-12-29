@@ -18,21 +18,14 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,39 +75,23 @@ fun ProfileMenu(model: AppModel, content: @Composable (open: () -> Unit) -> Unit
     var coloring by remember { mutableStateOf(false) }
     Box {
         content { open = true }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            profiles.forEach { p ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(p.name, fontWeight = if (p.id == current) FontWeight.SemiBold else FontWeight.Normal)
-                            Text(
-                                if (p.id == connectedID) stringResource(R.string.profile_connected)
-                                else p.lastSeen?.let { stringResource(R.string.profile_last_seen, DateUtils.getRelativeTimeSpanString(it).toString()) } ?: stringResource(R.string.profile_never),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    leadingIcon = { if (p.id == current) Icon(Icons.Rounded.Check, null) else Box(Modifier.size(24.dp)) },
-                    enabled = !model.isBusyWithEarbuds() || p.id == current,
-                    onClick = { open = false; model.switchProfile(p.id) },
-                )
-            }
-            if (profiles.isNotEmpty()) HorizontalDivider()
+        ExpressiveMenu(open, { open = false }, listOf(
+            profiles.map { p ->
+                MenuAction(p.name, enabled = !model.isBusyWithEarbuds() || p.id == current, selected = p.id == current,
+                    icon = if (p.id == current) Icons.Rounded.Check else null,
+                    detail = if (p.id == connectedID) stringResource(R.string.profile_connected)
+                        else p.lastSeen?.let { stringResource(R.string.profile_last_seen, DateUtils.getRelativeTimeSpanString(it).toString()) }
+                            ?: stringResource(R.string.profile_never)) { model.switchProfile(p.id) }
+            },
             model.currentProfile()?.let { p ->
-                DropdownMenuItem(text = { Text(stringResource(R.string.profile_rename)) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) },
-                    onClick = { open = false; renaming = p })
-                if (model.isHeadphones()) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.color_menu)) }, leadingIcon = { Icon(Icons.Rounded.Palette, null) },
-                        onClick = { open = false; coloring = true })
-                }
-                DropdownMenuItem(text = { Text(stringResource(R.string.profile_delete)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) },
-                    enabled = model.canDeleteProfile(p.id), onClick = { open = false; deleting = p })
-            }
-            HorizontalDivider()
-            DropdownMenuItem(text = { Text(stringResource(R.string.profile_add_earbuds)) }, leadingIcon = { Icon(Icons.Rounded.Add, null) },
-                onClick = { open = false; adding = true })
-        }
+                listOfNotNull(
+                    MenuAction(stringResource(R.string.profile_rename), Icons.Rounded.Edit) { renaming = p },
+                    if (model.isHeadphones()) MenuAction(stringResource(R.string.color_menu), Icons.Rounded.Palette) { coloring = true } else null,
+                    MenuAction(stringResource(R.string.profile_delete), Icons.Rounded.Delete, enabled = model.canDeleteProfile(p.id)) { deleting = p },
+                )
+            }.orEmpty(),
+            listOf(MenuAction(stringResource(R.string.profile_add_earbuds), Icons.Rounded.Add) { adding = true }),
+        ))
     }
     if (coloring) profiles.firstOrNull { it.id == current }?.let { p ->
         HeadphonesColorDialog(p, onPick = { model.pickColor(p.id, it) }, onDismiss = { coloring = false })
@@ -169,7 +146,7 @@ fun NewEarbudsCard(model: AppModel) {
     var menu by remember { mutableStateOf(false) }
     val suggested = n.suggestion?.takeIf { !askedNo }?.let { id -> profiles.firstOrNull { it.id == id } }
     LaunchedEffect(n.linkID) { name = model.suggestedName(n) }
-    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.size(52.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primaryContainer),
@@ -213,11 +190,7 @@ fun NewEarbudsCard(model: AppModel) {
                                         Text(stringResource(R.string.profile_already_added))
                                         Icon(Icons.Rounded.UnfoldMore, null, Modifier.size(18.dp))
                                     }
-                                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                        fitting.forEach { p ->
-                                            DropdownMenuItem(text = { Text(p.name) }, onClick = { menu = false; model.assignNewEarbuds(p.id) })
-                                        }
-                                    }
+                                    ExpressiveMenu(menu, { menu = false }, listOf(fitting.map { p -> MenuAction(p.name) { model.assignNewEarbuds(p.id) } }))
                                 }
                             }
                         }
@@ -237,7 +210,7 @@ fun OtherProfileCard(model: AppModel) {
     val current by model.currentProfileID.collectAsStateWithLifecycle()
     val profiles by model.profiles.collectAsStateWithLifecycle()
     val other = profiles.firstOrNull { it.id == connectedID }?.takeIf { it.id != current } ?: return
-    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.profile_other_note, model.currentProfile()?.name ?: ""),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

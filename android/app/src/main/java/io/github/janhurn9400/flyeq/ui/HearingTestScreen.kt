@@ -51,22 +51,16 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.activity.compose.BackHandler
@@ -633,44 +627,41 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
     ) { Text(stringResource(title)) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Section(stringResource(R.string.section_hearing)) {
-            Column {
-                val h = hearing
-                if (h == null) row(R.string.hearing_test_row, Icons.Rounded.Hearing, usable) { onHearing(false) }
-                else {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.hearing_compensation)) },
-                        leadingContent = { Icon(Icons.Rounded.Hearing, null) },
-                        trailingContent = {
-                            Switch(checked = h.enabled, enabled = usable, onCheckedChange = { model.setHearing(h.copy(enabled = it)) })
-                        },
-                        colors = transparentItem(),
-                    )
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        Row {
-                            Text(stringResource(R.string.hearing_strength), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                            Text("${(h.strength * 100).roundToInt()} %", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        ValueSlider(value = h.strength.toFloat(), onValueChange = {
-                            model.setHearing(h.copy(strength = (it * 10).roundToInt() / 10.0))
-                        }, valueRange = 0f..1f, steps = 9, enabled = h.enabled && usable)
+            val h = hearing
+            if (h == null) row(R.string.hearing_test_row, Icons.Rounded.Hearing, usable) { onHearing(false) }
+            else {
+                ListItem(
+                    leadingContent = { Icon(Icons.Rounded.Hearing, null) },
+                    trailingContent = {
+                        Switch(checked = h.enabled, enabled = usable, onCheckedChange = { model.setHearing(h.copy(enabled = it)) })
+                    },
+                    colors = transparentItem(),
+                ) { Text(stringResource(R.string.hearing_compensation)) }
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Row {
+                        Text(stringResource(R.string.hearing_strength), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text("${(h.strength * 100).roundToInt()} %", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    AnimatedVisibility(old.isNotEmpty(), enter = expandIn(), exit = collapseOut()) {
-                        Column(Modifier.padding(16.dp, 4.dp, 16.dp, 0.dp)) {
-                            // Kept while it folds away, so it does not count down to 0 on the way.
-                            var count by remember { mutableIntStateOf(old.size) }
-                            if (old.isNotEmpty()) count = old.size
-                            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.slots_old_tuning, count, count),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            TextButton(onClick = model::updateSlotsForTuning, enabled = pendingSlot == null,
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(stringResource(R.string.slots_update_tuning)) }
-                        }
-                    }
-                    row(R.string.hearing_adjust, Icons.Rounded.Tune) { onHearing(true) }
+                    ValueSlider(value = h.strength.toFloat(), onValueChange = {
+                        model.setHearing(h.copy(strength = (it * 10).roundToInt() / 10.0))
+                    }, valueRange = 0f..1f, steps = 9, enabled = h.enabled && usable)
                 }
-                row(R.string.sound_finder_row, Icons.Rounded.LibraryMusic, usable, onFindSound)
-                // Only the history and intro of "Describe your sound"; describing itself starts in an EQ's editor.
-                row(R.string.ds_history, Icons.Rounded.History, onClick = onDescriptions)
+                AnimatedVisibility(old.isNotEmpty(), enter = expandIn(), exit = collapseOut()) {
+                    Column(Modifier.padding(16.dp, 4.dp, 16.dp, 0.dp)) {
+                        // Kept while it folds away, so it does not count down to 0 on the way.
+                        var count by remember { mutableIntStateOf(old.size) }
+                        if (old.isNotEmpty()) count = old.size
+                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.slots_old_tuning, count, count),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = model::updateSlotsForTuning, enabled = pendingSlot == null,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(stringResource(R.string.slots_update_tuning)) }
+                    }
+                }
+                row(R.string.hearing_adjust, Icons.Rounded.Tune) { onHearing(true) }
             }
+            row(R.string.sound_finder_row, Icons.Rounded.LibraryMusic, usable, onFindSound)
+            // Only the history and intro of "Describe your sound"; describing itself starts in an EQ's editor.
+            row(R.string.ds_history, Icons.Rounded.History, onClick = onDescriptions)
         }
         if (!usable) Footer(stringResource(if (buds.isReady) R.string.hearing_cant else R.string.hearing_connect))
         Footer(stringResource(if (hearing == null) R.string.hearing_test_detail else R.string.hearing_compensation_detail))
@@ -727,7 +718,8 @@ private fun Running(test: HearingTestRunner) {
         }
     } else if (test.hold == HearingTestRunner.Hold.NONE) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Button(
+            // Stays a circle: at this size the pressed shape would jump to a square on every tone.
+            androidx.compose.material3.Button(
                 onClick = { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); test.heard() },
                 shape = CircleShape,
                 modifier = Modifier.size(220.dp),
@@ -755,7 +747,7 @@ private fun Running(test: HearingTestRunner) {
             HearingTestRunner.Hold.OUTPUT -> Triple(R.string.hearing_hold_output, R.string.hearing_hold_output_detail, R.string.hearing_continue)
             else -> Triple(R.string.hearing_hold_paused, R.string.hearing_hold_paused_detail, R.string.hearing_continue)
         }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -773,7 +765,7 @@ private fun Result(model: AppModel, test: HearingTestRunner, onDone: () -> Unit,
     Text(stringResource(R.string.hearing_result_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     Text(stringResource(if (gains.all { it == 0.0 }) R.string.hearing_result_flat else R.string.hearing_result_text),
         style = MaterialTheme.typography.bodyLarge)
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         GainBars(gains, Modifier.fillMaxWidth().height(170.dp).padding(14.dp).alpha(if (h.enabled) 1f else 0.4f))
     }
     Row(verticalAlignment = Alignment.CenterVertically) {

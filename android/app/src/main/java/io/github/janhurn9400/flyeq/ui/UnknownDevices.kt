@@ -15,15 +15,12 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -549,7 +546,7 @@ fun ModelQuestion(model: AppModel) {
     androidx.compose.animation.AnimatedVisibility(question != null) {
         val q = question ?: return@AnimatedVisibility
         var open by remember { mutableStateOf(false) }
-        androidx.compose.material3.Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = paneColor())) {
+        androidx.compose.material3.Card(shape = cardShape, colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = paneColor())) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.model_pick_title), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.model_question_detail), style = MaterialTheme.typography.bodySmall,

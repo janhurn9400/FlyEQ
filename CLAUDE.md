@@ -51,7 +51,7 @@ New UI is built with the platform's own controls and animations in its first ver
 - **Controls:** `Stepper`, `Slider`, segmented `Picker`, `Menu`, `Toggle`, dialogs and popovers of the system instead of drawn look-alikes. A custom control needs a reason (nothing native does it, or it protects the user, like the two-tap flash button), and the reason goes into its comment.
 - **The same function works the same way on iPhone and Mac** (e.g. new EQs behind "+").
 - **Endless effects** (`symbolEffect` pulse/breathe, `TimelineView`) stop while nobody can see them (`isOnScreen`).
-- Android follows the same rule with Material 3 Expressive.
+- Android follows the same rule with Material 3 Expressive. Buttons, icon buttons and switches come from `ui/Buttons.kt` (Material's own with the pressed shapes; Material only morphs when they are passed in), one-of-few choices from `ConnectedChoice` (no segmented buttons), menus from `ExpressiveMenu`, row groups from `Section`/`SegmentedColumn` (every row its own surface, no dividers). Never `DropdownMenu`, `CircularProgressIndicator` or a bare Material button in a screen.
 - Check this before calling a new screen done.
 
 ## Hard rules (safety, never break)

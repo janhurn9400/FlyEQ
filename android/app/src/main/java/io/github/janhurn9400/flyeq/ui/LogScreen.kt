@@ -1,5 +1,10 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -8,10 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -51,9 +54,11 @@ fun LogScreen(model: AppModel, onBack: () -> Unit) {
             return@Scaffold
         }
         SelectionContainer {
-            LazyColumn(state = list, contentPadding = padding, modifier = Modifier.fillMaxSize()) {
-                items(log.asReversed(), key = { it.id }) { e ->
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+            LazyColumn(state = list, contentPadding = padding, modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                itemsIndexed(log.asReversed(), key = { _, e -> e.id }) { i, e ->
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(ListItemDefaults.segmentedShapes(i, log.size).shape)
+                        .background(paneColor()).padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(time.format(Date(e.time)), style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -70,7 +75,6 @@ fun LogScreen(model: AppModel, onBack: () -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    HorizontalDivider()
                 }
             }
         }

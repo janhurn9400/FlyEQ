@@ -14,9 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,12 +67,11 @@ fun CleanBassSection(model: AppModel) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Section(null) {
             ListItem(
-                headlineContent = { Text(stringResource(R.string.clean_bass)) },
                 leadingContent = { Icon(Icons.Rounded.Speaker, null) },
                 trailingContent = { Switch(checked = on, onCheckedChange = null) },
                 colors = transparentItem(),
                 modifier = Modifier.toggleable(on, role = Role.Switch) { set(it) },
-            )
+            ) { Text(stringResource(R.string.clean_bass)) }
         }
         Text(stringResource(R.string.clean_bass_footer), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))

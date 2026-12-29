@@ -24,6 +24,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.foundation.background
@@ -56,16 +57,12 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VolunteerActivism
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -123,7 +120,7 @@ private const val ISSUE_URL = "$REPO_URL/issues/new"
 private const val GUIDE_URL = "$REPO_URL/blob/main/CONTRIBUTING.md"
 
 /**
- * [onDone] finishes the setup; with "hearing" or "sound" the hearing test or Find my sound opens right after
+ * [onDone] finishes the setup; with "describe", "sound" or "hearing" that page opens right after
  * (chosen on the optional last step).
  */
 @Composable
@@ -139,7 +136,7 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
     val buds by model.buds.collectAsStateWithLifecycle()
     val connected by model.connectedBuds.collectAsStateWithLifecycle()
 
-    // The optional last step (hearing test, Find my sound): only with connected earbuds that can use them.
+    // The optional last step (describe a sound, Find my sound, hearing test): only with connected earbuds that can use them.
     val personalize = connection is Connection.Ready && model.canUseHearing(buds)
     val steps = Step.entries.filter { it != Step.PERSONALIZE || personalize || step == Step.PERSONALIZE }
 
@@ -293,15 +290,16 @@ private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPe
     }
 }
 
-/** Optional: the hearing test or Find my sound, each opening once the setup is finished. */
+/** Optional: describe a sound, Find my sound or the hearing test, each opening once the setup is finished. */
 @Composable
 private fun Personalize(onDone: (String?) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 460.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Title(stringResource(R.string.setup_personalize), stringResource(R.string.setup_personalize_detail))
         Spacer(Modifier.height(4.dp))
-        TaskCard(Icons.Rounded.Hearing, stringResource(R.string.hearing_title), stringResource(R.string.setup_hearing_detail)) { onDone("hearing") }
+        TaskCard(Icons.Rounded.AutoAwesome, stringResource(R.string.describe_sound_title), stringResource(R.string.setup_describe_detail)) { onDone("describe") }
         TaskCard(Icons.Rounded.LibraryMusic, stringResource(R.string.sound_finder_title), stringResource(R.string.setup_sound_detail)) { onDone("sound") }
+        TaskCard(Icons.Rounded.Hearing, stringResource(R.string.hearing_title), stringResource(R.string.setup_hearing_detail)) { onDone("hearing") }
     }
 }
 
@@ -364,16 +362,18 @@ private fun StatusPane(model: AppModel, c: Connection, buds: BudsState) {
         AnimatedVisibility(!ready || chipPending, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
             if (c != Connection.NoPermission && c != Connection.BluetoothOff && c != Connection.Unsupported) LoadingIndicator(Modifier.size(36.dp))
         }
-        if (ready && !chipPending) Badge(buds.writeAccess)
+        if (ready && !chipPending) Badge(buds.writeAccess, confirmed = model.modelHasLiveEQ())
     }
 }
 
 @Composable
-private fun Badge(access: WriteAccess) {
-    val (icon, text, color) = when (access) {
-        WriteAccess.VERIFIED -> Triple(Icons.Rounded.Verified, R.string.setup_supported, AppColor.good)
-        WriteAccess.EXPERIMENTAL -> Triple(Icons.Rounded.Science, R.string.setup_experimental, AppColor.warn)
-        WriteAccess.READ_ONLY -> Triple(Icons.Rounded.Visibility, R.string.setup_read_only, MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Badge(access: WriteAccess, confirmed: Boolean) {
+    val (icon, text, color) = when {
+        // A model testers confirmed (Max V3 TB) counts as supported although its chip as a whole is not.
+        access == WriteAccess.VERIFIED || access == WriteAccess.EXPERIMENTAL && confirmed ->
+            Triple(Icons.Rounded.Verified, R.string.setup_supported, AppColor.good)
+        access == WriteAccess.EXPERIMENTAL -> Triple(Icons.Rounded.Science, R.string.setup_experimental, AppColor.warn)
+        else -> Triple(Icons.Rounded.Visibility, R.string.setup_read_only, MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, null, Modifier.size(18.dp), tint = color)
@@ -387,6 +387,8 @@ private fun Features(model: AppModel, chip: ChipInfo, access: WriteAccess) {
         WriteAccess.VERIFIED -> FeatureList(R.string.setup_feature_battery, R.string.setup_feature_noise, R.string.setup_feature_eq, R.string.setup_feature_more)
         WriteAccess.EXPERIMENTAL -> if (chip.name == BesControl.CHIP_NAME) {
             FeatureList(R.string.setup_feature_battery, R.string.bes_feature_eq, R.string.bes_feature_noise)
+        } else if (model.modelHasLiveEQ()) {
+            FeatureList(R.string.setup_feature_battery, R.string.bes_feature_noise, R.string.setup_feature_eq, R.string.setup_feature_clean_bass)
         } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Hint(stringResource(R.string.setup_experimental_detail, chip.shortName), TextAlign.Start)
             Contribute(model)

@@ -18,20 +18,15 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Update
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -82,7 +77,7 @@ fun UpdateCard(updater: Updater, allowDismiss: Boolean = true) {
         }.onFailure { updater.install(release) }
     }
 
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+    Card(shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.SystemUpdate, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -147,35 +142,30 @@ fun UpdateSection(title: Boolean = true) {
     val state by updater.state.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Section(if (title) stringResource(R.string.section_updates) else null) {
-            Column {
-                ListItem(
-                    supportingContent = { Text(stringResource(R.string.update_auto_detail)) },
-                    trailingContent = {
-                        Switch(
-                            checked = auto, onCheckedChange = updater::setAutoCheck,
-                            thumbContent = if (auto) {
-                                { Icon(Icons.Rounded.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
-                            } else null,
-                        )
-                    },
-                    colors = transparentItem(),
-                ) { Text(stringResource(R.string.update_auto)) }
-                ListItem(
-                    onClick = updater::check,
-                    enabled = state !is State.Checking && state !is State.Downloading && state !is State.Installing,
-                    leadingContent = { Icon(Icons.Rounded.Update, null) },
-                    supportingContent = {
-                        Text(when (state) {
-                            State.Checking -> stringResource(R.string.update_checking)
-                            State.UpToDate -> stringResource(R.string.update_up_to_date, BuildConfig.VERSION_NAME)
-                            is State.Failed -> if ((state as State.Failed).release == null) stringResource(R.string.update_failed_network)
-                                else stringResource(R.string.update_current, BuildConfig.VERSION_NAME)
-                            else -> stringResource(R.string.update_current, BuildConfig.VERSION_NAME)
-                        })
-                    },
-                    colors = transparentItem(),
-                ) { Text(stringResource(R.string.update_check_now)) }
-            }
+            ListItem(
+                supportingContent = { Text(stringResource(R.string.update_auto_detail)) },
+                trailingContent = {
+                    Switch(
+                        checked = auto, onCheckedChange = updater::setAutoCheck,
+                    )
+                },
+                colors = transparentItem(),
+            ) { Text(stringResource(R.string.update_auto)) }
+            ListItem(
+                onClick = updater::check,
+                enabled = state !is State.Checking && state !is State.Downloading && state !is State.Installing,
+                leadingContent = { Icon(Icons.Rounded.Update, null) },
+                supportingContent = {
+                    Text(when (state) {
+                        State.Checking -> stringResource(R.string.update_checking)
+                        State.UpToDate -> stringResource(R.string.update_up_to_date, BuildConfig.VERSION_NAME)
+                        is State.Failed -> if ((state as State.Failed).release == null) stringResource(R.string.update_failed_network)
+                            else stringResource(R.string.update_current, BuildConfig.VERSION_NAME)
+                        else -> stringResource(R.string.update_current, BuildConfig.VERSION_NAME)
+                    })
+                },
+                colors = transparentItem(),
+            ) { Text(stringResource(R.string.update_check_now)) }
         }
         if (showsUpdate(state, null, includeDismissed = true)) UpdateCard(updater, allowDismiss = false)
     }

@@ -200,7 +200,7 @@ fun AppearanceSection(title: Boolean = true) {
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Circle, null, Modifier.size(10.dp),
                                 tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
-                            androidx.compose.material3.Slider(glow, Appearance::setGlow, Modifier.weight(1f).padding(horizontal = 10.dp))
+                            ValueSlider(glow, Appearance::setGlow, Modifier.weight(1f).padding(horizontal = 10.dp))
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.AutoAwesome, null, Modifier.size(18.dp),
                                 tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -294,7 +294,7 @@ fun AuraColorEditor(stored: String, onChange: (String) -> Unit, onDismiss: () ->
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                     if (colors.entries.size < AuraColors.RANGE.last) {
-                        androidx.compose.material3.FilledTonalIconButton(onClick = {
+                        FilledTonalIconButton(onClick = {
                             // A new colour opposite the first one, so it adds contrast right away.
                             val first = colors.entries[0]
                             onChange(colors.copy(entries = colors.entries + AuraColors.Entry((first.hue + 0.5f) % 1f, first.saturation)).stored)
@@ -302,7 +302,7 @@ fun AuraColorEditor(stored: String, onChange: (String) -> Unit, onDismiss: () ->
                         }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Add,
                             androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.aura_add_colour)) }
                     } else {
-                        androidx.compose.material3.FilledTonalIconButton(onClick = {
+                        FilledTonalIconButton(onClick = {
                             onChange(colors.copy(entries = colors.entries.dropLast(1)).stored)
                             active = active.coerceAtMost(colors.entries.size - 2)
                         }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Remove,
@@ -327,9 +327,9 @@ fun AuraColorEditor(stored: String, onChange: (String) -> Unit, onDismiss: () ->
                     colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = e.color, activeTrackColor = e.color))
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) {
+        confirmButton = { TextButton(onClick = onDismiss) {
             androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.done)) } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = { onChange(AuraColors.DEFAULT); active = 0 }) {
+        dismissButton = { TextButton(onClick = { onChange(AuraColors.DEFAULT); active = 0 }) {
             androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(io.github.janhurn9400.flyeq.R.string.reset)) } },
     )
 }

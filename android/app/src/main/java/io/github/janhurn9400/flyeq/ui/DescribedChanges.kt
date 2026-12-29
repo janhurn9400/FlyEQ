@@ -28,13 +28,10 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -70,7 +67,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun DescribeButton(eq: CustomEQ, onClick: () -> Unit) {
     val flat = eq.bands.all { it.gain == 0.0 }
-    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = onClick, shape = cardShape, colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
         CardHeader(
             Icons.Rounded.AutoAwesome,
             stringResource(if (flat) R.string.describe_sound_title else R.string.describe_change_title),
@@ -108,27 +105,24 @@ internal fun DescribedChangesCard(model: AppModel, eq: CustomEQ, log: EQChangeLo
     val on = log.changes.count { it.isOn }
     val all = log.changes.size
     val expanded = stringResource(if (open) R.string.expanded else R.string.collapsed)
-    Card(colors = CardDefaults.cardColors(containerColor = paneColor()), modifier = Modifier.fillMaxWidth()) {
+    SegmentedColumn(Modifier.fillMaxWidth().animateContentSize(motion.defaultSpatialSpec())) {
         CardHeader(
             Icons.Rounded.History, stringResource(R.string.changes_title),
             { SwapText(if (on == all) stringResource(R.string.changes_count, all) else stringResource(R.string.changes_count_on, on, all), on to all) },
             Modifier.clickable(role = Role.Button) { open = !open }.semantics { stateDescription = expanded },
         ) { Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.rotate(turn), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-        AnimatedVisibility(open, enter = expandIn(), exit = collapseOut()) {
-            Column(Modifier.animateContentSize(motion.defaultSpatialSpec())) {
-                log.changes.asReversed().forEach { change ->
-                    key(change.id) {
-                        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                        ChangeRow(change, closing, onEdit = { edited ->
-                            model.editDescribed(eq.id) { list -> list.map { if (it.id == change.id) edited else it } }
-                        }, onReword = { onReword(change) }, onRemove = { model.removeDescribed(change.id, eq.id) })
-                    }
-                }
-                AnimatedVisibility(log.isEditedByHand(eq.bands), enter = expandIn(), exit = collapseOut()) {
-                    Text(stringResource(R.string.changes_by_hand), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 4.dp, 16.dp, 14.dp))
+        log.changes.asReversed().forEach { change ->
+            key(change.id) {
+                AnimatedVisibility(open, enter = expandIn(), exit = collapseOut()) {
+                    ChangeRow(change, closing, onEdit = { edited ->
+                        model.editDescribed(eq.id) { list -> list.map { if (it.id == change.id) edited else it } }
+                    }, onReword = { onReword(change) }, onRemove = { model.removeDescribed(change.id, eq.id) })
                 }
             }
+        }
+        AnimatedVisibility(open && log.isEditedByHand(eq.bands), enter = expandIn(), exit = collapseOut()) {
+            Text(stringResource(R.string.changes_by_hand), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(16.dp, 12.dp))
         }
     }
 }

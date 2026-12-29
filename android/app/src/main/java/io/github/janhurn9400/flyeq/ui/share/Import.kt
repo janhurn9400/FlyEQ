@@ -39,17 +39,17 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import io.github.janhurn9400.flyeq.ui.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import io.github.janhurn9400.flyeq.ui.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import io.github.janhurn9400.flyeq.ui.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import io.github.janhurn9400.flyeq.ui.OutlinedButton
+import io.github.janhurn9400.flyeq.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.janhurn9400.flyeq.ui.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -380,8 +380,8 @@ private fun LinkEntryDialog(onOpen: (String) -> Unit, onDismiss: () -> Unit) {
                 )
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = ::submit, enabled = text.isNotBlank()) { Text(stringResource(R.string.import_link_open)) } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { io.github.janhurn9400.flyeq.ui.TextButton(onClick = ::submit, enabled = text.isNotBlank()) { Text(stringResource(R.string.import_link_open)) } },
+        dismissButton = { io.github.janhurn9400.flyeq.ui.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
     androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
 }

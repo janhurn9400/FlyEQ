@@ -352,8 +352,8 @@
     <string name="show_setup_again">Show setup again</string>
     <string name="setup_good_to_know">Good to know</string>
     <string name="intro_pull">Pull the wave up</string>
-    <string name="setup_welcome_detail">Battery, noise control and a fully adjustable EQ for earbuds with an Airoha chip (AB157x).</string>
-    <string name="setup_point_safe">FlyEQ only sends verified settings commands. Firmware and flash memory stay untouched.</string>
+    <string name="setup_welcome_detail">Battery, noise control and a fully adjustable EQ for earbuds and headphones with an Airoha or BES chip.</string>
+    <string name="setup_point_safe">FlyEQ only sends verified settings commands. The firmware is never changed.</string>
     <string name="setup_point_channel">The earbuds stay connected as headphones as usual; FlyEQ uses an additional control channel.</string>
     <string name="setup_look_detail">Choose how FlyEQ looks. You can change this later in Settings.</string>
     <string name="setup_aura_detail">Glass with a colour glow</string>
@@ -367,7 +367,7 @@
     <string name="setup_read_only">Read only</string>
     <string name="setup_feature_battery">Battery for left, right and the case</string>
     <string name="setup_feature_noise">Noise control: off, ANC, transparency, adaptive</string>
-    <string name="setup_feature_eq">EQ presets and custom EQ</string>
+    <string name="setup_feature_eq">EQ presets, your own EQs and EQs from the gallery</string>
     <string name="setup_feature_more">More settings (wear detection, game mode …)</string>
     <string name="setup_experimental_detail">%1$s speaks the same control channel as the tested earbuds but has not been tested itself. FlyEQ reads every change back and reports what did not take effect.</string>
     <string name="setup_not_supported">%1$s is not supported yet.</string>
@@ -607,7 +607,9 @@
     <string name="section_app">App</string>
     <string name="about_buds">About These Earbuds</string>
     <string name="setup_personalize">Personalize your sound</string>
-    <string name="setup_personalize_detail">Optional. Both are in Settings › Sound any time.</string>
+    <string name="setup_personalize_detail">Optional. You can do all of this later in the app, too.</string>
+    <string name="setup_describe_detail">Do you like a factory EQ, but something bothers you? Just say it in your own words, like “less harsh, a bit more bass”.</string>
+    <string name="setup_feature_clean_bass">Clean Bass, so loud music doesn\'t get quieter with every beat</string>
     <string name="setup_hearing_detail">About 5 minutes with quiet tones. FlyEQ then boosts the pitches you hear less well in every EQ.</string>
     <string name="setup_sound_detail">Compare two versions of your own music at a time and get an EQ to your taste.</string>
     <string name="setup_personalize_later">Later</string>

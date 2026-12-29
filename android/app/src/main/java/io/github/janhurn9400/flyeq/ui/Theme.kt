@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -36,6 +37,9 @@ fun FlyEQTheme(look: AppLook = rememberAppLook(), content: @Composable () -> Uni
     val base = if (look.dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     val colors = if (look.aura != null) base.copy(background = Color.Transparent, surface = Color.Transparent) else base
     CompositionLocalProvider(LocalAppLook provides look, LocalPageColor provides base.surface) {
-        MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
+        MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive()) {
+            // See-through pages and panes have no text colour of their own: without this their text is black, also at night.
+            CompositionLocalProvider(LocalContentColor provides colors.onBackground, content)
+        }
     }
 }

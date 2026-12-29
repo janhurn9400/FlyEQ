@@ -55,7 +55,6 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -65,7 +64,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -128,14 +126,12 @@ fun LazyListScope.bassFixPage(model: AppModel, fix: BassFix.State, ready: Boolea
     item(key = "more") {
         val context = LocalContext.current
         Section(null) {
-            Column {
-                ListItem(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LIMITER_ANALYSIS_URL))) } },
-                    leadingContent = { Icon(Icons.AutoMirrored.Rounded.MenuBook, null) },
-                    trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
-                    colors = transparentItem()) { Text(stringResource(R.string.bf_how)) }
-                ListItem(onClick = onRereadWarning, leadingContent = { Icon(Icons.Rounded.Warning, null) }, colors = transparentItem()) {
-                    Text(stringResource(R.string.bf_reread))
-                }
+            ListItem(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LIMITER_ANALYSIS_URL))) } },
+                leadingContent = { Icon(Icons.AutoMirrored.Rounded.MenuBook, null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
+                colors = transparentItem()) { Text(stringResource(R.string.bf_how)) }
+            ListItem(onClick = onRereadWarning, leadingContent = { Icon(Icons.Rounded.Warning, null) }, colors = transparentItem()) {
+                Text(stringResource(R.string.bf_reread))
             }
         }
     }
@@ -472,18 +468,16 @@ private fun LogSection(model: AppModel, fix: BassFix.State, onLog: () -> Unit) {
     val list = rememberLazyListState()
     LaunchedEffect(entries.size) { if (entries.isNotEmpty()) list.scrollToItem(entries.lastIndex) }
     Section(stringResource(R.string.bf_log)) {
-        Column {
-            Box(Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp).fillMaxWidth().height(130.dp).clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-                if (entries.isEmpty()) Text(stringResource(R.string.bf_log_empty), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LazyColumn(Modifier.matchParentSize(), list, contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) { items(entries, key = { it.id }) { LogLine(it, compact = true) } }
-            }
-            ListItem(onClick = onLog, leadingContent = { Icon(Icons.AutoMirrored.Rounded.List, null) },
-                trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }, colors = transparentItem()) {
-                Text(stringResource(R.string.bf_log_full))
-            }
+        Box(Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp).fillMaxWidth().height(130.dp).clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+            if (entries.isEmpty()) Text(stringResource(R.string.bf_log_empty), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyColumn(Modifier.matchParentSize(), list, contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)) { items(entries, key = { it.id }) { LogLine(it, compact = true) } }
+        }
+        ListItem(onClick = onLog, leadingContent = { Icon(Icons.AutoMirrored.Rounded.List, null) },
+            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }, colors = transparentItem()) {
+            Text(stringResource(R.string.bf_log_full))
         }
     }
 }

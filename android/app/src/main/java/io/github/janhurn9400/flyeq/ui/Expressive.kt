@@ -1,5 +1,8 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.foundation.Image
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +35,10 @@ class MenuAction(
     val selected: Boolean? = null,
     /** Opens another menu in its place. */
     val opens: Boolean = false,
+    /** A second, smaller line under the label. */
+    val detail: String? = null,
+    /** A picture in its own colours in place of [icon] (an app's icon). */
+    val image: ImageBitmap? = null,
     val onClick: () -> Unit,
 )
 
@@ -63,9 +70,11 @@ fun ExpressiveMenu(
                     val onClick = { onDismissRequest(); action.onClick() }
                     val text: @Composable () -> Unit = { Text(action.label) }
                     val icon: (@Composable () -> Unit)? = action.icon?.let { icon -> { Icon(icon, null) } }
+                        ?: action.image?.let { image -> { Image(image, null, Modifier.size(24.dp)) } }
+                    val detail: (@Composable () -> Unit)? = action.detail?.let { { Text(it) } }
                     if (action.selected != null) SelectableDropdownMenuItem(
                         selected = action.selected, onClick = onClick, text = text, shapes = shapes,
-                        leadingIcon = icon, enabled = action.enabled,
+                        leadingIcon = icon, enabled = action.enabled, supportingText = detail,
                     ) else DropdownMenuItem(
                         onClick = onClick, text = text, shape = shapes.shape, leadingIcon = icon, enabled = action.enabled,
                         trailingContent = if (action.opens) { { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) } } else null,

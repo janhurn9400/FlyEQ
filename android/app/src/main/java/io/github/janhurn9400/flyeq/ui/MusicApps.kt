@@ -6,8 +6,6 @@ import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,15 +67,7 @@ fun MusicAppButton(
         apps.size == 1 -> content(apps.first()) { apps.first().open(context) }
         apps.size > 1 -> Box {
             content(null) { menu = true }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                apps.forEach { app ->
-                    DropdownMenuItem(
-                        text = { Text(app.name) },
-                        leadingIcon = app.icon?.let { { Image(it, null, Modifier.size(24.dp)) } },
-                        onClick = { menu = false; app.open(context) },
-                    )
-                }
-            }
+            ExpressiveMenu(menu, { menu = false }, listOf(apps.map { app -> MenuAction(app.name, image = app.icon) { app.open(context) } }))
         }
         labelWithoutApps -> content(null) {}
     }

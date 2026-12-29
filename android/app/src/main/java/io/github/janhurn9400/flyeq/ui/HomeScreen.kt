@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
@@ -148,7 +147,15 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     // The tabs keep their scroll position (and that of each tab when switching) while a page is open over them.
     val saved = rememberSaveableStateHolder()
     // The hearing test and Find my sound open as a sheet over the app: "hearing", "hearing:adjust" or "sound".
-    var task by rememberSaveable { mutableStateOf(initialTask) }
+    var task by rememberSaveable { mutableStateOf(initialTask.takeIf { it != DESCRIBE }) }
+    // From the setup: a new EQ on the tuning that plays now, with "Describe your sound" open over its editor.
+    var describes by rememberSaveable { mutableStateOf(initialTask == DESCRIBE) }
+    LaunchedEffect(Unit) {
+        if (!describes) return@LaunchedEffect
+        describes = false
+        tab = Tab.EQUALIZER.ordinal
+        model.newCustom()?.let { open("eq:$it"); open("describe:$it") }
+    }
     val scheme = MaterialTheme.motionScheme
     val distance = sharedAxisDistance()
 
@@ -240,6 +247,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
 }
 
 private const val HOME = "home"
+private const val DESCRIBE = "describe"
 
 /** The part of one window-wide aura that lies behind a column, so the two columns show a single picture. */
 @Composable

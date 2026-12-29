@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -69,16 +72,10 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -455,7 +452,7 @@ private fun ComposeArea(
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Button(onClick = { onRun(null) }, enabled = hasWish && !running, modifier = Modifier.fillMaxWidth()) {
                     if (running) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        LoadingIndicator(Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
                         Text(stringResource(R.string.describe_listening), Modifier.padding(start = 10.dp))
                     } else {
                         Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(20.dp))

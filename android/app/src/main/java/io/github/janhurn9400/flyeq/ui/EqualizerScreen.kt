@@ -1,7 +1,6 @@
 package io.github.janhurn9400.flyeq.ui
 
 import io.github.janhurn9400.flyeq.ui.share.AddEQButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -21,9 +20,7 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Card
@@ -40,7 +37,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -167,23 +163,22 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
             ) {
                 item {
                     Section(stringResource(R.string.section_stock_eq)) {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            AppModel.availablePresets(buds).forEach { preset ->
-                                val selected = choice == AppModel.Choice.Preset(preset)
-                                val db = curves[preset]?.let { c -> remember(c) { c.responseDB(miniFreqs).toList() } }
-                                PresetRow(
-                                    title = model.presetName(preset, buds),
-                                    icon = preset.icon(),
-                                    curve = db,
-                                    selected = selected,
-                                    pending = pending == preset,
-                                    enabled = enabled,
-                                    onClick = { model.setEQ(preset) },
-                                )
-                            }
-                            AnimatedVisibility(buds.isReady && buds.besEQ == BesEQ.Opened.OTHER_EQ, enter = popIn(), exit = popOut()) {
-                                BesForeignEQNote(model, enabled && !sending)
-                            }
+                        AppModel.availablePresets(buds).forEach { preset ->
+                            val selected = choice == AppModel.Choice.Preset(preset)
+                            val db = curves[preset]?.let { c -> remember(c) { c.responseDB(miniFreqs).toList() } }
+                            PresetRow(
+                                title = model.presetName(preset, buds),
+                                icon = preset.icon(),
+                                curve = db,
+                                selected = selected,
+                                pending = pending == preset,
+                                enabled = enabled,
+                                modifier = Modifier.segment(selected),
+                                onClick = { model.setEQ(preset) },
+                            )
+                        }
+                        androidx.compose.animation.AnimatedVisibility(buds.isReady && buds.besEQ == BesEQ.Opened.OTHER_EQ, enter = popIn(), exit = popOut()) {
+                            BesForeignEQNote(model, enabled && !sending)
                         }
                     }
                 }
@@ -218,14 +213,12 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
                 val nothingOnBuds = shownEntries.isEmpty() && (entries != null || onBuds.isEmpty())
                 if (shownEntries.isNotEmpty()) {
                     item(key = "buds") {
-                        Section(stringResource(R.string.section_on_buds)) {
-                            Column(Modifier.padding(vertical = 4.dp).animateContentSize()) {
-                                shownEntries.forEach { entry ->
-                                    key("slot${entry.slot.index}") {
-                                        if (entry is AppModel.SlotEntry.Own) row(entry.eq)()
-                                        else SlotRow(model, entry, buds, choice == AppModel.Choice.Slot(entry.slot.index),
-                                            pendingSlot == entry.slot.index && savingEQ == null, enabled) { clearing = entry.slot.index }
-                                    }
+                        Section(stringResource(R.string.section_on_buds), animated = true) {
+                            shownEntries.forEach { entry ->
+                                key("slot${entry.slot.index}") {
+                                    if (entry is AppModel.SlotEntry.Own) row(entry.eq)()
+                                    else SlotRow(model, entry, buds, choice == AppModel.Choice.Slot(entry.slot.index),
+                                        pendingSlot == entry.slot.index && savingEQ == null, enabled) { clearing = entry.slot.index }
                                 }
                             }
                         }
@@ -238,8 +231,8 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
                     }
                 } else if (entries == null && onBuds.isNotEmpty()) {
                     item(key = "buds") {
-                        Section(stringResource(R.string.section_on_buds)) {
-                            Column(Modifier.padding(vertical = 4.dp).animateContentSize()) { onBuds.forEach { row(it)() } }
+                        Section(stringResource(R.string.section_on_buds), animated = true) {
+                            onBuds.forEach { row(it)() }
                         }
                     }
                     item {
@@ -251,24 +244,22 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
                 if (appOnly.isNotEmpty() || custom.isEmpty()) item(key = "app") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val bes = model.isBES(buds)
-                        Section(stringResource(if (bes) R.string.section_custom_eq_only else if (nothingOnBuds) R.string.section_app_only else R.string.section_custom_eq)) {
-                            Column(Modifier.padding(vertical = 4.dp).animateContentSize()) {
-                                if (custom.isEmpty()) Column(Modifier.padding(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text(stringResource(R.string.custom_empty), style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        FilledTonalButton(onClick = { makeRoom { model.newCustom()?.let(onNew) } }, enabled = model.currentProfile() != null) {
-                                            Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
-                                            Text(stringResource(R.string.new_eq), Modifier.padding(start = 8.dp))
-                                        }
-                                        FilledTonalButton(onClick = onFindSound, enabled = model.canUseHearing(buds)) {
-                                            Icon(Icons.Rounded.LibraryMusic, null, Modifier.size(18.dp))
-                                            Text(stringResource(R.string.find_my_sound_btn), Modifier.padding(start = 8.dp), maxLines = 1)
-                                        }
+                        Section(stringResource(if (bes) R.string.section_custom_eq_only else if (nothingOnBuds) R.string.section_app_only else R.string.section_custom_eq), animated = true) {
+                            if (custom.isEmpty()) Column(Modifier.padding(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(stringResource(R.string.custom_empty), style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    FilledTonalButton(onClick = { makeRoom { model.newCustom()?.let(onNew) } }, enabled = model.currentProfile() != null) {
+                                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
+                                        Text(stringResource(R.string.new_eq), Modifier.padding(start = 8.dp))
+                                    }
+                                    FilledTonalButton(onClick = onFindSound, enabled = model.canUseHearing(buds)) {
+                                        Icon(Icons.Rounded.LibraryMusic, null, Modifier.size(18.dp))
+                                        Text(stringResource(R.string.find_my_sound_btn), Modifier.padding(start = 8.dp), maxLines = 1)
                                     }
                                 }
-                                appOnly.forEach { row(it)() }
                             }
+                            appOnly.forEach { row(it)() }
                         }
                         Footer(stringResource(if (bes) R.string.bes_custom_footer else R.string.custom_footer))
                     }
@@ -309,7 +300,7 @@ private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState,
         is AppModel.SlotEntry.Foreign -> stringResource(R.string.slot_foreign_title, n)
         else -> stringResource(R.string.slot_unknown_title, n)
     }
-    Box {
+    Box(Modifier.segment(selected)) {
         PresetRow(
             title = title, icon = budsIcon(model),
             curve = db, selected = selected, pending = pending, enabled = canUse,
@@ -348,9 +339,10 @@ private fun CustomRow(
     val dismiss = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
     val db = remember(eq.bands) { AirohaPEQ.responseDB(eq.bands, miniFreqs).toList() }
+    val chosen = segmentColor(selected)
     // Like Gmail: one action per direction. Left deletes (undoable), right shares; the row then springs back.
     SwipeToDismissBox(
-        modifier = modifier,
+        modifier = modifier.segment(selected),
         state = dismiss,
         onDismiss = {
             when (it) {
@@ -374,7 +366,7 @@ private fun CustomRow(
         },
     ) {
         // In the Aura look the row is see-through (the card behind is the pane), so the swipe colours only show while swiping.
-        Box(Modifier.background(if (LocalAppLook.current.aura != null) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer)) {
+        Box(Modifier.background(if (LocalAppLook.current.aura != null) Color.Transparent else chosen)) {
             PresetRow(
                 title = eq.name,
                 icon = if (eq.found != null) Icons.Rounded.LibraryMusic else if (eq.described) Icons.Rounded.AutoAwesome else Icons.Rounded.GraphicEq,
@@ -405,7 +397,7 @@ private fun CustomRow(
 @Composable
 private fun PresetRow(
     title: String, icon: ImageVector, curve: List<Double>?, selected: Boolean, pending: Boolean, enabled: Boolean, onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null, extra: @Composable () -> Unit = {}, absolute: Boolean = false,
+    onLongClick: (() -> Unit)? = null, extra: @Composable () -> Unit = {}, absolute: Boolean = false, modifier: Modifier = Modifier,
     /** An EQ from "Find my sound": tinted badge and a line under the name. */
     found: Boolean = false,
     /** An EQ built by "Describe your sound": same tinted badge and its own line under the name. */
@@ -459,7 +451,7 @@ private fun PresetRow(
             }
         },
         colors = transparentItem(),
-        modifier = Modifier
+        modifier = modifier
             .semantics { this.selected = selected; role = Role.RadioButton }
             .combinedClickable(enabled = enabled || onLongClick != null, onLongClick = onLongClick) {
                 if (enabled) { if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onClick() }

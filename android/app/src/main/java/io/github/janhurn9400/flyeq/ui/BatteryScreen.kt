@@ -22,12 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -205,13 +201,7 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
             item {
                 Section(stringResource(R.string.battery_history_section)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            ChartRange.entries.forEachIndexed { i, r ->
-                                SegmentedButton(range == i, { range = i }, SegmentedButtonDefaults.itemShape(i, ChartRange.entries.size)) {
-                                    Text(stringResource(r.title))
-                                }
-                            }
-                        }
+                        ConnectedChoice(ChartRange.entries.map { stringResource(it.title) }, range) { range = it }
                         val now = System.currentTimeMillis() / 1000.0
                         val since = now - ChartRange.entries[range].seconds
                         val points = remember(history, range) { history.chartSamples(since) }
@@ -231,45 +221,43 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
             }
             item {
                 Section(stringResource(R.string.battery_full_charge)) {
-                    Column {
-                        for (side in sides) {
-                            val hours = summary?.fullCharge?.get(side)
-                            val health = summary?.health?.get(side)
-                            ListItem(
-                                colors = transparentItem(),
-                                // Compared with the first week FlyEQ measured, not with new earbuds: the date says which.
-                                supportingContent = health?.let { change ->
-                                    val since = summary?.weekly?.get(side)?.firstOrNull()?.time ?: return@let null
-                                    @Composable {
-                                        val p = (kotlin.math.abs(change) * 100).roundToInt()
-                                        val week = android.text.format.DateFormat.format(
-                                            android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "dMMM"),
-                                            (since * 1000).toLong()).toString()
-                                        Text(when {
-                                            p < 3 -> stringResource(R.string.battery_unchanged, week)
-                                            change < 0 -> stringResource(R.string.battery_less_than_first, p, week)
-                                            else -> stringResource(R.string.battery_more_than_first, p, week)
-                                        })
-                                    }
-                                },
-                                trailingContent = {
-                                    Text(hours?.let { batteryDuration(it * 3600) } ?: stringResource(R.string.battery_not_yet),
-                                        style = MaterialTheme.typography.bodyLarge)
-                                },
-                            ) { Text(stringResource(if (headphones) R.string.battery_headphones
-                                else if (side == BatteryHistory.Side.LEFT) R.string.battery_left else R.string.battery_right)) }
-                        }
-                        val weekly = summary?.weekly.orEmpty()
-                        if (weekly.values.any { it.size >= 2 }) {
-                            WeeklyChart(weekly[BatteryHistory.Side.LEFT].orEmpty(), weekly[BatteryHistory.Side.RIGHT].orEmpty(),
-                                headphones, Modifier.padding(16.dp))
-                        }
-                        summary?.imbalance?.let { (weaker, by) ->
-                            val p = (by * 100).roundToInt()
-                            Text(stringResource(if (weaker == BatteryHistory.Side.LEFT) R.string.battery_left_weaker else R.string.battery_right_weaker, p),
-                                color = AppColor.warn, style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
-                        }
+                    for (side in sides) {
+                        val hours = summary?.fullCharge?.get(side)
+                        val health = summary?.health?.get(side)
+                        ListItem(
+                            colors = transparentItem(),
+                            // Compared with the first week FlyEQ measured, not with new earbuds: the date says which.
+                            supportingContent = health?.let { change ->
+                                val since = summary?.weekly?.get(side)?.firstOrNull()?.time ?: return@let null
+                                @Composable {
+                                    val p = (kotlin.math.abs(change) * 100).roundToInt()
+                                    val week = android.text.format.DateFormat.format(
+                                        android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "dMMM"),
+                                        (since * 1000).toLong()).toString()
+                                    Text(when {
+                                        p < 3 -> stringResource(R.string.battery_unchanged, week)
+                                        change < 0 -> stringResource(R.string.battery_less_than_first, p, week)
+                                        else -> stringResource(R.string.battery_more_than_first, p, week)
+                                    })
+                                }
+                            },
+                            trailingContent = {
+                                Text(hours?.let { batteryDuration(it * 3600) } ?: stringResource(R.string.battery_not_yet),
+                                    style = MaterialTheme.typography.bodyLarge)
+                            },
+                        ) { Text(stringResource(if (headphones) R.string.battery_headphones
+                            else if (side == BatteryHistory.Side.LEFT) R.string.battery_left else R.string.battery_right)) }
+                    }
+                    val weekly = summary?.weekly.orEmpty()
+                    if (weekly.values.any { it.size >= 2 }) {
+                        WeeklyChart(weekly[BatteryHistory.Side.LEFT].orEmpty(), weekly[BatteryHistory.Side.RIGHT].orEmpty(),
+                            headphones, Modifier.padding(16.dp))
+                    }
+                    summary?.imbalance?.let { (weaker, by) ->
+                        val p = (by * 100).roundToInt()
+                        Text(stringResource(if (weaker == BatteryHistory.Side.LEFT) R.string.battery_left_weaker else R.string.battery_right_weaker, p),
+                            color = AppColor.warn, style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
                     }
                 }
                 Text(stringResource(R.string.battery_full_charge_footer), style = MaterialTheme.typography.bodySmall,
@@ -277,17 +265,15 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
             }
             item {
                 Section(stringResource(R.string.battery_cycles)) {
-                    Column {
-                        for (side in if (headphones) sides else BatteryHistory.Side.entries) {
-                            val name = stringResource(if (headphones) R.string.battery_headphones else when (side) {
-                                BatteryHistory.Side.LEFT -> R.string.battery_left
-                                BatteryHistory.Side.RIGHT -> R.string.battery_right
-                                BatteryHistory.Side.CASE -> R.string.battery_case
-                            })
-                            ListItem(colors = transparentItem(), trailingContent = {
-                                Text("%.1f".format(summary?.cycles?.get(side) ?: 0.0), style = MaterialTheme.typography.bodyLarge)
-                            }) { Text(name) }
-                        }
+                    for (side in if (headphones) sides else BatteryHistory.Side.entries) {
+                        val name = stringResource(if (headphones) R.string.battery_headphones else when (side) {
+                            BatteryHistory.Side.LEFT -> R.string.battery_left
+                            BatteryHistory.Side.RIGHT -> R.string.battery_right
+                            BatteryHistory.Side.CASE -> R.string.battery_case
+                        })
+                        ListItem(colors = transparentItem(), trailingContent = {
+                            Text("%.1f".format(summary?.cycles?.get(side) ?: 0.0), style = MaterialTheme.typography.bodyLarge)
+                        }) { Text(name) }
                     }
                 }
                 summary?.firstSample?.let {
