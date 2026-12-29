@@ -51,6 +51,26 @@ data class IssueLink(val url: String, val title: String, val body: String, val s
             return last!!
         }
 
+        /**
+         * Every "Describe your sound" wish FlyEQ could not read, in one issue: newest first, as many as fit into the
+         * link. [app]: version and system. The wishes stand in a code block, so nothing in them acts as Markdown or a
+         * mention.
+         */
+        fun unreadWishes(wishes: List<String>, app: String, maxLength: Int = MAX_LENGTH): IssueLink {
+            val lines = wishes.map { it.replace('`', '\'').trim().replace(Regex("\\s+"), " ") }
+                .filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+            fun link(count: Int): IssueLink {
+                val left = lines.size - count
+                val title = "Describe your sound: $count ${if (count == 1) "wish" else "wishes"} not understood"
+                val body = "**App:** FlyEQ $app\n\nWishes \"Describe your sound\" did not understand:\n\n```text\n" +
+                    lines.take(count).joinToString("\n") + "\n```\n" + if (left > 0) "\n$left older did not fit into the link.\n" else ""
+                return IssueLink(makeUrl(title, body), title, body, left > 0)
+            }
+            var count = lines.size
+            while (count > 1 && link(count).url.length > maxLength) count--
+            return link(count)
+        }
+
         fun makeUrl(title: String, body: String) = "$NEW_ISSUE?title=${encode(title)}&body=${encode(body)}"
 
         /** Percent-encodes everything but the unreserved characters (RFC 3986), as UTF-8. */

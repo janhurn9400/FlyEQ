@@ -55,6 +55,17 @@ enum TunerHistory {
         return (parts.joined(separator: " · "), !parts.isEmpty)
     }
 
+    /// All wishes FlyEQ could not read as one prefilled GitHub issue (newest first); the user creates it there.
+    static func issue(_ entries: [Entry]) -> IssueLink {
+        IssueLink.unreadWishes(entries.filter { !$0.understood }.map(\.text), app: "\(BudsSettingsView.appVersion), \(platform)")
+    }
+
+    #if os(macOS)
+    private static let platform = "macOS"
+    #else
+    private static let platform = "iOS"
+    #endif
+
     /// Plain text of the wishes FlyEQ could not read, for a manual share (one per line).
     static func notUnderstoodExport(_ entries: [Entry]) -> String {
         let lines = entries.filter { !$0.understood }.map { $0.text }
@@ -68,6 +79,8 @@ struct DescribeTunerSection: View {
     @AppStorage("describe.alwaysShowIntro") private var alwaysIntro = false
     @AppStorage("describe.keepHistory") private var keepHistory = true
     @State private var entries: [TunerHistory.Entry] = []
+    @State private var showsHistory = false
+    @Environment(\.openURL) private var openURL
 
     private var notUnderstood: [TunerHistory.Entry] { entries.filter { !$0.understood } }
 
@@ -82,13 +95,14 @@ struct DescribeTunerSection: View {
                         Text("Nothing yet — the sounds you describe will show up here.")
                             .foregroundStyle(.secondary)
                     } else {
-                        ForEach(entries) { entry in historyRow(entry) }
-                        Button(role: .destructive) {
-                            TunerHistory.clear()
-                            entries = []
-                        } label: {
-                            Label("Clear History", systemImage: "trash")
+                        #if os(macOS)
+                        // Folded: the settings window is as tall as its content, and the list can be long.
+                        DisclosureGroup(isExpanded: $showsHistory) { historyRows } label: {
+                            LabeledContent("History", value: entries.count, format: .number)
                         }
+                        #else
+                        historyRows
+                        #endif
                     }
                 }
             } header: {
@@ -99,11 +113,14 @@ struct DescribeTunerSection: View {
 
             if keepHistory, !notUnderstood.isEmpty {
                 Section {
+                    Button { openURL(TunerHistory.issue(entries).url) } label: {
+                        Label("Report All on GitHub", systemImage: "exclamationmark.bubble")
+                    }
                     ShareLink(item: TunerHistory.notUnderstoodExport(entries)) {
                         Label("Share the ones we couldn't read", systemImage: "square.and.arrow.up")
                     }
                 } footer: {
-                    Text("These are wishes FlyEQ didn't understand. Sharing them helps improve the word list — nothing is ever sent automatically.")
+                    Text("These are wishes FlyEQ didn't understand. Reporting them helps improve the word list: GitHub opens with all of them filled in (needs a free account), and you create the public issue there yourself. Nothing is ever sent automatically.")
                 }
             }
 
@@ -118,6 +135,16 @@ struct DescribeTunerSection: View {
             }
         }
         .onAppear { entries = TunerHistory.all() }
+    }
+
+    @ViewBuilder private var historyRows: some View {
+        ForEach(entries) { entry in historyRow(entry) }
+        Button(role: .destructive) {
+            TunerHistory.clear()
+            entries = []
+        } label: {
+            Label("Clear History", systemImage: "trash")
+        }
     }
 
     private func historyRow(_ entry: TunerHistory.Entry) -> some View {

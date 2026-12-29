@@ -33,6 +33,10 @@ struct MenuBarView: View {
             if model.newEarbuds != nil || model.connectedProfile != nil || model.switchOffer != nil {
                 module { ProfileBanner() }
             }
+            if model.suggestsBassFix {
+                module { BassFixSuggestion { MenuBarController.shared?.showSettings(.sound) } }
+                    .transition(.blurReplace)
+            }
 
             if model.isUnsupported {
                 module { UnsupportedCard() }
@@ -55,6 +59,7 @@ struct MenuBarView: View {
         .animation(.smooth, value: model.hasNoEarbuds)
         .animation(.smooth, value: model.currentProfileID)
         .animation(.smooth, value: model.newEarbuds)
+        .animation(.smooth, value: model.suggestsBassFix)
         .animation(.smooth, value: model.offersUnknownReport)
         .padding(14)
         .frame(width: inWindow ? nil : MenuPanelState.menuWidth)
@@ -1008,7 +1013,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         DockPresence.present(unknownDevicesWindow)
     }
 
-    func showSettings() {
+    /// `pane`: the tab to open on; nil keeps the one shown last.
+    func showSettings(_ pane: BudsSettingsView.Pane? = nil) {
         close()
         if settingsWindow == nil {
             // Toolbar tabs like the system's own settings windows: the content cross-fades and the window resizes
@@ -1042,6 +1048,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             for (item, pane) in zip(tabs.tabViewItems, BudsSettingsView.Pane.allCases) where pane == .earbuds {
                 item.image = NSImage(systemSymbolName: model.budsSymbol, accessibilityDescription: pane.title)
             }
+            if let pane, let i = BudsSettingsView.Pane.allCases.firstIndex(of: pane) { tabs.selectedTabViewItemIndex = i }
         }
         DockPresence.present(settingsWindow)
     }

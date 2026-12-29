@@ -20,6 +20,8 @@ struct HomeView: View {
     @State private var sharing: UUID?
     @State private var importRoute: PresetImportRoute?
     @State private var tab = HomeTab.overview
+    /// Experimental Settings, opened from the bass fix note.
+    @State private var showExperimental = false
     /// Width of the overview column in the wide layout, so the split lies on the screen's middle (the hinge of a
     /// foldable).
     @Namespace private var zoomSpace
@@ -63,6 +65,9 @@ struct HomeView: View {
         .auraRows()
         if model.newEarbuds != nil || model.connectedProfile != nil || model.switchOffer != nil {
             Section { ProfileBanner().padding(.vertical, 4).liveRow() }.auraRows()
+        }
+        if model.suggestsBassFix {
+            Section { BassFixSuggestion { showExperimental = true }.padding(.vertical, 6) }.auraRows()
         }
         if model.errorMessage != nil {
             Section { ErrorBanner() }
@@ -170,8 +175,10 @@ struct HomeView: View {
             .listStyle(.insetGrouped)
             .auraPage()
             .animation(.smooth, value: model.errorMessage)
+            .animation(.smooth, value: model.suggestsBassFix)
             .refreshable { await model.refreshNow() }
             .navigationTitle("FlyEQ")
+            .navigationDestination(isPresented: $showExperimental) { ExperimentalSettingsView() }
             .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { overviewInset = $0 }
         }
     }

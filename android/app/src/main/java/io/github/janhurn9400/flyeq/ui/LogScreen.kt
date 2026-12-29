@@ -32,12 +32,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Everything sent and received (RACE frames with a description), newest at the bottom. Selectable for copying. */
+/** Everything sent and received (RACE frames with a description), newest on top. Selectable for copying. */
 @Composable
 fun LogScreen(model: AppModel, onBack: () -> Unit) {
     val log by model.log.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
-    LaunchedEffect(log.size) { if (log.isNotEmpty()) list.animateScrollToItem(log.size - 1) }
+    LaunchedEffect(log.size) { if (list.firstVisibleItemIndex <= 2) list.scrollToItem(0) }
     val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT)
 
     // The bar lifts (takes the pane colour) once the list scrolls under it.
@@ -52,7 +52,7 @@ fun LogScreen(model: AppModel, onBack: () -> Unit) {
         }
         SelectionContainer {
             LazyColumn(state = list, contentPadding = padding, modifier = Modifier.fillMaxSize()) {
-                items(log, key = { it.id }) { e ->
+                items(log.asReversed(), key = { it.id }) { e ->
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(time.format(Date(e.time)), style = MaterialTheme.typography.labelSmall,

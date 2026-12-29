@@ -193,6 +193,33 @@ fun Modifier.containerTransform(key: String, shape: Shape = RoundedCornerShape(1
 /** Duration of the container transform (Material: 500 ms on phones, a little quicker here). */
 private const val CONTAINER_MS = 450
 
+/**
+ * A number that changes in place: the new one rolls in from below when it grows, from above when it shrinks (the
+ * Android counterpart of iOS's numeric text transition).
+ */
+@Composable
+fun RollingText(text: String, value: Double, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = androidx.compose.material3.LocalTextStyle.current,
+                color: Color = Color.Unspecified) {
+    val scheme = MaterialTheme.motionScheme
+    androidx.compose.animation.AnimatedContent(value to text, modifier, label = "number", transitionSpec = {
+        val up = targetState.first > initialState.first
+        ContentTransform(
+            androidx.compose.animation.slideInVertically(scheme.fastSpatialSpec()) { if (up) it else -it } + fadeIn(scheme.fastEffectsSpec()),
+            androidx.compose.animation.slideOutVertically(scheme.fastSpatialSpec()) { if (up) -it else it } + fadeOut(scheme.fastEffectsSpec()),
+        )
+    }) { androidx.compose.material3.Text(it.second, style = style, color = color, maxLines = 1) }
+}
+
+/** Words that change in place fade through instead of switching hard; [state] is what they stand for. */
+@Composable
+fun SwapText(text: String, state: Any?, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodySmall,
+             color: Color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines: Int = Int.MAX_VALUE) {
+    val scheme = MaterialTheme.motionScheme
+    androidx.compose.animation.AnimatedContent(state to text, modifier, label = "text", transitionSpec = { fadeThrough(scheme) }) {
+        androidx.compose.material3.Text(it.second, style = style, color = color, maxLines = maxLines)
+    }
+}
+
 /** The system's "Remove animations" (animator duration scale 0): endless animations stop then. */
 @Composable
 fun animationsOff(): Boolean {

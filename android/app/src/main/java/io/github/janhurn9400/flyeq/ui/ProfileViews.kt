@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -78,6 +79,7 @@ fun ProfileMenu(model: AppModel, content: @Composable (open: () -> Unit) -> Unit
     var renaming by remember { mutableStateOf<DeviceProfile?>(null) }
     var deleting by remember { mutableStateOf<DeviceProfile?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var coloring by remember { mutableStateOf(false) }
     Box {
         content { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -88,7 +90,7 @@ fun ProfileMenu(model: AppModel, content: @Composable (open: () -> Unit) -> Unit
                             Text(p.name, fontWeight = if (p.id == current) FontWeight.SemiBold else FontWeight.Normal)
                             Text(
                                 if (p.id == connectedID) stringResource(R.string.profile_connected)
-                                else p.lastSeen?.let { stringResource(R.string.profile_last_seen, DateUtils.getRelativeTimeSpanString(it).toString()) } ?: "",
+                                else p.lastSeen?.let { stringResource(R.string.profile_last_seen, DateUtils.getRelativeTimeSpanString(it).toString()) } ?: stringResource(R.string.profile_never),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -102,21 +104,32 @@ fun ProfileMenu(model: AppModel, content: @Composable (open: () -> Unit) -> Unit
             model.currentProfile()?.let { p ->
                 DropdownMenuItem(text = { Text(stringResource(R.string.profile_rename)) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                     onClick = { open = false; renaming = p })
-                if (model.canDeleteProfile(p.id)) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.profile_delete)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) },
-                        onClick = { open = false; deleting = p })
+                if (model.isHeadphones()) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.color_menu)) }, leadingIcon = { Icon(Icons.Rounded.Palette, null) },
+                        onClick = { open = false; coloring = true })
                 }
+                DropdownMenuItem(text = { Text(stringResource(R.string.profile_delete)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) },
+                    enabled = model.canDeleteProfile(p.id), onClick = { open = false; deleting = p })
             }
+            HorizontalDivider()
             DropdownMenuItem(text = { Text(stringResource(R.string.profile_add_earbuds)) }, leadingIcon = { Icon(Icons.Rounded.Add, null) },
                 onClick = { open = false; adding = true })
         }
+    }
+    if (coloring) profiles.firstOrNull { it.id == current }?.let { p ->
+        HeadphonesColorDialog(p, onPick = { model.pickColor(p.id, it) }, onDismiss = { coloring = false })
     }
     renaming?.let { p ->
         var name by rememberSaveable(p.id) { mutableStateOf(p.name) }
         AlertDialog(
             onDismissRequest = { renaming = null },
             title = { Text(stringResource(R.string.profile_rename_title)) },
-            text = { OutlinedTextField(name, { name = it.take(40) }, singleLine = true, label = { Text(stringResource(R.string.profile_name)) }) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.profile_rename_msg))
+                    OutlinedTextField(name, { name = it.take(40) }, singleLine = true, label = { Text(stringResource(R.string.profile_name)) })
+                }
+            },
             confirmButton = { TextButton(onClick = { model.renameProfile(p.id, name); renaming = null }, enabled = name.isNotBlank()) { Text(stringResource(R.string.profile_ok)) } },
             dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.cancel_profile)) } },
         )

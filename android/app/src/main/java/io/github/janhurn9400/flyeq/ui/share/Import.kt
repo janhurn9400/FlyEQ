@@ -1,5 +1,14 @@
 package io.github.janhurn9400.flyeq.ui.share
 
+import io.github.janhurn9400.flyeq.race.CustomEQ
+import io.github.janhurn9400.flyeq.race.from
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import android.content.Context
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -111,15 +120,18 @@ fun linksInImage(context: Context, uri: Uri): List<String> = runCatching {
 }.getOrDefault(emptyList())
 
 /**
- * "Import preset": from a file, by scanning a QR code with the camera, or from a picture (a screenshot of a
- * Reddit post, say). Every route ends in [AppModel.openLink] / [AppModel.openFile], which only parse and validate:
- * the import sheet still asks before anything is stored or sent.
+ * "+" on the Equalizer tab: a new EQ, one found by ear, or one from elsewhere (same menu as on iOS and the Mac). Every
+ * import ends in [AppModel.openLink] / [AppModel.openFile], which only parse and validate: the preview still asks before
+ * anything is stored or sent.
  */
 @Composable
-fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false, onGallery: (() -> Unit)? = null) {
+fun AddEQButton(model: AppModel, onScan: () -> Unit, onGallery: () -> Unit, onFindSound: () -> Unit, onNew: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val buds by model.buds.collectAsStateWithLifecycle()
+    val profile by model.currentProfileID.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
     val noQR = stringResource(R.string.import_no_qr)
     val unreadable = stringResource(R.string.import_not_preset)
     val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -127,32 +139,39 @@ fun ImportButton(model: AppModel, onScan: () -> Unit, transfer: Boolean = false,
         scope.launch {
             val data = withContext(Dispatchers.IO) { readLimited(context, uri) }
             val name = withContext(Dispatchers.IO) { displayName(context, uri) }?.substringBeforeLast('.')
-            if (data == null) model.reportImportError(unreadable) else model.openFile(data, transfer, name)
+            if (data == null) model.reportImportError(unreadable) else model.openFile(data, false, name)
         }
     }
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
             val link = withContext(Dispatchers.Default) { linksInImage(context, uri) }.firstOrNull()
-            if (link == null) model.reportImportError(noQR) else model.openLink(link, transfer)
+            if (link == null) model.reportImportError(noQR) else model.openLink(link, false)
         }
     }
-    val pasteLink = rememberPasteLink(model, transfer)
+    val pasteLink = rememberPasteLink(model, false)
     Box {
-        IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.import_preset)) }
-        ExpressiveMenu(menu, { menu = false }, listOfNotNull(onGallery?.let {
-            listOf(MenuAction(stringResource(R.string.gallery_from), Icons.Rounded.GridView, onClick = it))
-        }, listOfNotNull(
-            MenuAction(stringResource(R.string.import_paste), Icons.Rounded.ContentPaste) { pasteLink() },
-            MenuAction(stringResource(R.string.eq_text_paste), Icons.AutoMirrored.Rounded.Notes) {
-                model.importEQText(QRReader.pastedText(context))
-            }.takeIf { !transfer },
-            MenuAction(stringResource(R.string.import_scan), Icons.Rounded.QrCodeScanner, onClick = onScan),
-            MenuAction(stringResource(R.string.import_image), Icons.Rounded.Image) {
-                photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
-            MenuAction(stringResource(R.string.import_file), Icons.Rounded.Folder) { file.launch(arrayOf("*/*")) },
-        )))
+        IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.Add, stringResource(R.string.eq_add)) }
+        ExpressiveMenu(menu, { menu = false }, listOf(
+            listOf(
+                MenuAction(stringResource(R.string.new_eq), Icons.Rounded.Add, enabled = profile != null, onClick = onNew),
+                MenuAction(stringResource(R.string.find_my_sound_btn), Icons.Rounded.LibraryMusic, enabled = model.canUseHearing(buds), onClick = onFindSound),
+            ),
+            listOf(MenuAction(stringResource(R.string.import_preset), Icons.Rounded.Download, opens = true) { importing = true }),
+        ))
+        // Material has no nested menus on phones: the submenu takes the menu's place.
+        ExpressiveMenu(importing, { importing = false }, listOf(
+            listOf(MenuAction(stringResource(R.string.import_from_gallery), Icons.Rounded.GridView, onClick = onGallery)),
+            listOf(
+                MenuAction(stringResource(R.string.import_paste), Icons.Rounded.ContentPaste) { pasteLink() },
+                MenuAction(stringResource(R.string.eq_text_paste), Icons.AutoMirrored.Rounded.Notes) { model.importEQText(QRReader.pastedText(context)) },
+                MenuAction(stringResource(R.string.import_file), Icons.Rounded.Folder) { file.launch(arrayOf("*/*")) },
+                MenuAction(stringResource(R.string.import_scan), Icons.Rounded.QrCodeScanner, onClick = onScan),
+                MenuAction(stringResource(R.string.import_image), Icons.Rounded.Image) {
+                    photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+            ),
+        ))
     }
 }
 
@@ -173,6 +192,14 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
         // Off by default: the EQ comes as it was made, the adapted version is there to try.
         var adapts by remember(original) { mutableStateOf(false) }
         val p = if (adapts && adapted != null) adapted else original
+        var listening by remember(original) { mutableStateOf(false) }
+        val profile by model.currentProfileID.collectAsStateWithLifecycle()
+        val noProfile = profile == null
+        // Switching "Adapt" while listening is heard at once.
+        LaunchedEffect(adapts) { if (listening) listening = model.previewTunerLive(CustomEQ.from(p)) }
+        // Closed without adding: the sound from before comes back.
+        val stillListening by rememberUpdatedState(listening)
+        DisposableEffect(original) { onDispose { if (stillListening) model.stopPreview() } }
         val theme = PresetTheme.at(p.theme)
         val dark = theme.plainDark ?: io.github.janhurn9400.flyeq.ui.isAppDark()
         val primary = if (dark) Color.White else Color(0xFF111118)
@@ -181,7 +208,7 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
         ModalBottomSheet(onDismissRequest = model::dismissIncoming, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = baseColor(dark), dragHandle = null) {
             Box {
-                Canvas(Modifier.matchParentSize()) { drawBlobs(theme, t, dark, base = false) }
+                Canvas(Modifier.matchParentSize()) { drawVeiledBlobs(theme, t, dark, base = false) }
                 // The sheet's own handle sits on top of the gradient, so it reads as swipeable like every other sheet.
                 androidx.compose.material3.BottomSheetDefaults.DragHandle(
                     Modifier.align(Alignment.TopCenter).offset(y = (-10).dp), color = primary.copy(alpha = 0.35f))
@@ -224,17 +251,34 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                                 modifier = Modifier.padding(start = 6.dp))
                         }
                     }
+                    io.github.janhurn9400.flyeq.ui.CleanBassNote(model, p.displayBands, io.github.janhurn9400.flyeq.race.EQPreset.of(p.base ?: -1), secondary)
+                    if (noProfile) Text(stringResource(R.string.profile_connect_first), color = AppColor.warn, style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center)
+                    // Cancel | Listen (live, nothing stored) | Add, as on iOS.
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = model::dismissIncoming, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel), maxLines = 1) }
-                        FilledTonalButton(onClick = { makeRoom { model.importPreset(p) } }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.import_add), maxLines = 1) }
-                        Button(
-                            onClick = { makeRoom { model.importPreset(p)?.let(model::applyCustom) } },
-                            enabled = AppModel.canWrite(buds),
-                            modifier = Modifier.weight(1.15f),
+                        FilledTonalButton(
+                            onClick = {
+                                if (listening) { model.stopPreview(); listening = false }
+                                else if (!model.isBusyWithEarbuds()) listening = model.previewTunerLive(CustomEQ.from(p))
+                            },
+                            enabled = AppModel.canWrite(buds) && buds.allowsCustomEQ,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                            modifier = Modifier.weight(1.3f),
                         ) {
-                            Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
-                            Text(stringResource(R.string.import_listen), maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+                            Icon(if (listening) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
+                            io.github.janhurn9400.flyeq.ui.SwapText(stringResource(if (listening) R.string.stop_listening else R.string.listen), listening,
+                                Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelLarge,
+                                color = androidx.compose.material3.LocalContentColor.current, maxLines = 1)
                         }
+                        Button(onClick = {
+                            makeRoom {
+                                model.importPreset(p)?.let { id ->
+                                    // What is heard now stays: it plays on as the added EQ.
+                                    if (listening) { listening = false; model.endPreview(); model.applyCustom(id) }
+                                }
+                            }
+                        }, enabled = !noProfile, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.import_add), maxLines = 1) }
                     }
                 }
             }

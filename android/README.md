@@ -41,6 +41,8 @@ Demo mode without Bluetooth (debug build only):
 adb shell am start -n io.github.janhurn9400.flyeq.debug/io.github.janhurn9400.flyeq.MainActivity --ez demo true
 ```
 
+`--ez demoMax true` simulates Max V3 TB headphones (live EQ, Clean Bass, Bass Fix, colour).
+
 The debug build has the package ID `io.github.janhurn9400.flyeq.debug` and can be installed next to a release.
 The debug log (terminal icon at the top right) shows every frame sent and received.
 
@@ -89,4 +91,16 @@ EE:14:3F:06:6B:5E:AB:2F:69:E2:7C:A4:24:45:A1:72:16:63:E1:BE:D1:19:7C:60:F6:79:2C
    permission, widget and tile open the app. `AppModel` now belongs to the process (`FlyEQApp`) instead of an
    activity. Checked in the emulator (demo), not yet on real buds.
 
-Not on Android yet: guided function test.
+8. ✅ Guided function test, device profiles, preset gallery, hearing test, "Find My Sound", "Describe Your Sound".
+9. ✅ 2026-12-29, checked in the emulator only (Pixel Fold and tablet sizes, demo buds), not on a real device yet:
+   described changes with undo, Clean Bass, Bass Fix and headphones colour (Max V3 TB, on simulated headphones),
+   and the wide layout.
+
+### Tablets and foldables
+
+From 640 × 480 dp the overview stays on the left and equalizer or settings, with the pages they open, are on the right
+(`HomeScreen.kt`, `isWide`). The split is the middle of the window, so the fold lies between the columns. "Describe",
+sharing and the QR scanner take the whole window. Folding and unfolding keeps the open page and a half-typed wish.
+
+Not on Android: saving EQs permanently on the Max V3 TB, and control of BES2600
+earbuds. They write to the earbuds and are approved for iOS and Mac only so far.

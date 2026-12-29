@@ -3,6 +3,7 @@ package io.github.janhurn9400.flyeq.ui
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +73,7 @@ import io.github.janhurn9400.flyeq.R
 import io.github.janhurn9400.flyeq.race.AirohaPEQ
 import io.github.janhurn9400.flyeq.race.BandText
 import io.github.janhurn9400.flyeq.race.CustomEQ
+import io.github.janhurn9400.flyeq.race.EQChange
 import io.github.janhurn9400.flyeq.race.EQMode
 import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.GraphicEQ
@@ -114,7 +116,7 @@ private fun EQMode.summary() = when (this) {
 /** Editor for one custom EQ. Every change is stored and, while the curve is active, sent live. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (String) -> Unit, onFindSound: () -> Unit = {}, onDescribe: (String) -> Unit = {}) {
+fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (String) -> Unit, onFindSound: () -> Unit = {}, onDescribe: (String, EQChange?) -> Unit = { _, _ -> }) {
     val list by model.customEQs.collectAsStateWithLifecycle()
     val active by model.activeCustomID.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
@@ -150,7 +152,6 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
                                 modifier = Modifier.padding(start = 4.dp))
                         }
                     }
-                    if (eq != null) IconButton(onClick = { onDescribe(id) }) { Icon(Icons.Rounded.AutoAwesome, stringResource(R.string.describe_your_sound)) }
                     if (eq != null) IconButton(onClick = { onShare(id) }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
                 },
             )
@@ -175,11 +176,25 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
             }) { showResult ->
                 if (showResult && found != null) FoundSoundPage(model, eq, found, onFindSound)
                 else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // The list stays composed while it closes, with the changes it had.
+                val log = eq.changes
+                var lastLog by remember { mutableStateOf(log) }
+                if (log != null && log != lastLog) lastLog = log
+                // One item for both: the gap closes together with the list, without a jump at the end.
+                Column {
+                    DescribeButton(eq) { onDescribe(id, null) }
+                    AnimatedVisibility(log != null, enter = expandIn(), exit = collapseOut()) {
+                        Box(Modifier.padding(top = 16.dp)) {
+                            (log ?: lastLog)?.let { DescribedChangesCard(model, eq, it, closing = log == null) { change -> onDescribe(id, change) } }
+                        }
+                    }
+                }
                 BasePicker(model, eq, buds)
                 ModePicker(eq.mode) { target ->
                     if (target == eq.mode) return@ModePicker
                     if (eq.switchIsLossless(target)) model.updateCustom(eq.withMode(target)) else pendingMode = target
                 }
+                CleanBassNote(model, eq.bands, eq.base)
                 // Simple, 10 bands and parametric are siblings: they fade through while the height follows with a spring.
                 val scheme = MaterialTheme.motionScheme
                 AnimatedContent(targetState = eq.mode, label = "mode", transitionSpec = {
@@ -191,7 +206,8 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
                         EQMode.PARAMETRIC -> ParametricEditor(model, eq)
                     }
                 }
-                ResetRow(model, eq, buds)
+                // Parametric has its own button beside + and −, as on iOS.
+                AnimatedVisibility(eq.mode != EQMode.PARAMETRIC, enter = expandIn(), exit = collapseOut()) { ResetRow(model, eq, buds) }
                 }
             }
         }
@@ -322,8 +338,7 @@ private fun ModePicker(mode: EQMode, onPick: (EQMode) -> Unit) {
                 ) { Text(stringResource(m.title()), maxLines = 1) }
             }
         }
-        Text(stringResource(mode.summary()), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+        SwapText(stringResource(mode.summary()), mode, Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -468,6 +483,10 @@ private fun ParametricEditor(model: AppModel, eq: CustomEQ) {
                 },
                 enabled = eq.bands.size > 1,
             ) { Icon(Icons.Rounded.Remove, stringResource(R.string.remove_band)) }
+            FilledTonalIconButton(
+                onClick = { model.updateCustom(eq.copy(bands = eq.bands.map { it.copy(gain = 0.0) })) },
+                enabled = eq.bands.any { it.gain != 0.0 },
+            ) { Icon(Icons.Rounded.RestartAlt, stringResource(R.string.all_0db)) }
         }
         val bandOn = stringResource(R.string.band_on)
         eq.bands.getOrNull(selected)?.let { band ->

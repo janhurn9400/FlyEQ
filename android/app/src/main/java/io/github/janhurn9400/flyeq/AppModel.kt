@@ -21,6 +21,11 @@ import io.github.janhurn9400.flyeq.race.CustomEQ
 import io.github.janhurn9400.flyeq.race.FoundSound
 import io.github.janhurn9400.flyeq.race.PreferenceSearch
 import io.github.janhurn9400.flyeq.race.EQMode
+import io.github.janhurn9400.flyeq.race.EQChange
+import io.github.janhurn9400.flyeq.race.BassRoom
+import io.github.janhurn9400.flyeq.race.MusicHeadroom
+import io.github.janhurn9400.flyeq.race.MusicLimiter
+import io.github.janhurn9400.flyeq.race.HeadsetColor
 import io.github.janhurn9400.flyeq.race.CustomSlot
 import io.github.janhurn9400.flyeq.race.CustomSlotContent
 import io.github.janhurn9400.flyeq.race.PEQSlots
@@ -93,6 +98,7 @@ class AppModel(private val app: Application) {
         if (DemoMode.hr) { chipName = "AB1562AE_HR"; settings = byteArrayOf(0x0A, 0x00) }
         // Connected, but nothing answers (as when another device holds the buds).
         if (DemoMode.silent) silent = true
+        if (DemoMode.max) DemoMax.apply(this, app)
     } else null
     val session = BudsSession(link ?: demo!!, viewModelScope)
 
@@ -253,7 +259,7 @@ class AppModel(private val app: Application) {
         val slot = activeSlot(s)
         val preview = preview
         when {
-            preview != null -> send(preview.first, preview.second)
+            preview != null -> send(preview)
             active != null -> send(active)
             slot != null -> slotOwner(slot)?.let { if (budsState(it, s) != BudsSlotState.Saved(slot.index)) applyCustom(it.id) }
             else -> s.eqPreset?.let(::sendCompensatedPreset)
@@ -280,6 +286,7 @@ class AppModel(private val app: Application) {
             // Keyed on the live EQ too: picking a model that unlocks it (Max V3 TB) reads its factory tunings then.
             buds.combine(_showsConnected) { b, shown -> shown && b.isReady && b.chip != null && b.allowsCustomEQ }
                 .distinctUntilChanged().filter { it }.collect {
+                readMusicLimit()
                 readStockCurves()
                 // The buds keep a custom curve in RAM only: send the active one again.
                 // Reconnected during a test or comparison: that goes on, not the own EQ.
@@ -382,7 +389,7 @@ class AppModel(private val app: Application) {
         releaseJob = viewModelScope.launch {
             delay(delayMillis)
             awaitIdle()
-            if (!uiVisible && _activeCustomID.value == null) link?.stop()
+            if (!uiVisible && _activeCustomID.value == null && !session.state.value.exclusive) link?.stop()
         }
     }
 
@@ -628,9 +635,9 @@ class AppModel(private val app: Application) {
     val activeCustomID: StateFlow<String?> = _activeCustomID.asStateFlow()
     private val _isSendingCustom = MutableStateFlow(false)
     val isSendingCustom: StateFlow<Boolean> = _isSendingCustom.asStateFlow()
-    private var queuedCurve: Pair<CustomEQ, Double>? = null
+    private var queuedCurve: LiveCurve? = null
     /** "Find my sound" plays its variants live; sent again when audio starts, instead of the active EQ. */
-    private var preview: Pair<CustomEQ, Double>? = null
+    private var preview: LiveCurve? = null
     /** What played when the preview began. A slot is no longer reported as playing once a live curve lies over it. */
     private var beforePreview: Choice? = null
     private var sendJob: Job? = null
@@ -685,7 +692,10 @@ class AppModel(private val app: Application) {
 
     /** Stores an edited curve; sends it right away when it is the active one (coalesced while dragging). */
     fun updateCustom(eq: CustomEQ) {
-        val clean = eq.sanitized
+        var clean = eq.sanitized
+        // Set back to flat by hand: the described changes are gone from the curve, so from the list too.
+        if (clean.changes?.hasActive == true && clean.bands.all { it.gain == 0.0 }) clean = clean.copy(changes = null, modeBeforeChanges = null)
+        undoWatches?.let { (id, bands) -> if (id == clean.id && bands != clean.bands) dismissUndo() }
         val list = _customEQs.value
         val i = list.indexOfFirst { it.id == clean.id }.takeIf { it >= 0 } ?: return
         setList(list.toMutableList().also { it[i] = clean })
@@ -696,6 +706,162 @@ class AppModel(private val app: Application) {
             pickedDuringSlot = true
             send(clean)
         }
+    }
+
+    /** The wish being typed: folding or unfolding the device moves the page, and the text must survive that. */
+    var describeDraft: String? = null
+
+    /** Edits the described changes of an EQ; stored and, while it plays, heard at once. */
+    fun editDescribed(id: String, change: (List<EQChange>) -> List<EQChange>) {
+        val eq = customEQ(id) ?: return
+        updateCustom(eq.withChanges(bassRoom(eq.base), change))
+    }
+
+    fun removeDescribed(change: String, from: String) {
+        val before = customEQ(from) ?: return
+        // A row that is swiped away can report it again while it closes: the first undo offer must stay.
+        if (before.changes?.changes?.any { it.id == change } != true) return
+        editDescribed(from) { list -> list.filter { it.id != change } }
+        offerUndoDescribed(getApplication<Application>().getString(R.string.change_removed), before)
+    }
+
+    /**
+     * Ten seconds to take back what a wish just did to an EQ. Anything else the user does to the EQ meanwhile ends the
+     * offer, so an undo never throws away newer work.
+     */
+    fun offerUndoDescribed(title: String, before: CustomEQ) {
+        val after = customEQ(before.id) ?: return
+        offerUndo(title) {
+            val now = customEQ(before.id)
+            if (now != null && now.bands == after.bands) {
+                updateCustom(before.copy(slotBands = now.slotBands, slotSource = now.slotSource, slotBase = now.slotBase,
+                    slotHearing = now.slotHearing))
+            }
+        }
+        undoWatches = before.id to after.bands
+    }
+
+    // ---- Clean Bass (Max V3 TB; mirror of the Clean Bass part of FlyEQ/Sources/AppModel.swift)
+    //
+    // EQs play as much quieter as they need to stay below the headphones' music limiter. Only the level that is sent
+    // changes: stored and shared EQs and the factory presets stay as they are, nothing is written to the headphones.
+
+    private val _cleanBass = MutableStateFlow(store.cleanBass)
+    val cleanBass: StateFlow<Boolean> = _cleanBass.asStateFlow()
+    private val _musicLimit = MutableStateFlow(store.musicLimit)
+    val musicLimit: StateFlow<Double?> = _musicLimit.asStateFlow()
+
+    /** The switch is offered: a model whose limiter we know, and its limit was read. */
+    fun canUseCleanBass(): Boolean = _musicLimit.value != null && hasBassLimiter()
+
+    /** The model with that limiter, unless the headphones themselves say they are another one. */
+    fun hasBassLimiter(): Boolean = MusicLimiter.isOffered(myModel(),
+        if (buds.value.isReady) detectedModel()?.id else currentProfile()?.detectedModel)
+
+    /** The limit EQs stay below now; null while Clean Bass is off or not available, and during the hearing test. */
+    fun headroomLimit(): Double? = if (_cleanBass.value && !hearingSuspended && canUseCleanBass()) _musicLimit.value else null
+
+    /** The Max V3 TB bass fix: reading, backup and the write itself. */
+    val bassFix = BassFix(this, viewModelScope)
+    internal val currentStore: CustomEQStore get() = store
+    internal fun text(id: Int): String = app.getString(id)
+
+    /** The link's id of the connected earbuds, local only. */
+    internal fun linkDeviceID(): String? = linkID(DemoMode.name)
+
+    /**
+     * A write to the limiter ended. The headphones use the new limit only after a restart, so EQs keep the level for the
+     * old one until the next connection reads it ([readMusicLimit]): no jump in volume while music plays. The fix only
+     * helps with headroom, so Clean Bass goes on with it (its switch stays free).
+     */
+    internal suspend fun limiterWritten(turnedOn: Boolean) {
+        if (_musicLimit.value == null) readMusicLimit()
+        if (turnedOn && !_cleanBass.value) setCleanBass(true) else applyHearing()
+    }
+
+    private val _bassFixSuggested = MutableStateFlow(store.bassFixSuggested)
+    /** The note that suggests the bass fix was closed for these headphones, or its page was opened. */
+    val bassFixSuggested: StateFlow<Boolean> = _bassFixSuggested.asStateFlow()
+
+    fun closeBassFixSuggestion() {
+        store.bassFixSuggested = true
+        _bassFixSuggested.value = true
+    }
+
+    // ---- The headphones' stored colour (Max V3 TB)
+
+    private val _isWritingColor = MutableStateFlow(false)
+    val isWritingColor: StateFlow<Boolean> = _isWritingColor.asStateFlow()
+
+    fun canWriteColor(s: BudsState): Boolean = canWrite(s) && hasBassLimiter() && s.canSetHeadsetColor
+
+    /** Writes the real colour to the headphones; [done] gets what went wrong. The old one is kept in the profile first. */
+    fun writeColor(color: HeadsetColor, done: (String?) -> Unit) {
+        val id = _connectedProfileID.value
+        val before = reportedColor(buds.value)
+        if (!canWriteColor(buds.value) || _isWritingColor.value || id == null || before == null) return done(text(R.string.cw_connect))
+        _isWritingColor.value = true
+        viewModelScope.launch {
+            updateProfile(id) { if (it.originalColor == null) it.copy(originalColor = before.id) else it }
+            val problem = try {
+                session.setHeadsetColor(color)
+                // The headphones say it themselves now.
+                updateProfile(id) { it.copy(reportedColor = color.id, color = null) }
+                null
+            } catch (e: Exception) {
+                message(e)
+            } finally {
+                _isWritingColor.value = false
+            }
+            done(problem)
+        }
+    }
+
+    fun setCleanBass(on: Boolean) {
+        if (on == _cleanBass.value) return
+        _cleanBass.value = on
+        store.cleanBass = on
+        applyHearing()
+    }
+
+    /** Reads the limiter before anything is sent (read only). When the read fails, the last known limit stays. */
+    private suspend fun readMusicLimit() {
+        val s = buds.value
+        if (!hasBassLimiter() || s.chip?.isVerified == true || s.settings?.hasFullFlyccLayout == true) return
+        val profile = _currentProfileID.value
+        val value = runCatching { session.readNVKey(MusicLimiter.NVKEY) }.getOrElse { return }
+        // Null: read, but not the layout we know. Then the switch goes away instead of using an old value.
+        val limit = MusicLimiter.parse(value)?.limitDB
+        if (_currentProfileID.value != profile || limit == _musicLimit.value) return
+        _musicLimit.value = limit
+        store.musicLimit = limit
+    }
+
+    /**
+     * How much quieter this EQ plays because of Clean Bass (≤ 0; 0 when it needs nothing or its base is unknown). From
+     * the target curve, within the fit's error of what is sent.
+     */
+    fun headroom(bands: List<PEQBand>, base: EQPreset?): Double = sharedHeadroom(listOf(bands to 0.0), base)
+
+    /** For "more bass" while Clean Bass is on: where the curve still has room below the limiter. Null: the plain lift. */
+    fun bassRoom(base: EQPreset?): BassRoom? {
+        val limit = headroomLimit() ?: return null
+        val curve = base?.let { _stockCurves.value[it] ?: return null }
+        return BassRoom(curve, hearingBands(), limit)
+    }
+
+    /** The headroom both sides of a comparison (bands, trim) share, so they stay equally loud. */
+    private fun sharedHeadroom(sides: List<Pair<List<PEQBand>, Double>>, base: EQPreset?): Double {
+        val limit = headroomLimit() ?: return 0.0
+        val curve = base?.let { _stockCurves.value[it] ?: return 0.0 }
+        val need = sides.minOf { (bands, trim) ->
+            val target = PEQFit.targetDB(curve, bands + hearingBands())
+            MusicHeadroom.trim(DoubleArray(target.size) { target[it] + trim }, limit)
+        }
+        // The master gain ends at -12 dB: two sides must not run into it differently (1.5 dB are left for the level
+        // match of the fit).
+        val floor = if (sides.size > 1) AirohaPEQ.MASTER_MIN + 1.5 - sides.minOf { it.second } else AirohaPEQ.MASTER_MIN
+        return maxOf(need, minOf(0.0, floor))
     }
 
     /** Room for one more own EQ; otherwise says why not (the one limit for every way of adding one). */
@@ -869,6 +1035,16 @@ class AppModel(private val app: Application) {
 
     /** Over-ear headphones (a "Max" model picked in the table): one battery, no case lid. */
     fun isHeadphones(): Boolean = CloneModels.model(myModel())?.headphones == true
+
+    fun reportedColor(s: BudsState): HeadsetColor? =
+        if (s.isReady) HeadsetColor.read(s.settings?.raw, s.deviceInfo) else null
+
+    /** The colour to show, for headphones only: picked in the profile menu, reported now, or reported last time. */
+    fun budsColor(s: BudsState, profile: DeviceProfile?): HeadsetColor? = if (!isHeadphones()) null
+        else HeadsetColor.of(profile?.color) ?: reportedColor(s) ?: HeadsetColor.of(profile?.reportedColor)
+
+    /** Picks the colour FlyEQ shows (null: the one the headphones report). Nothing is written to them. */
+    fun pickColor(profile: String, color: HeadsetColor?) = updateProfile(profile) { it.copy(color = color?.id) }
 
     /** The model a received EQ was made on, when that is known to be another one than the user's. */
     fun otherModel(preset: SharedPreset): CloneModel? {
@@ -1078,7 +1254,8 @@ class AppModel(private val app: Application) {
         val eq = customEQ(id) ?: return
         if (!checkRoom()) return
         val copy = CustomEQ(name = getApplication<Application>().getString(R.string.eq_copy, eq.name), bands = eq.bands,
-            mode = eq.mode, tone = eq.tone, base = eq.base, theme = eq.theme)
+            mode = eq.mode, tone = eq.tone, base = eq.base, theme = eq.theme,
+            changes = eq.changes, modeBeforeChanges = eq.modeBeforeChanges)
         // Right below the original: at the end of a long list the copy went unnoticed.
         setList(_customEQs.value.flatMap { if (it.id == id) listOf(it, copy) else listOf(it) })
     }
@@ -1108,11 +1285,12 @@ class AppModel(private val app: Application) {
 
     /**
      * Plays a "Find my sound" setting (bass, vocals, treble, [SoundAxes]) on the factory tuning [base] live, with the hearing compensation on
-     * top, [trim] dB quieter (A/B level matching). Stays the live curve until [endPreview], also when audio starts.
+     * top, [trim] dB quieter (A/B level matching). [other]: the side it is compared with, so both keep the same headroom. Stays the live curve until [endPreview], also when audio starts.
      */
-    fun previewSound(tone: List<Double>, base: EQPreset, trim: Double = 0.0) {
+    fun previewSound(tone: List<Double>, base: EQPreset, trim: Double = 0.0, other: Pair<List<Double>, Double>? = null) {
         val eq = CustomEQ(name = "", bands = SoundAxes.bands(tone), mode = EQMode.GRAPHIC, base = base)
-        startPreview(eq, trim)
+        val sides = listOfNotNull(eq.bands to trim, other?.let { SoundAxes.bands(it.first) to it.second })
+        startPreview(LiveCurve(eq, trim + sharedHeadroom(sides, base), ownHeadroom = false))
     }
 
     /**
@@ -1124,22 +1302,22 @@ class AppModel(private val app: Application) {
         if (factory == null) { endPreview(); applyCustom(id); return }
         val flat = CustomEQ(name = "", bands = ToneEQ.bands(listOf(0.0, 0.0, 0.0)), mode = EQMode.BASIC, base = eq.base)
         val trims = PreferenceSearch.levelTrims(AirohaPEQ.responseDB(eq.bands, PEQFit.grid), AirohaPEQ.responseDB(flat.bands, PEQFit.grid))
-        val next = if (factory) flat to trims.second else eq to trims.first
-        startPreview(next.first, next.second)
+        val shared = sharedHeadroom(listOf(eq.bands to trims.first, flat.bands to trims.second), eq.base)
+        startPreview(if (factory) LiveCurve(flat, trims.second + shared, false) else LiveCurve(eq, trims.first + shared, false))
     }
 
     /** Plays a Tuner curve live (RAM, `0x0E03`) through the same approved path as any custom EQ — not saved to the
      * buds or the library. [stopPreview] puts the previous sound back. False when the earbuds take none now. */
     fun previewTunerLive(eq: CustomEQ): Boolean {
         if (!canWrite(buds.value) || hearingSuspended) return false
-        startPreview(eq, 0.0)
+        startPreview(LiveCurve(eq))
         return true
     }
 
-    private fun startPreview(eq: CustomEQ, trim: Double) {
+    private fun startPreview(curve: LiveCurve) {
         if (preview == null) beforePreview = choice(buds.value)
-        preview = eq to trim
-        send(eq, trim)
+        preview = curve
+        send(curve)
     }
 
     /** Ends a preview and plays what played before it (or what was chosen meanwhile). */
@@ -1321,8 +1499,11 @@ class AppModel(private val app: Application) {
      * What is sent: the factory tuning plus [user] (own bands and the hearing compensation), fitted into ≤ 10 bands,
      * and the master gain that keeps it at the factory tuning's level.
      */
-    /** [trim]: extra master gain (≤ 0), so two A/B variants play equally loud. */
-    private fun curveToSend(user: List<PEQBand>, base: StockCurve?, trim: Double = 0.0): Pair<List<PEQBand>, Double> {
+    /**
+     * [trim]: extra master gain (≤ 0), so two A/B variants play equally loud. [limit]: the music limiter to stay below
+     * (Clean Bass); the master gain goes down as far as that needs.
+     */
+    private fun curveToSend(user: List<PEQBand>, base: StockCurve?, trim: Double = 0.0, limit: Double? = null): Pair<List<PEQBand>, Double> {
         val b = when {
             base != null -> PEQFit.tuned(base, user)
             user.size in 1..AirohaPEQ.MAX_BANDS && user.all { it.isPlainPeaking } -> user
@@ -1330,21 +1511,28 @@ class AppModel(private val app: Application) {
             else -> PEQFit.fit(PEQFit.targetDB(null, user), AirohaPEQ.MAX_BANDS)
         }
         val matched = PEQFit.levelMatchedMaster(b, PEQFit.targetDB(base, user))
-        return b to (matched + minOf(0.0, trim)).coerceIn(AirohaPEQ.MASTER_MIN, AirohaPEQ.MASTER_MAX)
+        val master = (matched + minOf(0.0, trim)).coerceIn(AirohaPEQ.MASTER_MIN, AirohaPEQ.MASTER_MAX)
+        if (limit == null) return b to master
+        return b to (master + MusicHeadroom.trim(b, master, limit)).coerceIn(AirohaPEQ.MASTER_MIN, AirohaPEQ.MASTER_MAX)
     }
 
+    /** [ownHeadroom]: Clean Bass lowers it by what this curve needs; a comparison already holds the shared amount in [trim]. */
+    private data class LiveCurve(val eq: CustomEQ, val trim: Double = 0.0, val ownHeadroom: Boolean = true)
+
+    private fun send(eq: CustomEQ) = send(LiveCurve(eq))
+
     /** Sends the newest curve; while one is in flight only the latest waiting curve is kept. */
-    private fun send(eq: CustomEQ, trim: Double = 0.0) {
+    private fun send(curve: LiveCurve) {
         // re-sent on connect; chips whose EQ format is unknown (Max V3 TB) get presets only, like read-only ones.
         if (!canWrite(buds.value) || !buds.value.allowsCustomEQ) return
         // Not between the steps of a slot write: sent right after it ([slotDone]).
         if (_pendingSlot.value != null) { resendAfterSlot = true; return }
-        queuedCurve = eq to trim
+        queuedCurve = curve
         if (sendJob?.isActive == true) return
         _isSendingCustom.value = true
         sendJob = viewModelScope.launch {
             while (true) {
-                val (next, trim) = queuedCurve ?: break
+                val (next, trim, ownHeadroom) = queuedCurve ?: break
                 queuedCurve = null
                 val base = next.base?.let { _stockCurves.value[it] }
                 if (next.base != null && base == null) {
@@ -1352,7 +1540,8 @@ class AppModel(private val app: Application) {
                         if (buds.value.allowsCustomEQ) R.string.error_stock_pending else R.string.error_stock_unknown)
                 }
                 val extra = hearingBands()
-                val (bands, master) = withContext(Dispatchers.Default) { curveToSend(next.bands + extra, base, trim) }
+                val limit = if (ownHeadroom) headroomLimit() else null
+                val (bands, master) = withContext(Dispatchers.Default) { curveToSend(next.bands + extra, base, trim, limit) }
                 try {
                     try {
                         session.setCustomEQ(bands, master)
@@ -1748,8 +1937,11 @@ class AppModel(private val app: Application) {
 
     private val _undo = MutableStateFlow<UndoOffer?>(null)
     val undoOffer: StateFlow<UndoOffer?> = _undo.asStateFlow()
+    /** The EQ and curve the offer is about: another edit of that EQ ends it ([offerUndoDescribed]). */
+    private var undoWatches: Pair<String, List<PEQBand>>? = null
 
     fun offerUndo(title: String, commit: (() -> Unit)? = null, undo: () -> Unit) {
+        undoWatches = null
         _undo.value?.commit?.invoke()
         val offer = UndoOffer(title, System.currentTimeMillis() + UNDO_MILLIS, undo, commit)
         _undo.value = offer
@@ -1757,6 +1949,7 @@ class AppModel(private val app: Application) {
             delay(UNDO_MILLIS)
             if (_undo.value === offer) {
                 _undo.value = null
+                undoWatches = null
                 offer.commit?.invoke()
             }
         }
@@ -1765,12 +1958,14 @@ class AppModel(private val app: Application) {
     fun performUndo() {
         val offer = _undo.value ?: return
         _undo.value = null
+        undoWatches = null
         offer.undo()
     }
 
     fun dismissUndo() {
         val offer = _undo.value ?: return
         _undo.value = null
+        undoWatches = null
         offer.commit?.invoke()
     }
 
@@ -1959,11 +2154,12 @@ class AppModel(private val app: Application) {
         val s = buds.value
         updateProfile(id) {
             it.copy(presetCount = availablePresets(s).size, hasSlots = s.customSlots != null,
-                detectedModel = detectedModel()?.id, lastSeen = System.currentTimeMillis())
+                detectedModel = detectedModel()?.id, reportedColor = reportedColor(s)?.id ?: it.reportedColor, lastSeen = System.currentTimeMillis())
         }
     }
 
     private fun earbudsGone() {
+        bassFix.disconnected()
         _connectedProfileID.value = null
         _newEarbuds.value = null
         _switchOffer.value = null
@@ -1971,7 +2167,8 @@ class AppModel(private val app: Application) {
     }
 
     /** A slot write, a preview or the hearing test runs for the profile shown: no switching until it is done. */
-    fun isBusyWithEarbuds(): Boolean = _pendingSlot.value != null || preview != null || hearingSuspended
+    fun isBusyWithEarbuds(): Boolean = _pendingSlot.value != null || preview != null || hearingSuspended ||
+        _isWritingColor.value || bassFix.state.value.isWriting
 
     /** The profiles [new] may be assigned to: same chip, same model when both are known; likeliest first. */
     fun profilesFor(new: NewEarbuds): List<DeviceProfile> {
@@ -2083,6 +2280,9 @@ class AppModel(private val app: Application) {
         _customEQs.value = store.load()
         _activeCustomID.value = store.activeID?.takeIf { a -> _customEQs.value.any { it.id == a } }
         _hearing.value = store.hearing
+        _cleanBass.value = store.cleanBass
+        _musicLimit.value = store.musicLimit
+        _bassFixSuggested.value = store.bassFixSuggested
         _stockCurves.value = loadStock()
         _cloneModels.value = loadCloneModels()
         currentProfile()?.let { batteryLog.use("profile:${it.id}", it.bluetoothName) }
@@ -2120,7 +2320,7 @@ class AppModel(private val app: Application) {
         const val MAX_NAME_LENGTH = 40
         const val MAX_EQS = 30
 
-        fun canWrite(s: BudsState) = s.isReady && s.writeAccess != WriteAccess.READ_ONLY
+        fun canWrite(s: BudsState) = s.isReady && s.writeAccess != WriteAccess.READ_ONLY && !s.exclusive
 
         /** The factory presets the buds have: all five on verified chips, else as many as their settings announce. */
         const val NOT_RECOGNISED = "earbuds not recognised yet"
@@ -2146,6 +2346,32 @@ object DemoMode {
     var screenshots = false
     /** Debug: the demo buds answer nothing (`--ez demoSilent true`), to see the "no answer" hint. */
     var silent = false
+    /** Debug: the demo buds are Max V3 TB headphones (`--ez demoMax true`). */
+    var max = false
+}
+
+/** Debug (`--ez demoMax true`): the simulated buds are Max V3 TB headphones (shared/fixtures/stock-presets-ab1562e.json). */
+private object DemoMax {
+    fun apply(buds: DemoBuds, app: Application) {
+        val o = runCatching { app.assets.open("stock-presets-ab1562e.json").use { org.json.JSONObject(it.reader().readText()) } }.getOrNull() ?: return
+        buds.chipName = "AB1562E"
+        buds.firmware = "V151.1.25.1"
+        val keys = o.getJSONObject("nvkeys")
+        // The music limiter as we know it: on, -5 dB (docs/max-v3-bass.md).
+        val limiter = ByteArray(MusicLimiter.LENGTH).also { b ->
+            b[0] = 1
+            val level = (134_217_728 * Math.pow(10.0, -5.0 / 20)).toInt()
+            for (at in listOf(0x44, 0x50)) for (i in 0 until 4) b[at + i] = (level shr (8 * i)).toByte()
+        }
+        // The write path needs real data (known by checksum, not in the repo): a file pushed to the app's folder on an
+        // emulator stands in for it. There is no Bluetooth in demo mode.
+        val real = runCatching { hexBytes(java.io.File(app.getExternalFilesDir(null), "e106.txt").readText().filter(Char::isLetterOrDigit)) }.getOrNull()
+        buds.targets = hexBytes("0000020805070305")
+        for (cup in 0..1) buds.store(MusicLimiter.NVKEY, real ?: limiter, cup)
+        buds.nvkeys = keys.keys().asSequence().associate { it.removePrefix("0x").toInt(16) to hexBytes(keys.getString(it))!! }
+        buds.settings = hexBytes(o.getString("settings"))!!.also { if (it.size > HeadsetColor.SETTING) it[HeadsetColor.SETTING] = 6 }
+        buds.info = buds.info.copyOf().also { it[1] = 0x81.toByte(); it[7] = 0x5B }
+    }
 }
 
 /** Key for the model choice: the chip family ("AB1562AE" from "AB1562AE_Earbuds"), or null without a chip name. */

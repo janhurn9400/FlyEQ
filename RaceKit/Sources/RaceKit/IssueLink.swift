@@ -61,6 +61,33 @@ public struct IssueLink: Sendable {
         return last!
     }
 
+    /// Every "Describe your sound" wish FlyEQ could not read, in one issue: newest first, as many as fit into the link.
+    /// `app`: version and system. The wishes stand in a code block, so nothing in them acts as Markdown or a mention.
+    public static func unreadWishes(_ wishes: [String], app: String, maxLength: Int = maxLength) -> IssueLink {
+        var seen = Set<String>()
+        let lines = wishes.map {
+            $0.replacingOccurrences(of: "`", with: "'").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        }.filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+        func link(_ count: Int) -> IssueLink {
+            let left = lines.count - count
+            let title = "Describe your sound: \(count) \(count == 1 ? "wish" : "wishes") not understood"
+            let body = """
+                **App:** FlyEQ \(app)
+
+                Wishes "Describe your sound" did not understand:
+
+                ```text
+                \(lines.prefix(count).joined(separator: "\n"))
+                ```
+
+                """ + (left > 0 ? "\n\(left) older did not fit into the link.\n" : "")
+            return IssueLink(url: makeURL(title: title, body: body), title: title, body: body, shortened: left > 0)
+        }
+        var count = lines.count
+        while count > 1, link(count).url.absoluteString.count > maxLength { count -= 1 }
+        return link(count)
+    }
+
     static func makeURL(title: String, body: String) -> URL {
         URL(string: "\(newIssue.absoluteString)?title=\(encode(title))&body=\(encode(body))")!
     }

@@ -174,6 +174,8 @@ object PEQSlots {
                 // Old layout (Max V3 TB): approved 2026-12-15 for the function test's save trial.
                 val old = OldLayoutSlots.checkWrite(key, data)
                 if (old is OldLayoutSlots.Verdict.Checked) return old.refusal
+                // Max V3 TB bass fix: approved 2026-12-26, for Android 2026-12-29 (docs/protocol.md).
+                if (key == MusicLimiter.NVKEY) return MusicLimiterFix.checkWrite(data)
                 return "NVKEY 0x%04X not allowed".format(key)
             }
             else -> return "unknown"

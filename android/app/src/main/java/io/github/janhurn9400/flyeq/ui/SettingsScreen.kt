@@ -1,5 +1,10 @@
 package io.github.janhurn9400.flyeq.ui
 
+import io.github.janhurn9400.flyeq.BassFix
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Science
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.cloneModelKey
 import android.content.Intent
@@ -13,6 +18,7 @@ import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.SpatialAudio
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.SettingsSuggest
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.automirrored.rounded.List
@@ -104,22 +110,22 @@ enum class SettingsPage(val title: Int, val icon: ImageVector) {
     NOISE(R.string.section_noise, Icons.Rounded.GraphicEq),
     PLAYBACK(R.string.section_playback, Icons.Rounded.PlayArrow),
     CONTROLS(R.string.section_controls, Icons.Rounded.TouchApp),
-    SPATIAL(R.string.section_spatial, Icons.Rounded.SpatialAudio),
     /** Read only: what the buds report beyond the options FlyEQ can change. */
     MORE(R.string.extra_page, Icons.AutoMirrored.Rounded.List),
-    /** The Describe-your-sound feature's own settings (replay the intro, local history of wishes). Lives under Sound. */
-    DESCRIBE(R.string.describe_your_sound, Icons.Rounded.AutoAwesome),
+    /** The history and intro of "Describe your sound". Opened from the Sound section. */
+    DESCRIBE(R.string.ds_history, Icons.Rounded.History),
     APPEARANCE(R.string.appearance, Icons.Rounded.Palette),
     TRANSFER(R.string.transfer_title, Icons.Rounded.SwapHoriz),
     UPDATES(R.string.section_updates, Icons.Rounded.SystemUpdate),
+    /** Only for the Max V3 TB: headphone colour and bass fix (with Clean Bass), same place as on the iPhone. */
+    ADVANCED(R.string.advanced_settings, Icons.Rounded.Science),
     ABOUT(R.string.about_buds, Icons.Rounded.Info);
 
     /** The page has something to show for these buds (the buds' groups hide while they report none of their options). */
     fun shows(buds: BudsState, model: AppModel) = when (this) {
         NOISE -> buds.shows(model, BudsOption.ANC_FILTER, BudsOption.CONVERSATION_AWARENESS, BudsOption.WIND_NOISE, BudsOption.WIND_SENSITIVITY)
-        PLAYBACK -> buds.shows(model, BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE)
+        PLAYBACK -> buds.shows(model, BudsOption.WEAR_DETECTION, BudsOption.GAME_MODE, BudsOption.HEAD_TRACKING)
         CONTROLS -> buds.shows(model, BudsOption.PRESS_SENSITIVITY_LEFT, BudsOption.PRESS_SENSITIVITY_RIGHT, BudsOption.PRESS_TIMING, BudsOption.END_CALL)
-        SPATIAL -> buds.shows(model, BudsOption.HEAD_TRACKING)
         MORE -> buds.extraReadings().isNotEmpty()
         else -> true
     }
@@ -134,47 +140,74 @@ enum class SettingsPage(val title: Int, val icon: ImageVector) {
 fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onOpen: (SettingsPage) -> Unit,
                    onHearing: (adjust: Boolean) -> Unit, onFindSound: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
+    val connectedID by model.connectedProfileID.collectAsStateWithLifecycle()
+    val current by model.currentProfileID.collectAsStateWithLifecycle()
+    // Another profile shown while other earbuds are connected: their settings would be the wrong ones.
+    val otherShown = connectedID != null && connectedID != current
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val context = LocalContext.current
+    val experimental = hasBassLimiter(model)
 
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
             colors = barColors(),
             title = { Text(stringResource(R.string.tab_settings)) },
-            actions = { LogAction(onShowLog) },
             scrollBehavior = scroll,
         )
         LazyColumn(
             contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (!buds.isReady) item { Footer(stringResource(R.string.not_connected_footer)) }
-            // Not an EQ: the result is worked into every EQ automatically, so it lives here.
-            item { HearingSection(model, buds, onHearing, onFindSound) }
-            // "Describe your sound" is about the sound, so its settings sit with Sound (mirrors the iPhone/Mac layout).
-            item { Section(null) { PageRow(SettingsPage.DESCRIBE, onOpen) } }
-            val budsPages = listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.SPATIAL, SettingsPage.MORE)
-                .filter { it.shows(buds, model) }
-            if (budsPages.isNotEmpty()) item {
-                Section(stringResource(R.string.section_earbuds)) {
-                    Column { budsPages.forEach { PageRow(it, onOpen) } }
+            item(key = "sound") { HearingSection(model, buds, onHearing, onFindSound) { onOpen(SettingsPage.DESCRIBE) } }
+            item(key = "buds") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (otherShown) OtherProfileCard(model)
+                    Section(stringResource(R.string.section_earbuds)) {
+                        Column {
+                            if (!otherShown) listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.MORE)
+                                .filter { it.shows(buds, model) }.forEach { PageRow(it, onOpen) }
+                            PageRow(SettingsPage.ABOUT, onOpen)
+                        }
+                    }
+                    if (!buds.isReady && !otherShown) Footer(stringResource(R.string.not_connected_footer))
+                    if (BudsOption.entries.any { !OutgoingGuard.isApproved(it) }) Footer(stringResource(R.string.locked_footer))
                 }
             }
-            item {
+            item(key = "app") {
                 Section(stringResource(R.string.section_app)) {
                     Column {
                         PageRow(SettingsPage.APPEARANCE, onOpen)
                         PageRow(SettingsPage.TRANSFER, onOpen)
-                        PageRow(SettingsPage.UPDATES, onOpen)
                         // Per-app language is a system page from Android 13 on; Android 12 follows the system language.
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ListItem(
                             onClick = { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
-                            supportingContent = { Text(stringResource(R.string.language_detail)) },
                             leadingContent = { Icon(Icons.Rounded.Translate, null) },
                             trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
                             colors = transparentItem(),
                         ) { Text(stringResource(R.string.language)) }
+                        if (experimental) PageRow(SettingsPage.ADVANCED, onOpen)
+                    }
+                }
+            }
+            item(key = "about") {
+                Section(stringResource(R.string.section_about_flyeq)) {
+                    Column {
+                        InfoRow(R.string.info_app_version, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                        // The first-launch setup with its intro, again. Nothing is reset.
+                        val showSetup = LocalShowSetup.current
+                        ListItem(
+                            onClick = showSetup,
+                            leadingContent = { Icon(Icons.Rounded.AutoAwesome, null) },
+                            colors = transparentItem(),
+                        ) { Text(stringResource(R.string.show_setup_again)) }
+                        ListItem(
+                            onClick = onShowLog,
+                            leadingContent = { Icon(Icons.Rounded.Terminal, null) },
+                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                            colors = transparentItem(),
+                        ) { Text(stringResource(R.string.debug_log)) }
+                        PageRow(SettingsPage.UPDATES, onOpen)
                         ListItem(
                             onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) } },
                             leadingContent = { Icon(Icons.Rounded.Code, null) },
@@ -182,12 +215,6 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                             colors = transparentItem(),
                         ) { Text(stringResource(R.string.about_github)) }
                     }
-                }
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Section(null) { PageRow(SettingsPage.ABOUT, onOpen) }
-                    if (BudsOption.entries.any { !OutgoingGuard.isApproved(it) }) Footer(stringResource(R.string.locked_footer))
                 }
             }
         }
@@ -208,7 +235,7 @@ private fun PageRow(page: SettingsPage, onOpen: (SettingsPage) -> Unit) {
 /** One settings page over the tabs, with the lifting top bar of the other pages. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, onShowLog: () -> Unit, onScanTransfer: () -> Unit) {
+fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, onScanTransfer: () -> Unit, onOpen: (String) -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val connection by model.connection.collectAsStateWithLifecycle()
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -228,9 +255,16 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                             OptionSwitch(model, buds, BudsOption.GAME_MODE, R.string.option_game_mode, R.string.option_game_mode_detail)
                         }
                     }
+                    if (buds.shows(model, BudsOption.HEAD_TRACKING)) {
+                        Spacer(Modifier.height(12.dp))
+                        Section(stringResource(R.string.section_spatial)) {
+                            ChoiceRow(model, buds, BudsOption.HEAD_TRACKING, R.string.option_head_tracking, R.string.option_head_tracking_detail,
+                                listOf(1 to R.string.head_off, 2 to R.string.head_dynamic, 3 to R.string.head_fixed))
+                        }
+                    }
                 }
                 SettingsPage.NOISE -> item {
-                    Section(stringResource(R.string.section_mics)) {
+                    Section(null) {
                         Column {
                             if (buds.shows(model, BudsOption.ANC_FILTER)) {
                                 ChoiceRow(model, buds, BudsOption.ANC_FILTER, R.string.option_anc_filter, R.string.option_anc_filter_detail,
@@ -261,13 +295,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 }
                             }
                         }
-                        Footer(stringResource(R.string.controls_footer))
-                    }
-                }
-                SettingsPage.SPATIAL -> item {
-                    Section(null) {
-                        ChoiceRow(model, buds, BudsOption.HEAD_TRACKING, R.string.option_head_tracking, R.string.option_head_tracking_detail,
-                            listOf(1 to R.string.head_off, 2 to R.string.head_dynamic, 3 to R.string.head_fixed))
+                        if (!model.isHeadphones()) Footer(stringResource(R.string.controls_footer))
                     }
                 }
                 SettingsPage.MORE -> {
@@ -302,19 +330,21 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                     item { Footer(stringResource(R.string.transfer_footer)) }
                 }
                 SettingsPage.UPDATES -> item { UpdateSection(title = false) }
-                SettingsPage.ABOUT -> item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsPage.ADVANCED -> item { ExperimentalSection(model, onOpen) }
+                SettingsPage.ABOUT -> {
+                    item {
                         Section(null) {
                             Column {
-                                val device = when (val c = connection) {
+                                val profile = model.currentProfile()
+                                InfoRow(R.string.info_device, profile?.name ?: when (val c = connection) {
                                     is Connection.Ready -> c.name
                                     is Connection.Connecting -> c.name
                                     is Connection.Reconnecting -> c.name
                                     else -> null
-                                }
-                                InfoRow(R.string.info_device, device)
-                                InfoRow(R.string.info_chip, buds.chip?.name)
-                                InfoRow(R.string.info_firmware, buds.chip?.firmware)
+                                })
+                                // Not connected (or other earbuds are): what the profile remembers.
+                                InfoRow(R.string.info_chip, buds.chip?.name ?: profile?.chip)
+                                InfoRow(R.string.info_firmware, buds.chip?.firmware ?: profile?.firmware)
                                 buds.buildInfo?.summary?.takeIf(String::isNotEmpty)?.let { InfoRow(R.string.info_firmware_build, it) }
                                 if (buds.isReady) {
                                     // The codec answer is only valid while audio plays, so ask again now and then.
@@ -327,42 +357,100 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                         }
                                     }
                                     InfoRow(R.string.info_audio, buds.audioLink?.summary ?: stringResource(R.string.info_audio_idle))
+                                    InfoRow(R.string.info_connection, stringResource(R.string.info_connection_rfcomm))
                                 }
-                                InfoRow(R.string.info_app_version, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                                 InfoRow(R.string.info_access, if (!buds.isReady) null else stringResource(when (buds.writeAccess) {
                                     WriteAccess.VERIFIED -> R.string.access_verified
-                                    WriteAccess.EXPERIMENTAL -> R.string.access_experimental
+                                    WriteAccess.EXPERIMENTAL ->
+                                        if (CloneModels.model(model.myModel())?.liveEQ == true) R.string.access_supported else R.string.access_experimental
                                     WriteAccess.READ_ONLY -> R.string.access_read_only
                                 }))
                                 // Always offered: besides the diagnostics report, the gallery's "My earbuds" filter goes by the model.
                                 if (buds.isReady) cloneModelKey(buds.chip?.name)?.let { key ->
                                     Box(Modifier.padding(16.dp, 8.dp)) { ModelPicker(model, key, CloneModels.candidates(buds.chip?.name), model.detectedModel()) }
                                 }
-                                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                                if (buds.isReady || model.isDemo) DiagnosticsRow(model, enabled = buds.isReady)
+                                DiagnosticsRow(model, enabled = buds.isReady)
+                                if (!buds.isReady) UnknownDevicesRow(model)
                                 // Earbuds not verified yet: the guided test (same steps and report as on iOS and the Mac).
                                 if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED) FunctionTestRow(model)
-                                else UnknownDevicesRow(model)
-                                // The first-launch setup with its intro, again. Nothing is reset.
-                                val showSetup = LocalShowSetup.current
-                                ListItem(
-                                    onClick = showSetup,
-                                    leadingContent = { Icon(Icons.Rounded.AutoAwesome, null) },
-                                    colors = transparentItem(),
-                                ) { Text(stringResource(R.string.show_setup_again)) }
-                                ListItem(
-                                    onClick = onShowLog,
-                                    leadingContent = { Icon(Icons.Rounded.Terminal, null) },
-                                    colors = transparentItem(),
-                                ) { Text(stringResource(R.string.debug_log)) }
                             }
                         }
-                        if (BudsOption.entries.any { !OutgoingGuard.isApproved(it) }) Footer(stringResource(R.string.locked_footer))
                     }
+                    if (buds.isReady && buds.writeAccess != WriteAccess.VERIFIED && model.mightBeHR(buds.chip?.name)) item { HRCheck(model) }
                 }
             }
         }
     }
+}
+
+/** Settings › Experimental Settings: headphone colour and bass fix; the warning comes before the fix's page. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ExperimentalSection(model: AppModel, onOpen: (String) -> Unit) {
+    var warns by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Section(null) {
+            ListItem(
+                onClick = { onOpen("headcolor") },
+                leadingContent = { Icon(Icons.Rounded.Palette, null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                colors = transparentItem(),
+            ) { Text(stringResource(R.string.cw_title)) }
+        }
+        Footer(stringResource(R.string.exp_footer_color))
+        Spacer(Modifier.height(8.dp))
+        Section(null) {
+            ListItem(
+                onClick = { if (model.bassFix.isUnlocked) onOpen("bassfix") else warns = true },
+                leadingContent = { Icon(Icons.Rounded.Science, null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                colors = transparentItem(),
+            ) { Text(stringResource(R.string.bf_entry)) }
+        }
+        Footer(stringResource(R.string.exp_footer_fix))
+    }
+    if (warns) BassFixWarning(onDismiss = { warns = false }) { warns = false; model.bassFix.unlock(); onOpen("bassfix") }
+}
+
+/** The pages behind Experimental Settings: "headcolor", "bassfix" and its log "bassfix:log". */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExperimentalPageScreen(model: AppModel, page: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    val buds by model.buds.collectAsStateWithLifecycle()
+    val fix by model.bassFix.state.collectAsStateWithLifecycle()
+    val sessionLog by model.log.collectAsStateWithLifecycle()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    var rereads by remember { mutableStateOf(false) }
+    var everything by remember { mutableStateOf(false) }
+    // While a write runs the page stays: it says when both ear cups are done.
+    androidx.activity.compose.BackHandler(enabled = fix.isWriting) {}
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // The card with the button gets shorter when the write starts and longer with its result: keep it in view.
+    LaunchedEffect(fix.isWriting, fix.outcome) {
+        if (page == "bassfix" && (fix.isWriting || fix.outcome != null)) {
+            list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "flash" }?.let { list.animateScrollToItem(it.index) }
+        }
+    }
+    if (page == "bassfix") BassFixPageEffects(model, fix, buds.isReady)
+    Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection), containerColor = Color.Transparent,
+        topBar = {
+            BackTopBar(stringResource(when (page) { "headcolor" -> R.string.cw_title; "bassfix:log" -> R.string.bf_log; else -> R.string.bf_title }),
+                onBack = { if (!fix.isWriting) onBack() }, scroll)
+        }) { padding ->
+        LazyColumn(
+            state = list,
+            contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            when (page) {
+                "headcolor" -> item { HeadphonesColorPage(model) }
+                "bassfix:log" -> limiterLogPage(BassFix.log(fix.steps, sessionLog, everything), everything) { everything = it }
+                else -> bassFixPage(model, fix, buds.isReady, onLog = { onOpen("bassfix:log") }, onRereadWarning = { rereads = true })
+            }
+        }
+    }
+    if (rereads) BassFixWarning(onDismiss = { rereads = false }, onAccept = null)
 }
 
 const val REPO_URL = "https://github.com/janhurn9400/FlyEQ"
@@ -402,10 +490,10 @@ fun DiagnosticsRow(model: AppModel, enabled: Boolean) {
 }
 
 @Composable
-fun transparentItem() = ListItemDefaults.colors(containerColor = Color.Transparent)
+fun transparentItem() = ListItemDefaults.colors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
 
 @Composable
-private fun Footer(text: String) {
+internal fun Footer(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp))
 }
@@ -564,8 +652,8 @@ private fun TransferSection(model: AppModel, onScan: () -> Unit) {
                 colors = transparentItem(),
             ) { Text(stringResource(R.string.transfer_receive)) }
             ExpressiveMenu(menu, { menu = false }, listOf(listOf(
-                MenuAction(stringResource(R.string.import_paste), Icons.Rounded.ContentPaste) { pasteLink() },
                 MenuAction(stringResource(R.string.import_scan), Icons.Rounded.QrCodeScanner, onClick = onScan),
+                MenuAction(stringResource(R.string.import_paste), Icons.Rounded.ContentPaste) { pasteLink() },
                 MenuAction(stringResource(R.string.import_file), Icons.Rounded.Folder) { file.launch(arrayOf("*/*")) },
             )), offset = androidx.compose.ui.unit.DpOffset(56.dp, 0.dp))
         }

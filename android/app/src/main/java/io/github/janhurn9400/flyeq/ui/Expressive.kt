@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.DropdownMenuGroup
@@ -28,6 +30,8 @@ class MenuAction(
     val icon: ImageVector? = null,
     val enabled: Boolean = true,
     val selected: Boolean? = null,
+    /** Opens another menu in its place. */
+    val opens: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -64,6 +68,7 @@ fun ExpressiveMenu(
                         leadingIcon = icon, enabled = action.enabled,
                     ) else DropdownMenuItem(
                         onClick = onClick, text = text, shape = shapes.shape, leadingIcon = icon, enabled = action.enabled,
+                        trailingContent = if (action.opens) { { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) } } else null,
                     )
                 }
             }

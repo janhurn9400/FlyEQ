@@ -85,6 +85,15 @@ class PresetTheme(val name: Int, val colors: List<Color>, val ink: Color, val pl
 
 fun baseColor(dark: Boolean) = if (dark) Color(0xFF12121C) else Color(0xFFF2F2F7)
 
+/** The aura behind a sheet (iOS: GlassAuraBackground): faint, under a bright or dark veil so text stays readable. */
+fun DrawScope.drawVeiledBlobs(theme: PresetTheme, t: Double, dark: Boolean, base: Boolean = true, more: Float = 0f) {
+    drawBlobs(theme, t, dark, base)
+    if (theme.plainDark != null) return
+    // The blobs reach past the content (under the navigation bar), so the veil does too; the sheet clips both.
+    drawRect(if (dark) Color.Black.copy(alpha = 0.7f - more) else Color.White.copy(alpha = 0.8f - more),
+        topLeft = Offset(-size.width, -size.height), size = Size(size.width * 3, size.height * 3))
+}
+
 /** Five soft colour blobs, each on its own slow Lissajous path (iOS: AuraBlobs). `t` moves them. */
 fun DrawScope.drawBlobs(theme: PresetTheme, t: Double, dark: Boolean, base: Boolean = true) {
     // Plain card: only its own light or dark base, no aura.

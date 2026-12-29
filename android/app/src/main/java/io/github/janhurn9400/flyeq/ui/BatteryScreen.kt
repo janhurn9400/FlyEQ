@@ -215,7 +215,7 @@ fun BatteryScreen(model: AppModel, onBack: () -> Unit) {
                         val now = System.currentTimeMillis() / 1000.0
                         val since = now - ChartRange.entries[range].seconds
                         val points = remember(history, range) { history.chartSamples(since) }
-                        if (points.isEmpty()) {
+                        if (points.size < 2) {
                             Text(stringResource(R.string.battery_no_readings), color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(vertical = 40.dp).align(Alignment.CenterHorizontally))
                         } else {

@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.foundation.selection.toggleable
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.flyEQUpdater
@@ -109,7 +110,8 @@ import io.github.janhurn9400.flyeq.race.WriteAccess
 /** Quick settings: connection, battery, noise control and the most used switches (as the iPhone "Overview"). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission: () -> Unit, onShowLog: () -> Unit, onBattery: () -> Unit) {
+fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission: () -> Unit, onBattery: () -> Unit, onExperimental: () -> Unit,
+                   bottomInset: androidx.compose.ui.unit.Dp = 0.dp) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val connection by model.connection.collectAsStateWithLifecycle()
     val shows by model.showsConnected.collectAsStateWithLifecycle()
@@ -117,6 +119,9 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
     val connectedID by model.connectedProfileID.collectAsStateWithLifecycle()
     // The connected earbuds' controls only for their own profile (another profile shown, or new earbuds not added).
     val otherShown = newEarbuds != null || (connectedID != null && !shows)
+    val profiles by model.profiles.collectAsStateWithLifecycle()
+    val noEarbuds = profiles.isEmpty() && newEarbuds == null && connection !is Connection.Ready
+    val suggestsFix = suggestsBassFix(model)
     val updater = androidx.compose.ui.platform.LocalContext.current.flyEQUpdater
     val update by updater.state.collectAsStateWithLifecycle()
     val skipped by updater.dismissed.collectAsStateWithLifecycle()
@@ -139,7 +144,6 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                     Text(stringResource(R.string.demo_badge), style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(end = 4.dp))
                 }
-                LogAction(onShowLog)
             },
             scrollBehavior = scroll,
         )
@@ -150,7 +154,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
             indicator = { PullToRefreshDefaults.LoadingIndicator(pull, refreshing, Modifier.align(Alignment.TopCenter)) },
         ) {
             LazyColumn(
-                contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
+                contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp + bottomInset),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -158,19 +162,22 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                 item { StatusCard(model, connection, buds, onRequestPermission) }
                 if (newEarbuds != null) item { NewEarbudsCard(model) }
                 if (otherShown && newEarbuds == null) item { OtherProfileCard(model) }
-                if (!otherShown) item {
+                if (suggestsFix) item(key = "bass-fix") { BassFixSuggestion(model, onExperimental, Modifier.animateItem()) }
+                // No profile and no earbuds yet: what to do, instead of empty controls.
+                if (noEarbuds) item { NoEarbudsCard() }
+                if (!otherShown && !noEarbuds) item {
                     Section(stringResource(R.string.section_battery)) {
                         Column {
-                            BatteryRow(buds.battery, model.isHeadphones())
+                            BatteryRow(buds.battery, model.isHeadphones(), rememberBudsColor(model))
                             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                             BatteryRemainingRow(model, onBattery)
                         }
                     }
                 }
-                if (!otherShown) item { NoiseSection(model, buds) }
-                if (!otherShown) item {
+                if (!otherShown && !noEarbuds) item { NoiseSection(model, buds) }
+                if (!otherShown && !noEarbuds) item {
                     Section(null) {
-                        OptionSwitch(model, buds, BudsOption.GAME_MODE, R.string.option_game_mode, R.string.option_game_mode_detail)
+                        OptionSwitch(model, buds, BudsOption.GAME_MODE, R.string.option_game_mode)
                     }
                 }
             }
@@ -190,6 +197,23 @@ fun statusText(c: Connection, buds: BudsState): String = when (c) {
         else buds.chip?.let { stringResource(R.string.status_connected_chip, it.shortName) }
             ?: stringResource(R.string.status_connected)
     is Connection.Reconnecting -> stringResource(R.string.status_reconnecting)
+}
+
+/** No earbuds were added yet (iOS: NoEarbudsCard). */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NoEarbudsCard() {
+    Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(64.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Earbuds, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Text(stringResource(R.string.setup_earbuds), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.no_earbuds_detail), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
 }
 
 /** Earbuds in a Material shape; it turns slowly and a loading indicator morphs beside it while not connected. */
@@ -244,7 +268,7 @@ private fun StatusCard(model: AppModel, c: Connection, buds: BudsState, onReques
                             }
                         }
                     }
-                    Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SwapText(status, status, style = MaterialTheme.typography.bodyMedium)
                 }
                 AnimatedVisibility(c is Connection.Connecting || c is Connection.Searching || c is Connection.Reconnecting || c == Connection.Starting,
                     enter = popIn(), exit = popOut()) {
@@ -265,14 +289,14 @@ private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermi
         c is Connection.Ready && buds.chipUnknown -> Icons.Rounded.Lock to stringResource(R.string.notice_read_only_unknown)
         c is Connection.Ready && chip != null && buds.writeAccess == WriteAccess.READ_ONLY ->
             Icons.Rounded.Lock to stringResource(R.string.notice_read_only, chip.shortName)
-        c is Connection.Ready && chip != null && buds.writeAccess == WriteAccess.EXPERIMENTAL ->
+        c is Connection.Ready && chip != null && buds.writeAccess == WriteAccess.EXPERIMENTAL && !model.modelHasLiveEQ() ->
             Icons.Rounded.Science to stringResource(R.string.notice_experimental, chip.shortName)
         c == Connection.NoPermission -> null to stringResource(R.string.hint_permission)
         c == Connection.BluetoothOff -> null to stringResource(R.string.hint_bluetooth_off)
         c == Connection.Searching || c is Connection.Reconnecting -> null to stringResource(R.string.hint_searching)
-        else -> return
+        else -> null to null
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (text != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.tertiary)
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -283,8 +307,6 @@ private fun Hint(model: AppModel, c: Connection, buds: BudsState, onRequestPermi
     val offersUnknown by model.offersUnknownReport.collectAsStateWithLifecycle()
     if (offersUnknown && c !is Connection.Ready) UnknownDevicesOffer(model)
     // Other earbuds: a read-only report helps to unlock them (GitHub issue).
-    // Unverified buds whose chip name and SDP cache fit an HR build (BullSuper app, AT commands): offer the check.
-    if (c is Connection.Ready && !buds.isSilent && buds.writeAccess != WriteAccess.VERIFIED && model.mightBeHR(buds.chip?.name)) HRCheck(model)
     if (c is Connection.Ready && !buds.isSilent && buds.writeAccess != WriteAccess.VERIFIED) {
         val chip = buds.chip?.name
         cloneModelKey(chip)?.let { ModelPicker(model, it, CloneModels.candidates(chip), model.detectedModel()) }
@@ -310,11 +332,17 @@ fun Section(title: String?, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BatteryRow(battery: Battery?, headphones: Boolean) {
+private fun BatteryRow(battery: Battery?, headphones: Boolean, color: io.github.janhurn9400.flyeq.race.HeadsetColor?) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         if (headphones) {
             // Over-ear headphones report their one battery in the right slot (Max V3 TB, checked against macOS).
-            BatteryGauge(stringResource(R.string.battery_headphones), battery?.right, null)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AnimatedVisibility(color != null, enter = popIn(), exit = popOut()) {
+                    // As tall as the ring next to it.
+                    if (color != null) HeadphonesPicture(color, Modifier.size(62.dp, 68.dp))
+                }
+                BatteryGauge(stringResource(R.string.battery_headphones), battery?.right, null)
+            }
         } else {
             BatteryGauge(stringResource(R.string.battery_left), battery?.left, null)
             BatteryGauge(stringResource(R.string.battery_right), battery?.right, null)
@@ -438,12 +466,8 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
                     }
                 }
             }
-            Text(
-                current?.let { stringResource(it.title()) } ?: "–",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
-            )
+            SwapText(current?.let { stringResource(it.title()) } ?: "–", current,
+                Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), style = MaterialTheme.typography.labelLarge)
             AnimatedVisibility(current == NoiseControl.ANC, enter = expandIn(), exit = collapseOut()) {
                 Column(Modifier.padding(top = 8.dp)) {
                     Row(Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)) {
@@ -474,14 +498,14 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
                 }
             }
             Spacer(Modifier.height(4.dp))
-            OptionSwitch(model, buds, BudsOption.CONVERSATION_AWARENESS, R.string.option_conversation, R.string.option_conversation_detail)
+            OptionSwitch(model, buds, BudsOption.CONVERSATION_AWARENESS, R.string.option_conversation)
         }
     }
 }
 
 /** An on/off setting as a list row with a switch; disabled while another setting is being written. */
 @Composable
-fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: Int, detail: Int) {
+fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: Int, detail: Int? = null) {
     val pending by model.pendingOption.collectAsStateWithLifecycle()
     val shown = model.shownValue(option, buds, pending)
     val on = shown?.let { it == option.onValue }
@@ -491,7 +515,7 @@ fun OptionSwitch(model: AppModel, buds: BudsState, option: BudsOption, title: In
     val enabled = model.optionWritable(option, buds) && on != null
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     ListItem(
-        supportingContent = { Text(stringResource(detail)) },
+        supportingContent = detail?.let { { Text(stringResource(it)) } },
         trailingContent = {
             // The row is the control (as in the system settings): the switch only shows the state.
             Switch(

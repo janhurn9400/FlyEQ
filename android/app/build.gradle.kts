@@ -67,6 +67,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // Debug builds only: the shared fixtures, for the demo headphones (`--ez demoMax true`).
+    sourceSets.getByName("debug").assets.directories.add("../../shared/fixtures")
     androidResources {
         localeFilters += listOf("en", "de")
     }

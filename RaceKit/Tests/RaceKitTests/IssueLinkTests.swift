@@ -47,6 +47,19 @@ import Testing
         #expect(decoded.unknownDevices?.devices.first?.services?.first?.characteristics.isEmpty == true)
     }
 
+    /// All unread wishes in one issue: once each, on one line, nothing that breaks out of the code block.
+    @Test func unreadWishesInOneIssue() {
+        let link = IssueLink.unreadWishes(["mach es\nflauschiger", "```@someone", "Mach es flauschiger", " "], app: "1.0 (1), Test")
+        #expect(link.title == "Describe your sound: 2 wishes not understood")
+        #expect(link.body == "**App:** FlyEQ 1.0 (1), Test\n\nWishes \"Describe your sound\" did not understand:\n\n```text\nmach es flauschiger\n'''@someone\n```\n")
+        #expect(!link.shortened)
+        #expect(Self.query(link)["body"] == link.body)
+        let many = IssueLink.unreadWishes((0..<60).map { "\($0) " + String(repeating: "schön ", count: 30) }, app: "1.0 (1), Test")
+        #expect(many.shortened)
+        #expect(many.url.absoluteString.count <= IssueLink.maxLength)
+        #expect(many.body.contains("\n0 schön") && many.body.contains("older did not fit"))
+    }
+
     @Test func encodesLikeAndroid() {
         #expect(IssueLink.encode("a b&c/ä?#=\n`") == "a%20b%26c%2F%C3%A4%3F%23%3D%0A%60")
     }

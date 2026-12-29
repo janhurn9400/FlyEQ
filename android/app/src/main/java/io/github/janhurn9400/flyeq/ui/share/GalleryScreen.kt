@@ -1,5 +1,9 @@
 package io.github.janhurn9400.flyeq.ui.share
 
+import io.github.janhurn9400.flyeq.ui.MenuAction
+import io.github.janhurn9400.flyeq.ui.ExpressiveMenu
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material3.IconButton
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -124,7 +128,7 @@ private object GalleryLoader {
             c.setRequestProperty("User-Agent", "FlyEQ")
             try {
                 check(c.responseCode == 200)
-                val data = c.inputStream.use { it.readNBytes(PresetGallery.MAX_FILE_SIZE + 1) }
+                val data = c.inputStream.use { it.readUpTo(PresetGallery.MAX_FILE_SIZE + 1) }
                 val gallery = PresetGallery.parse(data)
                 runCatching { cache(context).writeBytes(data) }
                 State.Loaded(gallery, offline = false)
@@ -151,6 +155,8 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
     var bestMatch by remember { mutableStateOf(ui.getBoolean("gallery.bestMatch", false)) }
     // Every EQ, or only those made on the user's model or on the same factory tuning.
     var mineOnly by remember { mutableStateOf(ui.getBoolean("gallery.mine", false)) }
+    var filter by remember { mutableStateOf(false) }
+    fun showMine(on: Boolean) { mineOnly = on; ui.edit().putBoolean("gallery.mine", on).apply() }
     val picked by model.cloneModels.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
     val myModel = remember(picked, buds.chip) { model.myModel() }
@@ -162,7 +168,18 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
 
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection), containerColor = Color.Transparent,
-        topBar = { BackTopBar(stringResource(R.string.gallery_title), onBack, scroll) }) { padding ->
+        topBar = { BackTopBar(stringResource(R.string.gallery_title), onBack, scroll) {
+            Box {
+                IconButton({ filter = true }) {
+                    Icon(Icons.Rounded.FilterList, stringResource(R.string.gallery_filter),
+                        tint = if (mineOnly) MaterialTheme.colorScheme.primary else androidx.compose.material3.LocalContentColor.current)
+                }
+                ExpressiveMenu(filter, { filter = false }, listOf(listOf(
+                    MenuAction(stringResource(R.string.gallery_all), Icons.Rounded.GridView, selected = !mineOnly) { showMine(false) },
+                    MenuAction(stringResource(R.string.gallery_my_earbuds), io.github.janhurn9400.flyeq.ui.budsIcon(model), selected = mineOnly) { showMine(true) },
+                )))
+            }
+        } }) { padding ->
         when (val s = state) {
             GalleryLoader.State.Loading -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { LoadingIndicator() }
             GalleryLoader.State.Failed -> Column(Modifier.fillMaxSize().padding(padding).padding(32.dp), Arrangement.Center,
@@ -214,13 +231,6 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                             }
                         }
                     }
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Box(contentAlignment = Alignment.CenterStart) { FilterChip(mineOnly, {
-                            mineOnly = !mineOnly
-                            ui.edit().putBoolean("gallery.mine", mineOnly).apply()
-                        }, { Text(stringResource(R.string.gallery_my_earbuds)) },
-                            leadingIcon = { Icon(if (mineOnly) Icons.Rounded.Check else io.github.janhurn9400.flyeq.ui.budsIcon(model), null, Modifier.size(18.dp)) }) }
-                    }
                     if (bestMatch && mine == null) item(span = { GridItemSpan(maxLineSpan) }) {
                         FindMySoundHint(onFindSound)
                     }
@@ -228,7 +238,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                         io.github.janhurn9400.flyeq.ui.ModelQuestion(model)
                     }
                     if (mineOnly) item(span = { GridItemSpan(maxLineSpan) }) {
-                        MineHint(CloneModels.model(myModel), stock.isEmpty())
+                        MineHint(CloneModels.model(myModel), stock.isEmpty()) { showMine(false) }
                     }
                     if (s.offline) item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.gallery_offline), style = MaterialTheme.typography.labelMedium,
@@ -328,15 +338,17 @@ private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, mine: Bool
  * takes the same model or exactly the same factory tuning.
  */
 @Composable
-private fun MineHint(mine: CloneModel?, noTuning: Boolean) {
+private fun MineHint(mine: CloneModel?, noTuning: Boolean, onShowAll: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = paneColor())) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(io.github.janhurn9400.flyeq.ui.budsIcon(mine), null, tint = MaterialTheme.colorScheme.primary)
-            Text(when {
+            Column { Text(when {
                 mine != null -> stringResource(R.string.gallery_mine_model, mine.name)
                 noTuning -> stringResource(R.string.gallery_mine_connect)
                 else -> stringResource(R.string.gallery_mine_tuning)
             }, style = MaterialTheme.typography.bodyMedium)
+                TextButton(onShowAll, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.gallery_show_all)) }
+            }
         }
     }
 }
@@ -361,7 +373,6 @@ fun GalleryEntryRow(onOpen: () -> Unit) {
     ListItem(
         onClick = onOpen,
         leadingContent = { Icon(Icons.Rounded.GridView, null) },
-        supportingContent = { Text(stringResource(R.string.gallery_entry_detail)) },
         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
         colors = transparentItem(),
     ) { Text(stringResource(R.string.gallery_title)) }
@@ -392,4 +403,16 @@ fun GallerySubmitDialog(preset: SharedPreset, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
+}
+
+/** `InputStream.readNBytes` exists only from Android 13 on. */
+private fun java.io.InputStream.readUpTo(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (out.size() < limit) {
+        val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
 }

@@ -1,7 +1,7 @@
 import RaceKit
 import SwiftUI
 
-/// Settings › Advanced Settings › "Headphone Color": writes the real colour into a Max V3 TB whose maker stored a wrong
+/// Settings › Experimental Settings › "Headphone Color": writes the real colour into a Max V3 TB whose maker stored a wrong
 /// one, so that iPhone and Mac show the right picture too. Only the USB-C colours (`HeadsetColor.canChange`).
 struct HeadphonesColorEntry: View {
     @Environment(AppModel.self) private var model

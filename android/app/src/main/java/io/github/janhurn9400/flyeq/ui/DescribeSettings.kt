@@ -1,5 +1,15 @@
 package io.github.janhurn9400.flyeq.ui
 
+import io.github.janhurn9400.flyeq.race.IssueLink
+import io.github.janhurn9400.flyeq.BuildConfig
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Feedback
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.animation.AnimatedVisibility
+import android.net.Uri
+import androidx.compose.ui.res.stringResource
+import io.github.janhurn9400.flyeq.R
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,11 +51,60 @@ fun DescribeSettingsSection() {
     var keep by remember { mutableStateOf(DescribeHistory.keeps(context)) }
     var entries by remember { mutableStateOf(DescribeHistory.all(context)) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Section("Introduction") {
+    val misses = entries.filter { !it.understood }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Section(null) {
+            Column {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.ds_keep)) },
+                    trailingContent = {
+                        Switch(checked = keep, onCheckedChange = {
+                            keep = it; prefs.edit { putBoolean(DescribeHistory.KEY_KEEP, it) }
+                        })
+                    },
+                    colors = transparentItem(),
+                )
+                AnimatedVisibility(keep, enter = expandIn(), exit = collapseOut()) {
+                    Column {
+                        if (entries.isEmpty()) Text(
+                            stringResource(R.string.ds_empty),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        ) else {
+                            entries.forEach { e -> HistoryRow(e) }
+                            ActionRow(R.string.ds_clear, Icons.Rounded.Delete, MaterialTheme.colorScheme.error) {
+                                DescribeHistory.clear(context); entries = emptyList()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Footer(stringResource(R.string.ds_footer))
+        AnimatedVisibility(misses.isNotEmpty(), enter = expandIn(), exit = collapseOut()) {
+            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Section(null) {
+                    Column {
+                        // One prefilled issue with all of them; the user creates it on GitHub.
+                        ActionRow(R.string.ds_report, Icons.Rounded.Feedback) {
+                            val issue = IssueLink.unreadWishes(misses.map { it.text }, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), Android")
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(issue.url))) }
+                        }
+                        ActionRow(R.string.ds_share, Icons.Rounded.Share) {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, DescribeHistory.notUnderstoodExport(entries))
+                            }
+                            context.startActivity(Intent.createChooser(send, null))
+                        }
+                    }
+                }
+                Footer(stringResource(R.string.ds_share_sub))
+            }
+        }
+        Section(stringResource(R.string.ds_intro)) {
             ListItem(
-                headlineContent = { Text("Show the intro every time") },
-                supportingContent = { Text("Replay the welcome animation whenever you open it.") },
+                headlineContent = { Text(stringResource(R.string.ds_intro_always)) },
                 trailingContent = {
                     Switch(checked = always, onCheckedChange = {
                         always = it; prefs.edit { putBoolean(DescribeHistory.KEY_ALWAYS_INTRO, it) }
@@ -54,57 +113,14 @@ fun DescribeSettingsSection() {
                 colors = transparentItem(),
             )
         }
-
-        Section("Your Descriptions") {
-            Column {
-                ListItem(
-                    headlineContent = { Text("Keep a history") },
-                    supportingContent = { Text("Kept only on this device.") },
-                    trailingContent = {
-                        Switch(checked = keep, onCheckedChange = {
-                            keep = it; prefs.edit { putBoolean(DescribeHistory.KEY_KEEP, it) }
-                        })
-                    },
-                    colors = transparentItem(),
-                )
-                if (entries.isEmpty()) {
-                    Text(
-                        "Nothing yet — your described wishes and the changes FlyEQ recognised will show up here.",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                } else {
-                    entries.forEach { e -> HistoryRow(e) }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { DescribeHistory.clear(context); entries = emptyList() }) {
-                            Text("Clear History", color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                }
-            }
-        }
-
-        val misses = entries.filter { !it.understood }
-        if (misses.isNotEmpty()) {
-            Section(null) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, DescribeHistory.notUnderstoodExport(entries))
-                        }
-                        context.startActivity(Intent.createChooser(send, null))
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Share the ones we couldn't read")
-                    }
-                    Text(
-                        "Nothing is ever sent automatically — this just lets you share them, e.g. to help improve the word list.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        Footer(stringResource(R.string.ds_intro_always_sub))
     }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ActionRow(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
+    ListItem(onClick = onClick, leadingContent = { Icon(icon, null, tint = color) }, colors = transparentItem()) { Text(stringResource(title), color = color) }
 }
 
 @Composable
@@ -121,7 +137,7 @@ private fun HistoryRow(entry: DescribeHistory.Entry) {
         headlineContent = { Text(entry.text) },
         supportingContent = {
             Text(
-                entry.summary.ifEmpty { "Not understood" },
+                entry.summary.ifEmpty { stringResource(R.string.ds_unknown) },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },

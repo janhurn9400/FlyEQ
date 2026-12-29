@@ -1,7 +1,7 @@
 import RaceKit
 import SwiftUI
 
-/// The way in: Settings › Advanced Settings › "Experimental Bass Fix (Max V3 TB)". The warning comes before the page,
+/// The way in: Settings › Experimental Settings › "Experimental Bass Fix (Max V3 TB)". The warning comes before the page,
 /// whatever the headphones hold (nothing has been read then), once per pair of earbuds.
 struct BassFixEntry: View {
     @Environment(AppModel.self) private var model
@@ -50,8 +50,8 @@ struct BassFixEntry: View {
 }
 
 #if os(iOS)
-/// Settings › Advanced Settings.
-struct AdvancedSettingsView: View {
+/// Settings › Experimental Settings.
+struct ExperimentalSettingsView: View {
     var body: some View {
         Form {
             Section { HeadphonesColorEntry() } footer: {
@@ -65,7 +65,7 @@ struct AdvancedSettingsView: View {
         }
         .formStyle(.grouped)
         .auraPage()
-        .navigationTitle("Advanced Settings")
+        .navigationTitle("Experimental Settings")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

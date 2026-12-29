@@ -1,5 +1,8 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.TopAppBarDefaults
@@ -610,27 +613,30 @@ private fun Intro(model: AppModel, test: HearingTestRunner) {
     }
 }
 
-/** Settings › Sound: the hearing test, or the compensation's switch and strength plus "Adjust or retake". */
+/** Settings › Sound: hearing test and Personal Tuning, Find My Sound, and the history of "Describe your sound". */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsState, onHearing: (adjust: Boolean) -> Unit,
-                   onFindSound: () -> Unit) {
+                   onFindSound: () -> Unit, onDescriptions: () -> Unit) {
     val hearing by model.hearing.collectAsStateWithLifecycle()
+    val custom by model.customEQs.collectAsStateWithLifecycle()
+    val pendingSlot by model.pendingSlot.collectAsStateWithLifecycle()
+    // Personal Tuning switched or changed: the slots keep the old one until written again.
+    val old = remember(custom, buds, hearing, pendingSlot) { model.slotsWithOldTuning(buds) }
     val usable = model.canUseHearing(buds)
+    @Composable
+    fun row(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean = true, onClick: () -> Unit) = ListItem(
+        onClick = onClick, enabled = enabled,
+        leadingContent = { Icon(icon, null) },
+        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+        colors = transparentItem(),
+    ) { Text(stringResource(title)) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Section(stringResource(R.string.section_hearing)) {
-            val h = hearing
-            if (h == null) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.hearing_test)) },
-                    // Like "Find my sound" below: the explanation sits in the row, not in a footer.
-                    supportingContent = { Text(stringResource(R.string.hearing_test_detail)) },
-                    leadingContent = { Icon(Icons.Rounded.Hearing, null) },
-                    colors = transparentItem(),
-                    modifier = Modifier.clickable(enabled = usable) { onHearing(false) }
-                        .alpha(if (usable) 1f else 0.5f),
-                )
-            } else {
-                Column {
+            Column {
+                val h = hearing
+                if (h == null) row(R.string.hearing_test_row, Icons.Rounded.Hearing, usable) { onHearing(false) }
+                else {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.hearing_compensation)) },
                         leadingContent = { Icon(Icons.Rounded.Hearing, null) },
@@ -648,28 +654,27 @@ fun HearingSection(model: AppModel, buds: io.github.janhurn9400.flyeq.race.BudsS
                             model.setHearing(h.copy(strength = (it * 10).roundToInt() / 10.0))
                         }, valueRange = 0f..1f, steps = 9, enabled = h.enabled && usable)
                     }
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.hearing_adjust)) },
-                        leadingContent = { Icon(Icons.Rounded.Tune, null) },
-                        colors = transparentItem(),
-                        modifier = Modifier.clickable { onHearing(true) },
-                    )
+                    AnimatedVisibility(old.isNotEmpty(), enter = expandIn(), exit = collapseOut()) {
+                        Column(Modifier.padding(16.dp, 4.dp, 16.dp, 0.dp)) {
+                            // Kept while it folds away, so it does not count down to 0 on the way.
+                            var count by remember { mutableIntStateOf(old.size) }
+                            if (old.isNotEmpty()) count = old.size
+                            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.slots_old_tuning, count, count),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TextButton(onClick = model::updateSlotsForTuning, enabled = pendingSlot == null,
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(stringResource(R.string.slots_update_tuning)) }
+                        }
+                    }
+                    row(R.string.hearing_adjust, Icons.Rounded.Tune) { onHearing(true) }
                 }
+                row(R.string.sound_finder_row, Icons.Rounded.LibraryMusic, usable, onFindSound)
+                // Only the history and intro of "Describe your sound"; describing itself starts in an EQ's editor.
+                row(R.string.ds_history, Icons.Rounded.History, onClick = onDescriptions)
             }
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.sound_finder_title)) },
-                supportingContent = { Text(stringResource(R.string.sound_finder_detail)) },
-                leadingContent = { Icon(Icons.Rounded.LibraryMusic, null) },
-                colors = transparentItem(),
-                modifier = Modifier.clickable(enabled = usable) { onFindSound() }
-                    .alpha(if (usable) 1f else 0.5f),
-            )
         }
-        if (hearing != null) {
-            Text(stringResource(R.string.hearing_compensation_detail),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp))
-        }
+        if (!usable) Footer(stringResource(if (buds.isReady) R.string.hearing_cant else R.string.hearing_connect))
+        Footer(stringResource(if (hearing == null) R.string.hearing_test_detail else R.string.hearing_compensation_detail))
+        Footer(stringResource(R.string.sound_finder_footer))
     }
 }
 

@@ -60,4 +60,11 @@ class DeviceProfileTest {
         assertEquals(listOf(p), DeviceProfile.listFromJson(DeviceProfile.listToJson(listOf(p))))
         assertEquals(emptyList<DeviceProfile>(), DeviceProfile.listFromJson("not json"))
     }
+
+    @Test fun colorRoundTrip() {
+        val p = DeviceProfile(name = "Max", color = HeadsetColor.BLUE.id, reportedColor = HeadsetColor.STARLIGHT.id)
+        assertEquals(p, DeviceProfile.fromJson(p.toJson()))
+        // Profiles stored before colours existed.
+        assertEquals(null, DeviceProfile.fromJson(JsonObject(p.toJson() - "color" - "reportedColor"))?.color)
+    }
 }

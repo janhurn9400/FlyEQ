@@ -3,8 +3,11 @@ package io.github.janhurn9400.flyeq
 import android.content.Context
 import io.github.janhurn9400.flyeq.race.CustomEQ
 import io.github.janhurn9400.flyeq.race.FoundSound
+import io.github.janhurn9400.flyeq.race.EQChange
+import io.github.janhurn9400.flyeq.race.EQChangeLog
 import io.github.janhurn9400.flyeq.race.EQMode
 import io.github.janhurn9400.flyeq.race.EQPreset
+import io.github.janhurn9400.flyeq.race.EQTuner
 import io.github.janhurn9400.flyeq.race.PEQBand
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,6 +34,7 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
             for (k in KEYS) when (val v = all[key(k)]) {
                 is String -> putString(to.key(k), v)
                 is Int -> putInt(to.key(k), v)
+                is Boolean -> putBoolean(to.key(k), v)
             }
         }.apply()
     }
@@ -60,6 +64,32 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
     var hearing: HearingCompensation?
         get() = prefs.getString(key("hearing.v1"), null)?.let(HearingCompensation::parse)
         set(v) = prefs.edit().putString(key("hearing.v1"), v?.json()).apply()
+
+    /** Clean Bass: EQs play quiet enough to stay below the headphones' music limiter ([AppModel.cleanBass]). */
+    var cleanBass: Boolean
+        get() = prefs.getBoolean(key("cleanBass"), false)
+        set(v) = prefs.edit().putBoolean(key("cleanBass"), v).apply()
+
+    /** The limit read last, in dB (null: never read, or data we do not know). */
+    var musicLimit: Double?
+        get() = prefs.getString(key("musicLimit"), null)?.toDoubleOrNull()
+        set(v) = prefs.edit().putString(key("musicLimit"), v?.toString()).apply()
+
+    /** The headphones' own limiter values, kept before the bass fix is written ([BassFix]). */
+    val limiterBackup: String? get() = prefs.getString(key("limiterBackup"), null)
+
+    /** On disk before this returns: the write that follows relies on it. */
+    fun saveLimiterBackup(v: String): Boolean = prefs.edit().putString(key("limiterBackup"), v).commit()
+
+    /** The bass fix warning was read and confirmed for these headphones. */
+    var bassFixUnlocked: Boolean
+        get() = prefs.getBoolean(key("bassFixUnlocked"), false)
+        set(v) = prefs.edit().putBoolean(key("bassFixUnlocked"), v).apply()
+
+    /** The bass fix was suggested for these headphones and the note closed ([AppModel.suggestsBassFix]). */
+    var bassFixSuggested: Boolean
+        get() = prefs.getBoolean(key("bassFixSuggested"), false)
+        set(v) = prefs.edit().putBoolean(key("bassFixSuggested"), v).apply()
 
     /** Like RaceKit: `kind` and `enabled` only when they differ from a plain peaking band. */
     private fun bandsJSON(b: List<PEQBand>) = JSONArray(b.map {
@@ -91,7 +121,51 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
                     .apply { f.tuning?.let { put("tuning", bandsJSON(it)) }; f.chosen?.let { put("chosen", JSONArray(it)) } })
             }
             if (e.described) put("described", true)
+            e.changes?.let { put("changes", changesJSON(it)) }
+            e.modeBeforeChanges?.let { put("modeBeforeChanges", it.raw) }
         }
+
+    private fun changesJSON(log: EQChangeLog) = JSONObject()
+        .put("origin", bandsJSON(log.origin)).put("result", bandsJSON(log.result)).put("editedByHand", log.editedByHand)
+        .put("changes", JSONArray(log.changes.map { c ->
+            JSONObject().put("id", c.id).put("date", c.date).put("text", c.text).put("german", c.german)
+                .put("strength", c.strength).put("isOn", c.isOn)
+                .put("edits", JSONArray(c.edits.map {
+                    JSONObject().put("target", it.target.id).put("direction", it.direction.id)
+                        .put("intensity", it.intensity.id).put("gentle", it.gentle)
+                }))
+                .apply { c.fill?.let { put("fill", bandsJSON(it)) } }
+        }))
+
+    /** Null when anything in it is not understood: the curve stays, only its list of changes is gone. */
+    private fun changes(o: JSONObject?): EQChangeLog? = o?.let {
+        runCatching {
+            val list = it.getJSONArray("changes")
+            EQChangeLog(
+                origin = bands(it.getJSONArray("origin"))!!,
+                result = bands(it.getJSONArray("result"))!!,
+                editedByHand = it.optBoolean("editedByHand"),
+                changes = (0 until list.length()).map { i ->
+                    val c = list.getJSONObject(i)
+                    val edits = c.getJSONArray("edits")
+                    EQChange(
+                        id = c.getString("id"), date = c.optLong("date"), text = c.getString("text"), german = c.optBoolean("german"),
+                        edits = (0 until edits.length()).map { n ->
+                            val e = edits.getJSONObject(n)
+                            EQTuner.Edit(
+                                EQTuner.Target.entries.first { t -> t.id == e.getString("target") },
+                                EQTuner.Direction.entries.first { d -> d.id == e.getString("direction") },
+                                EQTuner.Intensity.entries.first { d -> d.id == e.getString("intensity") },
+                                e.optBoolean("gentle"),
+                            )
+                        },
+                        strength = c.optDouble("strength", 1.0).coerceIn(EQChange.STRENGTH_MIN, EQChange.STRENGTH_MAX),
+                        isOn = c.optBoolean("isOn", true), fill = bands(c.optJSONArray("fill")),
+                    )
+                },
+            ).takeIf { log -> log.changes.isNotEmpty() }
+        }.getOrNull()
+    }
 
     private fun decode(o: JSONObject): CustomEQ {
         val tone = o.optJSONArray("tone")?.let { a -> (0 until a.length()).map { a.getDouble(it) } } ?: listOf(0.0, 0.0, 0.0)
@@ -115,11 +189,14 @@ class CustomEQStore(context: Context, demo: Boolean, val profile: String? = null
                     f.optJSONArray("chosen")?.let { c -> (0 until c.length()).map { c.getDouble(it) } }?.takeIf { it.size == 3 })
             },
             described = o.optBoolean("described", false),
+            changes = changes(o.optJSONObject("changes")),
+            modeBeforeChanges = if (o.has("modeBeforeChanges")) EQMode.of(o.getInt("modeBeforeChanges")) else null,
         )
     }
 
     companion object {
         /** Everything a profile keeps here (the factory tunings sit in their own preferences, `stock@<id>`). */
-        val KEYS = listOf("list.v2", "active.v2", "activeOverSelection", "hearing.v1")
+        val KEYS = listOf("list.v2", "active.v2", "activeOverSelection", "hearing.v1", "cleanBass", "musicLimit",
+            "limiterBackup", "bassFixUnlocked", "bassFixSuggested")
     }
 }

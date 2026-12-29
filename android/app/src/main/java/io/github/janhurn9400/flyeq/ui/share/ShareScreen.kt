@@ -25,6 +25,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import io.github.janhurn9400.flyeq.ui.ExpressiveMenu
 import io.github.janhurn9400.flyeq.ui.MenuAction
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -90,6 +94,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.ui.isWide
 import io.github.janhurn9400.flyeq.race.SharedPreset
 import io.github.janhurn9400.flyeq.race.displayBands
 import io.github.janhurn9400.flyeq.race.effectiveTheme
@@ -105,9 +110,9 @@ import java.io.File
 
 /** Seconds since the screen opened, scaled to about one blob loop every 10 s. */
 @Composable
-fun blobTime(): Double = produceState(0.0) {
-    val start = withFrameMillis { it }
-    while (true) withFrameMillis { value = (it - start) / 1000.0 * 2.6 }
+fun blobTime(): Double = produceState(android.os.SystemClock.uptimeMillis() / 1000.0 * 2.6) {
+    // One clock for all: two auras next to or over each other always show the same picture.
+    while (true) withFrameMillis { value = it / 1000.0 * 2.6 }
 }.value
 
 /**
@@ -152,7 +157,7 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
     val secondary = primary.copy(alpha = 0.62f)
 
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize()) { drawBlobs(theme, t, dark) }
+        Canvas(Modifier.fillMaxSize()) { drawVeiledBlobs(theme, t, dark) }
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -170,12 +175,8 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
             val valid = runCatching { preset.validated() }.getOrNull()
             val link = valid?.let { runCatching { it.link() }.getOrNull() }
             val shown = valid ?: preset
-            Column(
-                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp, 8.dp, 24.dp, 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                // The card: what ends up on the image.
+            // The card: what ends up on the image.
+            val card: @Composable () -> Unit = {
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))
                         .background(if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.5f))
@@ -222,7 +223,8 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                         }
                     }
                 }
-
+            }
+            val controls: @Composable ColumnScope.() -> Unit = {
                 // Colour themes.
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Plain light and dark cards, without aura.
@@ -337,6 +339,20 @@ private fun ShareContent(model: AppModel, id: String, onBack: () -> Unit) {
                     Icon(Icons.Rounded.GridView, null, Modifier.padding(end = 8.dp))
                     Text(stringResource(R.string.gallery_submit))
                 }
+            }
+            BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+                // Tablets and unfolded foldables: card and controls side by side, nothing runs across the fold.
+                if (isWide(maxWidth, maxHeight + padding.calculateTopPadding())) Row(Modifier.fillMaxSize()) {
+                    val side = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(24.dp, 8.dp, 24.dp, 32.dp)
+                    Column(side, Arrangement.Center, Alignment.CenterHorizontally) { Box(Modifier.widthIn(max = 480.dp)) { card() } }
+                    Column(side, Arrangement.spacedBy(18.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                        Column(Modifier.widthIn(max = 480.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) { controls() }
+                    }
+                } else Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp, 8.dp, 24.dp, 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                ) { card(); controls() }
             }
         }
     }

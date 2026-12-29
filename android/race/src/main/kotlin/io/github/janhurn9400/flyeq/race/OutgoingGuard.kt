@@ -24,6 +24,9 @@ object OutgoingGuard {
         BudsOption.PRESS_TIMING.raw to BudsOption.PRESS_TIMING.values.toSet(),
         BudsOption.WIND_SENSITIVITY.raw to setOf(0, 1, 2),
         BudsOption.END_CALL.raw to setOf(0, 1),
+        // Headset colour of the Max V3 TB, USB-C colours only: verified with the CLI 2026-12-28 (7 -> 6), in the iPhone
+        // and Mac app since then, asked for on Android 2026-12-29. `BudsSession.setHeadsetColor` checks the headphones first.
+        HeadsetColor.SETTING to setOf(5, 6, 7, 8, 9),
     )
 
     /** Whether every value of a further setting may be written (the UI enables its control only then). */

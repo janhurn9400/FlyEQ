@@ -28,6 +28,16 @@ object OldLayoutSlots {
 
     internal fun isCoefKey(key: Int): Boolean = key - COEF_BASE in 0 until COUNT
 
+    /**
+     * Partner (second cup) address in a `0x0D00` answer. The Max's answer is a list of 2-byte link addresses led by a
+     * `00 00` header, e.g. `00 00 [..] 05 07 03 05`; the relay destination is the second-to-last pair, not the first
+     * (which is the header). Null when the answer names only one cup.
+     */
+    fun partner(targets: ByteArray): ByteArray? {
+        if (targets.size < 4) return null
+        return targets.copyOfRange(targets.size - 4, targets.size - 2).takeUnless { it.contentEquals(bytesOf(0, 0)) }
+    }
+
     /** The slot's coefficients: the live `0x0E03` payload without its leading 00, in the rate order the Max accepts. */
     fun coefficientData(bands: List<PEQBand>, masterGain: Double = 0.0): ByteArray =
         AirohaPEQ.realtimePayload(bands, masterGain).let { it.copyOfRange(1, it.size) }

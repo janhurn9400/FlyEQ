@@ -1,5 +1,21 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import kotlinx.coroutines.CoroutineScope
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -29,11 +45,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Add
@@ -60,6 +80,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -75,14 +96,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.race.CustomEQ
-import io.github.janhurn9400.flyeq.race.EQMode
+import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.race.EQChange
 import io.github.janhurn9400.flyeq.race.EQPreset
 import io.github.janhurn9400.flyeq.race.EQTuner
 import io.github.janhurn9400.flyeq.race.suggestedBands
@@ -104,19 +130,22 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (String) -> Unit = {}) {
+fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, rewording: String? = null, onCreated: (String) -> Unit = {}) {
     val list by model.customEQs.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
     val eq = list.firstOrNull { it.id == id }
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val theme = remember(eq?.theme) { PresetTheme.at(eq?.theme ?: 0) }
 
-    val startedFlat = remember(eq) { eq?.bands?.all { it.gain == 0.0 } ?: true }
+    // The described change whose wish is worded differently now (from the EQ's list of changes).
+    val reworded = remember(id, rewording) { eq?.changes?.changes?.firstOrNull { it.id == rewording } }
+    val startedFlat = remember(id, rewording) { reworded == null && eq?.bands?.all { it.gain == 0.0 } ?: true }
 
-    var text by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf(model.describeDraft ?: reworded?.text ?: "") }
     var interpreted by remember { mutableStateOf("") }
     var intent by remember { mutableStateOf<EQTuner.Intent?>(null) }
     var running by remember { mutableStateOf(false) }
@@ -141,7 +170,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
         if (!always && prefs.getBoolean(DescribeHistory.KEY_INTRO_SEEN, false)) {
             showIntro = false
         } else {
-            showIntro = true
+            showIntro = model.describeDraft == null
             aura.snapTo(0f)
             launch { aura.animateTo(1.25f, tween(1400)) }
             launch { introShown.animateTo(1f, tween(900)) }
@@ -186,21 +215,21 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
         AppModel.NamedBase.Flat -> null
         else -> eq?.base
     }
-    val makesNew = !startedFlat && usedBase != eq?.base
+    val makesNew = !startedFlat && reworded == null && usedBase != eq?.base
 
-    // The suggested bands scaled by the strength dial (only the suggestion is scaled, never the existing curve).
-    fun scaledAdd(): List<io.github.janhurn9400.flyeq.race.PEQBand>? {
-        val raw = intent?.suggestedBands() ?: return null
-        if (raw.isEmpty()) return null
-        return raw.map { it.copy(gain = (it.gain * strength).coerceIn(-12.0, 12.0)) }
-    }
-    // The suggested curve, without storing it — for the live preview and the apply step.
+    // The EQ with this wish in it, without storing it: for the live preview and the apply step. Null: nothing changes.
     fun previewEq(): CustomEQ? {
         val current = eq ?: return null
-        val add = scaledAdd() ?: return null
-        val bands = if (startedFlat || makesNew) add else io.github.janhurn9400.flyeq.race.PEQFit.adding(add, current.bands)
-        return current.copy(bands = bands, mode = EQMode.PARAMETRIC, base = usedBase)
+        val edits = intent?.edits?.takeIf { it.isNotEmpty() } ?: return null
+        val from = if (makesNew) CustomEQ.new(current.name, usedBase)
+            else if (reworded != null) current else current.copy(base = usedBase)
+        return from.withChanges(model.bassRoom(from.base)) { list ->
+            val change = EQChange(text = interpreted, german = wishDE, edits = edits, strength = strength)
+            if (reworded != null) list.map { if (it.id == reworded.id) change.copy(id = it.id, date = it.date) else it } else list + change
+        }
     }
+    // Clean Bass: the wish goes next to the bass peak first.
+    val fills = remember(intent, strength, eq) { previewEq()?.changes?.changes?.any { it.text == interpreted && it.fill != null } == true }
     fun stopPreview() {
         if (!previewing) return
         model.stopPreview(); previewing = false
@@ -211,7 +240,7 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
     }
     // Dials the whole suggestion gentler (× 0.8) or stronger (× 1.25); re-sends the live preview if one is running.
     fun nudge(factor: Double) {
-        strength = (strength * factor).coerceIn(0.4, 1.7)
+        strength = (strength * factor).coerceIn(EQChange.STRENGTH_MIN, EQChange.STRENGTH_MAX)
         if (previewing) previewEq()?.let { model.previewTunerLive(it) }
     }
 
@@ -231,51 +260,50 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
 
     fun describeName(): String {
         val taken = list.filter { startedFlat.not() || it.id != id }.map { it.name }.toSet()
-        if ("Describe your sound" !in taken) return "Describe your sound"
+        val name = resources.getString(R.string.describe_sound_title)
+        if (name !in taken) return name
         var n = 2
-        while ("Describe your sound $n" in taken) n++
-        return "Describe your sound $n"
+        while (resources.getString(R.string.describe_name_n, name, n) in taken) n++
+        return resources.getString(R.string.describe_name_n, name, n)
     }
 
     fun apply() {
         val current = eq ?: return
-        val add = scaledAdd() ?: return   // honours the strength dial
-        val bands = if (startedFlat || makesNew) add else io.github.janhurn9400.flyeq.race.PEQFit.adding(add, current.bands)
+        var updated = previewEq() ?: return onBack() // only things to keep: nothing changes
         val before = model.endPreview(); previewing = false   // the preview curve is what we're committing; updateCustom owns the send
         haptic(HapticFeedbackConstants.CONFIRM)
         if (makesNew) {
-            val new = CustomEQ(name = describeName(), bands = bands, mode = EQMode.PARAMETRIC, base = usedBase).copy(described = true)
-            model.addDescribed(new)?.let(onCreated)
+            model.addDescribed(updated.copy(name = describeName(), described = true))?.let(onCreated)
             return
         }
         // A fresh EQ spoken into being carries the feature's name, so it stands out from a generic "My EQ N".
-        var updated = current.copy(bands = bands, mode = EQMode.PARAMETRIC, base = usedBase)
-        if (startedFlat) {
-            val name = describeName()
-            updated = updated.copy(name = name, described = true)
-        }
+        if (startedFlat) updated = updated.copy(name = describeName(), described = true)
         model.updateCustom(updated)
         // It played from its slot, which the preview covered: the changed EQ plays live now.
         if (before == AppModel.Choice.Custom(current.id)) model.applyCustom(current.id)
+        model.offerUndoDescribed(resources.getString(R.string.eq_changed, updated.name), current)
         onBack()
     }
 
+    // No Scaffold here that would set the text colour (else it is black in dark mode too).
+    CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
     Box(Modifier.fillMaxSize()) {
         DescribeAura(theme, aura.value, dark, Modifier.fillMaxSize())
 
-        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+        // On a foldable or tablet the page fills the window; its content keeps a readable width.
+        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().wrapContentWidth().widthIn(max = 640.dp)) {
             // Header / close
             Row(Modifier.fillMaxWidth().padding(20.dp, 14.dp, 16.dp, 6.dp), verticalAlignment = Alignment.Top) {
                 if (!showIntro) {
                     Icon(Icons.Rounded.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp).padding(top = 2.dp))
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(title(startedFlat, false), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text(subtitle(startedFlat, false), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(if (startedFlat) R.string.describe_sound_title else R.string.describe_change_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(if (startedFlat) R.string.describe_sound_sub else R.string.describe_change_sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                TextButton(onClick = onBack) { Text(doneLabel(false)) }
+                TextButton(onClick = onBack) { Text(stringResource(R.string.done)) }
             }
 
             Box(Modifier.weight(1f)) {
@@ -298,14 +326,15 @@ fun DescribeScreen(model: AppModel, id: String, onBack: () -> Unit, onCreated: (
                                         eq?.base?.let { p -> model.presetName(p, buds) } ?: "Flat", eq?.name?.takeIf { makesNew })
                                 }, onEdit = { startOver() }, onApply = { apply() },
                                 previewing = previewing, canPreview = AppModel.canWrite(buds), onPreview = { togglePreview() },
-                                strength = strength, onNudge = { nudge(it) })
+                                strength = strength, onNudge = { nudge(it) }, fills = fills)
                         } else {
-                            ComposeArea(text, { text = it }, running, startedFlat, intent, wishDE, onRun = { run(it) })
+                            ComposeArea(text, { text = it; model.describeDraft = it }, running, startedFlat, intent, wishDE, onRun = { run(it) })
                         }
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -319,8 +348,15 @@ private fun DescribeAura(theme: PresetTheme, intensity: Float, dark: Boolean, mo
         infiniteRepeatable(tween(26000, easing = LinearEasing), RepeatMode.Restart), label = "t",
     )
     Box(modifier.background(baseColor(dark))) {
-        Canvas(Modifier.fillMaxSize().alpha(intensity.coerceIn(0f, 1f))) {
+        // The glow itself stays faint; `intensity` above 1 (listening) lets a little more of it through the veil.
+        Canvas(Modifier.fillMaxSize()) {
+            if (intensity <= 0f) return@Canvas
+            drawIntoCanvas { it.saveLayer(size.toRect(), Paint().apply { alpha = intensity.coerceIn(0f, 1f) }) }
             drawBlobs(theme, t.toDouble(), dark, base = false)
+            drawIntoCanvas { it.restore() }
+            // The clear glass over the aura on iOS: bright in light mode, dark in dark mode.
+            val more = (intensity - 1f).coerceIn(0f, 1f) * 0.12f
+            drawRect(if (dark) Color.Black.copy(alpha = 0.7f - more) else Color.White.copy(alpha = 0.8f - more))
         }
     }
 }
@@ -335,20 +371,20 @@ private fun IntroView(startedFlat: Boolean, shown: Float, onBegin: () -> Unit) {
         }
         Spacer(Modifier.size(22.dp))
         LyricBlock(1, shown) {
-            Text(if (startedFlat) "Describe your sound." else "Describe a change.",
+            Text(stringResource(if (startedFlat) R.string.describe_sound_title else R.string.describe_change_title) + ".",
                 style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.size(24.dp))
-        IntroBullet(Icons.Rounded.RecordVoiceOver, introB1(), 2, shown)
+        IntroBullet(Icons.Rounded.RecordVoiceOver, stringResource(R.string.describe_intro_1), 2, shown)
         Spacer(Modifier.size(16.dp))
-        IntroBullet(Icons.Rounded.GraphicEq, introB2(), 3, shown)
+        IntroBullet(Icons.Rounded.GraphicEq, stringResource(R.string.describe_intro_2), 3, shown)
         Spacer(Modifier.size(16.dp))
-        IntroBullet(Icons.Rounded.Language, introB3(), 4, shown)
+        IntroBullet(Icons.Rounded.Language, stringResource(R.string.describe_intro_3), 4, shown)
         Spacer(Modifier.size(36.dp))
         LyricBlock(5, shown) {
             Button(onClick = onBegin, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(20.dp))
-                Text(if (startedFlat) "Describe your sound" else "Describe a change", Modifier.padding(start = 8.dp))
+                Text(stringResource(if (startedFlat) R.string.describe_sound_title else R.string.describe_change_title), Modifier.padding(start = 8.dp))
             }
         }
     }
@@ -368,7 +404,7 @@ private fun IntroBullet(icon: androidx.compose.ui.graphics.vector.ImageVector, c
 /** A staged fade+rise reveal (per index), like the iOS LyricLine, driven by a 0→1 [shown] value. */
 @Composable
 private fun LyricBlock(index: Int, shown: Float, content: @Composable () -> Unit) {
-    val r = ((shown - index * 0.14f) / 0.5f).coerceIn(0f, 1f)
+    val r = ((shown * 1.2f - index * 0.14f) / 0.5f).coerceIn(0f, 1f) // 1.2: the last of six arrives too
     Box(Modifier.graphicsLayer {
         alpha = r
         translationY = (1f - r) * 18f
@@ -387,32 +423,43 @@ private fun ComposeArea(
 ) {
     val hasWish = text.isNotBlank()
     Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
+        // Ready to type at once, behind what is already there (editing a wish).
+        var field by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        val typing = rememberLiveType()
+        val ink = MaterialTheme.colorScheme.onSurface
         BasicTextField(
-            value = text,
-            onValueChange = onText,
+            value = field,
+            onValueChange = { typing.changed(field.text, it.text); field = it; onText(it.text) },
+            onTextLayout = { typing.layout = it },
             textStyle = MaterialTheme.typography.displaySmall.copy(
-                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, lineHeight = 44.sp,
+                color = Color.Transparent, fontWeight = FontWeight.Bold, lineHeight = 44.sp,
             ),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Default),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
             decorationBox = { inner ->
                 if (text.isEmpty()) {
-                    Text("Just start typing…", style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    Text(stringResource(R.string.describe_placeholder), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                 }
-                inner()
+                // The field's own letters are invisible; they are drawn here so new ones can ease in.
+                Box(Modifier.drawBehind { typing.draw(this, ink) }) { inner() }
             },
         )
+        AnimatedVisibility(!hasWish, enter = fadeIn(), exit = fadeOut()) {
+            ExampleCarousel(startedFlat) { field = TextFieldValue(it, TextRange(it.length)); onText(it) }
+        }
         AnimatedVisibility(hasWish, enter = fadeIn(), exit = fadeOut()) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Button(onClick = { onRun(null) }, enabled = hasWish && !running, modifier = Modifier.fillMaxWidth()) {
                     if (running) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                        Text(buttonTitle(startedFlat, true, false), Modifier.padding(start = 10.dp))
+                        Text(stringResource(R.string.describe_listening), Modifier.padding(start = 10.dp))
                     } else {
                         Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(20.dp))
-                        Text(buttonTitle(startedFlat, false, false), Modifier.padding(start = 8.dp))
+                        Text(stringResource(if (startedFlat) R.string.describe_create else R.string.describe_tune), Modifier.padding(start = 8.dp))
                     }
                 }
                 intent?.limitation?.let { LimitationLine(it, wishDE) }
@@ -425,6 +472,76 @@ private fun ComposeArea(
     }
 }
 
+/**
+ * Letters ease in as they are typed: fade, rise and grow into place (iOS: LiveType). Drawn from the field's own layout,
+ * so lines and caret always fit.
+ */
+private class LiveType(private val scope: CoroutineScope, private val animates: Boolean) {
+    var layout by mutableStateOf<TextLayoutResult?>(null)
+    /** Letters still on their way in, by their place in the text. */
+    private var arriving by mutableStateOf<Map<Int, Animatable<Float, AnimationVector1D>>>(emptyMap())
+
+    fun changed(old: String, new: String) {
+        val added = new.length - old.length
+        if (!animates || added !in 1..30) { if (new != old) arriving = emptyMap(); return }
+        val start = old.commonPrefixWith(new).length
+        val fresh = (start until start + added).associateWith { Animatable(0f) }
+        arriving = arriving.mapKeys { (i, _) -> if (i >= start) i + added else i } + fresh
+        fresh.values.forEach { letter ->
+            scope.launch {
+                letter.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
+                arriving = arriving.filterValues { it !== letter }
+            }
+        }
+    }
+
+    fun draw(scope: DrawScope, ink: Color) = with(scope) {
+        val layout = layout ?: return@with
+        val letters = arriving.filterKeys { it < layout.layoutInput.text.length }
+        if (letters.isEmpty()) return@with drawText(layout, color = ink)
+        val rise = 10.dp.toPx()
+        val boxes = letters.mapValues { (i, _) -> layout.getBoundingBox(i) }
+        val gaps = Path().apply { boxes.values.forEach { addRect(it) } }
+        clipPath(gaps, ClipOp.Difference) { drawText(layout, color = ink) }
+        letters.forEach { (i, letter) ->
+            val box = boxes.getValue(i)
+            val r = letter.value
+            withTransform({
+                translate(0f, (1f - r) * rise)
+                val size = 0.7f + 0.3f * r + 0.12f * kotlin.math.sin(r * Math.PI).toFloat()
+                scale(size, size, box.center)
+                clipRect(box.left, box.top, box.right, box.bottom)
+            }) { drawText(layout, color = ink, alpha = r) }
+        }
+    }
+}
+
+@Composable
+private fun rememberLiveType(): LiveType {
+    val scope = rememberCoroutineScope()
+    val still = reduceMotion()
+    return remember(still) { LiveType(scope, !still) }
+}
+
+/** Example wishes, one at a time; a tap takes it (iOS: ExampleCarousel, same wishes). */
+@Composable
+private fun ExampleCarousel(startedFlat: Boolean, onPick: (String) -> Unit) {
+    val examples = if (startedFlat) listOf(
+        "warm and punchy, but keep the vocals clear", "mehr Bass, aber die Stimmen sollen klar bleiben",
+        "crisp and detailed without harsh highs", "fuller low end, softer treble",
+    ) else listOf(
+        "die Vocals sind mir zu schrill, vor allem das S", "etwas mehr Bass", "klingt zu dumpf", "mehr Details in den Höhen",
+    )
+    var i by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(3400); i = (i + 1) % examples.size } }
+    Row(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) { onPick(examples[i]) },
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+        SwapText(examples[i], i, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 // MARK: - Result
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -433,7 +550,7 @@ private fun ResultCard(
     interpreted: String, intent: EQTuner.Intent, wishDE: Boolean, sweep: Float, resultShown: Boolean,
     startedFlat: Boolean, onEdit: () -> Unit, onApply: () -> Unit,
     previewing: Boolean = false, canPreview: Boolean = false, onPreview: () -> Unit = {},
-    strength: Double = 1.0, onNudge: (Double) -> Unit = {}, base: BaseCopy? = null,
+    strength: Double = 1.0, onNudge: (Double) -> Unit = {}, base: BaseCopy? = null, fills: Boolean = false,
 ) {
     // `surface` is transparent in the Aura look, so stand the glass card on the opaque page colour instead.
     val glass = LocalPageColor.current.let { if (it == Color.Unspecified) MaterialTheme.colorScheme.surfaceContainerHigh else it }
@@ -449,6 +566,14 @@ private fun ResultCard(
                 intent.edits.forEachIndexed { i, edit -> EditRow(edit, wishDE, i, resultShown) }
                 intent.holds.forEachIndexed { i, hold -> HoldRow(hold, wishDE, intent.edits.size + i, resultShown) }
             }
+            AnimatedVisibility(fills && resultShown, enter = expandIn(), exit = collapseOut()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (wishDE) "Füllt zuerst neben der Bassspitze auf, damit es möglichst laut bleibt."
+                        else "Fills in next to the bass peak first, so it stays as loud as it can.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             // Iteratively dial the whole suggestion gentler or stronger, instead of re-describing from scratch.
             if (intent.suggestedBands().isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -457,8 +582,8 @@ private fun ResultCard(
                     IconButton(onClick = { onNudge(0.8) }, enabled = strength > 0.41) {
                         Icon(Icons.Rounded.Remove, null)
                     }
-                    Text("${(strength * 100).roundToInt()} %",
-                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    RollingText("${(strength * 100).roundToInt()} %", strength,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                     IconButton(onClick = { onNudge(1.25) }, enabled = strength < 1.69) {
                         Icon(Icons.Rounded.Add, null)
                     }
@@ -468,10 +593,11 @@ private fun ResultCard(
             if (canPreview) {
                 OutlinedButton(onClick = onPreview, modifier = Modifier.fillMaxWidth()) {
                     Icon(if (previewing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
-                    Text(
+                    SwapText(
                         if (previewing) (if (wishDE) "Vorschau stoppen" else "Stop preview")
                         else (if (wishDE) "Anhören" else "Preview on earbuds"),
-                        Modifier.padding(start = 6.dp), maxLines = 1,
+                        previewing, Modifier.padding(start = 6.dp), style = androidx.compose.material3.LocalTextStyle.current,
+                        color = androidx.compose.material3.LocalContentColor.current, maxLines = 1,
                     )
                 }
             }
@@ -643,6 +769,10 @@ private fun amountLabel(i: EQTuner.Intensity, reduce: Boolean, de: Boolean): Str
     }
 }
 
+/** One recognised change in words, in the language of the wish: "A bit more bass". */
+internal fun describePhrase(e: EQTuner.Edit, de: Boolean): String =
+    "${amountLabel(e.intensity, e.direction == EQTuner.Direction.REDUCE, de)} ${targetLabel(e.target, de)}"
+
 private fun targetLabel(t: EQTuner.Target, de: Boolean): String {
     if (!de) return t.label
     return when (t) {
@@ -671,16 +801,6 @@ private fun limitationCopy(l: EQTuner.Limitation?, de: Boolean): Pair<String, Bo
     null -> (if (de) "Zu unklar, um es sicher zuzuordnen — versuch's kürzer und genauer."
         else "Too unclear to map confidently — try shorter and more precise.") to true
 }
-
-// Chrome strings — inlined (English-first); the German localization follows in a later pass if needed.
-private fun title(startedFlat: Boolean, de: Boolean) = if (startedFlat) "Describe your sound" else "Describe a change"
-private fun subtitle(startedFlat: Boolean, de: Boolean) = if (startedFlat) "Say what you want — we'll tune it." else "Say what to change — in plain words."
-private fun buttonTitle(startedFlat: Boolean, running: Boolean, de: Boolean) =
-    if (running) "Listening…" else if (startedFlat) "Create it" else "Tune it"
-private fun doneLabel(de: Boolean) = "Done"
-private fun introB1() = "Say it in your own words — no sliders, no numbers."
-private fun introB2() = "FlyEQ turns it into a precise EQ, live on your earbuds."
-private fun introB3() = "English or German — however it comes to mind."
 
 /** Umlauts/\u00df or a common German word settle the wish's language cheaply (mirror of the iOS heuristic). */
 private fun isGermanWish(s: String): Boolean {

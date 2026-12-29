@@ -1,5 +1,7 @@
 package io.github.janhurn9400.flyeq.ui
 
+import io.github.janhurn9400.flyeq.ui.share.AddEQButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -9,7 +11,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Share
-import io.github.janhurn9400.flyeq.ui.share.ImportButton
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.MoreVert
@@ -125,7 +126,7 @@ fun EQPreset.icon(): ImageVector = when (this) {
 /** Factory presets and the user's own EQs, as the iPhone "Equalizer" tab. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onEdit: (String) -> Unit, onNew: (String) -> Unit,
+fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) -> Unit, onNew: (String) -> Unit,
                     onShare: (String) -> Unit, onScan: () -> Unit,
                     onFindSound: () -> Unit, onGallery: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
@@ -140,8 +141,6 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
     val savingEQ by model.savingEQ.collectAsStateWithLifecycle()
     val slotChoice by model.slotChoice.collectAsStateWithLifecycle()
     val hearing by model.hearing.collectAsStateWithLifecycle()
-    // Personal Tuning switched or changed: the slots keep the old one until written again.
-    val oldTuning = remember(custom, buds, hearing, pendingSlot) { model.slotsWithOldTuning(buds) }
     // Recomputed whenever one of the collected states above changes.
     val choice = model.choice(buds).also { pending; active; custom; pendingSlot; hearing }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -154,13 +153,13 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
         MediumFlexibleTopAppBar(
             colors = barColors(),
             title = { Text(stringResource(R.string.tab_equalizer)) },
-            actions = { ImportButton(model, onScan, onGallery = onGallery); LogAction(onShowLog) },
+            actions = { AddEQButton(model, onScan, onGallery, onFindSound) { makeRoom { model.newCustom()?.let(onNew) } } },
             scrollBehavior = scroll,
         )
         Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 state = list,
-                contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 96.dp),
+                contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -180,21 +179,6 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                                     onClick = { model.setEQ(preset) },
                                 )
                             }
-                        }
-                    }
-                }
-                item {
-                    Text(stringResource(R.string.stock_eq_footer), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
-                }
-                if (oldTuning.isNotEmpty()) item(key = "old-tuning") {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                        modifier = Modifier.animateItem()) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp, 14.dp, 16.dp, 6.dp)) {
-                            Text(pluralStringResource(R.plurals.slots_old_tuning, oldTuning.size, oldTuning.size),
-                                style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = model::updateSlotsForTuning, enabled = pendingSlot == null,
-                                modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.slots_update_tuning)) }
                         }
                     }
                 }
@@ -225,11 +209,13 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                         )
                     }
                 }
-                if (entries != null) {
+                val shownEntries = entries.orEmpty().filter { it !is AppModel.SlotEntry.Free }
+                val nothingOnBuds = shownEntries.isEmpty() && (entries != null || onBuds.isEmpty())
+                if (shownEntries.isNotEmpty()) {
                     item(key = "buds") {
                         Section(stringResource(R.string.section_on_buds)) {
                             Column(Modifier.padding(vertical = 4.dp).animateContentSize()) {
-                                entries.forEach { entry ->
+                                shownEntries.forEach { entry ->
                                     key("slot${entry.slot.index}") {
                                         if (entry is AppModel.SlotEntry.Own) row(entry.eq)()
                                         else SlotRow(model, entry, buds, choice == AppModel.Choice.Slot(entry.slot.index),
@@ -240,12 +226,12 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                         }
                     }
                     item {
-                        val foreign = entries.any { it is AppModel.SlotEntry.Foreign }
+                        val foreign = shownEntries.any { it is AppModel.SlotEntry.Foreign }
                         Text(stringResource(if (foreign) R.string.on_buds_footer_foreign else R.string.on_buds_footer),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                     }
-                } else if (onBuds.isNotEmpty()) {
+                } else if (entries == null && onBuds.isNotEmpty()) {
                     item(key = "buds") {
                         Section(stringResource(R.string.section_on_buds)) {
                             Column(Modifier.padding(vertical = 4.dp).animateContentSize()) { onBuds.forEach { row(it)() } }
@@ -256,40 +242,38 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                     }
                 }
-                item(key = "app") {
-                    Section(stringResource(if (onBuds.isEmpty() && entries == null) R.string.section_custom_eq else R.string.section_app_only)) {
-                        Column(Modifier.padding(vertical = 4.dp).animateContentSize()) {
-                            if (appOnly.isEmpty()) {
-                                Text(stringResource(if (custom.isEmpty()) R.string.custom_empty else R.string.app_only_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                // Only when there is something in it, or as the way to the first EQ.
+                if (appOnly.isNotEmpty() || custom.isEmpty()) item(key = "app") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Section(stringResource(if (nothingOnBuds) R.string.section_app_only else R.string.section_custom_eq)) {
+                            Column(Modifier.padding(vertical = 4.dp).animateContentSize()) {
+                                if (custom.isEmpty()) Column(Modifier.padding(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(stringResource(R.string.custom_empty), style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        FilledTonalButton(onClick = { makeRoom { model.newCustom()?.let(onNew) } }, enabled = model.currentProfile() != null) {
+                                            Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
+                                            Text(stringResource(R.string.new_eq), Modifier.padding(start = 8.dp))
+                                        }
+                                        FilledTonalButton(onClick = onFindSound, enabled = model.canUseHearing(buds)) {
+                                            Icon(Icons.Rounded.LibraryMusic, null, Modifier.size(18.dp))
+                                            Text(stringResource(R.string.find_my_sound_btn), Modifier.padding(start = 8.dp), maxLines = 1)
+                                        }
+                                    }
+                                }
+                                appOnly.forEach { row(it)() }
                             }
-                            appOnly.forEach { row(it)() }
                         }
-                    }
-                }
-                item(key = "find") {
-                    val usable = model.canUseHearing(buds)
-                    androidx.compose.material3.FilledTonalButton(onClick = onFindSound, enabled = usable) {
-                        Icon(Icons.Rounded.LibraryMusic, null)
-                        Text(stringResource(R.string.sound_finder_title), Modifier.padding(start = 8.dp))
+                        Footer(stringResource(R.string.custom_footer))
                     }
                 }
                 item(key = "gallery") {
-                    Section(null) { io.github.janhurn9400.flyeq.ui.share.GalleryEntryRow(onGallery) }
-                }
-                if (appOnly.isNotEmpty()) item {
-                    Text(stringResource(R.string.custom_footer), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Section(null) { io.github.janhurn9400.flyeq.ui.share.GalleryEntryRow(onGallery) }
+                        Footer(stringResource(R.string.gallery_entry_footer))
+                    }
                 }
             }
-            ExtendedFloatingActionButton(
-                text = { Text(stringResource(R.string.new_eq)) },
-                icon = { Icon(Icons.Rounded.Add, null) },
-                onClick = { makeRoom { model.newCustom()?.let(onNew) } },
-                expanded = !list.canScrollBackward || !list.isScrollInProgress,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).containerTransform("new-eq"),
-            )
         }
     }
     slotChoice?.let { id -> SlotChoiceDialog(model, id, buds) }
@@ -306,7 +290,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Un
     }
 }
 
-/** A slot no EQ of the app owns: a curve from Flycc or another app, a copy, an unreadable one, or a free one. */
+/** A slot no EQ of the app owns: a curve from Flycc or another app, a copy, or an unreadable one. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState, selected: Boolean, pending: Boolean, enabled: Boolean, onClear: () -> Unit) {
@@ -317,20 +301,7 @@ private fun SlotRow(model: AppModel, entry: AppModel.SlotEntry, buds: BudsState,
     val canUse = enabled && model.canUseSlots(buds)
     val title = when (entry) {
         is AppModel.SlotEntry.Foreign -> stringResource(R.string.slot_foreign_title, n)
-        is AppModel.SlotEntry.Unknown -> stringResource(R.string.slot_unknown_title, n)
-        else -> stringResource(R.string.slot_free_title, n)
-    }
-    if (entry is AppModel.SlotEntry.Free) {
-        ListItem(
-            leadingContent = {
-                Box(Modifier.size(40.dp).clip(MaterialShapes.Circle.toShape())
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialShapes.Circle.toShape()), contentAlignment = Alignment.Center) {
-                    Text("$n", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            colors = transparentItem(),
-        ) { Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        return
+        else -> stringResource(R.string.slot_unknown_title, n)
     }
     Box {
         PresetRow(
@@ -415,8 +386,8 @@ private fun CustomRow(
                         MenuAction(stringResource(R.string.edit), Icons.Rounded.Edit, onClick = onEdit),
                         MenuAction(stringResource(R.string.duplicate), Icons.Rounded.ContentCopy, onClick = onDuplicate),
                         MenuAction(stringResource(R.string.share), Icons.Rounded.Share, onClick = onShare),
-                        budsAction,
                     ),
+                    listOfNotNull(budsAction),
                     listOf(MenuAction(stringResource(R.string.delete), Icons.Rounded.Delete, onClick = onDelete)),
                 ))
             }
@@ -525,7 +496,8 @@ private fun BudsButton(model: AppModel, eq: CustomEQ, buds: BudsState) {
     val text = when (state) {
         is AppModel.BudsSlotState.Saved -> stringResource(R.string.buds_saved, state.slot + 1)
         is AppModel.BudsSlotState.Outdated -> stringResource(R.string.buds_outdated)
-        else -> stringResource(R.string.buds_write_hint)
+        // All slots taken: the arrow swaps it with one of them.
+        else -> stringResource(if (buds.customSlots.orEmpty().let { s -> s.isNotEmpty() && s.none { it.content.isFree } }) R.string.buds_swap_hint else R.string.buds_write_hint)
     }
     when (state) {
         AppModel.BudsSlotState.Unknown -> Unit

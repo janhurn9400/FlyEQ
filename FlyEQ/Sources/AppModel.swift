@@ -84,6 +84,8 @@ final class AppModel {
     private(set) var cleanBass = false
     /// The limit last read from these earbuds (Max V3 TB only), kept for editing offline.
     private(set) var musicLimit: Double?
+    /// The note about the bass fix was closed or followed for these headphones.
+    private var bassFixSuggested = false
     /// The Max V3 TB bass fix: reading, writing and undoing the raised limit (`BassFix`).
     @ObservationIgnored let bassFix = BassFix()
     /// The hearing test runs: it plays the factory tuning without the compensation, and no EQ can be chosen.
@@ -147,6 +149,7 @@ final class AppModel {
         stockCurves = store.loadStock()
         cleanBass = store.cleanBass
         musicLimit = store.musicLimit
+        bassFixSuggested = store.bassFixSuggested
         hearing = store.hearing
         #if DEBUG
         if DemoBuds.isRequested {
@@ -237,6 +240,7 @@ final class AppModel {
         stockCurves = store.loadStock()
         cleanBass = store.cleanBass
         musicLimit = store.musicLimit
+        bassFixSuggested = store.bassFixSuggested
         hearing = store.hearing
         // The battery page shows the history of the profile shown, also offline.
         if let id = currentProfileID {
@@ -846,6 +850,21 @@ final class AppModel {
     /// The model the bass fix is for, unless the headphones themselves say they are another one.
     var hasBassLimiter: Bool {
         MusicLimiterFix.isOffered(model: myModel, detected: isReady ? detectedModel?.id : currentProfile?.detectedModel)
+    }
+
+    /// A connected Max V3 TB that still holds bass back, and nobody was told about the fix yet: many would never find it.
+    var suggestsBassFix: Bool {
+        #if DEBUG
+        // Screenshot hook: the demo earbuds are no Max V3 TB.
+        if !bassFixSuggested, ProcessInfo.processInfo.arguments.contains("-showBassFixSuggestion") { return true }
+        #endif
+        return !bassFixSuggested && isReady && !viewsOtherThanConnected && hasBassLimiter && (musicLimit ?? 0) < -1
+            && !bassFix.isUnlocked(self)
+    }
+
+    func closeBassFixSuggestion() {
+        store.bassFixSuggested = true
+        bassFixSuggested = true
     }
 
     /// The limit EQs have to stay below now; nil while Clean Bass is off or not available, and during the hearing test.

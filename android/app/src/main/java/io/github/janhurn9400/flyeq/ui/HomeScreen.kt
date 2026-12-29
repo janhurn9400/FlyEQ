@@ -3,7 +3,25 @@ package io.github.janhurn9400.flyeq.ui
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -65,7 +83,21 @@ import io.github.janhurn9400.flyeq.R
 
 private enum class Tab(val title: Int) { OVERVIEW(R.string.tab_overview), EQUALIZER(R.string.tab_equalizer), SETTINGS(R.string.tab_settings) }
 
-/** Three tabs like the iPhone app (overview, equalizer, settings); the debug log opens over them. */
+/**
+ * Room for two columns side by side: tablets and unfolded foldables, in both directions (each column stays as wide as
+ * a phone). A phone in landscape is too low for it.
+ */
+internal fun isWide(width: Dp, height: Dp) = width >= 640.dp && height >= 480.dp
+
+/** In the wide layout these pages take the whole window; every other page opens in the right column. */
+private fun fillsWindow(page: String) = page.startsWith("describe:") || page.startsWith("share:") || page.startsWith("scan")
+
+/**
+ * Three tabs like the iPhone app (overview, equalizer, settings); the debug log opens over them.
+ *
+ * Tablets and unfolded foldables (as on the iPad and iPhone Duo): the overview stays on the left, equalizer or settings
+ * and the pages they open are on the right. The split is the middle of the window, so a fold runs between the columns.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: String? = null) {
@@ -93,8 +125,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     // Updates from the GitHub releases: at most once a day, while the automatic check is on.
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { if (!model.isDemo) context.flyEQUpdater.checkIfDue() }
-    // The pages over the tabs, as a back stack: "home", "log", "eq:<id>" (the editor; "new:<id>" when the button for
-    // a new EQ opened it), "share:<id>", "settings:<SettingsPage>", "hearing", "hearing:adjust", "sound", "scan", "scan:transfer".
+    // The pages over the tabs, as a back stack: "home", "log", "eq:<id>" (the editor), "share:<id>", "settings:<SettingsPage>", "hearing", "hearing:adjust", "sound", "scan", "scan:transfer", "headcolor", "bassfix", "bassfix:log".
     val stack = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf(HOME) }
     // Pages turn into cards only along the back gesture (as the system does between screens), not when a button
     // opens or closes them.
@@ -103,7 +134,12 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     LaunchedEffect(dispatcher) {
         dispatcher?.transitionState?.collect { if (it is androidx.navigationevent.NavigationEventTransitionState.InProgress) backGesture = true }
     }
-    fun open(page: String) { backGesture = false; stack.add(page) }
+    fun open(page: String) {
+        if (page.startsWith("describe:")) model.describeDraft = null
+        backGesture = false; stack.add(page)
+    }
+    // From the left column, which stays in reach while its page is open on the right.
+    fun openOnce(page: String) { if (stack.last() != page) open(page) }
     fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     // The system's back (gesture or button): always the card animation. A quick flick reaches NavDisplay without
     // gesture progress and would otherwise get the plain pop (a short slide and fade), so the card plays by itself.
@@ -116,12 +152,31 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     val scheme = MaterialTheme.motionScheme
     val distance = sharedAxisDistance()
 
-    Box(Modifier.fillMaxSize()) {
-        val look = LocalAppLook.current
-        SharedTransitionLayout {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // States: open pages are kept as they were made, so what they read must reach them later too (look changed in
+        // the settings, device folded or unfolded).
+        val look by rememberUpdatedState(LocalAppLook.current)
+        val window by rememberUpdatedState(maxWidth)
+        val wide by rememberUpdatedState(isWide(maxWidth, maxHeight))
+        val column = if (wide) window / 2 else window
+        if (wide) Box(Modifier.width(column).fillMaxHeight().background(LocalPageColor.current)
+            .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End))) {
+            look.aura?.let { ColumnAura(it, look, window, Alignment.Start) }
+            // There is no Scaffold around it that would set the text colour.
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+                saved.SaveableStateProvider("wide-overview") {
+                    OverviewScreen(model, PaddingValues(), onRequestPermission, onBattery = { openOnce("battery") },
+                        onExperimental = { openOnce("settings:ADVANCED") },
+                        bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                }
+            }
+        }
+        // clip: a page that slides in or out never moves over the left column.
+        SharedTransitionLayout(Modifier.align(Alignment.CenterEnd).width(column).fillMaxHeight().then(
+            if (wide) Modifier.clipToBounds().consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier)) {
             CompositionLocalProvider(LocalSharedTransition provides this) {
                 NavDisplay(
-                    backStack = stack,
+                    backStack = if (wide) stack.filterNot(::fillsWindow) else stack,
                     onBack = ::systemBack,
                     sharedTransitionScope = this,
                     // Pages slide along the shared X axis; the back gesture shrinks the page (Material predictive back).
@@ -133,8 +188,8 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
                     predictivePopTransitionSpec = { edge -> predictiveBackPop(edge) },
                     entryProvider = { page ->
                         val metadata = when {
-                            // Pages that grow out of the element that opened them, and the camera, fade through.
-                            containerKey(page) != null || page.startsWith("scan") ->
+                            // The camera fades through.
+                            page.startsWith("scan") ->
                                 NavDisplay.transitionSpec { fadeThrough(scheme) } + NavDisplay.popTransitionSpec { fadeThrough(scheme) }
                             else -> emptyMap()
                         }
@@ -143,15 +198,25 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
                                 LocalBackGesture provides backGesture) {
                             // Every page stands on its own background (in the Aura look its own aura), so it moves as a
                             // whole in transitions and along the back gesture.
-                            Box(Modifier.fillMaxSize().then(containerKey(page)?.let { Modifier.containerTransform(it) } ?: Modifier)
-                                .backGestureCard().background(LocalPageColor.current)) {
-                                look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
-                                Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, { task = it })
+                            Box(Modifier.fillMaxSize().backGestureCard().background(LocalPageColor.current)) {
+                                look.aura?.let { ColumnAura(it, look, window, Alignment.End) }
+                                Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, { task = it }, wide)
                             }
                             }
                         }
                     },
                 )
+            }
+        }
+        // Wide layout: the pages that need the whole window lie over both columns.
+        val cover = if (wide) stack.lastOrNull()?.takeIf(::fillsWindow) else null
+        AnimatedContent(cover, Modifier.fillMaxSize(), transitionSpec = { fadeThrough(scheme) }, label = "cover") { page ->
+            if (page == null) Box(Modifier.fillMaxSize())
+            // pointerInput: nothing under the page can be tapped through it.
+            else Box(Modifier.fillMaxSize().background(LocalPageColor.current).pointerInput(Unit) {}) {
+                look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
+                BackHandler(enabled = page == cover) { close() }
+                Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, { task = it }, wide)
             }
         }
         task?.let { t ->
@@ -166,7 +231,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
         }
         IncomingSheets(model)
         Column(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (stack.size == 1) 72.dp else 8.dp),
+            Modifier.align(Alignment.BottomEnd).width(column).navigationBarsPadding().padding(bottom = if (stack.size == 1) 72.dp else 8.dp),
         ) {
             SnackbarHost(undoHost)
             SnackbarHost(snackbar)
@@ -176,43 +241,49 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
 
 private const val HOME = "home"
 
-/**
- * The element a page grows out of (container transform), by the page it opens; null: the page slides in on the
- * shared X axis. Material keeps the container transform for cards and buttons (the New EQ button); a list row
- * that grows into a whole page distorts the page, so rows open their pages on the shared axis.
- */
-private fun containerKey(page: String): String? = if (page.startsWith("new:")) "new-eq" else null
+/** The part of one window-wide aura that lies behind a column, so the two columns show a single picture. */
+@Composable
+private fun ColumnAura(theme: io.github.janhurn9400.flyeq.ui.share.PresetTheme, look: AppLook, window: Dp, side: Alignment.Horizontal) {
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        AppAuraBackground(theme, look.dark, look.glow, Modifier.fillMaxHeight().wrapContentWidth(side, unbounded = true).requiredWidth(window))
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Page(
     page: String, model: AppModel, onRequestPermission: () -> Unit, saved: SaveableStateHolder,
-    tab: Int, onTab: (Int) -> Unit, open: (String) -> Unit, close: () -> Unit, openTask: (String) -> Unit,
+    tab: Int, onTab: (Int) -> Unit, open: (String) -> Unit, close: () -> Unit, openTask: (String) -> Unit, wide: Boolean,
 ) {
     when {
         page == "log" -> LogScreen(model, onBack = close)
         page == "battery" -> BatteryScreen(model, onBack = close)
         page == "gallery" -> io.github.janhurn9400.flyeq.ui.share.GalleryScreen(model, onBack = close, onFindSound = { openTask("sound") })
         page.startsWith("settings:") -> SettingsPageScreen(model, SettingsPage.valueOf(page.removePrefix("settings:")), onBack = close,
-            onShowLog = { open("log") }, onScanTransfer = { open("scan:transfer") })
-        page.startsWith("describe:") -> DescribeScreen(model, page.removePrefix("describe:"), onBack = close,
+            onScanTransfer = { open("scan:transfer") }, onOpen = open)
+        page == "headcolor" || page.startsWith("bassfix") -> ExperimentalPageScreen(model, page, onBack = close, onOpen = open)
+        page.startsWith("describe:") -> DescribeScreen(model, page.split(':')[1], onBack = close,
+            rewording = page.split(':').getOrNull(2),
             // A wish on another base became a new EQ: its editor takes the place of the old one's.
             onCreated = { close(); close(); open("eq:$it") })
-        page.startsWith("eq:") || page.startsWith("new:") ->
+        page.startsWith("eq:") ->
             EQEditorScreen(model, page.substringAfter(':'), onBack = close, onShare = { open("share:$it") },
-                onFindSound = { openTask("sound") }, onDescribe = { open("describe:$it") })
+                onFindSound = { openTask("sound") }, onDescribe = { eq, change -> open(listOfNotNull("describe", eq, change?.id).joinToString(":")) })
         page.startsWith("share:") -> ShareScreen(model, page.removePrefix("share:"), onBack = close)
         page == "scan" || page == "scan:transfer" -> {
             val transfer = page == "scan:transfer"
             ScannerScreen(if (transfer) R.string.scan_hint_transfer else R.string.scan_hint,
                 onFound = { close(); model.openLink(it, transfer) }, onBack = close)
         }
-        else -> Scaffold(
+        else -> {
+        // Side by side the overview is always there, so its tab goes (and comes back when folded).
+        val shown = if (wide && tab == Tab.OVERVIEW.ordinal) Tab.EQUALIZER.ordinal else tab
+        Scaffold(
             bottomBar = {
                 ShortNavigationBar(containerColor = paneColor()) {
                     Tab.entries.forEachIndexed { i, t ->
-                        ShortNavigationBarItem(
-                            selected = tab == i,
+                        if (!wide || t != Tab.OVERVIEW) ShortNavigationBarItem(
+                            selected = shown == i,
                             onClick = { onTab(i) },
                             icon = {
                                 Icon(
@@ -230,43 +301,39 @@ private fun Page(
                 }
             },
         ) { padding ->
-            val showLog = { open("log") }
             // Switching tabs: a short cross-fade (destinations of a navigation bar are not in a spatial order). No
             // scaling: the whole tab would be scaled while both tabs are composed, which stutters.
             val scheme = MaterialTheme.motionScheme
-            AnimatedContent(tab, transitionSpec = { fadeIn(scheme.fastEffectsSpec()) togetherWith fadeOut(scheme.fastEffectsSpec()) },
+            AnimatedContent(shown, transitionSpec = { fadeIn(scheme.fastEffectsSpec()) togetherWith fadeOut(scheme.fastEffectsSpec()) },
                 label = "tab") { current ->
                 saved.SaveableStateProvider(Tab.entries[current].name) { when (Tab.entries[current]) {
-                    Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onShowLog = showLog, onBattery = { open("battery") })
-                    Tab.EQUALIZER -> EqualizerScreen(model, padding, onShowLog = showLog, onEdit = { open("eq:$it") },
-                        onNew = { open("new:$it") }, onShare = { open("share:$it") }, onScan = { open("scan") },
+                    Tab.OVERVIEW -> OverviewScreen(model, padding, onRequestPermission, onBattery = { open("battery") },
+                        onExperimental = { open("settings:ADVANCED") })
+                    Tab.EQUALIZER -> EqualizerScreen(model, padding, onEdit = { open("eq:$it") },
+                        onNew = { open("eq:$it") }, onShare = { open("share:$it") }, onScan = { open("scan") },
                         onFindSound = { openTask("sound") }, onGallery = { open("gallery") })
-                    Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = showLog, onOpen = { open("settings:${it.name}") },
+                    Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = { open("log") }, onOpen = { open("settings:${it.name}") },
                         onHearing = { openTask(if (it) "hearing:adjust" else "hearing") }, onFindSound = { openTask("sound") })
                 } }
             }
+        }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BackTopBar(title: String, onBack: () -> Unit, scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? = null) {
+fun BackTopBar(title: String, onBack: () -> Unit, scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? = null,
+               actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
     TopAppBar(
         colors = barColors(),
         scrollBehavior = scrollBehavior,
         title = { Text(title) },
+        actions = actions,
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
             }
         },
     )
-}
-
-@Composable
-fun LogAction(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(Icons.Rounded.Terminal, contentDescription = stringResource(R.string.debug_log))
-    }
 }

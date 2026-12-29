@@ -96,7 +96,7 @@ enum class ExtraSetting(val key: String, val index: Int, val group: Group) {
         }
     }
 
-    private class Capabilities(info: ByteArray?) {
+    internal class Capabilities(info: ByteArray?) {
         val project: Int?
         val flags1: Int?
         val flags2: Int?

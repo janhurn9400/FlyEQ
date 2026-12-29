@@ -290,8 +290,8 @@ struct BudsSettingsView: View {
                 page("Transfer to Another Device", symbol: "arrow.left.arrow.right") { TransferSection() }
                 LanguagePicker()
                 if BassFixEntry.isShown(model) {
-                    NavigationLink { AdvancedSettingsView() } label: {
-                        SettingsIconLabel(title: "Advanced Settings", symbol: "gearshape.2.fill")
+                    NavigationLink { ExperimentalSettingsView() } label: {
+                        SettingsIconLabel(title: "Experimental Settings", symbol: "flask.fill")
                     }
                 }
             }
@@ -302,7 +302,7 @@ struct BudsSettingsView: View {
                 HearingSettingsSection()
                 DescribeTunerSection()
                 if BassFixEntry.isShown(model) {
-                    Section("Advanced Settings") {
+                    Section("Experimental Settings") {
                         HeadphonesColorEntry()
                         BassFixEntry()
                     }

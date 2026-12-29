@@ -9374,7 +9374,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses EQ wird sofort etwa %lld dB lauter. Stell die Lautstärke vorher leiser."
+            "value": "Dieser EQ wird sofort etwa %lld dB lauter. Stell die Lautstärke vorher leiser."
           }
         }
       }
@@ -10089,12 +10089,12 @@
         }
       }
     },
-    "Advanced Settings": {
+    "Experimental Settings": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erweiterte Einstellungen"
+            "value": "Experimentelle Einstellungen"
           }
         }
       }
@@ -11269,12 +11269,12 @@
         }
       }
     },
-    "These are wishes FlyEQ didn't understand. Sharing them helps improve the word list — nothing is ever sent automatically.": {
+    "These are wishes FlyEQ didn't understand. Reporting them helps improve the word list: GitHub opens with all of them filled in (needs a free account), and you create the public issue there yourself. Nothing is ever sent automatically.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Wünsche hat FlyEQ nicht verstanden. Wenn du sie teilst, hilft das, die Wortliste zu verbessern. Automatisch gesendet wird nie etwas."
+            "value": "Diese Wünsche hat FlyEQ nicht verstanden. Wenn du sie meldest, hilft das der Wortliste: GitHub öffnet sich mit allen ausgefüllt (kostenloses Konto nötig), und du erstellst das öffentliche Issue dort selbst. Automatisch wird nie etwas gesendet."
           }
         }
       }
@@ -11825,6 +11825,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zugeklappt"
+          }
+        }
+      }
+    },
+    "Report All on GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle auf GitHub melden"
+          }
+        }
+      }
+    },
+    "Music gets quieter with loud bass?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird die Musik bei lautem Bass leiser?"
+          }
+        }
+      }
+    },
+    "The Max V3 TB holds back loud bass and pulls the whole song down with it. FlyEQ has a fix for that. It is experimental and riskier than other settings, because it changes the headphones themselves.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Max V3 TB bremst lauten Bass und zieht dabei den ganzen Song mit herunter. FlyEQ hat dafür einen Fix. Er ist experimentell und riskanter als andere Einstellungen, weil er den Kopfhörer selbst verändert."
+          }
+        }
+      }
+    },
+    "Not Now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht jetzt"
+          }
+        }
+      }
+    },
+    "Show Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen zeigen"
           }
         }
       }

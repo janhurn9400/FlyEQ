@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demo", false)) DemoMode.enabled = true
         // Debug: `--ez demoHR true` = demo buds that look like an HR build and answer the HR check.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHR", false)) { DemoMode.enabled = true; DemoMode.hr = true }
+        // Debug: `--ez demoMax true` = simulated Max V3 TB headphones (live EQ, Clean Bass, colour).
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("demoMax", false)) { DemoMode.enabled = true; DemoMode.max = true }
         // Debug: `--ez demoHuilian true` adds simulated Huilian earbuds to the report for unknown earbuds.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("demoHuilian", false)) DemoMode.huilian = true
         // Debug: `--es demoName "<name>"` names the demo buds and hides the "Demo" badge, for screenshots.

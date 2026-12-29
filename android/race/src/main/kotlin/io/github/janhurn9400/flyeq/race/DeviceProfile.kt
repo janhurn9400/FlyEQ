@@ -36,6 +36,11 @@ data class DeviceProfile(
     val detectedModel: String? = null,
     /** Milliseconds since 1970. */
     val lastSeen: Long? = null,
+    /** Headphones: the colour the user picked ([HeadsetColor] id), and the one they reported last. */
+    val color: String? = null,
+    val reportedColor: String? = null,
+    /** The colour stored in the headphones before FlyEQ first wrote another one. */
+    val originalColor: String? = null,
 ) {
     /** Made from the data of an app version without profiles, not yet tied to earbuds. */
     val isUnclaimed: Boolean get() = linkIDs.isEmpty()
@@ -52,6 +57,9 @@ data class DeviceProfile(
         put("hasSlots", JsonPrimitive(hasSlots))
         detectedModel?.let { put("detectedModel", JsonPrimitive(it)) }
         lastSeen?.let { put("lastSeen", JsonPrimitive(it)) }
+        color?.let { put("color", JsonPrimitive(it)) }
+        reportedColor?.let { put("reportedColor", JsonPrimitive(it)) }
+        originalColor?.let { put("originalColor", JsonPrimitive(it)) }
     })
 
     companion object {
@@ -71,6 +79,9 @@ data class DeviceProfile(
                 hasSlots = (o["hasSlots"] as? JsonPrimitive)?.booleanOrNull ?: false,
                 detectedModel = s("detectedModel"),
                 lastSeen = (o["lastSeen"] as? JsonPrimitive)?.longOrNull,
+                color = s("color"),
+                reportedColor = s("reportedColor"),
+                originalColor = s("originalColor"),
             )
         }
 

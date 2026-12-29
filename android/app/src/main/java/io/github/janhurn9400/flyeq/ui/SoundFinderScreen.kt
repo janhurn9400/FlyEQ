@@ -151,7 +151,7 @@ class SoundFinderRunner(private val model: AppModel) {
             val flat = listOf(0.0, 0.0, 0.0)
             val (tf, tb) = trims(search.tone, flat)
             val found = (side == Side.A) == check.currentFoundOnA
-            model.previewSound(if (found) search.tone else flat, base, if (found) tf else tb)
+            model.previewSound(if (found) search.tone else flat, base, if (found) tf else tb, other = if (found) flat to tb else search.tone to tf)
             return
         }
         val pair = search.current ?: return
@@ -159,7 +159,8 @@ class SoundFinderRunner(private val model: AppModel) {
         heard = heard + side
         val (ta, tb) = trims(pair.first, pair.second)
         val isFirst = (side == Side.A) == !pair.swapped
-        model.previewSound(if (isFirst) pair.first else pair.second, base, if (isFirst) ta else tb)
+        model.previewSound(if (isFirst) pair.first else pair.second, base, if (isFirst) ta else tb,
+            other = if (isFirst) pair.second to tb else pair.first to ta)
     }
 
     /** The answer for the current pair; null: no difference. */
@@ -233,7 +234,7 @@ class SoundFinderRunner(private val model: AppModel) {
     private fun playResult() {
         val flat = listOf(0.0, 0.0, 0.0)
         val (ta, tb) = trims(tone, flat)
-        model.previewSound(if (comparing) flat else tone, base, if (comparing) tb else ta)
+        model.previewSound(if (comparing) flat else tone, base, if (comparing) tb else ta, other = if (comparing) tone to ta else flat to tb)
     }
 
     fun save() { model.addFoundEQ(tone, base, chosen = search.tone) }

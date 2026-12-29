@@ -115,11 +115,17 @@ data class BudsState(
     val settingsCurrent: Boolean = false,
     /** Set by the app for a profile looked at offline: how many factory presets its earbuds have. */
     val offlinePresetCount: Int? = null,
+    /** The bass fix is being written: nothing else may be sent meanwhile ([BudsSession.setExclusive]). */
+    val exclusive: Boolean = false,
 ) {
     val noiseControl: NoiseControl? get() = settings?.noiseControl
     /** Whether this chip has the transparency level (firmware traced: AB1571 only). */
     val supportsTransparencyGain: Boolean get() = TransparencyGain.isSupported(chip)
     val eqPreset: EQPreset? get() = settings?.eqPreset
+
+    /** Whether [BudsSession.setHeadsetColor] works on these headphones. */
+    val canSetHeadsetColor: Boolean
+        get() = isReady && writeAccess != WriteAccess.READ_ONLY && settingsCurrent && HeadsetColor.canChange(settings?.raw, deviceInfo)
 
     /** The selected EQ group (1–5 factory presets, 6+ custom slots). */
     val eqSelection: Int? get() = settings?.eqSelection
@@ -347,7 +353,8 @@ class BudsSession(
     }
 
     /** Writes go to a verified chip, or experimentally to another chip whose settings have the Flycc layout. */
-    internal suspend fun checkWritable() {
+    internal suspend fun checkWritable(evenExclusive: Boolean = false) {
+        if (_state.value.exclusive && !evenExclusive) throw BudsError.Blocked("the bass fix is being written")
         if (!writesAllowed()) throw BudsError.Blocked("earbuds not recognised yet")
         ensureChip()
         val s = _state.value
@@ -392,7 +399,20 @@ class BudsSession(
         setAndVerify(FlyccCommand.set(option, value), option.raw, "${option.logName} → $value") { it.value(option) == value }
     }
 
-    /** Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00. */
+    /**
+     * Stores another colour in a Max V3 TB (setting 27) and reads it back. Only the pictures iPhone and Mac show depend
+     * on it.
+     */
+    suspend fun setHeadsetColor(color: HeadsetColor) {
+        checkWritable()
+        val now = readSettings()
+        if (!color.isUSBC || !HeadsetColor.canChange(now.raw, _state.value.deviceInfo)) throw BudsError.Rejected
+        if (now.byte(HeadsetColor.SETTING) == color.ordinal) return
+        setAndVerify(FlyccCommand.set(HeadsetColor.SETTING, color.ordinal), HeadsetColor.SETTING, "Headset color") {
+            it.raw.size > HeadsetColor.SETTING && it.byte(HeadsetColor.SETTING) == color.ordinal
+        }
+    }
+
     /** Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00. */
     suspend fun setCustomEQ(bands: List<PEQBand>, masterGain: Double = 0.0) {
         checkWritable()
@@ -606,6 +626,118 @@ class BudsSession(
         }
     }
 
+    // ---- The Max V3 TB bass fix on both cups (MusicLimiterFix.kt): read, back up, write, read back, undo on any
+    // failure. Mirror of RaceKit's BudsSession+MusicLimiter.swift.
+
+    /** While on, every other write is refused ([checkWritable]); reads go on. */
+    fun setExclusive(on: Boolean) {
+        _state.update { it.copy(exclusive = on) }
+    }
+
+    /** Reads the music limiter's key from both cups (read only), for the state of the bass fix and its backup. */
+    suspend fun readMusicLimiterBothCups(): MusicLimiterReading {
+        val agent = readNVKey(MusicLimiter.NVKEY, LIMITER_TIMEOUT_MILLIS)
+        val partner = oldLayoutPartner() ?: return MusicLimiterReading(agent, null)
+        return MusicLimiterReading(agent, readNVKeyVia(MusicLimiter.NVKEY, partner, LIMITER_TIMEOUT_MILLIS))
+    }
+
+    /**
+     * Puts the bass fix ([fixed]) or the factory value on both cups. Each cup's target is made from its own data.
+     * [backup] runs after reading and before the first write; if it throws, nothing is written. [recovery]: a known
+     * factory value for cups whose data is unreadable after a write of ours broke off.
+     */
+    suspend fun setMusicLimiter(
+        fixed: Boolean, recovery: ByteArray? = null, backup: (MusicLimiterReading) -> Unit,
+        progress: (MusicLimiterStep) -> Unit = {},
+    ): MusicLimiterReading {
+        checkWritable(evenExclusive = true)
+        val s = _state.value
+        if (!s.allowsCustomEQ || s.chip?.isVerified == true || s.settings?.hasFullFlyccLayout == true ||
+            !MusicLimiterFix.fits(s.chip?.name, s.chip?.firmware, s.deviceInfo)) {
+            throw BudsError.UnverifiedChip(s.chip?.shortName ?: "unknown")
+        }
+        progress(MusicLimiterStep(MusicLimiterStep.Kind.READING))
+        val partner = oldLayoutPartner() ?: throw MusicLimiterException(MusicLimiterException.Reason.CUP_MISSING)
+        suspend fun read() = MusicLimiterReading(readNVKey(MusicLimiter.NVKEY, LIMITER_TIMEOUT_MILLIS),
+            readNVKeyVia(MusicLimiter.NVKEY, partner, LIMITER_TIMEOUT_MILLIS))
+        val before = read()
+        val beforeOther = before.partner ?: ByteArray(0)
+        fun target(value: ByteArray): ByteArray {
+            val v = MusicLimiterFix.versions(value) ?: recovery?.let(MusicLimiterFix::versions)
+                ?: throw MusicLimiterException(MusicLimiterException.Reason.UNKNOWN_DATA)
+            return if (fixed) v.fixed else v.original
+        }
+        val other = target(beforeOther)
+        val connected = target(before.agent)
+        backup(before)
+        progress(MusicLimiterStep(MusicLimiterStep.Kind.BACKED_UP))
+        try {
+            putLimiter(other, beforeOther, partner, progress)
+            putLimiter(connected, before.agent, null, progress)
+            // Once more both together: what counts is what the headphones hold now.
+            val after = read()
+            if (after != MusicLimiterReading(connected, other)) throw BudsError.VerificationFailed("Music limiter not applied")
+            progress(MusicLimiterStep(MusicLimiterStep.Kind.FINISHED))
+            return after
+        } catch (_: Exception) {
+            progress(MusicLimiterStep(MusicLimiterStep.Kind.UNDOING))
+            if (!undoLimiter(before, partner)) throw MusicLimiterException(MusicLimiterException.Reason.UNFINISHED)
+            progress(MusicLimiterStep(MusicLimiterStep.Kind.UNDONE))
+            throw MusicLimiterException(MusicLimiterException.Reason.UNDONE)
+        }
+    }
+
+    /** One cup ([partner] null: the connected one): write unless it holds the value already, then read back. */
+    private suspend fun putLimiter(value: ByteArray, now: ByteArray, partner: ByteArray?, progress: (MusicLimiterStep) -> Unit) {
+        val connected = partner == null
+        if (value.contentEquals(now)) return progress(MusicLimiterStep(MusicLimiterStep.Kind.ALREADY_THERE, connected))
+        progress(MusicLimiterStep(MusicLimiterStep.Kind.WRITING, connected))
+        val prepare = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_PREPARE, le16(value.size))
+        val write = RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_WRITE, le16(MusicLimiter.NVKEY) + value)
+        // The Max's other cup answers "prepare" with 2, others with 1; both mean ready (the write status and the
+        // read-back are the real guard).
+        fun expectPrepared(got: ByteArray) {
+            if (!got.contentEquals(bytesOf(1)) && !got.contentEquals(bytesOf(2))) throw BudsError.Rejected
+        }
+        val back = if (partner != null) {
+            expectPrepared(relay(prepare, partner, LIMITER_TIMEOUT_MILLIS))
+            expect(relay(write, partner, LIMITER_TIMEOUT_MILLIS), bytesOf(0))
+            readNVKeyVia(MusicLimiter.NVKEY, partner, LIMITER_TIMEOUT_MILLIS)
+        } else {
+            expectPrepared(response(prepare, LIMITER_TIMEOUT_MILLIS))
+            expect(response(write, LIMITER_TIMEOUT_MILLIS), bytesOf(0))
+            readNVKey(MusicLimiter.NVKEY, LIMITER_TIMEOUT_MILLIS)
+        }
+        if (!back.contentEquals(value)) throw BudsError.VerificationFailed("Music limiter not applied")
+        progress(MusicLimiterStep(MusicLimiterStep.Kind.READ_BACK, connected))
+    }
+
+    /**
+     * Puts back what the cups held, each on its own, so one that fails does not keep the other from it. True only when
+     * both read back as before.
+     */
+    private suspend fun undoLimiter(before: MusicLimiterReading, partner: ByteArray): Boolean {
+        var good = true
+        for (address in listOf(partner, null)) {
+            try {
+                val now = if (address != null) readNVKeyVia(MusicLimiter.NVKEY, address, LIMITER_TIMEOUT_MILLIS)
+                    else readNVKey(MusicLimiter.NVKEY, LIMITER_TIMEOUT_MILLIS)
+                putLimiter(if (address == null) before.agent else before.partner ?: ByteArray(0), now, address) {}
+            } catch (_: Exception) {
+                good = false
+            }
+        }
+        return good
+    }
+
+    /** The second cup's address for the relay on the old layout ([OldLayoutSlots.partner]); null when one cup answers. */
+    private suspend fun oldLayoutPartner(): ByteArray? {
+        val msg = request(RaceFrame.encode(RaceType.COMMAND, RaceID.TARGETS, ByteArray(0))) {
+            it is FlyccMessage.Other && it.packet.id == RaceID.TARGETS && it.packet.type == RaceType.RESPONSE
+        } as FlyccMessage.Other
+        return OldLayoutSlots.partner(msg.packet.payload)
+    }
+
     private suspend fun readEQSelection(): Int? {
         val d = response(RaceFrame.encode(RaceType.COMMAND, RaceID.EQ_CURRENT, bytesOf(0, 0)))
         return if (d.size >= 4) d.u8(3) else null
@@ -646,8 +778,8 @@ class BudsSession(
         expect(response(apply), bytesOf(0))
     }
 
-    private suspend fun readNVKeyVia(key: Int, partner: ByteArray): ByteArray = nvkeyLock.withLock {
-        val d = relay(FlyccCommand.requestNVKey(key), partner)
+    private suspend fun readNVKeyVia(key: Int, partner: ByteArray, timeoutMillis: Long = 4_000): ByteArray = nvkeyLock.withLock {
+        val d = relay(FlyccCommand.requestNVKey(key), partner, timeoutMillis)
         if (d.size < 2) throw BudsError.Rejected
         val n = d.u16(0)
         if (d.size >= 2 + n && n > 1) d.copyOfRange(2, 2 + n) else ByteArray(0)
@@ -658,21 +790,21 @@ class BudsSession(
     }
 
     /** Payload of the agent's response to one command. */
-    private suspend fun response(frame: ByteArray): ByteArray {
+    private suspend fun response(frame: ByteArray, timeoutMillis: Long = 4_000): ByteArray {
         val id = frame.u16(4)
-        val msg = request(frame, 4_000) { it is FlyccMessage.Other && it.packet.id == id && it.packet.type == RaceType.RESPONSE }
+        val msg = request(frame, timeoutMillis) { it is FlyccMessage.Other && it.packet.id == id && it.packet.type == RaceType.RESPONSE }
         return (msg as FlyccMessage.Other).packet.payload
     }
 
     /** Payload of the partner's answer to a relayed command (indication `0x0D01`: address + inner response frame). */
-    private suspend fun relay(inner: ByteArray, partner: ByteArray): ByteArray {
+    private suspend fun relay(inner: ByteArray, partner: ByteArray, timeoutMillis: Long = 4_000): ByteArray {
         val id = inner.u16(4)
         fun innerOf(m: FlyccMessage): RacePacket? {
             val p = (m as? FlyccMessage.Other)?.packet ?: return null
             if (p.id != RaceID.RELAY || p.type != RaceType.INDICATION || p.payload.size < 8) return null
             return RaceFrame.decodeOrNull(p.payload.copyOfRange(2, p.payload.size))
         }
-        val msg = request(RaceFrame.encode(RaceType.COMMAND, RaceID.RELAY, partner + inner), 4_000) { innerOf(it)?.id == id }
+        val msg = request(RaceFrame.encode(RaceType.COMMAND, RaceID.RELAY, partner + inner), timeoutMillis) { innerOf(it)?.id == id }
         return innerOf(msg)?.payload ?: throw BudsError.Rejected
     }
 
@@ -919,6 +1051,9 @@ class BudsSession(
     }
 
     companion object {
+        /** 960 bytes through the relay take longer than the usual answers (AirReps Studio's 1.8 s were too short). */
+        private const val LIMITER_TIMEOUT_MILLIS = 25_000L
+
         /** Status event `0D 06`: case lid / case state changed (sonabud). */
         const val CASE_EVENT = 0x06
 
@@ -961,7 +1096,7 @@ class BudsSession(
                 if (p.id == RaceID.NVKEY_READ && d.size == 4) return "$prefix Read NVKEY 0x%04X".format(d.u16(0))
                 when (p.id) {
                     RaceID.NVKEY_PREPARE -> if (d.size == 2) return "$prefix Prepare NVKEY write (${d.u16(0)} bytes)"
-                    RaceID.NVKEY_WRITE -> if (d.size >= 2) return "$prefix Write NVKEY 0x%04X (EQ slot)".format(d.u16(0))
+                    RaceID.NVKEY_WRITE -> if (d.size >= 2) return "$prefix Write NVKEY 0x%04X (${if (d.u16(0) == MusicLimiter.NVKEY) "music limiter" else "EQ slot"})".format(d.u16(0))
                     RaceID.PEQ_GROUP_APPLY -> if (d.size == 3) return "$prefix Apply EQ slot (0x%04X)".format(d.u16(1))
                     RaceID.EQ_SELECT -> if (d.size == 3) return "$prefix Select EQ group ${d.u8(2)}"
                     RaceID.EQ_CURRENT -> return "$prefix Read selected EQ group"

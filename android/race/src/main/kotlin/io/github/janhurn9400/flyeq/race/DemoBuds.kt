@@ -17,6 +17,7 @@ class DemoBuds(
     var nvkeys: Map<Int, ByteArray> = emptyMap(),
 ) : RaceTransport {
     private var listener: RaceTransport.Listener? = null
+    var firmware = "V310.1.705.59"
     override var isReady = true
         private set
 
@@ -43,6 +44,21 @@ class DemoBuds(
     private val defaultGroupList = le16(5) + (0 until 5).fold(ByteArray(0)) { acc, i -> acc + le16(1) + le16(0) + le16(0xE410 + i) }
     private val stored = listOf(mutableMapOf(PEQSlots.GROUP_LIST to defaultGroupList), mutableMapOf(PEQSlots.GROUP_LIST to defaultGroupList))
     private val partner = bytesOf(0x05, 0x04)
+
+    /** The whole `0x0D00` answer, where it is more than the partner's address (the Max V3 TB). */
+    var targets: ByteArray? = null
+
+    /** What a key holds now on one bud (0 agent, 1 partner), written or given; and putting a value there. */
+    fun value(key: Int, bud: Int): ByteArray? = stored[bud][key]
+    fun store(key: Int, value: ByteArray, bud: Int) { stored[bud][key] = value }
+
+    // What can go wrong with a write to one key (tests).
+    var failWritesTo: Int? = null
+    var failPartnerWritesTo: Int? = null
+    /** Answers OK, but stores something else, once. */
+    var garbleWritesTo: Int? = null
+    /** The link breaks right after this key was written. */
+    var dropAfterWriteTo: Int? = null
 
     /** Puts a curve into slot 1 of both buds as Flycc would have saved it (for the demo list). */
     fun seedForeignSlot(bands: List<PEQBand> = listOf(PEQBand(60.0, 4.0, 0.8), PEQBand(3000.0, -2.0, 1.2), PEQBand(10000.0, 3.0, 0.9))) {
@@ -74,7 +90,16 @@ class DemoBuds(
         return when (p.id) {
             RaceID.NVKEY_PREPARE -> p.id to bytesOf(1)
             RaceID.NVKEY_WRITE -> {
-                stored[bud][d.u16(0)] = d.copyOfRange(2, d.size)
+                val key = d.u16(0)
+                when {
+                    key == (if (bud == 0) failWritesTo else failPartnerWritesTo) -> return p.id to bytesOf(1)
+                    key == garbleWritesTo -> {
+                        garbleWritesTo = null
+                        stored[bud][key] = d.copyOfRange(2, d.size).also { it[it.size - 1] = (it[it.size - 1].toInt() xor 1).toByte() }
+                    }
+                    else -> stored[bud][key] = d.copyOfRange(2, d.size)
+                }
+                if (key == dropAfterWriteTo) { disconnect(); return null }
                 p.id to bytesOf(0)
             }
             RaceID.PEQ_GROUP_APPLY -> p.id to bytesOf(0)
@@ -100,7 +125,7 @@ class DemoBuds(
         val p = RaceFrame.decodeOrNull(frame) ?: return
         if (silent) return
         when (p.id) {
-            RaceID.TARGETS -> return reply(if (single) bytesOf(0) else partner, p.id)
+            RaceID.TARGETS -> return reply(targets ?: if (single) bytesOf(0) else partner, p.id)
             RaceID.EQ_CURRENT -> return if (TransparencyGain.isReadPayload(p.payload)) {
                 reply(bytesOf(7, 0, 0) + transparencyGain, p.id)
             } else {
@@ -122,7 +147,7 @@ class DemoBuds(
                 val inner = RaceFrame.decodeOrNull(p.payload.copyOfRange(2, p.payload.size)) ?: return
                 val (id, payload) = slotAnswer(inner, 1) ?: return
                 reply(bytesOf(0), p.id)
-                return reply(partner + RaceFrame.encode(RaceType.RESPONSE, id, payload), p.id, RaceType.INDICATION)
+                return reply(p.payload.copyOfRange(0, 2) + RaceFrame.encode(RaceType.RESPONSE, id, payload), p.id, RaceType.INDICATION)
             }
             RaceID.NVKEY_PREPARE, RaceID.NVKEY_WRITE, RaceID.PEQ_GROUP_APPLY -> {
                 val (id, payload) = slotAnswer(p, 0) ?: return
@@ -133,7 +158,7 @@ class DemoBuds(
             val key = p.payload.u16(0)
             val value = when (key) {
                 ChipInfo.NAME_KEY -> chipName.toByteArray()
-                ChipInfo.FIRMWARE_KEY -> "V310.1.705.59".toByteArray()
+                ChipInfo.FIRMWARE_KEY -> firmware.toByteArray()
                 else -> stored[0][key] ?: nvkeys[key] ?: bytesOf(0)
             }
             reply(le16(value.size) + value, RaceID.NVKEY_READ)
@@ -157,7 +182,7 @@ class DemoBuds(
                     when {
                         id == SettingID.NOISE_CONTROL -> settings[DeviceSettings.NOISE_CONTROL_INDEX] = value.toByte()
                         id == SettingID.EQ_PRESET -> select(value + 1)
-                        BudsOption.of(id) != null && id < settings.size -> settings[id] = value.toByte()
+                        (BudsOption.of(id) != null || id == HeadsetColor.SETTING) && id < settings.size -> settings[id] = value.toByte()
                     }
                 }
                 reply(if (id == SettingID.EQ_PRESET) bytesOf(0x0F, id, 1, 0, 0, 0x51) else bytesOf(0x0F, id, 1, 0, 0))

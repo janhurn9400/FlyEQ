@@ -64,7 +64,24 @@ data class CustomEQ(
     val found: FoundSound? = null,
     /** Set when "Describe your sound" built this EQ from a description (marks the row with a ✨). */
     val described: Boolean = false,
+    /** What "Describe a change" did to this EQ, change by change; null when nothing was described. */
+    val changes: EQChangeLog? = null,
+    /** The mode to go back to when every described change is off again. */
+    val modeBeforeChanges: EQMode? = null,
 ) {
+    /** Edits the described changes and rebuilds the curve with them ([EQChangeLog.update]). */
+    fun withChanges(room: BassRoom? = null, change: (List<EQChange>) -> List<EQChange>): CustomEQ {
+        val log = (changes ?: EQChangeLog(bands)).update(bands, room, change)
+        val before = if (changes == null) mode else modeBeforeChanges
+        val untouched = !log.hasActive && log.result == log.origin
+        return copy(
+            bands = log.result,
+            mode = if (untouched) before ?: EQMode.PARAMETRIC else EQMode.PARAMETRIC,
+            changes = log.takeIf { it.changes.isNotEmpty() },
+            modeBeforeChanges = before.takeIf { log.changes.isNotEmpty() },
+        )
+    }
+
     /** Still exactly what "Find my sound" found (not adjusted since). */
     val isUnchangedFind: Boolean
         get() = found != null && base == found.base && bands == found.bands

@@ -53,6 +53,20 @@ class IssueLinkTest {
         assertTrue(first["services"]!!.jsonArray[0].jsonObject["characteristics"]!!.jsonArray.isEmpty())
     }
 
+    /** All unread wishes in one issue: once each, on one line, nothing that breaks out of the code block. */
+    @Test
+    fun unreadWishesInOneIssue() {
+        val link = IssueLink.unreadWishes(listOf("mach es\nflauschiger", "```@someone", "Mach es flauschiger", " "), "1.0 (1), Test")
+        assertEquals("Describe your sound: 2 wishes not understood", link.title)
+        assertEquals("**App:** FlyEQ 1.0 (1), Test\n\nWishes \"Describe your sound\" did not understand:\n\n```text\nmach es flauschiger\n\'\'\'@someone\n```\n", link.body)
+        assertEquals(false, link.shortened)
+        assertEquals(link.body, query(link)["body"])
+        val many = IssueLink.unreadWishes((0 until 60).map { "$it " + "schön ".repeat(30) }, "1.0 (1), Test")
+        assertTrue(many.shortened)
+        assertTrue(many.url.length <= IssueLink.MAX_LENGTH)
+        assertTrue(many.body.contains("\n0 schön") && many.body.contains("older did not fit"))
+    }
+
     @Test
     fun encodesLikeRaceKit() {
         assertEquals("a%20b%26c%2F%C3%A4%3F%23%3D%0A%60", IssueLink.encode("a b&c/ä?#=\n`"))
