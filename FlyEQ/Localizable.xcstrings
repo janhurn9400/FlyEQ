@@ -9609,22 +9609,22 @@
         }
       }
     },
-    "Factory Limit": {
+    "Bass Fix Is Off": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Werksgrenze"
+            "value": "Bass-Fix ist nicht aktiv"
           }
         }
       }
     },
-    "Loud bass is held back from −5 dB on, and the whole song with it.": {
+    "Factory limit: loud bass is held back from −5 dB on, and the whole song with it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lauter Bass wird ab −5 dB zurückgeregelt, und der ganze Song mit ihm."
+            "value": "Werksgrenze: Lauter Bass wird ab −5 dB zurückgeregelt, und der ganze Song mit ihm."
           }
         }
       }

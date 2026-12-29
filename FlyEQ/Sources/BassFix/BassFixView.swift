@@ -108,7 +108,7 @@ struct BassFixView: View {
         if fix.readFailed { return ("Could Not Read the Data", "Both ear cups have to be on and connected.", "exclamationmark.triangle", AppColor.warn) }
         switch fix.state {
         case nil: return ("Reading …", "Both ear cups are being checked.", "ellipsis.circle", .secondary)
-        case .original: return ("Factory Limit", "Loud bass is held back from −5 dB on, and the whole song with it.", "speaker.wave.1", .secondary)
+        case .original: return ("Bass Fix Is Off", "Factory limit: loud bass is held back from −5 dB on, and the whole song with it.", "speaker.wave.1", .secondary)
         case .fixed: return ("Bass Fix Is On", "Both ear cups hold back only at full level.", "checkmark.circle.fill", AppColor.good)
         case .mixed: return ("Only One Ear Cup Has the Fix", "An earlier write did not finish. Finish it or go back.", "exclamationmark.triangle.fill", AppColor.warn)
         case .oneCupMissing: return ("Second Ear Cup Missing", "It did not answer. Nothing can be written like this.", "exclamationmark.triangle", AppColor.warn)
