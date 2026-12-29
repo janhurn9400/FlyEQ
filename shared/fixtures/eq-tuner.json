@@ -2227,6 +2227,73 @@
       "lowConfidence": true,
       "asks": "presence",
       "edits": []
+    },
+    {
+      "text": "a bit more bass, less harsh S sounds and a bitt less vocals",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "boost",
+          "intensity": "subtle"
+        },
+        {
+          "target": "sibilance",
+          "direction": "reduce",
+          "intensity": "moderate"
+        },
+        {
+          "target": "presence",
+          "direction": "reduce",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "less harsh s and less harsh guitars",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "sibilance",
+          "direction": "reduce"
+        },
+        {
+          "target": "harsh",
+          "direction": "reduce"
+        }
+      ]
+    },
+    {
+      "text": "too much s sounds",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "sibilance",
+          "direction": "reduce"
+        }
+      ]
+    },
+    {
+      "text": "ein bischen weniger Bass",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "bass",
+          "direction": "reduce",
+          "intensity": "subtle"
+        }
+      ]
+    },
+    {
+      "text": "alot more treble",
+      "mode": "edit",
+      "edits": [
+        {
+          "target": "air",
+          "direction": "boost",
+          "intensity": "strong"
+        }
+      ]
     }
   ]
 }

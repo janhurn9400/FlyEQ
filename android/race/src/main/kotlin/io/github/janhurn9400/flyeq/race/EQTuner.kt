@@ -104,7 +104,8 @@ object EQTuner {
             // guitar/cymbal "fizz" is high and narrow — the sibilance notch tames it
             "fizzy", "fizz", "fizzelt", "fizzelig"), Target.SIBILANCE, Direction.REDUCE),
         // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
-        Trigger(listOf("das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", " s laut", " s laute", " s lauten"),
+        Trigger(listOf("harsh s sounds", "harsh s sound", "sharp s sounds", "sharp s sound", "das s", "the s", "scharfe s", "scharfes s",
+               "sharp s", "harsh s", " s sounds", " s sound", " s-sounds", " s-sound", " s laut", " s laute", " s lauten"),
             Target.SIBILANCE, Direction.REDUCE, wordBoundary = true),
         // "blechern"/"tinny" are deliberately NOT here — they are ambiguous (thin vs. harsh), handled as a limitation.
         // Harsh "edge": a narrow notch around 3.6 kHz tames the bite without gutting the vocal presence (1–3 kHz).
@@ -225,6 +226,8 @@ object EQTuner {
             "ein klein wenig", "klein wenig",
         ),
         Intensity.SUBTLE to listOf(
+            // common typos first
+            "a bitt", "bitt", "abit", "a litle", "a litte", "slighly", "slighty", "sligthly", "ein bischen", "bischen", "ein bißchen", "bißchen", "bisschn", "bissle", "bissel",
             "a bit", "a little", "a little bit", "little bit", "bit", "slightly", "slight", "somewhat", "some more",
             "a notch", "small", "minor", "mildly", "kinda", "kind of", "sort of", "subtle", "subtly",
             "not much more", "not much less", "not a lot more", "not a lot less", "not a lot", "ein bisschen",
@@ -236,7 +239,7 @@ object EQTuner {
             "moderately", "moderate", "ein gutes stück", "ein ganzes stück", "ziemlich", "spürbar", "merklich",
         ),
         Intensity.STRONG to listOf(
-            "a lot", "lots", "a ton", "tons", "loads", "much more", "much less", "much too", "far more", "far less",
+            "alot", "a lot", "lots", "a ton", "tons", "loads", "much more", "much less", "much too", "far more", "far less",
             "far too", "way too", "way more", "way less", "very", "super", "mega", "really", "extreme", "extremely",
             "massive", "massively", "heavily", "hugely", "huge", "big", "significantly", "considerably",
             "substantially", "drastically", "viel zu", "viel mehr", "viel weniger", "sehr", "extrem", "extreme",
@@ -479,10 +482,18 @@ object EQTuner {
             return voice < (nearest(otherPos) ?: Int.MAX_VALUE)
         }
         val byTarget = LinkedHashMap<Target, Edit>()
+        val claimed = ArrayList<Pair<IntRange, Target>>()
         for (trig in triggers) {
             if (byTarget.containsKey(trig.target)) continue
             for (phrase in trig.phrases) {
-                val at = indexOfPhrase(phrase, nounText, trig.wordBoundary) ?: continue
+                var at = indexOfPhrase(phrase, nounText, trig.wordBoundary) ?: continue
+                // "harsh S" is one complaint (sibilance), not harshness as well: a word inside a longer phrase that
+                // already counted is taken, only another mention of it still counts.
+                if (claimed.any { (r, t) -> t != trig.target && at in r && r.last + 1 >= at + phrase.length }) {
+                    val open = nounText.toCharArray()
+                    for ((r, _) in claimed) blank(open, r.first, r.last + 1)
+                    at = indexOfPhrase(phrase, String(open), trig.wordBoundary) ?: continue
+                }
                 if (isNegated(at)) continue   // "ohne … schrill": ruled out, not an instruction
                 val dir: Direction
                 if (trig.forced != null) {
@@ -505,7 +516,8 @@ object EQTuner {
                 var eff = size?.second ?: Intensity.MODERATE
                 if (gentle && eff != Intensity.TINY) eff = Intensity.SUBTLE
                 if (softened && eff != Intensity.TINY) eff = if (eff == Intensity.STRONG) Intensity.MODERATE else Intensity.SUBTLE
-                val span = if (spansReliable) Span(at, minOf(phrase.length, editText.length - at)) else null
+                val span = if (spansReliable) wholeWord(at until at + phrase.length, editText) else null
+                claimed.add(at until at + phrase.length to trig.target)
                 val target = if (phrase in thinPhrases && aboutVoice(at)) Target.WARMTH else trig.target
                 val cues = ArrayList<Span>()
                 if (spansReliable) {
@@ -513,7 +525,8 @@ object EQTuner {
                     val word = (if (dir == Direction.BOOST) boostSpans else reduceSpans)
                         .filter { c -> kotlin.math.abs(c.first - at) <= CUE_WINDOW && nearby(listOf(c.first), at).isNotEmpty() && commas.none { it > minOf(c.first, at) && it < maxOf(c.first, at) } }
                         .minByOrNull { kotlin.math.abs(it.first - at) }
-                    if (trig.forced == null && word != null) cues.add(wholeWord(word, editText))
+                    // "less harsh": the "less" belongs to it when it stands in the same part of the wish.
+                    if (word != null && (trig.forced == null || part(word.first) == part(at))) cues.add(wholeWord(word, editText))
                 }
                 byTarget[target] = Edit(target, dir, eff, gentle, span, cues)
                 break
@@ -538,7 +551,7 @@ object EQTuner {
                     }.minByOrNull { kotlin.math.abs(it - at) } ?: continue
                     val s0 = minOf(hc, at)
                     val s1 = at + phrase.length
-                    holds.add(Hold(trig.target, if (spansReliable) Span(s0, s1 - s0) else null))
+                    holds.add(Hold(trig.target, if (spansReliable) wholeWord(s0 until s1, editText) else null))
                     break
                 }
             }

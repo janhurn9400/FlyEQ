@@ -144,7 +144,8 @@ public enum EQTuner {
                // guitar/cymbal "fizz" is high and narrow — the sibilance notch tames it
                "fizzy", "fizz", "fizzelt", "fizzelig"], .sibilance, .reduce),
         // bare single-letter "s" references: only when the s stands alone (not inside "sound", "sofa", …)
-        .init(["das s", "the s", "scharfe s", "scharfes s", "sharp s", "harsh s", " s laut", " s laute", " s lauten"],
+        .init(["harsh s sounds", "harsh s sound", "sharp s sounds", "sharp s sound", "das s", "the s", "scharfe s", "scharfes s",
+               "sharp s", "harsh s", " s sounds", " s sound", " s-sounds", " s-sound", " s laut", " s laute", " s lauten"],
               .sibilance, .reduce, wordBoundary: true),
         // "blechern"/"tinny" are deliberately NOT here — they are ambiguous (thin vs. harsh), handled as a limitation.
         // Harsh "edge": a narrow notch around 3.6 kHz tames the bite without gutting the vocal presence (1–3 kHz).
@@ -257,14 +258,16 @@ public enum EQTuner {
                      "einen ticken", "tick", "ticken", "eine spur", "ne spur", "eine nuance", "eine prise", "kaum merklich",
                      "ganz leicht", "ganz leichte", "ganz leichten", "ganz sanft", "ganz dezent", "ganz kleines bisschen",
                      "ein ganz kleines bisschen", "ein klitzekleines bisschen", "ein klein wenig", "klein wenig"]),
-            (.subtle, ["a bit", "a little", "a little bit", "little bit", "bit", "slightly", "slight", "somewhat",
+            (.subtle, [// common typos first
+                       "a bitt", "bitt", "abit", "a litle", "a litte", "slighly", "slighty", "sligthly", "ein bischen", "bischen", "ein bißchen", "bißchen", "bisschn", "bissle", "bissel",
+                       "a bit", "a little", "a little bit", "little bit", "bit", "slightly", "slight", "somewhat",
                        "some more", "a notch", "small", "minor", "mildly", "kinda", "kind of", "sort of", "subtle", "subtly",
                        "not much more", "not much less", "not a lot more", "not a lot less", "not a lot",
                        "ein bisschen", "bisschen", "ein bisserl", "bisserl", "bissl", "bissi", "bisschen was", "etwas",
                        "leicht", "leichte", "leichten", "leichter", "leichtes", "ein wenig", "kleine", "kleinen", "nicht viel mehr"]),
             (.moderate, ["quite a bit", "a good bit", "a fair bit", "a decent amount", "quite", "noticeably", "noticeable",
                          "moderately", "moderate", "ein gutes stück", "ein ganzes stück", "ziemlich", "spürbar", "merklich"]),
-            (.strong, ["a lot", "lots", "a ton", "tons", "loads", "much more", "much less", "much too", "far more", "far less",
+            (.strong, ["alot", "a lot", "lots", "a ton", "tons", "loads", "much more", "much less", "much too", "far more", "far less",
                        "far too", "way too", "way more", "way less", "very", "super", "mega", "really", "extreme", "extremely", "massive",
                        "massively", "heavily", "hugely", "huge", "big", "significantly", "considerably", "substantially", "drastically",
                        "viel zu", "viel mehr", "viel weniger", "sehr", "extrem", "extreme", "extremen", "extremer", "richtig",
@@ -510,10 +513,19 @@ public enum EQTuner {
             guard let voice = nearest(voicePos) else { return false }
             return voice < nearest(otherPos) ?? .max
         }
+        var claimed: [(range: Range<Int>, target: Target)] = []
         for trig in triggers {
             guard byTarget[trig.target] == nil else { continue }
             for phrase in trig.phrases {
-                guard let at = index(of: phrase, in: nounText, boundary: trig.wordBoundary) else { continue }
+                guard var at = index(of: phrase, in: nounText, boundary: trig.wordBoundary) else { continue }
+                // "harsh S" is one complaint (sibilance), not harshness as well: a word inside a longer phrase that
+                // already counted is taken, only another mention of it still counts.
+                if claimed.contains(where: { $0.target != trig.target && $0.range.contains(at) && $0.range.upperBound >= at + phrase.count }) {
+                    var open = Array(nounText)
+                    for c in claimed { blank(&open, c.range.lowerBound, c.range.upperBound) }
+                    guard let next = index(of: phrase, in: String(open), boundary: trig.wordBoundary) else { continue }
+                    at = next
+                }
                 if isNegated(at) { continue }   // "ohne … schrill": ruled out, not an instruction
                 let dir: Direction
                 if let f = trig.forced {
@@ -542,9 +554,11 @@ public enum EQTuner {
                     let word = (dir == .boost ? boostSpans : reduceSpans)
                         .filter { c in abs(c.lowerBound - at) <= cueWindow && !nearby([c.lowerBound], at).isEmpty && !commas.contains { $0 > Swift.min(c.lowerBound, at) && $0 < Swift.max(c.lowerBound, at) } }
                         .min { abs($0.lowerBound - at) < abs($1.lowerBound - at) }
-                    if trig.forced == nil, let word { cues.append(wholeWord(word, in: scan)) }
+                    // "less harsh": the "less" belongs to it when it stands in the same part of the wish.
+                    if let word, trig.forced == nil || part(word.lowerBound) == part(at) { cues.append(wholeWord(word, in: scan)) }
                 }
-                let span = spansReliable ? Span(start: at, length: Swift.min(phrase.count, chars.count - at)) : nil
+                let span = spansReliable ? wholeWord(at..<(at + phrase.count), in: scan) : nil
+                claimed.append((at..<(at + phrase.count), trig.target))
                 let target = thinPhrases.contains(phrase) && aboutVoice(at) ? Target.warmth : trig.target
                 if byTarget[target] == nil { order.append(target) }
                 byTarget[target] = Edit(target: target, direction: dir, intensity: eff, gentle: gentle, span: span, cues: cues)
@@ -568,7 +582,7 @@ public enum EQTuner {
                     }
                     guard let hc = near.min(by: { abs($0 - at) < abs($1 - at) }) else { continue }
                     let s0 = Swift.min(hc, at), s1 = at + phrase.count
-                    holds.append(Hold(target: trig.target, span: spansReliable ? Span(start: s0, length: s1 - s0) : nil))
+                    holds.append(Hold(target: trig.target, span: spansReliable ? wholeWord(s0..<s1, in: scan) : nil))
                     break
                 }
             }
@@ -630,7 +644,7 @@ public enum EQTuner {
         return needles.flatMap { n in positions(of: [n], in: joined).map { $0..<($0 + n.count) } }
     }
 
-    /// A cue can be part of a word ("reduzier"): the whole word is highlighted.
+    /// A match can be part of a word ("reduzier", "vocal" in "vocals"): the whole word is highlighted.
     private static func wholeWord(_ r: Range<Int>, in text: [Character]) -> Span {
         var lo = r.lowerBound, hi = Swift.min(r.upperBound, text.count)
         while lo < hi, !text[lo].isLetter { lo += 1 }

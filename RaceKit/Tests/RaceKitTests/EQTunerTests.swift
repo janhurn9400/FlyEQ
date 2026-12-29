@@ -90,6 +90,15 @@ struct EQTunerTests {
         #expect(words == ["a bit", "more", "bass"])
     }
 
+    /// Whole words, and the "less" in front of a word that already means less.
+    @Test func wholeWordsAreHighlighted() {
+        let text = Array("a bit more bass, less harsh S sounds and a bitt less vocals")
+        let words = EQTuner.parse(String(text)).edits.map { e in
+            (e.cues + [e.span!]).map { String(text[$0.start..<($0.start + $0.length)]) }
+        }
+        #expect(words == [["a bit", "more", "bass"], ["less", "harsh S sounds"], ["a bitt", "less", "vocals"]])
+    }
+
     /// Spans must point back at real substrings of the input, so the UI can highlight them.
     @Test func spansPointAtRealSubstrings() {
         let text = "die Vocals sind mir zu schrill, vor allem das S"

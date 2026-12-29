@@ -88,6 +88,13 @@ class EQTunerTest {
         assertEquals(listOf("a bit", "more", "bass"), (edit.cues + edit.span!!).map { text.substring(it.start, it.start + it.length) })
     }
 
+    /** Whole words, and the "less" in front of a word that already means less. */
+    @Test fun wholeWordsAreHighlighted() {
+        val text = "a bit more bass, less harsh S sounds and a bitt less vocals"
+        val words = EQTuner.parse(text).edits.map { e -> (e.cues + e.span!!).map { text.substring(it.start, it.start + it.length) } }
+        assertEquals(listOf(listOf("a bit", "more", "bass"), listOf("less", "harsh S sounds"), listOf("a bitt", "less", "vocals")), words)
+    }
+
     @Test fun spansPointAtRealSubstrings() {
         for (c in cases) {
             val text = c.getValue("text").jsonPrimitive.content
