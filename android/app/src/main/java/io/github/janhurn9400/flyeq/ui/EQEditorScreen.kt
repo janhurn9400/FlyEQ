@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -36,7 +37,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -314,51 +314,17 @@ private fun BasePicker(model: AppModel, eq: CustomEQ, buds: io.github.janhurn940
 }
 
 /** Result or controls, for an EQ from "Find my sound". */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FoundTabs(adjusting: Boolean, onPick: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        listOf(false to R.string.found_tab_result, true to R.string.found_tab_adjust).forEachIndexed { i, (adjust, label) ->
-            ToggleButton(
-                checked = adjusting == adjust,
-                onCheckedChange = { onPick(adjust) },
-                shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                colors = ToggleButtonDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(if (adjust) Icons.Rounded.Tune else Icons.Rounded.LibraryMusic, null, Modifier.size(18.dp))
-                Text(stringResource(label), Modifier.padding(start = 8.dp), maxLines = 1)
-            }
-        }
-    }
-}
+private fun FoundTabs(adjusting: Boolean, onPick: (Boolean) -> Unit) =
+    ConnectedChoice(listOf(stringResource(R.string.found_tab_result), stringResource(R.string.found_tab_adjust)), if (adjusting) 1 else 0,
+        quiet = true, icons = listOf(Icons.Rounded.LibraryMusic, Icons.Rounded.Tune)) { onPick(it == 1) }
 
 /** Simple, 10-band or parametric as a connected button group. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ModePicker(mode: EQMode, onPick: (EQMode) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            EQMode.entries.forEachIndexed { i, m ->
-                ToggleButton(
-                    checked = mode == m,
-                    onCheckedChange = { onPick(m) },
-                    shapes = when (i) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        EQMode.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                    colors = ToggleButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(m.title()), maxLines = 1) }
-            }
-        }
+        ConnectedChoice(EQMode.entries.map { stringResource(it.title()) }, mode.ordinal, quiet = true) { onPick(EQMode.entries[it]) }
         SwapText(stringResource(mode.summary()), mode, Modifier.padding(horizontal = 4.dp))
     }
 }
@@ -401,19 +367,8 @@ private fun BasicEditor(model: AppModel, eq: CustomEQ) {
         }
         Explanation(focused?.let { "${names[it]} · ${toneRanges[it]}: ${stringResource(toneDetails[it])}" }
             ?: if (shape) stringResource(R.string.shape_hint) else null)
-        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            listOf(true to R.string.view_shape, false to R.string.view_sliders).forEachIndexed { i, (value, label) ->
-                ToggleButton(
-                    checked = shape == value,
-                    onCheckedChange = { shape = value; prefs.edit { putBoolean("simpleShape", value) } },
-                    shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                    colors = ToggleButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                ) { Text(stringResource(label)) }
-            }
-        }
+        ConnectedChoice(listOf(stringResource(R.string.view_shape), stringResource(R.string.view_sliders)), if (shape) 0 else 1,
+            Modifier.widthIn(max = 280.dp), quiet = true) { shape = it == 0; prefs.edit { putBoolean("simpleShape", shape) } }
     }
 }
 
@@ -491,24 +446,22 @@ private fun ParametricEditor(model: AppModel, eq: CustomEQ, band: Int, onSelect:
                     ) { Text("${i + 1}") }
                 }
             }
-            FilledTonalIconButton(
+            IconGroup({ FilledTonalIconButton(
                 onClick = {
                     model.updateCustom(eq.copy(bands = eq.bands + CustomEQ.nextBand(eq.bands)))
                     onSelect(eq.bands.size)
-                },
+                }, modifier = it,
                 enabled = eq.bands.size < AirohaPEQ.MAX_BANDS,
-            ) { Icon(Icons.Rounded.Add, stringResource(R.string.add_band)) }
-            FilledTonalIconButton(
+            ) { Icon(Icons.Rounded.Add, stringResource(R.string.add_band)) } }, { FilledTonalIconButton(
                 onClick = {
                     model.updateCustom(eq.copy(bands = eq.bands.filterIndexed { i, _ -> i != selected }))
                     onSelect((selected - 1).coerceAtLeast(0))
-                },
+                }, modifier = it,
                 enabled = eq.bands.size > 1,
-            ) { Icon(Icons.Rounded.Remove, stringResource(R.string.remove_band)) }
-            FilledTonalIconButton(
-                onClick = { model.updateCustom(eq.copy(bands = eq.bands.map { it.copy(gain = 0.0) })) },
-                enabled = eq.bands.any { it.gain != 0.0 },
-            ) { Icon(Icons.Rounded.RestartAlt, stringResource(R.string.all_0db)) }
+            ) { Icon(Icons.Rounded.Remove, stringResource(R.string.remove_band)) } }, { FilledTonalIconButton(
+                onClick = { model.updateCustom(eq.copy(bands = eq.bands.map { b -> b.copy(gain = 0.0) })) }, modifier = it,
+                enabled = eq.bands.any { b -> b.gain != 0.0 },
+            ) { Icon(Icons.Rounded.RestartAlt, stringResource(R.string.all_0db)) } })
         }
         val bandOn = stringResource(R.string.band_on)
         eq.bands.getOrNull(selected)?.let { band ->

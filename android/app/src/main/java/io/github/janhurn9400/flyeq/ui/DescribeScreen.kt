@@ -598,12 +598,13 @@ private fun ResultCard(
                     )
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
+            ActionGroup({
+                OutlinedButton(onClick = onEdit, modifier = it) {
                     Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp))
                     Text(if (wishDE) "Wunsch ändern" else "Edit wish", Modifier.padding(start = 6.dp))
                 }
-                Button(onClick = onApply, modifier = Modifier.weight(1f)) {
+            }, {
+                Button(onClick = onApply, modifier = it) {
                     Icon(Icons.Rounded.Check, null, Modifier.size(18.dp))
                     Text(
                         if (startedFlat) (if (wishDE) "EQ erstellen" else "Create EQ")
@@ -611,7 +612,7 @@ private fun ResultCard(
                         Modifier.padding(start = 6.dp), maxLines = 1,
                     )
                 }
-            }
+            })
         }
     }
 }
@@ -729,10 +730,10 @@ private fun DirectionQuestion(target: String, wishDE: Boolean, onRun: (EQTuner.D
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(if (wishDE) "$target: mehr oder weniger?" else "${target.replaceFirstChar { it.uppercase() }}: more or less?",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilledTonalButton(onClick = { onRun(EQTuner.Direction.BOOST) }) { Text(if (wishDE) "Mehr" else "More") }
-            FilledTonalButton(onClick = { onRun(EQTuner.Direction.REDUCE) }) { Text(if (wishDE) "Weniger" else "Less") }
-        }
+        ActionGroup(
+            { FilledTonalButton(onClick = { onRun(EQTuner.Direction.BOOST) }, it) { Text(if (wishDE) "Mehr" else "More") } },
+            { FilledTonalButton(onClick = { onRun(EQTuner.Direction.REDUCE) }, it) { Text(if (wishDE) "Weniger" else "Less") } },
+        )
     }
 }
 

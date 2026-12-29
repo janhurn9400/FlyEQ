@@ -46,12 +46,10 @@ fun BassFixSuggestion(model: AppModel, onOpen: () -> Unit, modifier: Modifier = 
                     Text(stringResource(R.string.bf_suggest_d), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = model::closeBassFixSuggestion, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.not_now), maxLines = 1) }
-                FilledTonalButton(onClick = { model.closeBassFixSuggestion(); onOpen() }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.show_settings), maxLines = 1)
-                }
-            }
+            ActionGroup(
+                { OutlinedButton(onClick = model::closeBassFixSuggestion, modifier = it) { ButtonLabel(stringResource(R.string.not_now)) } },
+                { FilledTonalButton(onClick = { model.closeBassFixSuggestion(); onOpen() }, modifier = it) { ButtonLabel(stringResource(R.string.show_settings)) } },
+            )
         }
     }
 }

@@ -243,39 +243,25 @@ fun AuraThemePicker(theme: Int, custom: String, onEdit: () -> Unit) {
 }
 
 /** A connected button group with one choice selected. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun <T> Choice(options: List<Pair<T, Int>>, selected: T, onPick: (T) -> Unit) {
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        options.forEachIndexed { i, (value, name) ->
-            androidx.compose.material3.FilledTonalToggleButton(
-                checked = value == selected, onCheckedChange = { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onPick(value) },
-                shapes = when (i) {
-                    0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                modifier = Modifier.weight(1f).semantics { role = androidx.compose.ui.semantics.Role.RadioButton },
-            ) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(name), maxLines = 1) }
-        }
-    }
-}
+internal fun <T> Choice(options: List<Pair<T, Int>>, selected: T, onPick: (T) -> Unit) =
+    ConnectedChoice(options.map { androidx.compose.ui.res.stringResource(it.second) }, options.indexOfFirst { it.first == selected }) { onPick(options[it].first) }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThemeDot(fill: androidx.compose.ui.graphics.Brush, label: String, selected: Boolean,
                      icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
-    val ring = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
-    androidx.compose.foundation.layout.Box(
-        Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .border(if (selected) 2.dp else 0.dp, if (selected) ring else Color.Transparent, androidx.compose.foundation.shape.CircleShape)
-            .clickable(onClick = onClick)
-            .semantics { this.selected = selected; contentDescription = label }
-            .padding(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(fill),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    androidx.compose.material3.IconToggleButton(
+        checked = selected, onCheckedChange = { onClick() },
+        shapes = androidx.compose.material3.IconButtonDefaults.toggleableShapes(),
+        colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(checkedContainerColor = scheme.secondaryContainer),
+        modifier = Modifier.size(40.dp).semantics { role = androidx.compose.ui.semantics.Role.RadioButton; contentDescription = label },
     ) {
-        if (icon != null) androidx.compose.material3.Icon(icon, null, Modifier.size(14.dp), tint = Color.White)
+        androidx.compose.foundation.layout.Box(Modifier.size(26.dp).clip(androidx.compose.foundation.shape.CircleShape).background(fill),
+            contentAlignment = androidx.compose.ui.Alignment.Center) {
+            if (icon != null) androidx.compose.material3.Icon(icon, null, Modifier.size(14.dp), tint = Color.White)
+        }
     }
 }
 

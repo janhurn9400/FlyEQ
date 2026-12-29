@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,11 +16,9 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -94,18 +91,8 @@ internal fun FoundSoundPage(model: AppModel, eq: CustomEQ, found: FoundSound, on
         }
         // Recorded since 2026-12-16; only for the bass/vocals/treble axes.
         found.chosen?.takeIf { found.axes == 2 && it.any { v -> v != 0.0 } }?.let { FoundChoices(it) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            listOf(false to R.string.sound_finder_yours, true to R.string.sound_finder_factory).forEachIndexed { i, (factory, label) ->
-                FilledTonalToggleButton(
-                    checked = comparing == factory,
-                    onCheckedChange = { comparing = factory; compared = true; model.compareFound(eq.id, factory) },
-                    enabled = AppModel.canWrite(buds),
-                    shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(label)) }
-            }
-        }
+        ConnectedChoice(listOf(stringResource(R.string.sound_finder_yours), stringResource(R.string.sound_finder_factory)),
+            if (comparing) 1 else 0, enabled = AppModel.canWrite(buds)) { comparing = it == 1; compared = true; model.compareFound(eq.id, it == 1) }
         val hearing by model.hearing.collectAsStateWithLifecycle()
         if (remember(found, hearing) { model.tuningChanged(found) }) {
             FoundNote(Icons.Rounded.Hearing, stringResource(if (found.tuning?.isEmpty() == true) R.string.found_tuning_added else R.string.found_tuning_changed))

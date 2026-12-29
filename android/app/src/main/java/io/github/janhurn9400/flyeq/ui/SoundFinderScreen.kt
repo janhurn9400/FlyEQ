@@ -16,7 +16,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,12 +46,10 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -430,25 +427,29 @@ private fun Comparisons(model: AppModel, finder: SoundFinderRunner) {
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    ActionGroup({
         Button(onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); finder.choose(SoundFinderRunner.Side.A) },
-            enabled = finder.canAnswer, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+            enabled = finder.canAnswer, modifier = it.heightIn(min = 56.dp)) {
             Text(stringResource(R.string.sound_finder_a_better))
         }
+    }, {
         Button(onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); finder.choose(SoundFinderRunner.Side.B) },
-            enabled = finder.canAnswer, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+            enabled = finder.canAnswer, modifier = it.heightIn(min = 56.dp)) {
             Text(stringResource(R.string.sound_finder_b_better))
         }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedButton(onClick = { finder.choose(null) }, enabled = finder.canAnswer, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.sound_finder_same), maxLines = 1)
-        }
-        // A quiet passage or one without this control: set the pair aside, it comes again later.
-        if (finder.canSkip) OutlinedButton(onClick = finder::skip, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.sound_finder_skip), maxLines = 1)
+    })
+    val same: @Composable (Modifier) -> Unit = {
+        OutlinedButton(onClick = { finder.choose(null) }, enabled = finder.canAnswer, modifier = it.heightIn(min = 52.dp)) {
+            ButtonLabel(stringResource(R.string.sound_finder_same))
         }
     }
+    // A quiet passage or one without this control: set the pair aside, it comes again later.
+    val skip: @Composable (Modifier) -> Unit = {
+        OutlinedButton(onClick = finder::skip, modifier = it.heightIn(min = 52.dp)) {
+            ButtonLabel(stringResource(R.string.sound_finder_skip))
+        }
+    }
+    if (finder.canSkip) ActionGroup(same, skip) else ActionGroup(same)
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (finder.comparison > 1) {
             TextButton(onClick = finder::back) {
@@ -520,17 +521,8 @@ private fun Result(model: AppModel, finder: SoundFinderRunner, onSave: () -> Uni
         }
     }
     if (!finder.isFlat) FoundChoices(finder.search.tone)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        listOf(false to R.string.sound_finder_yours, true to R.string.sound_finder_factory).forEachIndexed { i, (factory, label) ->
-            FilledTonalToggleButton(
-                checked = finder.comparing == factory,
-                onCheckedChange = { finder.compare(factory) },
-                shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                contentPadding = PaddingValues(horizontal = 8.dp),
-                modifier = Modifier.weight(1f),
-            ) { Text(stringResource(label)) }
-        }
-    }
+    ConnectedChoice(listOf(stringResource(R.string.sound_finder_yours), stringResource(R.string.sound_finder_factory)),
+        if (finder.comparing) 1 else 0) { finder.compare(it == 1) }
     when (finder.verdict) {
         BlindConfirmation.Verdict.CONFIRMED -> Note(Icons.Rounded.Verified, stringResource(R.string.sound_finder_verdict_confirmed))
         BlindConfirmation.Verdict.FACTORY_PREFERRED -> Note(Icons.Rounded.Warning, stringResource(R.string.sound_finder_verdict_factory))

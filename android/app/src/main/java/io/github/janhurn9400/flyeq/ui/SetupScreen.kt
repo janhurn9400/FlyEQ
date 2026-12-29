@@ -435,16 +435,17 @@ private fun Contribute(model: AppModel) {
         Button(onClick = export.start, enabled = !export.reading, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(if (export.reading) R.string.diagnostics_reading else R.string.diagnostics_export))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { open(ISSUE_URL) }, Modifier.weight(1f)) {
+        ActionGroup({
+            OutlinedButton(onClick = { open(ISSUE_URL) }, it) {
                 Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
-                Text(stringResource(R.string.setup_open_issue), maxLines = 1)
+                ButtonLabel(stringResource(R.string.setup_open_issue))
             }
-            OutlinedButton(onClick = { open(GUIDE_URL) }, Modifier.weight(1f)) {
+        }, {
+            OutlinedButton(onClick = { open(GUIDE_URL) }, it) {
                 Icon(Icons.Rounded.MenuBook, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
-                Text(stringResource(R.string.setup_guide), maxLines = 1)
+                ButtonLabel(stringResource(R.string.setup_guide))
             }
-        }
+        })
         Text(stringResource(R.string.setup_help_footer), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

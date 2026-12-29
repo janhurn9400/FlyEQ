@@ -20,6 +20,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -255,8 +256,9 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                     if (noProfile) Text(stringResource(R.string.profile_connect_first), color = AppColor.warn, style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center)
                     // Cancel | Listen (live, nothing stored) | Add, as on iOS.
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = model::dismissIncoming, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel), maxLines = 1) }
+                    io.github.janhurn9400.flyeq.ui.ActionGroup({
+                        OutlinedButton(onClick = model::dismissIncoming, modifier = it, contentPadding = PaddingValues(horizontal = 12.dp)) { io.github.janhurn9400.flyeq.ui.ButtonLabel(stringResource(R.string.cancel)) }
+                    }, {
                         FilledTonalButton(
                             onClick = {
                                 if (listening) { model.stopPreview(); listening = false }
@@ -264,13 +266,14 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                             },
                             enabled = AppModel.canWrite(buds) && buds.allowsCustomEQ,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-                            modifier = Modifier.weight(1.3f),
+                            modifier = it,
                         ) {
                             Icon(if (listening) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
                             io.github.janhurn9400.flyeq.ui.SwapText(stringResource(if (listening) R.string.stop_listening else R.string.listen), listening,
                                 Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelLarge,
                                 color = androidx.compose.material3.LocalContentColor.current, maxLines = 1)
                         }
+                    }, {
                         Button(onClick = {
                             makeRoom {
                                 model.importPreset(p)?.let { id ->
@@ -278,8 +281,8 @@ fun IncomingSheets(model: AppModel, onOpenEQ: (String) -> Unit = {}) {
                                     if (listening) { listening = false; model.endPreview(); model.applyCustom(id) }
                                 }
                             }
-                        }, enabled = !noProfile, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.import_add), maxLines = 1) }
-                    }
+                        }, enabled = !noProfile, modifier = it, contentPadding = PaddingValues(horizontal = 12.dp)) { io.github.janhurn9400.flyeq.ui.ButtonLabel(stringResource(R.string.import_add)) }
+                    }, modifier = Modifier.padding(top = 8.dp), weights = listOf(1f, 1.3f, 1f))
                 }
             }
         }

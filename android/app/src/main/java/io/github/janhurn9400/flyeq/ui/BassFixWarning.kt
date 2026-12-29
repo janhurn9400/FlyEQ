@@ -151,12 +151,10 @@ fun BassFixWarning(onDismiss: () -> Unit, onAccept: (() -> Unit)?) {
                 if (onAccept == null) {
                     Button(onClick = { close() }, Modifier.fillMaxWidth(), colors = filled) { Text(stringResource(R.string.done)) }
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { close() }, Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = red)) {
-                            Text(stringResource(R.string.cancel))
-                        }
-                        Button(onClick = ::accept, Modifier.weight(1f), enabled = confirmed, colors = filled) { Text(stringResource(R.string.bw_continue)) }
-                    }
+                    ActionGroup(
+                        { OutlinedButton(onClick = { close() }, it, colors = ButtonDefaults.outlinedButtonColors(contentColor = red)) { ButtonLabel(stringResource(R.string.cancel)) } },
+                        { Button(onClick = ::accept, it, enabled = confirmed, colors = filled) { ButtonLabel(stringResource(R.string.bw_continue)) } },
+                    )
                 }
             }
         }

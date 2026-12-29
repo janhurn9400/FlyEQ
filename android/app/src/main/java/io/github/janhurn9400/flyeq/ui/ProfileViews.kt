@@ -170,10 +170,10 @@ fun NewEarbudsCard(model: AppModel) {
             }
             AnimatedContent(suggested, label = "actions") { s ->
                 if (s != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { model.assignNewEarbuds(s.id) }) { Text(stringResource(R.string.profile_yes)) }
-                        OutlinedButton(onClick = { askedNo = true }) { Text(stringResource(R.string.profile_no_new)) }
-                    }
+                    ActionGroup(
+                        { Button(onClick = { model.assignNewEarbuds(s.id) }, it) { Text(stringResource(R.string.profile_yes)) } },
+                        { OutlinedButton(onClick = { askedNo = true }, it) { Text(stringResource(R.string.profile_no_new)) } },
+                    )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(name, { name = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth(),

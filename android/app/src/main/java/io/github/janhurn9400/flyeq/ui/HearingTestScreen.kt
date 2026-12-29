@@ -785,13 +785,14 @@ private fun Result(model: AppModel, test: HearingTestRunner, onDone: () -> Unit,
     if (h.inconsistent) Note(Icons.Rounded.Warning, stringResource(R.string.hearing_inconsistent))
     Note(Icons.Rounded.Info, stringResource(R.string.hearing_saved_note))
     if (test.isNew) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { test.cancel(); onDone() }) { Text(stringResource(R.string.hearing_discard)) }
-            Button(onClick = { test.close(); onDone() }) {
+        ActionGroup({
+            OutlinedButton(onClick = { test.cancel(); onDone() }, it) { Text(stringResource(R.string.hearing_discard)) }
+        }, {
+            Button(onClick = { test.close(); onDone() }, it) {
                 Icon(Icons.Rounded.Check, null)
                 Text(stringResource(R.string.hearing_keep), Modifier.padding(start = 8.dp))
             }
-        }
+        })
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = { test.close(); onFindSound() }) {
                 Text(stringResource(R.string.hearing_keep_find_sound))

@@ -53,10 +53,8 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
@@ -360,24 +358,9 @@ private fun FlashButton(title: Int, confirm: Int, note: Int, icon: ImageVector, 
 // ---- The bytes
 
 /** A few choices side by side, as everywhere in the app. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun <T> Segments(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onPick: (T) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        options.forEachIndexed { i, (value, label) ->
-            FilledTonalToggleButton(
-                checked = value == selected, onCheckedChange = { onPick(value) }, enabled = enabled,
-                shapes = when (i) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
-                modifier = Modifier.weight(1f),
-            ) { Text(label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium) }
-        }
-    }
-}
+fun <T> Segments(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onPick: (T) -> Unit) =
+    ConnectedChoice(options.map { it.second }, options.indexOfFirst { it.first == selected }, enabled = enabled) { onPick(options[it].first) }
 
 /**
  * All 960 bytes of the headphones' music limiter (`0xE106`) as they were read, in a box to scroll through, and a second tab

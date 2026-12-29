@@ -174,12 +174,15 @@ private fun ChangeRow(change: EQChange, closing: Boolean, onEdit: (EQChange) -> 
                     RollingText("${(change.strength * 100).roundToInt()} %", change.strength,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                 }
-                IconButton(onClick = { nudge(0.8) }, enabled = change.isOn && change.strength > EQChange.STRENGTH_MIN + 0.01) {
-                    Icon(Icons.Rounded.Remove, stringResource(R.string.change_gentler))
-                }
-                IconButton(onClick = { nudge(1.25) }, enabled = change.isOn && change.strength < EQChange.STRENGTH_MAX - 0.01) {
-                    Icon(Icons.Rounded.Add, stringResource(R.string.change_stronger))
-                }
+                IconGroup({
+                    FilledTonalIconButton(onClick = { nudge(0.8) }, it, enabled = change.isOn && change.strength > EQChange.STRENGTH_MIN + 0.01) {
+                        Icon(Icons.Rounded.Remove, stringResource(R.string.change_gentler))
+                    }
+                }, {
+                    FilledTonalIconButton(onClick = { nudge(1.25) }, it, enabled = change.isOn && change.strength < EQChange.STRENGTH_MAX - 0.01) {
+                        Icon(Icons.Rounded.Add, stringResource(R.string.change_stronger))
+                    }
+                })
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
                     ExpressiveMenu(menu, { menu = false }, listOf(

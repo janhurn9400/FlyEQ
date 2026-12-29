@@ -175,25 +175,13 @@ private fun StepPage(model: AppModel, test: FunctionTest) {
         if (q != null && step.outcome != Outcome.PENDING && step.outcome != Outcome.RUNNING) {
             Text(stringResource(q.first, *q.second.map { stringResource(it) }.toTypedArray()),
                 style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AnswerButton(test, step, Answer.YES, R.string.ft_yes)
-                AnswerButton(test, step, Answer.NO, R.string.ft_no)
-                AnswerButton(test, step, Answer.UNSURE, R.string.ft_unsure)
-            }
+            val answers = listOf(Answer.YES to R.string.ft_yes, Answer.NO to R.string.ft_no, Answer.UNSURE to R.string.ft_unsure)
+            ConnectedChoice(answers.map { stringResource(it.second) }, answers.indexOfFirst { it.first == step.answer }) { test.answer(answers[it].first) }
         }
         val done = step.outcome != Outcome.PENDING && step.outcome != Outcome.RUNNING
         OutlinedButton(onClick = { test.next() }, enabled = !test.isRunning, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(if (done) R.string.ft_continue else R.string.ft_skip))
         }
-    }
-}
-
-@Composable
-private fun AnswerButton(test: FunctionTest, step: FunctionTest.Step, a: Answer, label: Int) {
-    if (step.answer == a) {
-        Button(onClick = { test.answer(a) }) { Text(stringResource(label)) }
-    } else {
-        FilledTonalButton(onClick = { test.answer(a) }) { Text(stringResource(label)) }
     }
 }
 

@@ -46,7 +46,6 @@ import androidx.compose.material.icons.rounded.NoiseAware
 import androidx.compose.material.icons.rounded.NoiseControlOff
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -62,9 +61,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -445,32 +441,9 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
 
     Section(stringResource(R.string.section_noise)) {
         Column(Modifier.padding(vertical = 12.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                val all = model.noiseModes()
-                all.forEachIndexed { i, mode ->
-                    ToggleButton(
-                        checked = current == mode,
-                        onCheckedChange = { model.setNoise(mode) },
-                        enabled = enabled,
-                        shapes = when (i) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            all.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                        modifier = Modifier.weight(1f).height(56.dp),
-                        contentPadding = PaddingValues(0.dp),
-                    ) {
-                        Icon(mode.icon(), contentDescription = stringResource(mode.title()))
-                    }
-                }
-            }
+            val all = model.noiseModes()
+            ConnectedGroup(all.size, all.indexOf(current), Modifier.padding(horizontal = 12.dp), enabled, quiet = true, haptic = false,
+                height = 56.dp, padding = 0.dp, onSelect = { model.setNoise(all[it]) }) { Icon(all[it].icon(), stringResource(all[it].title())) }
             SwapText(current?.let { stringResource(it.title()) } ?: "–", current,
                 Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), style = MaterialTheme.typography.labelLarge)
             AnimatedVisibility(current == NoiseControl.ANC && model.optionShown(BudsOption.ANC_FILTER), enter = expandIn(), exit = collapseOut()) {
@@ -482,24 +455,8 @@ private fun NoiseSection(model: AppModel, buds: BudsState) {
                     }
                     val filter = model.shownValue(BudsOption.ANC_FILTER, buds, pendingOption)?.let(ANCFilter::of)
                     val canFilter = model.optionWritable(BudsOption.ANC_FILTER, buds)
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    ) {
-                        ANCFilter.entries.forEachIndexed { i, f ->
-                            FilledTonalToggleButton(
-                                checked = filter == f,
-                                onCheckedChange = { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); model.setOption(BudsOption.ANC_FILTER, f.raw) },
-                                enabled = canFilter,
-                                shapes = when (i) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    ANCFilter.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                                modifier = Modifier.weight(1f),
-                            ) { Text(stringResource(f.title()), maxLines = 1) }
-                        }
-                    }
+                    ConnectedChoice(ANCFilter.entries.map { stringResource(it.title()) }, filter?.ordinal ?: -1,
+                        Modifier.padding(horizontal = 12.dp), canFilter) { model.setOption(BudsOption.ANC_FILTER, ANCFilter.entries[it].raw) }
                 }
             }
             Spacer(Modifier.height(4.dp))
