@@ -200,7 +200,6 @@ struct NoiseOptions: View {
             }
             OptionToggle(option: .conversationAwareness, showsDetail: false)
         }
-        .animation(.smooth, value: model.noiseControl)
     }
 }
 
@@ -363,6 +362,7 @@ struct BudsSettingsView: View {
         }
         .formStyle(.grouped)
         .auraPage()
+        .animation(.smooth, value: model.pageLayout)
         .navigationTitle("Settings")
         #if os(macOS)
         .frame(width: 460)

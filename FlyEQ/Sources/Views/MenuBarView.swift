@@ -55,12 +55,8 @@ struct MenuBarView: View {
                 }
             }
         }
-        .animation(.smooth, value: model.isUnsupported)
-        .animation(.smooth, value: model.hasNoEarbuds)
         .animation(.smooth, value: model.currentProfileID)
-        .animation(.smooth, value: model.newEarbuds)
-        .animation(.smooth, value: model.suggestsBassFix)
-        .animation(.smooth, value: model.offersUnknownReport)
+        .animation(.smooth, value: model.pageLayout)
         .padding(14)
         .frame(width: inWindow ? nil : MenuPanelState.menuWidth)
         .frame(maxWidth: inWindow ? 480 : nil)

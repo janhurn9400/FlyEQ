@@ -74,7 +74,10 @@ struct EQEditorView: View {
                 }
                 .padding()
                 .animation(.smooth, value: eq.mode)
-                .animation(.smooth, value: eq.changes == nil)
+                // The card of described changes grows and shrinks: what stands below it moves along.
+                .animation(.smooth, value: eq.changes?.changes.map(\.id))
+                .animation(.smooth, value: eq.changes?.isEditedByHand(eq.bands))
+                .animation(.smooth, value: eq.base)
             }
             .rowSwipeContainer()
             #if os(macOS)
@@ -296,18 +299,22 @@ struct EQEditorView: View {
                 .padding(.vertical, 6)
             }
 
-            explanation(focusedTone.map { "\(ToneEQ.names[$0]) · \(ToneEQ.ranges[$0]): \(ToneEQ.details[$0])" })
-            HStack {
-                Picker("Appearance", selection: $simpleBlob.animation(.smooth)) {
-                    Label("Blob", systemImage: "drop").tag(true)
-                    Label("Sliders", systemImage: "slider.horizontal.3").tag(false)
+            VStack(alignment: .leading, spacing: 16) {
+                explanation(focusedTone.map { "\(ToneEQ.names[$0]) · \(ToneEQ.ranges[$0]): \(ToneEQ.details[$0])" })
+                HStack {
+                    Picker("Appearance", selection: $simpleBlob.animation(.smooth)) {
+                        Label("Blob", systemImage: "drop").tag(true)
+                        Label("Sliders", systemImage: "slider.horizontal.3").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    Spacer()
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                Spacer()
+                resetRow(eq)
             }
-            resetRow(eq)
+            .animation(.smooth, value: focusedTone)   // the explanation can take one line more
+            .geometryGroup()
         }
     }
 
@@ -392,11 +399,15 @@ struct EQEditorView: View {
             .background(AppColor.card, in: .rect(cornerRadius: 22))
             .zIndex(1)  // clicks next to the typing bubble end it, all over the page
 
-            explanation(focusedBand.map { i in
-                let region = GraphicEQ.regions[i]
-                return "\(GraphicEQ.labels[i]) Hz · \(L(region)): \(GraphicEQ.regionDetails[region] ?? "")"
-            })
-            resetRow(eq)
+            VStack(alignment: .leading, spacing: 16) {
+                explanation(focusedBand.map { i in
+                    let region = GraphicEQ.regions[i]
+                    return "\(GraphicEQ.labels[i]) Hz · \(L(region)): \(GraphicEQ.regionDetails[region] ?? "")"
+                })
+                resetRow(eq)
+            }
+            .animation(.smooth, value: focusedBand)
+            .geometryGroup()
         }
     }
 

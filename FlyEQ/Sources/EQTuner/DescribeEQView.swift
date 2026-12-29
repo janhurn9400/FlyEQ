@@ -126,6 +126,8 @@ struct DescribeEQView: View {
         #endif
         .animation(.smooth(duration: 0.45), value: showingResult)
         .animation(.smooth, value: running)
+        // For the whole page: the note about filling in next to the bass peak comes and goes with the strength.
+        .animation(.smooth, value: strength)
         .animation(.smooth(duration: 0.6), value: showIntro)
         .sensoryFeedback(.impact(weight: .medium), trigger: tappedCreate)
         .sensoryFeedback(.success, trigger: applied)
@@ -418,7 +420,6 @@ struct DescribeEQView: View {
                             .contentTransition(.numericText(value: strength))
                     }
                 }
-                .animation(.smooth, value: strength)
                 .sensoryFeedback(.selection, trigger: strength)
             }
             // Hear it on the buds before committing: toggles the suggested curve against the current sound (RAM only).

@@ -141,6 +141,7 @@ struct HearingTestView: View {
                         .startButton()
                         .disabled(!canStart)
                 }
+                .animation(.smooth, value: [canStart, test.model.canWrite, test.model.canUseHearing, test.model.isBusyWithEarbuds])
             }
             .padding(.top, 6)
         }
@@ -224,6 +225,8 @@ struct HearingTestView: View {
                 holdCard
             }
         }
+        .animation(.smooth, value: test.preparing)
+        .animation(.smooth, value: test.falseTap)
     }
 
     private var hearButton: some View {

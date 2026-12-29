@@ -72,12 +72,11 @@ struct BatteryRemainingLabel: View {
 
     var body: some View {
         let summary = BatterySummary(model.batteryLog.history, battery: model.battery, noise: model.noiseControl, headphones: model.isHeadphones)
+        let title = summary.remaining.map { String(localized: "About \(BatteryFormat.duration($0)) left") }
+            ?? String(localized: "Battery History")
         Label {
-            if let remaining = summary.remaining {
-                Text("About \(BatteryFormat.duration(remaining)) left")
-            } else {
-                Text("Battery History")
-            }
+            // The letters roll over; the page's own animation cross-faded two times on top of each other.
+            Text(title).contentTransition(.numericText()).animation(.smooth, value: title)
         } icon: {
             Image(systemName: "chart.line.downtrend.xyaxis")
         }
@@ -154,7 +153,10 @@ struct BatteryView: View {
     }
 
     private func update() {
-        summary = BatterySummary(history, battery: model.battery, noise: model.noiseControl, headphones: model.isHeadphones)
+        // Not when the page opens: the first values are simply there.
+        withAnimation(summary == nil ? nil : .smooth) {
+            summary = BatterySummary(history, battery: model.battery, noise: model.noiseControl, headphones: model.isHeadphones)
+        }
     }
 
     // MARK: Sections

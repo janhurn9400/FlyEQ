@@ -38,7 +38,7 @@ struct ModelPicker: View {
     var body: some View {
         if !candidates.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Picker("Which model do you have?", selection: $choice) {
+                Picker("Which model do you have?", selection: $choice.animation(.smooth)) {
                     if let detected {
                         Text("\(detected.name) (recognised)").tag("")
                     } else {

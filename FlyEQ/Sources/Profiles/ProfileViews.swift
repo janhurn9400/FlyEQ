@@ -162,7 +162,7 @@ struct NewEarbudsCard: View {
                 HStack(spacing: 10) {
                     Button("Yes") { model.assignNewEarbuds(to: suggested.id) }
                         .prominentButton()
-                    Button("No, New Earbuds") { askedNo = true }
+                    Button("No, New Earbuds") { withAnimation(.smooth) { askedNo = true } }
                         .glassButton()
                 }
             } else {
@@ -197,7 +197,6 @@ struct NewEarbudsCard: View {
             name = model.suggestedName(for: new)
             askedNo = false
         }
-        .animation(.smooth, value: askedNo)
     }
 }
 

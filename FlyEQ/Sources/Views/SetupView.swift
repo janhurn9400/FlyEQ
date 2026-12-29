@@ -522,6 +522,8 @@ struct EarbudsCheck: View {
         .animation(.smooth, value: model.isReady)
         .animation(.smooth, value: model.offersUnknownReport)
         .animation(.smooth, value: model.session.chip)
+        .animation(.smooth, value: model.session.chipUnknown)
+        .animation(.smooth, value: model.hint)
     }
 
     private var status: some View {

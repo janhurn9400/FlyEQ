@@ -123,6 +123,7 @@ struct SoundFinderView: View {
                         .startButton()
                         .disabled(!finder.canStart)
                 }
+                .animation(.smooth, value: [PlaybackWatcher.isPlaying, finder.canStart, model.canWrite, model.isBusyWithEarbuds])
             }
             .padding(.top, 6)
         }
@@ -251,6 +252,7 @@ struct SoundFinderView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentTransition(.opacity)
                     .animation(.smooth, value: axis)
+                    .geometryGroup()
             }
 
             GlassGroup(spacing: 18) {
@@ -305,6 +307,7 @@ struct SoundFinderView: View {
             }
             .animation(.smooth, value: finder.canAnswer)
             .animation(.smooth, value: finder.canSkip)
+            .geometryGroup()   // moves with the page, which springs to the next pair
             .sensoryFeedback(.success, trigger: finder.comparison)
 
             HStack {

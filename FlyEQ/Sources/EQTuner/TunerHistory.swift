@@ -87,7 +87,7 @@ struct DescribeTunerSection: View {
     var body: some View {
         Group {
             Section {
-                Toggle(isOn: $keepHistory) {
+                Toggle(isOn: $keepHistory.animation(.smooth)) {
                     Label("Keep a history", systemImage: "clock.arrow.circlepath")
                 }
                 if keepHistory {
@@ -144,7 +144,7 @@ struct DescribeTunerSection: View {
         ForEach(entries) { entry in historyRow(entry) }
         Button(role: .destructive) {
             TunerHistory.clear()
-            entries = []
+            withAnimation(.smooth) { entries = [] }
         } label: {
             Label("Clear History", systemImage: "trash")
         }

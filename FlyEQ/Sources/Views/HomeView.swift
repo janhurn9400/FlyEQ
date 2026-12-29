@@ -178,8 +178,7 @@ struct HomeView: View {
             }
             .listStyle(.insetGrouped)
             .auraPage()
-            .animation(.smooth, value: model.errorMessage)
-            .animation(.smooth, value: model.suggestsBassFix)
+            .animation(.smooth, value: model.pageLayout)
             .refreshable { await model.refreshNow() }
             .navigationTitle("FlyEQ")
             .navigationDestination(isPresented: $showExperimental) { ExperimentalSettingsView() }
@@ -284,7 +283,7 @@ struct HomeView: View {
             }
             .listStyle(.insetGrouped)
             .auraPage()
-            .animation(.smooth, value: model.errorMessage)
+            .animation(.smooth, value: model.pageLayout)
             .animation(.smooth, value: model.customEQs)
             .sensoryFeedback(.selection, trigger: model.eqChoice)
             .readableWidth()

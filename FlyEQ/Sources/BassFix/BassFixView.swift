@@ -43,6 +43,8 @@ struct BassFixView: View {
         .animation(.smooth, value: fix.state)
         .animation(.smooth, value: fix.isWriting)
         .animation(.smooth, value: fix.outcome)
+        .animation(.smooth, value: [model.isReady, fix.isRetrying, fix.readFailed, fix.needsRestart, musicPlays, phoneLow, batteryLow])
+        .animation(.smooth, value: model.slotsWithOldTuning.count)
         .onAppear { fix.clearOutcome() }
         .task(id: model.isReady) { if fix.reading == nil { await fix.read(model) } }
         .fileExporter(isPresented: $exporting, document: backup, contentType: .plainText,
