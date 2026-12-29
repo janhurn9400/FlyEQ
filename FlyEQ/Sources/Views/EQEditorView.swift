@@ -76,6 +76,7 @@ struct EQEditorView: View {
                 .animation(.smooth, value: eq.mode)
                 .animation(.smooth, value: eq.changes == nil)
             }
+            .rowSwipeContainer()
             #if os(macOS)
             // The menu's own one belongs to its main page.
             .overlay(alignment: .bottom) { UndoToast().padding(10) }

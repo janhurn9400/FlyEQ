@@ -42,6 +42,19 @@ extension View {
         }
     }
 
+    /// The list's swipe actions for a row outside a `List` (from iOS 27 / macOS 27; nothing before, so the same action
+    /// also needs a place in a menu). The scroll view around it gets `rowSwipeContainer()`.
+    @ViewBuilder
+    func rowSwipeActions(@ViewBuilder _ actions: () -> some View) -> some View {
+        if #available(iOS 27, macOS 27, *) { swipeActions(edge: .trailing, content: actions) } else { self }
+    }
+
+    /// Only one row open at a time, closed by scrolling or a tap elsewhere, as in a `List`.
+    @ViewBuilder
+    func rowSwipeContainer() -> some View {
+        if #available(iOS 27, macOS 27, *) { swipeActionsContainer() } else { self }
+    }
+
     /// `glassEffect()` with its default capsule.
     func appGlass(_ glass: AppGlass = .regular) -> some View { appGlass(glass, in: .capsule) }
 

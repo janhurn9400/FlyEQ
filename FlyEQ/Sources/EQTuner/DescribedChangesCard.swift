@@ -2,7 +2,7 @@ import RaceKit
 import SwiftUI
 
 /// What "Describe a change" did to this EQ, newest first. Every change can be switched off and on, made gentler or
-/// stronger, reworded or removed, on its own and at any time later.
+/// stronger, reworded or removed (also with a swipe), on its own and at any time later.
 struct DescribedChangesCard: View {
     @Environment(AppModel.self) private var model
     let eq: CustomEQ
@@ -15,14 +15,22 @@ struct DescribedChangesCard: View {
         DisclosureGroup(isExpanded: $open.animation(.smooth)) {
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(log.changes.reversed()) { change in
-                    Divider()
-                    row(change).transition(.blurReplace)
+                    Divider().padding(.horizontal, 14)
+                    row(change)
+                        .padding(.horizontal, 14)   // the row reaches the card's edges, so its button slides in from there
+                        .contentShape(.rect)
+                        .rowSwipeActions {
+                            Button("Remove", systemImage: "trash", role: .destructive) { model.removeDescribed(change.id, from: eq.id) }
+                                .tint(.red)
+                        }
+                        .transition(.blurReplace)
                 }
                 if log.isEditedByHand(eq.bands) {
                     Text("You also changed this EQ by hand. That stays, whatever you switch off here.")
                         .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 14)
                 }
             }
             .padding(.top, 12)
@@ -39,13 +47,12 @@ struct DescribedChangesCard: View {
                 Spacer(minLength: 0)
             }
             .foregroundStyle(.primary)
-            .contentShape(.rect)
         }
         .disclosureGroupStyle(CardDisclosure())
         .animation(.smooth, value: log)
-        .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(AppColor.card, in: .rect(cornerRadius: 18))
+        .background(AppColor.card)
+        .clipShape(.rect(cornerRadius: 18))
     }
 
     private var status: String {
@@ -126,6 +133,7 @@ private struct CardDisclosure: DisclosureGroupStyle {
                         .foregroundStyle(.tertiary)
                         .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
                 }
+                .padding(.horizontal, 14)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
