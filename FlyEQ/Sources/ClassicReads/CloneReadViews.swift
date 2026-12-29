@@ -411,8 +411,9 @@ private struct BluetrumWriteOutcome {
 }
 
 /// Mac only: the approved Bluetrum EQ test (2026-12-29), below the noise-control test. Three fixed settings, each sent
-/// after a confirmation, then two questions whose answers go into the report: these earbuds can't report the curve
-/// that plays, so only the listener knows whether it worked and whether a restart brings the original sound back.
+/// after a confirmation, then three questions whose answers go into the report: these earbuds can't report the curve
+/// that plays, so only the listener knows whether it worked, whether "Neutral" is the original sound and whether the
+/// EQ outlasts the case (ten seconds did not clear it, tester report 2026-12-29).
 private struct BluetrumEQTest: View {
     let device: ClassicSPP.Device
     let probe: UnknownDevicesProbe
@@ -421,7 +422,8 @@ private struct BluetrumEQTest: View {
     @State private var asking: Bluetrum.EQTest?
     @State private var results: [Bluetrum.EQTest: String] = [:]
     @State private var bassChanged: Answer?
-    @State private var restartRestored: Answer?
+    @State private var neutralIsOriginal: Answer?
+    @State private var keptInCase: Answer?
 
     enum Answer: String, CaseIterable {
         case yes, no, notSure = "not sure"
@@ -441,7 +443,7 @@ private struct BluetrumEQTest: View {
             Text("EQ test (this writes to the earbuds)")
                 .font(.app(.caption, weight: .demiBold))
                 .foregroundStyle(.orange)
-            note("Play music with some bass at a moderate volume and compare “More Bass” with “Less Bass”. Both play a little quieter than usual. “Neutral” plays without an EQ and may not be the original sound: FlyEQ can't read that one, restarting the earbuds should bring it back.")
+            note("Play music with some bass at a moderate volume and compare “More Bass” with “Less Bass”. Both play a little quieter than usual. “Neutral” plays a flat EQ and may not be the original sound, which FlyEQ can't read.")
             HStack(spacing: 8) {
                 ForEach(Bluetrum.EQTest.allCases, id: \.self) { step in
                     Button {
@@ -464,8 +466,9 @@ private struct BluetrumEQTest: View {
             }
             if !results.isEmpty {
                 question("Could you hear the bass change?", $bassChanged, key: "EQ-answer bass changed")
-                note("Last step: put both earbuds in the case, close it for ten seconds, take them out again and play the same music.")
-                question("Is the original sound back?", $restartRestored, key: "EQ-answer original after restart")
+                question("Does “Neutral” sound like before the test?", $neutralIsOriginal, key: "EQ-answer neutral like original")
+                note("Last step: set “More Bass” once more, leave both earbuds in the closed case for ten minutes, then connect them and play the same music. Set “Neutral” when you are done.")
+                question("Is the extra bass still there?", $keptInCase, key: "EQ-answer more bass kept after 10 min in case")
             }
         }
         .animation(.smooth, value: results)
@@ -475,7 +478,7 @@ private struct BluetrumEQTest: View {
             Button("Set \(Self.title(step))") { Task { await run(step) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("FlyEQ sends one fixed EQ setting. According to AirReps Studio the earbuds keep it only until they restart. The sound changes right away, so keep the volume moderate.")
+            Text("FlyEQ sends one fixed EQ setting. It can stay on after the earbuds were in the case, and FlyEQ can't read the original sound to put it back. The sound changes right away, so keep the volume moderate.")
         }
     }
 

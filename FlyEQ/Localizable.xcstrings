@@ -1,22 +1,62 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Play music with some bass at a moderate volume and compare “More Bass” with “Less Bass”. Both play a little quieter than usual. “Neutral” plays a flat EQ and may not be the original sound, which FlyEQ can't read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel Musik mit etwas Bass bei mittlerer Lautstärke und vergleiche „Mehr Bass“ mit „Weniger Bass“. Beide spielen etwas leiser als sonst. „Neutral“ spielt einen flachen EQ und muss nicht der Originalklang sein, den FlyEQ nicht auslesen kann."
+          }
+        }
+      }
+    },
+    "Last step: set “More Bass” once more, leave both earbuds in the closed case for ten minutes, then connect them and play the same music. Set “Neutral” when you are done.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Schritt: Schalte noch einmal „Mehr Bass“ ein, lass beide Earbuds zehn Minuten im geschlossenen Case, verbinde sie dann und spiel dieselbe Musik. Stell am Ende „Neutral“ ein."
+          }
+        }
+      }
+    },
+    "FlyEQ sends one fixed EQ setting. It can stay on after the earbuds were in the case, and FlyEQ can't read the original sound to put it back. The sound changes right away, so keep the volume moderate.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ sendet eine feste EQ-Einstellung. Sie kann auch nach dem Case noch aktiv sein, und den Originalklang kann FlyEQ nicht auslesen und zurückstellen. Der Klang ändert sich sofort, stell die Lautstärke also nicht zu hoch."
+          }
+        }
+      }
+    },
+    "Is the extra bass still there?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist der zusätzliche Bass noch da?"
+          }
+        }
+      }
+    },
+    "Does “Neutral” sound like before the test?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klingt „Neutral“ wie vor dem Test?"
+          }
+        }
+      }
+    },
     "EQ test (this writes to the earbuds)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "EQ-Test (schreibt auf die Earbuds)"
-          }
-        }
-      }
-    },
-    "Play music with some bass at a moderate volume and compare “More Bass” with “Less Bass”. Both play a little quieter than usual. “Neutral” plays without an EQ and may not be the original sound: FlyEQ can't read that one, restarting the earbuds should bring it back.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spiel Musik mit etwas Bass bei mittlerer Lautstärke und vergleiche „Mehr Bass“ mit „Weniger Bass“. Beide spielen etwas leiser als sonst. „Neutral“ spielt ohne EQ und muss nicht der Originalklang sein: Den kann FlyEQ nicht auslesen, ein Neustart der Earbuds sollte ihn zurückbringen."
           }
         }
       }
@@ -31,42 +71,12 @@
         }
       }
     },
-    "Last step: put both earbuds in the case, close it for ten seconds, take them out again and play the same music.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Letzter Schritt: Leg beide Earbuds ins Case, schließ es zehn Sekunden, nimm sie wieder heraus und spiel dieselbe Musik."
-          }
-        }
-      }
-    },
-    "Is the original sound back?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ist der Originalklang zurück?"
-          }
-        }
-      }
-    },
     "Change the EQ for this test?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "EQ für diesen Test ändern?"
-          }
-        }
-      }
-    },
-    "FlyEQ sends one fixed EQ setting. According to AirReps Studio the earbuds keep it only until they restart. The sound changes right away, so keep the volume moderate.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FlyEQ sendet eine feste EQ-Einstellung. Laut AirReps Studio behalten die Earbuds sie nur bis zum Neustart. Der Klang ändert sich sofort, stell die Lautstärke also nicht zu hoch."
           }
         }
       }

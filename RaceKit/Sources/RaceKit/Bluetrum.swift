@@ -97,8 +97,9 @@ public enum Bluetrum {
     }
 
     /// The EQ settings of the guided Mac test. Approved write (2026-12-29), these three frames only; see
-    /// docs/protocol.md → Approved write commands. The earbuds keep an `EQ0#` in RAM and can't report the curve that
-    /// plays, so there is no backup: restarting them is the way back (AirReps Studio; the test checks it).
+    /// docs/protocol.md → Approved write commands. Confirmed on a real Pro 3 SE the same day (audible,
+    /// ACK 0). The earbuds can't report the curve that plays, so there is no backup, and ten seconds in the closed
+    /// case did not bring the original sound back; whether anything does is open.
     public enum EQTest: String, CaseIterable, Sendable {
         case moreBass, lessBass, neutral
 

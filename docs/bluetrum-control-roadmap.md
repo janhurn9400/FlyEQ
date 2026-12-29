@@ -11,7 +11,7 @@ built as a guided macOS test (`BluetrumAncTest` in `ClassicReadSection`, `Bluetr
 (`tools/bluetrum_peq.py`, RaceKit `Bluetrum.buildEQFrame`, android `BluetrumPeq`; byte-for-byte
 vs Studio in `shared/fixtures/bluetrum-eq-vectors.json`) — and since 2026-12-29 **three
 fixed frames** (more bass, less bass, neutral) are approved for a guided Mac test (`Bluetrum.EQTest`,
-`BluetrumEQTest`), not yet run on real earbuds; any other EQ stays blocked. The **aec** write stays reference only. Each write still
+`BluetrumEQTest`) and **work on a real Pro 3 SE** (audible, ACK 0); any other EQ stays blocked. The **aec** write stays reference only. Each write still
 needs approval before it goes anywhere near `Bluetrum.Guard` (CLAUDE.md hard rules 3/6/7).
 
 Transport: classic SPP (`0x1101`, RFCOMM), 256-byte MTU chunks with ~25 ms gaps. Mac + Android
@@ -58,8 +58,8 @@ mode and swallows every later frame (reply `90 <seq> 40`) until the SPP link rec
 - CRC-16/CCITT-FALSE over bytes 0..13, little-endian
 - ACK `59 00 <err> <chk>` ('Y'), `chk = (-(0x59+err)) & 0xFF`; err 0 = OK (1 = CRC, 2 = bad channel)
 
-The 2026-12-29 report shows no ACK for any mode. The parser only looked at offset 0 while the earbuds stream log
-lines; it scans now, and the report keeps the raw bytes when no ACK is found.
+The first 2026-12-29 report showed no ACK because the parser only looked at offset 0 while the earbuds stream log
+lines; it scans now, and the second report has ACK 0 for ANC and transparency.
 
 ### 2b. EQ / live PEQ — the prize, needs the biquad math
 
@@ -74,7 +74,9 @@ lines; it scans now, and the report keeps the raw bytes when no ACK is found.
   disabled band or |gain| < 0.01 → pass-through `[scale, 0, 0, 0, 0]`
 - CRC-16/CCITT-FALSE, little-endian; sent in 256-byte chunks
 - ACK `41 <band_num> <err> <chk>` ('A'), `chk = (-(0x41+band_num+err)) & 0xFF`; err 0 = OK (1 = CRC)
-- RAM-only (resets on reboot; TWS-synced on EQ1*). No flash/persist opcode in Studio.
+- RAM-only according to Studio (resets on reboot; TWS-synced on EQ1*), no flash/persist opcode there. On a real
+  Pro 3 SE the EQ still played after ten seconds in the closed case (2026-12-29). Open before a free EQ: does it go
+  away after a longer time in the case, and does the flat "neutral" frame sound like the original?
 - **Math ported (2026-12-21):** the biquad is Studio's `peq.ts` `designBiquad()`
   (RBJ "Audio EQ Cookbook"), the frame is `bluetrum.ts` `buildBluetrumEqFrame`. Ported to
   `tools/bluetrum_peq.py`, RaceKit `Bluetrum.buildEQFrame` and android `BluetrumPeq`, each checked
