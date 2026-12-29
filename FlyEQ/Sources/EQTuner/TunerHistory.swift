@@ -99,6 +99,9 @@ struct DescribeTunerSection: View {
                         // Folded: the settings window is as tall as its content, and the list can be long.
                         DisclosureGroup(isExpanded: $showsHistory) { historyRows } label: {
                             LabeledContent("History", value: entries.count, format: .number)
+                                // The system only reacts to the small arrow; the whole row should.
+                                .contentShape(.rect)
+                                .onTapGesture { withAnimation { showsHistory.toggle() } }
                         }
                         #else
                         historyRows
