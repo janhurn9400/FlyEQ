@@ -4,9 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -136,14 +133,12 @@ private fun Guide(guide: RestartGuide, color: HeadsetColor, again: () -> Unit, c
     }
 }
 
-/** Shows once what to do and rests there: in the case with a slow sway, or taken out. */
+/** Shows once what to do and stays still on the last picture. */
 @Composable
 private fun CaseShow(step: Step, color: HeadsetColor) {
     val way = remember { Animatable(0f) }
     // See CaseScene.alone.
     val alone = remember { Animatable(0f) }
-    // While they wait in the case the picture sways from side to side.
-    val sway = remember { Animatable(0f) }
     val still = reduceMotion()
     val inCase = step == Step.PutIn || step is Step.Waiting
     LaunchedEffect(inCase, still) {
@@ -151,15 +146,13 @@ private fun CaseShow(step: Step, color: HeadsetColor) {
         suspend fun Animatable<Float, *>.move(to: Float) { if (still) snapTo(to) else animateTo(to, tween(6000, easing = Swing)) }
         if (inCase) {
             way.move(1f)
-            if (!still) sway.animateTo(36f, infiniteRepeatable(tween(3000, easing = EaseInOut), RepeatMode.Reverse))
         } else {
-            launch { if (still) sway.snapTo(0f) else sway.animateTo(0f, tween(800)) }
             launch { alone.move(1f) }
             way.move(0f)
         }
     }
     // What comes from above and below appears out of nothing instead of being cut off at the edge.
-    fun scene() = CaseScene(color, way.value, sway.value, alone.value)
+    fun scene() = CaseScene(color, way.value, alone.value)
     val soft = List(7) { val t = it / 6f; t to Color.Black.copy(alpha = t * t * (3 - 2 * t)) }
     // Smaller on a low screen, so that the button below stays in sight.
     val room = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } - 470.dp

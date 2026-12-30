@@ -49,8 +49,6 @@ struct RestartGuideView: View {
     @State private var way = 0.0
     /// See `CaseScene.alone`.
     @State private var alone = 0.0
-    /// While they wait in the case the picture sways from side to side.
-    @State private var sway = 0.0
     /// Asked to put them in for a while, and they are still connected.
     @State private var lingers = false
 
@@ -83,7 +81,7 @@ struct RestartGuideView: View {
         .presentationDetents([.fraction(0.8), .large])
         .presentationDragIndicator(.visible)
         #endif
-        .task(id: inCase) { await play() }
+        .onChange(of: inCase, initial: true) { play() }
         .task(id: guide.step) {
             lingers = false
             guard guide.step == .putIn else { return }
@@ -105,8 +103,8 @@ struct RestartGuideView: View {
     private var picture: some View {
         GeometryReader { g in
             let side = min(g.size.width, g.size.height)
-            Animated(animatableData: AnimatablePair(AnimatablePair(way, alone), sway)) { at in
-                let scene = CaseScene(color: color, way: at.first.first, yaw: at.second, alone: at.first.second)
+            Animated(animatableData: AnimatablePair(way, alone)) { at in
+                let scene = CaseScene(color: color, way: at.first, alone: at.second)
                 CasePicture(scene: scene, side: side).mask { edges(scene.fade) }
             }
             .frame(width: side, height: side)
@@ -123,17 +121,12 @@ struct RestartGuideView: View {
                               startPoint: .top, endPoint: .bottom)
     }
 
-    /// Shows once what to do and rests there: in the case with a slow sway, or taken out.
-    private func play() async {
-        if inCase {
-            // One clock for all of it: the parts start softly by themselves, all of it runs out together.
-            withAnimation(clock) { way = 1 }
-            try? await Task.sleep(for: .seconds(6))
-            guard !Task.isCancelled, !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { sway = 36 }
-        } else {
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.8)) { sway = 0 }
-            withAnimation(clock) { way = 0; alone = 1 }
+    /// Shows once what to do and stays still on the last picture. One clock for all of it: the parts start softly by themselves, all of it
+    /// runs out together.
+    private func play() {
+        withAnimation(clock) {
+            way = inCase ? 1 : 0
+            if !inCase { alone = 1 }
         }
     }
 

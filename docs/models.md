@@ -39,8 +39,8 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 - **Mesh.** Its wall is thin, so it is made with small triangles first, which are then joined wherever the surface is smooth (`thin`).
 - **Meeting.** The two find each other: the headphones float in from above, the case from below, both a little askew, and they straighten up
   against each other. The ear cups turn on their hinges all the way down and lie flat just as they slide in; the flap rolls over at the end. Every
-  part only ever goes one way, and one soft clock drives all of them (`RestartGuideView`, `RestartGuideSheet`). It plays once, then they
-  rest in the case with a slow sway. The picture has no hard edge: it fades out at the top and bottom, widely while something comes in
+  part only ever goes one way, and one soft clock drives all of them (`RestartGuideView`, `RestartGuideSheet`). It plays once, comes a little
+  closer while the case closes and stays still on the last picture. The picture has no hard edge: it fades out at the top and bottom, widely while something comes in
   there. The case leans back a little at first, so that the ear cups slide in past the flap; they never go through its walls. When they are
   taken out, the headphones stay on their own in the middle (`alone`).
 - **Flap.** A flat sheet bent in the vertex shader (`roll`). It is stiff leather that wants to be round: it stands bent forward a little and

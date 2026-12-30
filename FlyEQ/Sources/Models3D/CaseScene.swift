@@ -32,8 +32,6 @@ struct ModelPiece {
 struct CaseScene: Equatable {
     var color: HeadsetColor
     var way: Double
-    /// Degrees the viewer has walked around it, on top of what belongs to the way.
-    var yaw = 0.0
     /// 1: the headphones do not come from above, they are in the middle of the picture on their own at the start of the way.
     var alone = 0.0
 
@@ -43,6 +41,8 @@ struct CaseScene: Equatable {
     /// `lean` all the time: measured in the model, and how the real ones lie flat.
     private static let hinge = SIMD3<Float>(-113, 17, 0)
     private static let lean: Float = 0.4962
+    /// How the closed case is seen: degrees from the side and from above, how much larger it has become, and from where on the way it grows.
+    private static let ending = (side: Float(-5), above: Float(-15), grows: Float(1.16), from: 0.4)
     /// The base of the flap on the back of the case.
     private static let base = SIMD3<Float>(0, 21, -56.2)
     private static let center = SIMD3<Float>(0, 8, -14)
@@ -51,6 +51,9 @@ struct CaseScene: Equatable {
     private var near: Float { Self.smoother(Float(min(max(way / 0.8, 0), 1))) }
     /// How much of the picture fades out at its top and bottom edge: wide while something comes in there, hardly any in the end.
     var fade: Double { 0.08 + 0.3 * Double(1 - near) * (1 - alone) }
+
+    /// It comes a little closer to the viewer while it closes.
+    var zoom: Float { 1 + (Self.ending.grows - 1) * Self.step(way, Self.ending.from, 1) }
 
     private static func step(_ way: Double, _ from: Double, _ to: Double) -> Float {
         let t = Float(min(max((way - from) / (to - from), 0), 1))
@@ -78,8 +81,8 @@ struct CaseScene: Equatable {
         // The ear cups turn all the way down, from when they appear, and lie flat when they slide in.
         let near = near, turned = Self.step(way, 0.12, 0.6), lean = 1 - Self.step(Double(near), 0.42, 0.883)
         let phones = BudsModel(part: .headphones, color: color), cover = BudsModel(part: .smartCase, color: color)
-        // One slow swing from one side to the other, and it ends a little from above and from the side, so that one sees into the opening.
-        let rest = Float(pow(1 - way, 1.6)), view = Self.turn(-16 * Self.step(way, 0, 1), [1, 0, 0]) * Self.turn(Float(yaw) + 26 - 42 * (1 - rest), [0, 1, 0])
+        // One slow swing until it nearly faces the viewer, a little from above.
+        let rest = Float(pow(1 - way, 1.6)), view = Self.turn(Self.ending.above * Self.step(way, 0, 1), [1, 0, 0]) * Self.turn(26 + (Self.ending.side - 26) * (1 - rest), [0, 1, 0])
 
         /// A corner goes to `own * corner + place`, then `moved` places the whole thing.
         func piece(_ model: BudsModel, _ mesh: String, _ range: ModelPiece.Range, mirror: Float = 1,

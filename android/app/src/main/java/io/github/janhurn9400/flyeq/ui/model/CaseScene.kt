@@ -47,14 +47,16 @@ internal class ModelPiece(val model: BudsModel, val mesh: String, val range: Ran
  * other as they meet. The ear cups turn on their hinges on the way and lie flat just as they slide in; the flap rolls over as that runs out. It is one gesture: every part of it only ever goes one way, and the one clock is the
  * animation of [way] itself, which starts softly and runs out for long.
  * Nothing is scaled or hidden: the case is hollow and the ear cups fit into it. Mirror of CaseScene.swift.
- * [yaw]: degrees the viewer has walked around it, on top of what belongs to the way.
  * [alone]: 1, the headphones do not come from above, they are in the middle of the picture on their own at the start of the way.
  */
-data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0f, val alone: Float = 0f) {
+data class CaseScene(val color: HeadsetColor, val way: Float, val alone: Float = 0f) {
     /** How near the two are, 0 to 1: it gathers pace and settles softly. */
     private val near get() = (way / 0.8f).coerceIn(0f, 1f).let { it * it * it * (10 - 15 * it + 6 * it * it) }
     /** How much of the picture fades out at its top and bottom edge: wide while something comes in there, hardly any in the end. */
     val fade get() = 0.08f + 0.3f * (1 - near) * (1 - alone)
+
+    /** It comes a little closer to the viewer while it closes. */
+    internal val zoom get() = 1 + (GROWS - 1) * step(GROWS_FROM, 1f)
 
     internal fun pieces(): List<ModelPiece> {
         val near = near
@@ -63,9 +65,9 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
         val lean = 1 - step(0.42f, 0.883f, near)
         val phones = BudsModel(BudsModel.Shape.HEADPHONES, color = color)
         val cover = BudsModel(BudsModel.Shape.SMART_CASE, color = color)
-        // One slow swing from one side to the other, and it ends a little from above and from the side, so that one sees into the opening.
+        // One slow swing until it nearly faces the viewer, a little from above.
         val rest = (1 - way).coerceAtLeast(0f).pow(1.6f)
-        val view = times(turn(-16 * step(0f, 1f), 1f, 0f, 0f), turn(yaw + 26 - 42 * (1 - rest), 0f, 1f, 0f))
+        val view = times(turn(ABOVE * step(0f, 1f), 1f, 0f, 0f), turn(26 + (SIDE - 26) * (1 - rest), 0f, 1f, 0f))
 
         /** A corner goes to `own * corner + place`, then [ModelPiece.moved] places the whole thing. */
         fun piece(model: BudsModel, mesh: String, range: ModelPiece.Range, own: FloatArray = SAME, place: FloatArray = FloatArray(3),
@@ -119,6 +121,11 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
          */
         private val HINGE = floatArrayOf(-113f, 17f, 0f)
         private const val LEAN = 0.4962f
+        /** How the closed case is seen: degrees from the side and from above, how much larger it has become, and from where on the way it grows. */
+        private const val SIDE = -5f
+        private const val ABOVE = -15f
+        private const val GROWS = 1.16f
+        private const val GROWS_FROM = 0.4f
         /** The base of the flap on the back of the case. */
         private val BASE = floatArrayOf(0f, 21f, -56.2f)
         private val POSES = listOf(floatArrayOf(-0.26f, 0f, 0.2f, 0.42f), floatArrayOf(-0.01f, 0.14f, 1.14f, 1.45f), floatArrayOf(-0.01f, 1.06f, 1.03f, 0.16f), floatArrayOf(0f, 1.309f, 1.309f, 0f))

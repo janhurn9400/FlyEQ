@@ -42,7 +42,7 @@ internal object ModelRenderer {
         draw(context, px, into) { draw(model, pose, it, line) }
 
     suspend fun draw(context: Context, scene: CaseScene, px: Int, line: Float, into: Bitmap?): Bitmap? =
-        draw(context, px, into) { draw(scene.pieces(), CaseScene.FRAME, it, line) }
+        draw(context, px, into) { draw(scene.pieces(), CaseScene.FRAME / scene.zoom, it, line / scene.zoom) }
 
     private suspend fun draw(context: Context, px: Int, into: Bitmap?, paint: Gl.(Bitmap) -> Unit): Bitmap? = suspendCancellableCoroutine { done ->
         val app = context.applicationContext

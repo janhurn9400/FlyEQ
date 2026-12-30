@@ -145,7 +145,7 @@ final class ModelRenderer {
     private func encode(_ subject: Subject, line: Float, _ encoder: any MTLRenderCommandEncoder) {
         switch subject {
         case .model(let model, let pose): encode(model, pose, line: line, encoder)
-        case .scene(let scene): encode(scene.pieces, frame: CaseScene.frame, line: line, encoder)
+        case .scene(let scene): encode(scene.pieces, frame: CaseScene.frame / scene.zoom, line: line / scene.zoom, encoder)
         }
     }
 
