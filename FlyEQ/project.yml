@@ -80,6 +80,8 @@ targets:
         # iOS: tapping a .flyeq file in Files opens it in FlyEQ (read in place; AppModel.open reads it once).
         LSSupportsOpeningDocumentsInPlace: true
         UIBackgroundModes: [bluetooth-central]
+        # iPhone: animations may run at 120 Hz, without it iOS holds them at 60.
+        CADisableMinimumFrameDurationOnPhone: true
         # Mac updates (Sparkle): the feed lists the DMG of the latest GitHub release, each signed with FlyEQ's
         # EdDSA key (public half below; the private key stays outside the repo, see scripts/release.sh).
         # Sandboxed app: the installer runs as Sparkle's launcher service. Checks daily unless switched off.
