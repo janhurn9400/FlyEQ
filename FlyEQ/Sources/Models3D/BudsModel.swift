@@ -63,7 +63,7 @@ extension HeadsetColor {
     fileprivate var tones: Tones {
         switch self {
         case .spaceGray: Tones(cup: 0x666467, cushion: 0x2F3031, opening: 0x0E0E0E, band: 0x484846, net: 0x3E3F3C)
-        case .silver: Tones(cup: 0xDEDFDF, cushion: 0xD2D3D3, opening: 0x7C7F7E, band: 0xEEEDEB, net: 0xDEDDDB)
+        case .silver: Tones(cup: 0xDDDEE1, cushion: 0xD2D3D3, opening: 0x7C7F7E, band: 0xEEEDEB, net: 0xDEDDDB)
         case .green: Tones(cup: 0xBFD0BB, cushion: 0x8A9080, opening: 0x1F261B, band: 0xE3E9DF, net: 0xD9DFD3)
         case .skyBlue: Tones(cup: 0xB0C1D3, cushion: 0x6A7A8E, opening: 0x12263A, band: 0x30506B, net: 0x36536C)
         case .pink: Tones(cup: 0xE6C3BC, cushion: 0xCC736B, opening: 0x6A2520, band: 0xDA4E45, net: 0xAD443F)

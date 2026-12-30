@@ -13,6 +13,8 @@ uniform float uMetal[9];
 // 1: soft matt material, 2: suede.
 uniform float uCloth[9];
 uniform float uLine;
+uniform mat3 uTurn;
+uniform vec3 uMirror;
 uniform vec2 uSeam;
 uniform vec2 uRing;
 out vec4 color;
@@ -54,6 +56,18 @@ vec3 cloth(vec3 base, vec3 n, float ao, float suede) {
     return mix(base * shade, mix(base, vec3(1.0), 0.45), edge * edge * mix(0.06, 0.16, suede));
 }
 
+// Blasted, anodised aluminium: no lamp has an edge in it. What tells it from plastic is how far its own colour goes: a broad band of
+// light where it faces the viewer, a dark one just before the edge, light again on the edge itself, and all of it darker towards the
+// bottom. `low`: from the ear cup's upper end, -1, to its lower one, 1, as it stands in the room.
+vec3 aluminium(vec3 base, vec3 n, float ao, float low) {
+    float facing = clamp(dot(n, vec3(-0.10, -0.24, 0.966)), 0.0, 1.0);
+    float band = smoothstep(0.42, 1.0, facing), edge = 1.0 - smoothstep(0.04, 0.42, n.z);
+    float fall = smoothstep(-1.1, 1.15, low);
+    float shade = mix(0.76, 1.03, band) * mix(1.06, 0.84, fall) * mix(0.66, 1.0, smoothstep(0.05, 0.75, ao));
+    float shine = band * band * band * mix(0.72, 0.10, fall) + edge * 0.34;
+    return mix(base * shade, mix(base, vec3(1.0), 0.78), shine * smoothstep(0.1, 0.75, ao));
+}
+
 void main() {
     vec3 base = uColor[vPart];
     if (uLine > 0.0) {
@@ -66,6 +80,11 @@ void main() {
     }
     vec3 n = normalize(vNormal);
     if (uCloth[vPart] > 0.0) { color = vec4(cloth(base, n, vAo, uCloth[vPart] - 1.0), 1.0); return; }
+    if (vPart == 5) {
+        vec3 l = (vPos - vec3(CUP.xy, 0.0)) * uMirror;
+        color = vec4(aluminium(base, n, vAo, dot(l, vec3(uTurn[0].y, uTurn[1].y, uTurn[2].y)) / 72.0), 1.0);
+        return;
+    }
     float facing = max(n.z, 0.02);
     vec3 r = vec3(2.0 * facing * n.xy, 2.0 * facing * n.z - 1.0);
     float light = (0.815 - 0.085 * n.y + 0.05 * facing + 0.02 * n.x) * (0.35 + 0.65 * vAo) * (0.86 + 0.14 * sqrt(facing));

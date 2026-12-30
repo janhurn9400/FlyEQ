@@ -105,6 +105,18 @@ static float3 cloth(float3 base, float3 n, float ao, float suede) {
     return mix(base * shade, mix(base, float3(1.0), 0.45), edge * edge * mix(0.06, 0.16, suede));
 }
 
+// Blasted, anodised aluminium: no lamp has an edge in it. What tells it from plastic is how far its own colour goes: a broad band of
+// light where it faces the viewer, a dark one just before the edge, light again on the edge itself, and all of it darker towards the
+// bottom. `low`: from the ear cup's upper end, -1, to its lower one, 1, as it stands in the room.
+static float3 aluminium(float3 base, float3 n, float ao, float low) {
+    float facing = clamp(dot(n, float3(-0.10, -0.24, 0.966)), 0.0, 1.0);
+    float band = smoothstep(0.42, 1.0, facing), edge = 1.0 - smoothstep(0.04, 0.42, n.z);
+    float fall = smoothstep(-1.1, 1.15, low);
+    float shade = mix(0.76, 1.03, band) * mix(1.06, 0.84, fall) * mix(0.66, 1.0, smoothstep(0.05, 0.75, ao));
+    float shine = band * band * band * mix(0.72, 0.10, fall) + edge * 0.34;
+    return mix(base * shade, mix(base, float3(1.0), 0.78), shine * smoothstep(0.1, 0.75, ao));
+}
+
 fragment float4 modelFragment(ModelPixel in [[stage_in]], constant ModelLook &u [[buffer(1)]]) {
     float3 base = u.color[int(in.part)].xyz;
     if (u.mirror.w > 0.0) {
@@ -117,6 +129,10 @@ fragment float4 modelFragment(ModelPixel in [[stage_in]], constant ModelLook &u 
     float3 n = normalize(in.normal);
     float soft = u.surface[int(in.part)].z;
     if (soft > 0.0) return float4(cloth(base, n, in.ao, soft - 1.0), 1.0);
+    if (int(in.part) == 5) {
+        float3 l = (in.place - float3(CUP.xy, 0.0)) * u.mirror.xyz;
+        return float4(aluminium(base, n, in.ao, dot(l, float3(u.turn[0].y, u.turn[1].y, u.turn[2].y)) / 72.0), 1.0);
+    }
     float facing = max(n.z, 0.02);
     float3 r = float3(2.0 * facing * n.xy, 2.0 * facing * n.z - 1.0);
     float light = (0.815 - 0.085 * n.y + 0.05 * facing + 0.02 * n.x) * (0.35 + 0.65 * in.ao) * (0.86 + 0.14 * sqrt(facing));

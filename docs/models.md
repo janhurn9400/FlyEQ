@@ -62,7 +62,8 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
    shade. Sensors, metal contacts and the light are thin patches laid onto the surface. The meshes are in `shared/assets/models`; both
    apps use the same files. How to run it and the file format: `tools/buds-models/README.md`.
 4. **Look** (shaders). Lamps stand still in the room while the model turns, which makes the sheen wander over it. Plastic gets a sharp
-   white sheen, the ear cups are matt metal with one long soft gradient in their own color, cushions and the headband's net have a knit of small
+   white sheen, the ear cups are blasted aluminum (a broad soft band of light, a dark one
+   before the edge, light again on the edge, darker towards the bottom, `aluminium` in the shaders), cushions and the headband's net have a knit of small
    dots. The soft case and the headband's rubber mirror no lamp at all, they scatter the light and only get slowly darker away from it; the
    inside of the case is darker suede, whose nap catches light at its edge (`cloth`). No grain: a realistic texture stood out from the flat
    look of everything else. The outline is the far side of the model, drawn a little larger.

@@ -82,7 +82,7 @@ internal val HeadsetColor.cup get() = androidx.compose.ui.graphics.Color(0xFF000
 
 private val HeadsetColor.tones get() = when (this) {
     HeadsetColor.SPACE_GRAY -> Tones(0x666467, 0x2F3031, 0x0E0E0E, 0x484846, 0x3E3F3C)
-    HeadsetColor.SILVER -> Tones(0xDEDFDF, 0xD2D3D3, 0x7C7F7E, 0xEEEDEB, 0xDEDDDB)
+    HeadsetColor.SILVER -> Tones(0xDDDEE1, 0xD2D3D3, 0x7C7F7E, 0xEEEDEB, 0xDEDDDB)
     HeadsetColor.GREEN -> Tones(0xBFD0BB, 0x8A9080, 0x1F261B, 0xE3E9DF, 0xD9DFD3)
     HeadsetColor.SKY_BLUE -> Tones(0xB0C1D3, 0x6A7A8E, 0x12263A, 0x30506B, 0x36536C)
     HeadsetColor.PINK -> Tones(0xE6C3BC, 0xCC736B, 0x6A2520, 0xDA4E45, 0xAD443F)
