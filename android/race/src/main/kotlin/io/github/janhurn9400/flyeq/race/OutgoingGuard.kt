@@ -27,6 +27,15 @@ object OutgoingGuard {
         // Headset colour of the Max V3 TB, USB-C colours only: verified with the CLI 2026-12-28 (7 -> 6), in the iPhone
         // and Mac app since then, asked for on Android 2026-12-29. `BudsSession.setHeadsetColor` checks the headphones first.
         HeadsetColor.SETTING to setOf(5, 6, 7, 8, 9),
+        // The four "More from the Earbuds" feature toggles. NOT yet verified with FlyEQ's own CLI: the values come
+        // from AirReps Studio's Flycc reverse engineering (SettingFragment; its yfy library ships all four as
+        // working toggles, the case chime was flipped and read back on real buds by its parity harvest
+        // 2026-12-29, and none of the four is ACK-only in the 865.10 SET_SETTING jump table). Head gestures
+        // toggle bit 0x10 and keep the low nibble (nod/shake), so 0x00/0x01/0x10/0x11 are the writable bytes.
+        ExtraSetting.HEY_SIRI.index to setOf(0, 1),
+        ExtraSetting.CONNECTION_POPUP.index to setOf(0, 1),
+        ExtraSetting.CASE_CHIME.index to setOf(0, 1),
+        ExtraSetting.HEAD_GESTURES.index to setOf(0x00, 0x01, 0x10, 0x11),
     )
 
     /** Whether every value of a further setting may be written (the UI enables its control only then). */

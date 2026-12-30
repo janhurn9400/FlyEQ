@@ -786,7 +786,7 @@
     <string name="extra_page">More from the Earbuds</string>
     <string name="extra_group_features">Features</string>
     <string name="extra_group_headphones">Headphones</string>
-    <string name="extra_footer">Shown as the earbuds report them. FlyEQ can\'t change these yet: each setting is tested on real earbuds first.</string>
+    <string name="extra_footer">Hey Siri, connection pop-up, case sound and head gestures are switches: FlyEQ writes them to the earbuds and reads them back. Everything else is shown as the earbuds report it.</string>
     <string name="extra_double_tap_left">Double tap left</string>
     <string name="extra_double_tap_right">Double tap right</string>
     <string name="extra_press_hold_left">Press and hold left</string>

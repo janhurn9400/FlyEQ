@@ -27,16 +27,19 @@ object DeviceName {
     }
 
     /** What a stored value reads as, or null when it holds no name (empty, a lone 00, other data). */
-    fun decode(value: ByteArray): String? {
-        if (value.isEmpty()) return null
+    fun decode(value: ByteArray, maxBytes: Int = limit(EXTRA_KEY)): String? {
+        if (value.isEmpty() || value.size > maxBytes) return null
         val name = runCatching { String(value, Charsets.UTF_8) }.getOrNull() ?: return null
-        return if (encode(name)?.contentEquals(value) == true) name else null
+        if (name.isEmpty() || name != name.trim()) return null
+        if (name.any { it.code < 0x20 || it.code == 0x7F }) return null
+        // Re-encoding must give the stored bytes back (this also rejects invalid UTF-8).
+        return if (name.toByteArray(Charsets.UTF_8).contentEquals(value)) name else null
     }
 
     /** Outgoing guard for one name write: the value must be a name the key may hold. Null = allowed. */
     internal fun checkWrite(key: Int, data: ByteArray): String? {
         if (key !in KEYS) return "not a name key"
         if (data.size > limit(key)) return "name too long"
-        return if (decode(data) != null) null else "not a valid name"
+        return if (decode(data, limit(key)) != null) null else "not a valid name"
     }
 }

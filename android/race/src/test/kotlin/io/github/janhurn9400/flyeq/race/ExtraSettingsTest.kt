@@ -23,12 +23,12 @@ class ExtraSettingsTest {
         }
     }
 
-    /** None of these may become writable by accident: their ids stay out of the outgoing allowlist. */
-    @Test fun neverWritable() {
+    /** Only the four feature toggles may be writable, and only with their bytes; every other id stays out of the allowlist. */
+    @Test fun onlyTheFourTogglesAreWritable() {
         for (s in ExtraSetting.entries) {
             assertNull(s.key, BudsOption.entries.firstOrNull { it.raw == s.index })
             val frame = RaceFrame.encode(RaceType.COMMAND, 0x2100, byteArrayOf(VendorSub.SET.toByte(), s.index.toByte(), 0, 0, 1))
-            assertFalse(s.key, OutgoingGuard.check(frame).allowed)
+            assertEquals(s.key, s in ExtraSetting.TOGGLES, OutgoingGuard.check(frame).allowed)
         }
     }
 }

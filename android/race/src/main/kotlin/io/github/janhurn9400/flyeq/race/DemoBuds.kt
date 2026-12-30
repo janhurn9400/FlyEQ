@@ -212,7 +212,8 @@ class DemoBuds(
                         id == SettingID.NOISE_CONTROL -> settings[DeviceSettings.NOISE_CONTROL_INDEX] = value.toByte()
                         // The Max answers OK but ignores the preset setting while group 6 or later plays.
                         id == SettingID.EQ_PRESET -> if (oldGroups == null || oldGroup <= 5) select(value + 1)
-                        (BudsOption.of(id) != null || id == HeadsetColor.SETTING) && id < settings.size -> settings[id] = value.toByte()
+                        (BudsOption.of(id) != null || id == HeadsetColor.SETTING ||
+                            ExtraSetting.TOGGLES.any { it.index == id }) && id < settings.size -> settings[id] = value.toByte()
                     }
                 }
                 reply(if (id == SettingID.EQ_PRESET) bytesOf(0x0F, id, 1, 0, 0, 0x51) else bytesOf(0x0F, id, 1, 0, 0))

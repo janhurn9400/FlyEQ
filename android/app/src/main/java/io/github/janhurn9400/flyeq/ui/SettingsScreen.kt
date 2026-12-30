@@ -20,6 +20,9 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import io.github.janhurn9400.flyeq.race.DeviceName
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.TouchApp
@@ -302,13 +305,18 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                         if (rows.isNotEmpty()) item(key = "extra-$g") { Column {
                             Section(extraGroupTitle(g)) {
                                 rows.forEach { r ->
-                                    ListItem(
-                                        trailingContent = {
-                                            Text(extraValue(r.value), style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
-                                        },
-                                        colors = transparentItem(),
-                                    ) { Text(extraTitle(r.setting)) }
+                                    if (r.setting in ExtraSetting.TOGGLES && buds.isReady && !buds.isBES &&
+                                        buds.writeAccess != WriteAccess.READ_ONLY) {
+                                        FeatureSwitch(model, r)
+                                    } else {
+                                        ListItem(
+                                            trailingContent = {
+                                                Text(extraValue(r.value), style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+                                            },
+                                            colors = transparentItem(),
+                                        ) { Text(extraTitle(r.setting)) }
+                                    }
                                 }
                             }
                             // S705 test 2026-12-16: the stored press-and-hold bytes did not change the press while the
@@ -409,6 +417,23 @@ private fun DeviceNameRow(model: AppModel) {
             dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(android.R.string.cancel)) } },
         )
     }
+}
+
+/** Settings › More from the Earbuds: one of the four writable feature toggles as a switch row (the row is the control, as in OptionSwitch). */
+@Composable
+private fun FeatureSwitch(model: AppModel, reading: ExtraSetting.Reading) {
+    val on = reading.isOn
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    ListItem(
+        trailingContent = { Switch(checked = on, onCheckedChange = null) },
+        colors = transparentItem(),
+        modifier = Modifier.toggleable(value = on, role = Role.Switch) { v ->
+            haptics.performHapticFeedback(
+                if (v) androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn
+                else androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff)
+            model.setExtraFeature(reading.setting, v)
+        },
+    ) { Text(extraTitle(reading.setting)) }
 }
 
 /** Settings › Experimental Settings: headphone colour and bass fix; the warning comes before the fix's page. */

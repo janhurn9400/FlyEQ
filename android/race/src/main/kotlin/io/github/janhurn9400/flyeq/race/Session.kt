@@ -534,10 +534,24 @@ class BudsSession(
         }
     }
 
+    /**
+     * Switches one of the four writable "More from the Earbuds" features (see [ExtraSetting.writeValue])
+     * and verifies it by reading the settings back, like [setOption]. Anything else is refused.
+     */
+    suspend fun setExtraFeature(setting: ExtraSetting, on: Boolean) {
+        checkWritable()
+        val now = _state.value.settings?.takeIf { _state.value.settingsCurrent } ?: readSettings()
+        val raw = now.byte(setting.index) ?: throw BudsError.Rejected
+        val value = setting.writeValue(raw, on) ?: throw BudsError.Rejected
+        if (value == raw) return
+        setAndVerify(FlyccCommand.set(setting.index, value), setting.index, "${setting.key} → $value") {
+            it.byte(setting.index) == value
+        }
+    }
+
     /** The name the connected bud holds (`0xF203`), or null when it stores none or does not answer. */
-    suspend fun readDeviceName(): String? {
-        if (bes != null) return null
-        return runCatching { DeviceName.decode(readNVKey(DeviceName.MAIN_KEY)) }.getOrNull()
+    suspend fun readDeviceName(): String? {        if (bes != null) return null
+        return runCatching { DeviceName.decode(readNVKey(DeviceName.MAIN_KEY), DeviceName.limit(DeviceName.MAIN_KEY)) }.getOrNull()
     }
 
     /**
@@ -552,8 +566,10 @@ class BudsSession(
         val data = DeviceName.encode(name) ?: throw BudsError.Rejected
         val partner = partnerAddress()
         // Before: key -> (connected bud, partner bud); a key counts when a bud holds a name in it.
+        // A key a bud does not answer counts as holding no name (the CLI wrote only keys with a name).
         val before = DeviceName.KEYS.associateWith { key ->
-            readNVKey(key) to partner?.let { readNVKeyVia(key, it) }
+            runCatching { readNVKey(key) }.getOrDefault(ByteArray(0)) to
+                partner?.let { runCatching { readNVKeyVia(key, it) }.getOrNull() }
         }
         val targets = DeviceName.KEYS.filter { key ->
             val (agent, other) = before.getValue(key)

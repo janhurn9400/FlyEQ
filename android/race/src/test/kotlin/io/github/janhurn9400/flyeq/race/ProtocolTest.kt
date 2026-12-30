@@ -160,7 +160,8 @@ class GuardTest {
             FlyccCommand.set(0x0A, 5),
             FlyccCommand.set(0x01, 2), // wear detection: bad value
             FlyccCommand.set(0x30, 1), // unknown id
-            RaceFrame.encode(RaceType.COMMAND, 0x0A01, bytesOf(0x03, 0xF2, 0x41)),
+            // A name write with a control character in it: the name keys are open for valid names only (DeviceName).
+            RaceFrame.encode(RaceType.COMMAND, 0x0A01, bytesOf(0x03, 0xF2, 0x41, 0x01)),
             RaceFrame.encode(RaceType.COMMAND, 0x2100, bytesOf(0x0F, 0x09, 0, 0, 2, 0)),
             RaceFrame.encode(RaceType.RESPONSE, 0x2100, bytesOf(0x0A)),
             bytesOf(1, 2, 3),

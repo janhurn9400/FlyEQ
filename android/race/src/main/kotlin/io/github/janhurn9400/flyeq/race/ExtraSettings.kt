@@ -1,11 +1,12 @@
 package io.github.janhurn9400.flyeq.race
 
 /**
- * Settings in Flycc's `0A` settings array that FlyEQ can show but not change (read only, 2026-12-13).
- * Ids and value names from AirReps Studio (MIT), which cites Flycc's `SettingFragment`; value at index = setting id.
- * Nothing here is written (CLAUDE.md rules 3 and 6). `0xFF` = the model does not have it; the capability bits of the
- * `0x2100/09` info answer hide more, like Flycc does. Mirror of RaceKit/Sources/RaceKit/ExtraSettings.swift, checked
- * against shared/fixtures/extra-settings.json.
+ * Settings in Flycc's `0A` settings array; value at index = setting id. Most are shown read only; the
+ * four feature toggles in [TOGGLES] are written (see [writeValue] for their reverse-engineering basis).
+ * Ids and value names from AirReps Studio (MIT), which cites Flycc's `SettingFragment`. `0xFF` = the
+ * model does not have it; the capability bits of the `0x2100/09` info answer hide more, like Flycc does.
+ * Mirror of RaceKit/Sources/RaceKit/ExtraSettings.swift, checked against
+ * shared/fixtures/extra-settings.json.
  */
 enum class ExtraSetting(val key: String, val index: Int, val group: Group) {
     DOUBLE_TAP_LEFT("doubleTapLeft", 4, Group.CONTROLS),
@@ -42,6 +43,9 @@ enum class ExtraSetting(val key: String, val index: Int, val group: Group) {
     }
 
     data class Reading(val setting: ExtraSetting, val value: Value) {
+        /** Whether a toggle reading means on (head gestures read as a named on-value, e.g. "On, nod to accept"). */
+        val isOn: Boolean get() = value == Value.On || value is Value.Named
+
         /** For tests and the diagnostics export: "On", "Off", "42 %", the name, or "value 7". */
         val text: String
             get() = when (value) {
@@ -53,8 +57,22 @@ enum class ExtraSetting(val key: String, val index: Int, val group: Group) {
             }
     }
 
-    internal fun decode(v: Int): Value? {
-        fun name(list: List<String>): Value = list.getOrNull(v)?.let { Value.Named(it) } ?: Value.Raw(v)
+    /**
+     * The byte to write for on/off, or null when FlyEQ does not write this setting. Values from AirReps
+     * Studio's Flycc reverse engineering (Flycc's `SettingFragment`, MIT): Hey Siri and case chime are
+     * 1/0, the connection pop-up is inverted (its Flycc id is "popup off": 0 = on, 1 = off), and head
+     * gestures toggle bit `0x10` and keep the rest (the low nibble picks nod/shake). None of the four is
+     * ACK-only in the 865.10 SET_SETTING jump table, and Studio ships all four as working toggles; the
+     * case chime was also flipped and read back on real buds by Studio's parity harvest (2026-12-29).
+     */
+    fun writeValue(raw: Int, on: Boolean): Int? = when (this) {
+        HEY_SIRI, CASE_CHIME -> if (on) 1 else 0
+        CONNECTION_POPUP -> if (on) 0 else 1
+        HEAD_GESTURES -> if (on) raw or 0x10 else raw and 0x10.inv()
+        else -> null
+    }
+
+    internal fun decode(v: Int): Value? {        fun name(list: List<String>): Value = list.getOrNull(v)?.let { Value.Named(it) } ?: Value.Raw(v)
         return when (this) {
             DOUBLE_TAP_LEFT, DOUBLE_TAP_RIGHT -> name(DOUBLE_TAP)
             PRESS_AND_HOLD_LEFT, PRESS_AND_HOLD_RIGHT -> name(PRESS_AND_HOLD)
@@ -74,6 +92,9 @@ enum class ExtraSetting(val key: String, val index: Int, val group: Group) {
     }
 
     companion object {
+        /** The settings FlyEQ writes as on/off switches (see [writeValue]); everything else stays read only. */
+        val TOGGLES = listOf(HEY_SIRI, CONNECTION_POPUP, CASE_CHIME, HEAD_GESTURES)
+
         val PRESS_AND_HOLD = listOf("Voice Control", "ANC / Transparency", "ANC / Off / Transparency",
             "Off / Transparency / Adaptive", "Off / Adaptive / ANC", "Transparency / Adaptive / ANC", "Off / Transparency",
             "Off / Adaptive", "Off / ANC", "Transparency / Adaptive", "Adaptive / ANC", "Off / Transparency / Adaptive / ANC")

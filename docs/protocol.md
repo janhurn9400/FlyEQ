@@ -153,6 +153,15 @@ RSP: 0F <setting> 01 00 00 [extra]
 
 For the EQ, the answer contains an extra byte (capture `52`, `51`, `51`, `52`, `53`; live twice `51`). It is **not** the new or the old preset. Meaning unknown.
 
+**Four "More from the Earbuds" feature toggles (Android app, 2026-12-30; not yet verified with FlyEQ's own CLI):**
+setting `0x02` Hey Siri (1 = on, 0 = off), `0x03` connection pop-up (inverted, Flycc's id is "popup off":
+0 = on, 1 = off), `0x17` (23) case chime (1/0) and `0x22` (34) head gestures (bit `0x10` toggles, the low
+nibble keeps the nod/shake choice). Basis: AirReps Studio's Flycc reverse engineering (Flycc's
+`SettingFragment`; its yfy library ships all four as working toggles), its parity harvest flipped the case
+chime on real buds and read it back (2026-12-29), and none of the four is ACK-only in the 865.10
+SET_SETTING jump table. They are in the Android outgoing guard with exactly these values; a FlyEQ CLI
+verification on real buds is still owed, like every other write here had before it shipped.
+
 ### `0x0D`: status push, battery among others (sonabud, matches the capture)
 
 ```

@@ -784,7 +784,7 @@
     <string name="extra_page">Mehr von den Earbuds</string>
     <string name="extra_group_features">Funktionen</string>
     <string name="extra_group_headphones">Kopfhörer</string>
-    <string name="extra_footer">So, wie die Earbuds sie melden. Ändern kann FlyEQ sie noch nicht: Jede Einstellung wird erst an echten Earbuds getestet.</string>
+    <string name="extra_footer">Hey Siri, Verbindungs-Popup, Gehäuseklang und Kopfgesten sind Schalter: FlyEQ schreibt sie auf die Earbuds und liest sie zurück. Alles andere wird so angezeigt, wie die Earbuds es melden.</string>
     <string name="extra_double_tap_left">Doppeltippen links</string>
     <string name="extra_double_tap_right">Doppeltippen rechts</string>
     <string name="extra_press_hold_left">Gedrückt halten links</string>
