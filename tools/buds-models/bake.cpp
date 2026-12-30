@@ -35,14 +35,16 @@ static void split(Mesh&m,const std::function<double(P3)>&g,int part,int only=-1)
  for(size_t t=0;t<m.i.size();t+=3){int a=m.i[t],b=m.i[t+1],c=m.i[t+2];bool A=d[a]<0,B=d[b]<0,C=d[c]<0;if((A==B&&B==C)||std::max({d[a],d[b],d[c]})>1e8){for(int k:{a,b,c})i.push_back(k);continue;}while(!((d[a]<0)!=(d[b]<0)&&(d[b]<0)==(d[c]<0))){int k=a;a=b;b=c;c=k;}int ab=at(a,b),ac=at(a,c),ba=at(b,a),ca=at(c,a);for(int k:{a,ab,ac,ba,b,c,ba,c,ca})i.push_back(k);}
  m.i=i;}
 // Fewer corners where the surface is smooth: edges fold up as long as the surface stays where it was (quadric error).
-static void thin(Mesh&m,double error,double longest){int n=m.v.size();using Q=std::array<double,10>;std::vector<Q> q(n,Q{});std::vector<std::vector<int>> at(n);std::vector<std::array<int,3>> t;std::vector<int> age(n,0);std::vector<char> gone(n,0);
+static void thin(Mesh&m,double error,double longest,const std::function<bool(P3)>&keep={}){int n=m.v.size();using Q=std::array<double,10>;std::vector<Q> q(n,Q{});std::vector<std::vector<int>> at(n);std::vector<std::array<int,3>> t;std::vector<int> age(n,0);std::vector<char> gone(n,0);
  auto cross=[&](P3 a,P3 b,P3 c){P3 u{b.x-a.x,b.y-a.y,b.z-a.z},v{c.x-a.x,c.y-a.y,c.z-a.z};return P3{u.y*v.z-u.z*v.y,u.z*v.x-u.x*v.z,u.x*v.y-u.y*v.x};};auto dot=[](P3 a,P3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
  for(size_t i=0;i<m.i.size();i+=3){int a=m.i[i],b=m.i[i+1],c=m.i[i+2];if(a==b||b==c||a==c)continue;for(int k:{a,b,c})at[k].push_back(t.size());t.push_back({a,b,c});}
+ // The edge of an open mesh stays as it is.
+ std::vector<char> edge(n,0);{std::map<std::pair<int,int>,int> c;for(auto&k:t)for(int i=0;i<3;i++)c[std::minmax(k[i],k[(i+1)%3])]++;for(auto&e:c)if(e.second==1)edge[e.first.first]=edge[e.first.second]=1;}if(keep)for(int i=0;i<n;i++)edge[i]|=keep(m.v[i].p);
  for(int i=0;i<n;i++){P3 k=m.v[i].n;double d=-dot(k,m.v[i].p);double w[4]={k.x,k.y,k.z,d};int e=0;for(int a=0;a<4;a++)for(int b=a;b<4;b++)q[i][e++]+=w[a]*w[b];}
  auto cost=[&](const Q&k,P3 p){double w[4]={p.x,p.y,p.z,1},s=0;int e=0;for(int a=0;a<4;a++)for(int b=a;b<4;b++)s+=(a==b?1:2)*k[e++]*w[a]*w[b];return s;};
  struct E{double c;int a,b,x,y;bool operator<(const E&o)const{return c>o.c;}};std::priority_queue<E> heap;
  // Corner a goes to where b is.
- auto push=[&](int a,int b){P3 A=m.v[a].p,B=m.v[b].p;double l=len(len(A.x-B.x,A.y-B.y),A.z-B.z);if(l>longest||dot(m.v[a].n,m.v[b].n)<.98)return;double c=cost(q[a],B);if(c<error*error)heap.push({c+l*l*1e-7,a,b,age[a],age[b]});};
+ auto push=[&](int a,int b){if(edge[a])return;P3 A=m.v[a].p,B=m.v[b].p;double l=len(len(A.x-B.x,A.y-B.y),A.z-B.z);if(l>longest||dot(m.v[a].n,m.v[b].n)<.98)return;double c=cost(q[a],B);if(c<error*error)heap.push({c+l*l*1e-7,a,b,age[a],age[b]});};
  for(auto&k:t)for(int i=0;i<3;i++){push(k[i],k[(i+1)%3]);push(k[(i+1)%3],k[i]);}
  while(!heap.empty()){E e=heap.top();heap.pop();if(gone[e.a]||gone[e.b]||age[e.a]!=e.x||age[e.b]!=e.y)continue;int a=e.a,b=e.b;P3 B=m.v[b].p;bool good=true;std::vector<int> ra,rb;
   for(int k:at[a])for(int c:t[k])if(c!=a)ra.push_back(c);for(int k:at[b])for(int c:t[k])if(c!=b)rb.push_back(c);for(auto*r:{&ra,&rb}){std::sort(r->begin(),r->end());r->erase(std::unique(r->begin(),r->end()),r->end());}
@@ -55,13 +57,11 @@ static void decals(Mesh&m,const Scene&S,const F&f,const N&nor){m.solid=m.i.size(
   if(d.ang==999){P3 A{-82,-60,52},B{-52,-74,58},c{(A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2};P3 n=nor(c);P3 u=norm({B.x-A.x,B.y-A.y,B.z-A.z});double k=u.x*n.x+u.y*n.y+u.z*n.z;u=norm({u.x-n.x*k,u.y-n.y*k,u.z-n.z*k});P3 v{n.y*u.z-n.z*u.y,n.z*u.x-n.x*u.z,n.x*u.y-n.y*u.x};patch(m,f,nor,c,n,v,u,pill(11,42,5.5,0,false),2,.35,0);continue;}
   double a=d.ang*M_PI/180,c=cos(a),s=sin(a),X=d.x-S.cx,Y=d.y-140;if(d.x==0){const double*p=&S.B.p[1];double u=Y-60;X=(p[0]+p[2]*u)*c+(p[1]+p[3]*u)*s;}
   double R=std::min(d.w,d.h)/2;if(d.mat==METAL&&S.kind==2)R=3.5;patch(m,f,nor,{X*c,Y,X*s},{-s,0,c},{c,0,s},{0,1,0},pill(d.w,d.h,R,d.rot*M_PI/180,S.kind==0&&d.ang==-30),part,.35,S.kind==2?60:S.dz[q]);}}
-int main(){std::vector<std::thread> jobs;
- for(int k=0;k<2;k++)jobs.emplace_back([k]{Scene S(k,load(k?"t3.txt":"o3.txt"));Mesh m;F core=[&](double x,double y,double z){return S.core(x,y,z);},all=[&](double x,double y,double z){return S.bud(x,y,z);};N soft=[&](P3 q){double e=1.5;return norm({S.soft(q.x+e,q.y,q.z)-S.soft(q.x-e,q.y,q.z),S.soft(q.x,q.y+e,q.z)-S.soft(q.x,q.y-e,q.z),S.soft(q.x,q.y,q.z+e)-S.soft(q.x,q.y,q.z-e)});};
+#include "pro2.h"
+int main(){std::vector<std::thread> jobs;jobs.emplace_back(pro2);jobs.emplace_back(pro2case);jobs.emplace_back(opencase);
+ jobs.emplace_back([]{Scene S(0,load("o3.txt"));Mesh m;F core=[&](double x,double y,double z){return S.core(x,y,z);},all=[&](double x,double y,double z){return S.bud(x,y,z);};N soft=[&](P3 q){double e=1.5;return norm({S.soft(q.x+e,q.y,q.z)-S.soft(q.x-e,q.y,q.z),S.soft(q.x,q.y+e,q.z)-S.soft(q.x,q.y-e,q.z),S.soft(q.x,q.y,q.z+e)-S.soft(q.x,q.y,q.z-e)});};
   nets(m,core,all,soft,{-128,-88,-45},{8,84,112},1.9,0);
-  if(k){F cup=[&](double x,double y,double z){double c=S.B.cup(x,y,z);return -smin(-c,S.hole(x,y,z),3);};nets(m,cup,all,[&](P3 p){return grad(cup,p,.6);},{-90,-62,30},{8,34,125},1.9,1);}
-  decals(m,S,core,soft);if(k){const double*t=&S.B.p[TIP];double s=t[7]-3.2;P3 n=S.B.tn,c{t[0]+n.x*s,t[1]+n.y*s,t[2]+n.z*s};int b=m.v.size();m.v.push_back({c,n,1,2});for(int i=0;i<40;i++){double a=i*M_PI/20,u=9.4*cos(a),v=12.6*sin(a);m.v.push_back({{c.x+S.B.tu.x*u+S.B.tv.x*v,c.y+S.B.tu.y*u+S.B.tv.y*v,c.z+S.B.tu.z*u+S.B.tv.z*v},n,1,2});}for(int i=0;i<40;i++)tri(m,b,b+1+i,b+1+(i+1)%40);}
-  write(m,k?"earbud_tips":"earbud_open",0,0);});
- for(int k=0;k<2;k++)jobs.emplace_back([k]{Scene S(k?2:6,load(k?"ct.txt":"co.txt"));Mesh m;F f=[&](double x,double y,double z){return S.C.all(x,y,z);};N n=[&](P3 p){P3 g=grad(f,p,1.2);return norm({g.x+p.x/S.C.p[0]*.10,g.y+(p.y-S.C.p[3])/S.C.p[1]*.07,g.z});};nets(m,f,f,n,{-130,-100,-52},{130,102,52},3.6,0);decals(m,S,f,n);write(m,k?"case_tips":"case_open",0,0);});
+  decals(m,S,core,soft);write(m,"earbud_open",0,0);});
  jobs.emplace_back([]{Max M(load("m.txt"));Mesh m;P3 a{-140,-22,-66},b{4,142,66};F sh=[&](double x,double y,double z){return M.shell(x,y,z);},pd=[&](double x,double y,double z){return M.pad(x,y,z);},rd=[&](double x,double y,double z){return M.rod(x,y,z);},all=[&](double x,double y,double z){return std::min(M.shell(x,y,z),M.pad(x,y,z));};
   nets(m,sh,all,[&](P3 p){return grad(sh,p,2);},a,b,2.7,5);nets(m,pd,all,[&](P3 p){return grad(pd,p,1.5);},a,b,2.7,6);// Across the cushion from the opening (0) over the face to the outer side: the knit follows it.
   for(auto&v:m.v)if(v.part==6){P3 l=M.loc(v.p.x,v.p.y,v.p.z);l.x-=M.p[14];l.y-=M.p[19];double t=atan2(l.y,l.z),c=fabs(cos(t)),s=fabs(sin(t)),o=1/pow(pow(c/M.p[15],2.6)+pow(s/M.p[16],2.6),1/2.6),i=1/len(c/(M.p[15]-25),s/(M.p[16]-26));double phi=atan2(l.x,len(l.y,l.z)-(o+i)/2);if(phi<-M_PI/2)phi+=2*M_PI;v.v=std::clamp((M_PI*1.5-phi)*14,0.,100.);}

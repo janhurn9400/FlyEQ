@@ -33,10 +33,6 @@ struct BudsModel: Hashable {
     /// The square that is drawn: room for the model in every position.
     var frame: CGFloat { switch part { case .pair: 292; case .case: 274; case .headphones, .smartCase: 304 } }
 
-    /// The line around the case where it opens, and the metal ring at the end of the stem.
-    var seam: Float? { part == .case ? (open ? -34.4 : -33) : nil }
-    var ring: Float? { part == .pair && !open ? 73 : nil }
-
     /// By part of the mesh: body, silicone, sensors, metal, light, ear cup, cushion, headband, its net.
     var colors: [SIMD3<Float>] {
         let t = color.tones

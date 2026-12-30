@@ -120,7 +120,6 @@ final class ModelRenderer {
                 SIMD4(turn.0, 0), SIMD4(turn.1, 0), SIMD4(turn.2, 0),
                 [piece.mirror, 1, 1, outline ? line : 0],
                 SIMD4(piece.middle, 2 / frame),
-                [model.seam ?? 0, model.seam == nil ? -9 : 0.55, model.ring ?? 0, model.ring == nil ? -9 : 2],
                 SIMD4(model.opening, 0),
             ]
             look += zip(model.colors, gloss).map { SIMD4($0, $1) }

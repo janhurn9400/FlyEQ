@@ -17,7 +17,9 @@ were only a measure and stay out of the repo.
 
 Every model has two looks from the same mesh:
 
-- **Drawn**, at rest on the page: calm surfaces with few tones and an outline, like an icon, in FlyEQ's own style;
+- **Drawn**, at rest on the page: calm surfaces without lamps in them, and a fine outline, like an icon, in FlyEQ's own style. It is the same
+  model, not a separate drawing. It has to look like an icon, so that it is a surprise when it turns out to be a solid thing: what makes it
+  real (mirrored lamps, polished metal, the dots of the grilles) only comes with the light;
 - **lit**, once a long press lifts it from the page, and in the guide with the soft case: blasted aluminum, glossy plastic, matt silicone and
   cloth, close to the real thing. The light goes on while it rises (`light` in `ModelPose`).
 
@@ -25,6 +27,20 @@ Both are our own work, but the lit look is meant to be recognised: these are mod
 Small parts are simplified or missing (the headphones' antenna lines are left out, there is no lettering and no logo).
 
 FlyEQ is not connected with Apple.
+
+## The earbuds with tips and the two cases
+
+They have a file of their own, `tools/buds-models/pro2.h`, with the small parts as real shapes instead of patches:
+
+- **Body.** The sensors, the outer grille and the vent on top are cut into the mesh, the grilles show fine dots. The stem has its flat press
+  area, the metal strips and slot at its end, and there are thin lines where the shells meet.
+- **Tip.** Turned like on a lathe from one outline, so its rim is a clean circle: hollow at the back with a dark gap to the body, and an
+  opening in front with the grille at its bottom.
+- **Cases.** One function builds both, `closedcase`: the notch for the finger in front, the hinge with its slits on the back, light and port, and for
+  the earbuds with tips also the round button, the loop's plate at the side and the speaker holes. Between lid and base there is a real gap:
+  a strip is cut out of the mesh and its edges go inwards, slightly rounded (`gap`). The lid does not open and there is no inside.
+- **Measured** in frames of Apple's turning clips: where each part sits was read off in the same coordinates, then our picture and the
+  frame were laid next to each other at 0°, 45° and 180°. The earbuds without tips are still the simpler, older model.
 
 ## The soft case and its guide
 

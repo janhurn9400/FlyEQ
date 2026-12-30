@@ -11,7 +11,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import kotlinx.coroutines.delay
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,7 +82,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -493,12 +491,7 @@ private fun Pictures(content: PopupContent, size: PopupLayout.Size) = BoxWithCon
     @Composable
     fun Picture(name: Int, case: Boolean, scale: Float, modifier: Modifier = Modifier) = Box(modifier, contentAlignment = Alignment.Center) {
         val model = BudsModel(if (case) BudsModel.Shape.CASE else if (name == R.string.battery_right) BudsModel.Shape.RIGHT else BudsModel.Shape.LEFT, content.open)
-        ModelPicture(model, if (case) Modifier.requiredSize(100.dp * scale, 75.dp * scale) else Modifier.requiredSize(70.dp * scale, 96.dp * scale), rememberTurn(model.rest)) {
-            Image(painterResource(when {
-                case -> if (content.open) R.drawable.earbuds_case_open else R.drawable.earbuds_case_tips
-                else -> if (content.open) R.drawable.earbud_open else R.drawable.earbud_tips
-            }), null, Modifier.fillMaxSize().graphicsLayer { if (name == R.string.battery_right) scaleX = -1f })
-        }
+        ModelPicture(model, if (case) Modifier.requiredSize(100.dp * scale, 75.dp * scale) else Modifier.requiredSize(70.dp * scale, 96.dp * scale), rememberTurn(model.rest))
     }
     // Together they look better than in a row, so they may be a little smaller for it.
     if (group >= row * 0.8f) Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally) {

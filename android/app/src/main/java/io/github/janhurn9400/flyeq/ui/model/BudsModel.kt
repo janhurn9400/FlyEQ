@@ -55,9 +55,6 @@ data class BudsModel(val shape: Shape, val open: Boolean = false, val color: Hea
     /** The square that is drawn: room for the model in every position. */
     val frame get() = when (shape) { Shape.LEFT, Shape.RIGHT -> 202f; Shape.PAIR -> 292f; Shape.CASE -> 274f; Shape.HEADPHONES, Shape.SMART_CASE -> 304f }
 
-    /** The line around the case where it opens, and the metal ring at the end of the stem. */
-    internal val seam get() = if (shape != Shape.CASE) null else if (open) -34.4f else -33f
-    internal val ring get() = if (open || shape == Shape.CASE || shape == Shape.HEADPHONES || shape == Shape.SMART_CASE) null else 73f
     /** 1: matt material that scatters the light, 2: suede. The soft case outside and inside, and the headband's rubber. */
     internal val cloth get() = if (shape == Shape.SMART_CASE) ModelRenderer.CASE_CLOTH else ModelRenderer.CLOTH
 

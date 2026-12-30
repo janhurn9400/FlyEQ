@@ -15,8 +15,6 @@ uniform float uLine;
 uniform float uLight;
 uniform mat3 uTurn;
 uniform vec3 uMirror;
-uniform vec2 uSeam;
-uniform vec2 uRing;
 out vec4 color;
 
 // Middle of the left ear cup, cosine and sine of its tilt (from the mesh generator).
@@ -72,15 +70,18 @@ vec3 aluminium(vec3 base, vec3 n, float ao, float low) {
 }
 
 // Plastic mirrors the lamps, silicone is matt and lets a little light through, the knit has soft shadows only.
-vec3 solid(vec3 c, vec3 n, float ao, int part, float gloss) {
+vec3 solid(vec3 c, vec3 n, float ao, int part, float gloss, bool satin) {
     float facing = max(n.z, 0.02), edge = pow(1.0 - facing, 3.0);
     vec3 shade = mix(vec3(0.62, 0.64, 0.69), vec3(1.02), litside(n)) * mix(0.55, 1.0, smoothstep(0.0, 0.85, ao));
     if (part == 6 || part == 8) return c * mix(shade, vec3(1.0), 0.15) + 0.05 * edge;
     if (part == 1) {
         float glow = smoothstep(0.55, 1.0, dot(n, vec3(-0.30, -0.55, 0.78)));
-        return c * 0.95 * mix(shade, vec3(0.97), 0.28) + 0.05 * glow + 0.05 * (1.0 - facing) * (1.0 - facing);
+        // Deep in the opening and under the rim no light comes back.
+        return (c * 0.95 * mix(shade, vec3(0.97), 0.28) + 0.05 * glow + 0.05 * (1.0 - facing) * (1.0 - facing)) * mix(0.42, 1.0, smoothstep(0.0, 0.42, ao));
     }
     vec3 r = vec3(2.0 * facing * n.xy, 2.0 * facing * n.z - 1.0);
+    // Polished metal is as bright as what it mirrors, satin metal only hints at it.
+    if (part == 3) return c * (satin ? mix(0.80, 1.16, smoothstep(0.2, 3.0, room(r, 16.0))) : mix(0.42, 1.45, smoothstep(0.25, 2.2, room(r, 5.0)))) * mix(0.55, 1.0, smoothstep(0.0, 0.7, ao));
     float lamps = smoothstep(0.9, 3.6, room(r, 9.0)) * mix(0.45, 0.9, edge) * smoothstep(0.2, 0.8, ao);
     return mix(c * 0.97 * shade, vec3(1.0), clamp(lamps * gloss, 0.0, 1.0));
 }
@@ -96,10 +97,16 @@ vec3 drawn(vec3 c, vec3 n, float ao, int part, float low) {
         return mix(d, mix(c, vec3(1.0), 0.45), rim * 0.65);
     }
     if (part == 7) return c * mix(vec3(0.86, 0.87, 0.895), vec3(1.0), litside(n) * smoothstep(0.05, 0.60, ao));
-    float dark = part == 6 || part == 8 ? 0.84 : part == 1 ? 0.88 : 0.90;
+    if (part < 2) {
+        // White plastic and silicone, as calm as the ear cups: one slow fall from the light downwards, and a clear shadow where parts meet.
+        vec3 tone = mix(vec3(0.86, 0.875, 0.91), vec3(1.0), smoothstep(0.10, 0.85, litside(n)));
+        tone *= mix(vec3(0.64, 0.66, 0.71), vec3(1.0), smoothstep(0.10, 0.85, ao));
+        return c * (part == 1 ? tone * vec3(0.93, 0.94, 0.965) : tone);
+    }
+    float dark = part == 6 || part == 8 ? 0.84 : 0.90;
     vec3 tone = mix(vec3(dark, dark + 0.015, dark + 0.045), vec3(1.0), litside(n));
     tone *= mix(vec3(0.74, 0.76, 0.81), vec3(1.0), smoothstep(0.12, 0.62, ao));
-    return c * (part == 1 ? tone * vec3(0.955, 0.96, 0.975) : tone);
+    return c * tone;
 }
 
 void main() {
@@ -114,12 +121,10 @@ void main() {
         return;
     }
     vec3 n = normalize(vNormal), c = base;
-    float sharp = fwidth(vPos.y), gloss = uGloss[part], low = 0.0;
-    if (part == 0) {
-        c = mix(c, vec3(0.70), clamp(0.5 + (uSeam.y - abs(vPos.y - uSeam.x)) / sharp, 0.0, 1.0));
-        float ring = clamp(0.5 + (uRing.y - abs(vPos.y - uRing.x)) / sharp, 0.0, 1.0);
-        c = mix(c, vec3(0.69), ring);
-        gloss *= 1.0 - 0.7 * ring;
+    float gloss = uGloss[part], low = 0.0;
+    if (part == 2 && vAcross > 0.5) {
+        // A fine grille, its dots counted from the front (1) or from above (2). Only once it is lifted.
+        c *= 1.0 + uLight * (0.3 - 0.75 * knit((vAcross > 1.5 ? vPos.xz : vPos.xy) / 1.25));
     } else if (part == 5) {
         vec3 l = (vPos - vec3(CUP.xy, 0.0)) * uMirror;
         low = dot(l, vec3(uTurn[0].y, uTurn[1].y, uTurn[2].y)) / 72.0;
@@ -135,6 +140,6 @@ void main() {
     }
     float cloths = uCloth[part];
     vec3 rest = uLight < 1.0 ? drawn(c, n, vAo, part, low) : c, lit = c;
-    if (uLight > 0.0) lit = cloths > 0.0 ? cloth(c, n, vAo, cloths - 1.0) : part == 5 ? aluminium(c, n, vAo, low) : solid(c, n, vAo, part, gloss);
+    if (uLight > 0.0) lit = cloths > 0.0 ? cloth(c, n, vAo, cloths - 1.0) : part == 5 ? aluminium(c, n, vAo, low) : solid(c, n, vAo, part, gloss, abs(vAcross - 1.0) < 0.5);
     color = vec4(mix(rest, lit, uLight), 1.0);
 }

@@ -224,8 +224,6 @@ internal object ModelRenderer {
             GLES30.glUniform1fv(at("uGloss"), GLOSS.size, GLOSS, 0)
             GLES30.glUniform1fv(at("uCloth"), CLOTH.size, model.cloth, 0)
             // Off: a line of negative width.
-            GLES30.glUniform2f(at("uSeam"), model.seam ?: 0f, if (model.seam != null) 0.55f else -9f)
-            GLES30.glUniform2f(at("uRing"), model.ring ?: 0f, if (model.ring != null) 2f else -9f)
             GLES30.glBindVertexArray(mesh.array)
             GLES30.glUniform3f(at("uMirror"), piece.mirror, 1f, 1f)
             GLES30.glUniform3f(at("uMiddle"), piece.middle[0], piece.middle[1], piece.middle[2])

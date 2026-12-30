@@ -10,7 +10,6 @@ struct ModelLook {
     float4 turn[3];
     float4 mirror;      // xyz, w: width of the outline, 0 for the model itself
     float4 middle;      // xyz, w: scale
-    float4 lines;       // seam and ring: height and half width
     float4 opening;
     float4 color[9];    // w: gloss
     float4 surface[9];  // x: 1 soft matt material, 2 suede
@@ -122,15 +121,18 @@ static float3 aluminium(float3 base, float3 n, float ao, float low) {
 }
 
 // Plastic mirrors the lamps, silicone is matt and lets a little light through, the knit has soft shadows only.
-static float3 solid(float3 c, float3 n, float ao, int part, float gloss) {
+static float3 solid(float3 c, float3 n, float ao, int part, float gloss, bool satin) {
     float facing = max(n.z, 0.02), edge = pow(1.0 - facing, 3.0);
     float3 shade = mix(float3(0.62, 0.64, 0.69), float3(1.02), litside(n)) * mix(0.55, 1.0, smoothstep(0.0, 0.85, ao));
     if (part == 6 || part == 8) return c * mix(shade, float3(1.0), 0.15) + 0.05 * edge;
     if (part == 1) {
         float glow = smoothstep(0.55, 1.0, dot(n, float3(-0.30, -0.55, 0.78)));
-        return c * 0.95 * mix(shade, float3(0.97), 0.28) + 0.05 * glow + 0.05 * (1.0 - facing) * (1.0 - facing);
+        // Deep in the opening and under the rim no light comes back.
+        return (c * 0.95 * mix(shade, float3(0.97), 0.28) + 0.05 * glow + 0.05 * (1.0 - facing) * (1.0 - facing)) * mix(0.42, 1.0, smoothstep(0.0, 0.42, ao));
     }
     float3 r = float3(2.0 * facing * n.xy, 2.0 * facing * n.z - 1.0);
+    // Polished metal is as bright as what it mirrors, satin metal only hints at it.
+    if (part == 3) return c * (satin ? mix(0.80, 1.16, smoothstep(0.2, 3.0, room(r, 16.0))) : mix(0.42, 1.45, smoothstep(0.25, 2.2, room(r, 5.0)))) * mix(0.55, 1.0, smoothstep(0.0, 0.7, ao));
     float lamps = smoothstep(0.9, 3.6, room(r, 9.0)) * mix(0.45, 0.9, edge) * smoothstep(0.2, 0.8, ao);
     return mix(c * 0.97 * shade, float3(1.0), clamp(lamps * gloss, 0.0, 1.0));
 }
@@ -146,10 +148,16 @@ static float3 drawn(float3 c, float3 n, float ao, int part, float low) {
         return mix(d, mix(c, float3(1.0), 0.45), rim * 0.65);
     }
     if (part == 7) return c * mix(float3(0.86, 0.87, 0.895), float3(1.0), litside(n) * smoothstep(0.05, 0.60, ao));
-    float dark = part == 6 || part == 8 ? 0.84 : part == 1 ? 0.88 : 0.90;
+    if (part < 2) {
+        // White plastic and silicone, as calm as the ear cups: one slow fall from the light downwards, and a clear shadow where parts meet.
+        float3 tone = mix(float3(0.86, 0.875, 0.91), float3(1.0), smoothstep(0.10, 0.85, litside(n)));
+        tone *= mix(float3(0.64, 0.66, 0.71), float3(1.0), smoothstep(0.10, 0.85, ao));
+        return c * (part == 1 ? tone * float3(0.93, 0.94, 0.965) : tone);
+    }
+    float dark = part == 6 || part == 8 ? 0.84 : 0.90;
     float3 tone = mix(float3(dark, dark + 0.015, dark + 0.045), float3(1.0), litside(n));
     tone *= mix(float3(0.74, 0.76, 0.81), float3(1.0), smoothstep(0.12, 0.62, ao));
-    return c * (part == 1 ? tone * float3(0.955, 0.96, 0.975) : tone);
+    return c * tone;
 }
 
 fragment float4 modelFragment(ModelPixel in [[stage_in]], constant ModelLook &u [[buffer(1)]]) {
@@ -163,12 +171,10 @@ fragment float4 modelFragment(ModelPixel in [[stage_in]], constant ModelLook &u 
         return float4(mix(mix(base, float3(1.0), 0.22), base * float3(0.72, 0.735, 0.77), smoothstep(0.30, 0.42, bright)), 1.0);
     }
     float3 n = normalize(in.normal), c = base;
-    float sharp = fwidth(in.place.y), gloss = u.color[part].w, low = 0.0;
-    if (part == 0) {
-        c = mix(c, float3(0.70), clamp(0.5 + (u.lines.xy.y - abs(in.place.y - u.lines.xy.x)) / sharp, 0.0, 1.0));
-        float ring = clamp(0.5 + (u.lines.zw.y - abs(in.place.y - u.lines.zw.x)) / sharp, 0.0, 1.0);
-        c = mix(c, float3(0.69), ring);
-        gloss *= 1.0 - 0.7 * ring;
+    float gloss = u.color[part].w, low = 0.0;
+    if (part == 2 && in.across > 0.5) {
+        // A fine grille, its dots counted from the front (1) or from above (2). Only once it is lifted.
+        c *= 1.0 + u.light.x * (0.3 - 0.75 * knit((in.across > 1.5 ? in.place.xz : in.place.xy) / 1.25));
     } else if (part == 5) {
         float3 l = (in.place - float3(CUP.xy, 0.0)) * u.mirror.xyz;
         low = dot(l, float3(u.turn[0].y, u.turn[1].y, u.turn[2].y)) / 72.0;
@@ -184,6 +190,6 @@ fragment float4 modelFragment(ModelPixel in [[stage_in]], constant ModelLook &u 
     }
     float cloths = u.surface[part].x;
     float3 rest = u.light.x < 1.0 ? drawn(c, n, in.ao, part, low) : c, lit = c;
-    if (u.light.x > 0.0) lit = cloths > 0.0 ? cloth(c, n, in.ao, cloths - 1.0) : part == 5 ? aluminium(c, n, in.ao, low) : solid(c, n, in.ao, part, gloss);
+    if (u.light.x > 0.0) lit = cloths > 0.0 ? cloth(c, n, in.ao, cloths - 1.0) : part == 5 ? aluminium(c, n, in.ao, low) : solid(c, n, in.ao, part, gloss, abs(in.across - 1.0) < 0.5);
     return float4(mix(rest, lit, u.light.x), 1.0);
 }
