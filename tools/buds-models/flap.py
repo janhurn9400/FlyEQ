@@ -72,12 +72,12 @@ def smoother(t, a, b):
 
 def meeting(way):
     """Where a point (y, z) of the headphones is for someone who sits in the case: `near`, `lean` in CaseScene."""
-    near = smoother(way, 0.1, 0.8)
-    lean = 1 - step(near, 0, 0.7)
+    near = smoother(way, 0, 0.8) ** 1.25
+    lean = 1 - step(near, 0.1, 0.84)
     a = math.radians(14 * lean)
 
     def place(y, z):
-        y, z = y - SEAT - 365 * (1 - near) - 70, z + 8 * lean + 20
+        y, z = y - SEAT - 440 * (1 - near) - 70, z + 8 * lean + 20
         return y * math.cos(a) + z * math.sin(a) + 70, z * math.cos(a) - y * math.sin(a) - 20
     return place
 
@@ -105,8 +105,8 @@ def main():
     case = field([(y, z) for x, y, z, _ in load("smart_case") if abs(x) < 78 and y < 70])
     worst, ahead, back = {}, None, 0
     settled = None
-    for i in range(91):
-        way = 0.1 + 0.01 * i
+    for i in range(101):
+        way = 0.01 * i
         points = curve(*pose(way))
         if way < 0.805 or settled is None:
             place = meeting(way)

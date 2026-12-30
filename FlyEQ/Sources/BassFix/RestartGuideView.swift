@@ -47,6 +47,8 @@ struct RestartGuideView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// See `CaseScene.way`.
     @State private var way = 0.0
+    /// See `CaseScene.alone`.
+    @State private var alone = 0.0
     /// While they wait in the case the picture sways from side to side.
     @State private var sway = 0.0
     /// Asked to put them in for a while, and they are still connected.
@@ -103,16 +105,22 @@ struct RestartGuideView: View {
     private var picture: some View {
         GeometryReader { g in
             let side = min(g.size.width, g.size.height)
-            Animated(animatableData: AnimatablePair(way, sway)) { at in
-                CasePicture(scene: CaseScene(color: color, way: at.first, yaw: at.second), side: side)
+            Animated(animatableData: AnimatablePair(AnimatablePair(way, alone), sway)) { at in
+                let scene = CaseScene(color: color, way: at.first.first, yaw: at.second, alone: at.first.second)
+                CasePicture(scene: scene, side: side).mask { edges(scene.fade) }
             }
             .frame(width: side, height: side)
-            // The case comes from below: it fades in instead of being cut off at the edge.
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minHeight: 160, maxHeight: 300)
         .accessibilityHidden(true)
+    }
+
+    /// What comes from above and below appears out of nothing instead of being cut off at the edge.
+    private func edges(_ height: Double) -> LinearGradient {
+        let soft = (0...6).map { i in let t = Double(i) / 6; return (at: t * height, color: Color.black.opacity(t * t * (3 - 2 * t))) }
+        return LinearGradient(stops: soft.map { .init(color: $0.color, location: $0.at) } + soft.reversed().map { .init(color: $0.color, location: 1 - $0.at) },
+                              startPoint: .top, endPoint: .bottom)
     }
 
     /// Shows what to do, over and over, until it is done.
@@ -126,12 +134,12 @@ struct RestartGuideView: View {
             guard !Task.isCancelled, !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { sway = 36 }
         case .takeOut: await loop(from: 1, to: 0)
-        case .checking, .done: move(to: 0, 4)
+        case .checking, .done: move(to: 0, 4, alone: 1)
         }
     }
 
     private func loop(from start: Double, to end: Double) async {
-        guard !reduceMotion else { way = end; return }
+        guard !reduceMotion else { way = end; alone = 1 - end; return }
         while !Task.isCancelled {
             move(to: end, 4.5)
             try? await Task.sleep(for: .seconds(5.5))
@@ -141,9 +149,9 @@ struct RestartGuideView: View {
         }
     }
 
-    private func move(to end: Double, _ duration: Double) {
+    private func move(to end: Double, _ duration: Double, alone goal: Double = 0) {
         // One clock for all of it: a soft start and a long run-out.
-        withAnimation(reduceMotion ? nil : .timingCurve(0.35, 0, 0.6, 1, duration: duration)) { way = end }
+        withAnimation(reduceMotion ? nil : .timingCurve(0.35, 0, 0.6, 1, duration: duration)) { way = end; alone = goal }
     }
 
     // MARK: Words

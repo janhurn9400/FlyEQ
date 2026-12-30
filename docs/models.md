@@ -37,10 +37,11 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 - **Only on one side.** The headphones' mesh is one half and drawn twice. What only one ear cup has (left: a microphone slot; right:
   button, crown, port, slots) is a small mesh of its own, `headphones_left` and `headphones_right`, and turns with its cup.
 - **Mesh.** Its wall is thin, so it is made with small triangles first, which are then joined wherever the surface is smooth (`thin`).
-- **Meeting.** One gesture: the headphones swing slowly to the side, the case comes up in the same swing and catches them, and the flap rolls over
-  as the swing runs out. Every part of it only ever goes one way (no tilting there and back, no camera moves), and one soft clock drives all
-  of them (`RestartGuideView`, `RestartGuideSheet`). The idea comes from watching how setup cards on phones turn a product steadily.
-  Only the case leans back a little at first, so that the ear cups slide in past the flap; they never go through its walls.
+- **Meeting.** The two find each other: the headphones float in from above, the case from below, both a little askew. The nearer they are,
+  the harder they pull, like magnets; they straighten up against each other and settle, and the flap rolls over as that runs out. Every part
+  only ever goes one way, and one soft clock drives all of them (`RestartGuideView`, `RestartGuideSheet`). The picture has no hard edge: it
+  fades out at the top and bottom, widely while something comes in there. Only the case leans back a little at first, so that the ear cups
+  slide in past the flap; they never go through its walls. At the end of the guide the headphones come back on their own (`alone`).
 - **Flap.** A flat sheet bent in the vertex shader (`roll`). It is stiff leather that wants to be round: it stands bent forward a little and
   goes on bending in one sweep, over the ear cups and shut, without ever leaning back. `tools/buds-models/flap.py` checks that, and that it
   touches neither headband, ear cups nor case.

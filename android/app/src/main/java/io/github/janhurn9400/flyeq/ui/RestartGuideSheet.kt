@@ -61,6 +61,7 @@ import io.github.janhurn9400.flyeq.race.RestartGuide.Result
 import io.github.janhurn9400.flyeq.race.RestartGuide.Step
 import io.github.janhurn9400.flyeq.ui.model.CasePicture
 import io.github.janhurn9400.flyeq.ui.model.CaseScene
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -140,14 +141,19 @@ private fun Guide(guide: RestartGuide, color: HeadsetColor, again: () -> Unit, c
 @Composable
 private fun CaseShow(step: Step, color: HeadsetColor) {
     val way = remember { Animatable(0f) }
+    // See CaseScene.alone.
+    val alone = remember { Animatable(0f) }
     // While they wait in the case the picture sways from side to side.
     val sway = remember { Animatable(0f) }
     val still = reduceMotion()
     LaunchedEffect(step, still) {
         // One clock for all of it: a soft start and a long run-out.
-        suspend fun move(to: Float, millis: Int) { if (still) way.snapTo(to) else way.animateTo(to, tween(millis, easing = Swing)) }
+        suspend fun move(to: Float, millis: Int, goal: Float = 0f) = coroutineScope {
+            launch { if (still) alone.snapTo(goal) else alone.animateTo(goal, tween(millis, easing = Swing)) }
+            if (still) way.snapTo(to) else way.animateTo(to, tween(millis, easing = Swing))
+        }
         suspend fun loop(from: Float, to: Float) {
-            if (still) return move(to, 0)
+            if (still) return move(to, 0, 1 - to)
             while (true) { move(to, 4500); delay(1000); move(from, 4500); delay(500) }
         }
         if (sway.value != 0f) launch { if (still) sway.snapTo(0f) else sway.animateTo(0f, tween(800)) }
@@ -158,16 +164,20 @@ private fun CaseShow(step: Step, color: HeadsetColor) {
                 if (!still) sway.animateTo(36f, infiniteRepeatable(tween(3000, easing = EaseInOut), RepeatMode.Reverse))
             }
             Step.TakeOut -> loop(1f, 0f)
-            else -> move(0f, 4000)
+            else -> move(0f, 4000, 1f)
         }
     }
-    // The case comes from below: it fades in instead of being cut off at the edge.
+    // What comes from above and below appears out of nothing instead of being cut off at the edge.
+    fun scene() = CaseScene(color, way.value, sway.value, alone.value)
+    val soft = List(7) { val t = it / 6f; t to Color.Black.copy(alpha = t * t * (3 - 2 * t)) }
     // Smaller on a low screen, so that the button below stays in sight.
     val room = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } - 470.dp
     CasePicture(Modifier.size(room.coerceIn(180.dp, 300.dp)).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
         drawContent()
-        drawRect(Brush.verticalGradient(0.9f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-    }) { CaseScene(color, way.value, sway.value) }
+        val height = scene().fade
+        val stops = soft.map { (t, c) -> t * height to c } + soft.reversed().map { (t, c) -> 1 - t * height to c }
+        drawRect(Brush.verticalGradient(*stops.toTypedArray()), blendMode = BlendMode.DstIn)
+    }) { scene() }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
