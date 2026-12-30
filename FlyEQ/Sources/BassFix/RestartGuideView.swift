@@ -81,7 +81,7 @@ struct RestartGuideView: View {
         .presentationDetents([.fraction(0.8), .large])
         .presentationDragIndicator(.visible)
         #endif
-        .onChange(of: inCase, initial: true) { play() }
+        .task(id: inCase) { play() }
         .task(id: guide.step) {
             lingers = false
             guard guide.step == .putIn else { return }
@@ -107,6 +107,8 @@ struct RestartGuideView: View {
                 let scene = CaseScene(color: color, way: at.first, alone: at.second)
                 CasePicture(scene: scene, side: side).mask { edges(scene.fade) }
             }
+            // Only here, not `withAnimation`: else whatever moves on the page meanwhile, like the buttons, takes just as long.
+            .animation(clock, value: [way, alone])
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -124,10 +126,8 @@ struct RestartGuideView: View {
     /// Shows once what to do and stays still on the last picture. One clock for all of it: the parts start softly by themselves, all of it
     /// runs out together.
     private func play() {
-        withAnimation(clock) {
-            way = inCase ? 1 : 0
-            if !inCase { alone = 1 }
-        }
+        way = inCase ? 1 : 0
+        if !inCase { alone = 1 }
     }
 
     private var clock: Animation? { reduceMotion ? nil : .timingCurve(0.3, 0.25, 0.65, 1, duration: 6) }
