@@ -36,6 +36,15 @@
       },
       "versions": [
         {
+          "version": "0.9.25",
+          "buildVersion": "57",
+          "date": "2026-12-30",
+          "localizedDescription": "## FlyEQ 0.9.25: Your Earbuds in 3D\n\n**Android, iPhone and Mac**\n\n- **3D models:** your earbuds with their case, or your headphones in their colour, now stand next to the battery. Hold one and it comes to the middle of the page. Turn it with two fingers, pull it away with one and it flies back to its place. On the Mac: hold and drag to pull, two fingers on the trackpad to turn, Esc to put it back.\n- **Better battery estimate:** the reported level flickers by one or two percent, which spoiled the times per noise mode. FlyEQ now only counts real drain, and says so when a time is for all modes together.\n- **Haptics** where they were missing: sliders and EQ points now tick, with a firmer one at 0 dB.\n- **Headphone Color** (Max V3 TB) shows the 3D model, with cups, cushions and headband in their own tones.\n\n**Android: battery pop-up**\n\n- Take your earbuds out of their case and a **card slides up** with the battery. It is off by default: Settings › Battery Pop-up.\n- **Arrange it yourself:** battery, picture, noise mode, equalizer, time left, transparency level and your own text, in the size you like. Drag them onto the card and pull their corners.\n- The card shows the noise mode and EQ playing now, and you can change the transparency level right on it.\n- It only reacts to earbuds you added to FlyEQ, not to those of people nearby.\n\n**iPhone and Mac**\n\n- Pages move as a whole when a card opens, closes or grows, instead of jumping.\n- Mac: the settings scroll to the very end again when the history is unfolded.\n- Mac: a guided EQ test for the Pro 3 SE (Bluetrum) with three fixed settings, for testers. The earbuds keep the last setting, even in the case.\n\n**Please note:** the battery pop-up was only tested with simulated earbuds so far, and the 3D view on the iPhone not on a device yet. Please report anything odd.\n\n**Credits:** the layout of the pop-up signal comes from [CAPod](https://github.com/d4rken-org/capod).",
+          "downloadURL": "https://github.com/janhurn9400/FlyEQ/releases/download/v0.9.25/FlyEQ-0.9.25.ipa",
+          "size": 10549802,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.9.24",
           "buildVersion": "56",
           "date": "2026-12-29",
