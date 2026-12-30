@@ -98,5 +98,6 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 | Long press, pull, turn | `Models3D/ModelStage.swift` | `ui/model/ModelStage.kt` |
 | Into the case | `Models3D/CaseScene.swift` | `ui/model/CaseScene.kt` |
 | Close to the button and the crown, for the guides | `Help/GuideScene.swift` | not yet |
+| On a head: the headband bends, the ear cups turn, the cushions get flat (`wearing` in the shader) | `Help/GuideScene.swift` | not yet |
 
 The two sides mirror each other: change a color, a lamp or a spring in both.

@@ -126,6 +126,7 @@ final class ModelRenderer {
             look += (0..<9).map { [cloth[$0], 0, 0, 0] }
             look.append(piece.bend)
             look.append([light, 0, 0, 0])
+            look.append(piece.wear)
             let length = look.count * MemoryLayout<SIMD4<Float>>.stride
             encoder.setVertexBytes(look, length: length, index: 1)
             encoder.setFragmentBytes(look, length: length, index: 1)

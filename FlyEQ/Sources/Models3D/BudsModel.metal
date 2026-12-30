@@ -15,6 +15,7 @@ struct ModelLook {
     float4 surface[9];  // x: 1 soft matt material, 2 suede
     float4 bend;        // the flap of the soft case: angle at its base, its two folds, how far it curls all along; all 0 = off
     float4 light;       // x: 0 drawn, 1 lit
+    float4 wear;        // the headphones on a head: how far the arms go out, how far the ear cups turn, how flat the cushions are, 1 = an ear cup
 };
 
 struct ModelPixel {
@@ -47,10 +48,48 @@ static void roll(float4 bend, thread float3 &p, thread float3 &n) {
     n = float3(n.x, 0, 0) - along * n.y + out * n.z;
 }
 
+// Middle of the left ear cup, cosine and sine of its tilt (from the mesh generator).
+constant float4 CUP = float4(-77.8, 68.1, 0.8794, -0.4761);
+/// Where the metal rod ends in the left ear cup, and the top of the headband.
+constant float2 HINGE = float2(-113.0, 17.0);
+constant float TOP = -134.0;
+
+/// The left half on a head, in the mesh's own place. The headband bends like a spring, more and more towards its end, and gets a
+/// little lower as it opens; the ear cup turns on its rod, and its cushion is pressed flat against the head.
+static void wearing(float4 wear, uint part, thread float3 &p, thread float3 &n) {
+    if (all(wear.xyz == 0.0)) return;
+    if (wear.w < 0.5) {
+        float t = max((p.y - TOP) / (HINGE.y - TOP), 0.0), k = 1.6;
+        // Straight on below the hinge. The middle stays where it is: there the two halves meet.
+        float far = t < 1.0 ? pow(t, k) : 1.0 + k * (t - 1.0), slope = k * pow(min(t, 1.0), k - 1.0) / (HINGE.y - TOP);
+        p.x -= wear.x * far * smoothstep(0.0, 24.0, -p.x);
+        p.y += 0.22 * wear.x * (1.0 - min(t, 1.0));
+        n = normalize(float3(n.x, n.y + wear.x * slope * n.x, n.z));
+        return;
+    }
+    if (part == 6) {
+        // Across the ear cup, towards the head; the cushion begins at 12 and is 30 thick.
+        float3 across = float3(CUP.z, CUP.w, 0.0), from = float3(CUP.xy, 0.0);
+        float s = dot(p - from, across), a = max(s - 12.0, 0.0), thin = 1.0 - wear.z;
+        float3 side = p - from - across * s;
+        // What it loses in height goes to the sides, and it sinks into the ear cup a little.
+        p = from + side * (1.0 + 0.14 * wear.z * sin(min(a / 30.0, 1.0) * 3.14159)) + across * (s - (a + 9.0) * wear.z);
+        float up = dot(n, across);
+        n = normalize(n - across * up + across * up / thin);
+    }
+    float c = cos(wear.y), s = sin(wear.y);
+    float2 d = p.xy - HINGE;
+    p.xy = HINGE + float2(c * d.x - s * d.y, s * d.x + c * d.y) - float2(wear.x, 0.0);
+    n.xy = float2(c * n.x - s * n.y, s * n.x + c * n.y);
+}
+
 vertex ModelPixel modelVertex(uint id [[vertex_id]], constant ModelCorner *corners [[buffer(0)]], constant ModelLook &u [[buffer(1)]]) {
     ModelCorner c = corners[id];
     float3x3 turn = float3x3(u.turn[0].xyz, u.turn[1].xyz, u.turn[2].xyz);
-    float3 p = float3(short3(c.place)) / 64.0 * u.mirror.xyz, n = float3(short3(c.slope)) / 32767.0 * u.mirror.xyz;
+    float3 p = float3(short3(c.place)) / 64.0, n = float3(short3(c.slope)) / 32767.0;
+    wearing(u.wear, c.part, p, n);
+    p *= u.mirror.xyz;
+    n *= u.mirror.xyz;
     roll(u.bend, p, n);
     p = turn * (p - u.middle.xyz);
     n = turn * n;
@@ -67,9 +106,6 @@ vertex ModelPixel modelVertex(uint id [[vertex_id]], constant ModelCorner *corne
 }
 
 static float deg(float radians) { return radians * 57.29577951; }
-
-// Middle of the left ear cup, cosine and sine of its tilt (from the mesh generator).
-constant float4 CUP = float4(-77.8, 68.1, 0.8794, -0.4761);
 
 static float lamp(float az, float el, float a, float w, float e0, float e1, float s) {
     return smoothstep(a - w - s, a - w + s, az) * (1.0 - smoothstep(a + w - s, a + w + s, az))

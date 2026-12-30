@@ -16,6 +16,8 @@ struct ModelPiece {
     var middle: SIMD3<Float>
     /// Folds the flap: angle at its base, its two folds, how far it curls all along. See `roll` in BudsModel.metal.
     var bend = SIMD4<Float>()
+    /// The headphones on a head, see `wearing` in BudsModel.metal.
+    var wear = SIMD4<Float>()
 
     /// Turned by `own` and shifted by `place` on top of where it is, then seen from `view`, which looks at `center`.
     func moved(by view: simd_float3x3, _ own: simd_float3x3, _ place: SIMD3<Float>, _ center: SIMD3<Float>) -> ModelPiece {

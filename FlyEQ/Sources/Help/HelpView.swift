@@ -9,8 +9,8 @@ struct HelpView: View {
     @State private var words = ""
     @State private var guide: HelpGuide?
     @State private var searches = false
-    /// Chosen in the search; opens here once that has closed.
-    @State private var picked: HelpTopic?
+    /// What the last search was about, for a report.
+    @State private var asked = ""
     @State private var topic: HelpTopic?
     @AppStorage(AppStyle.themeKey) private var auraIndex = 0
     @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
@@ -31,14 +31,19 @@ struct HelpView: View {
                     Text("Step by Step")
                     cards
                     Text("What Is Wrong?").padding(.top, 14)
-                    Button { searches = true } label: { WrongCard(words: typed, examples: Self.examples, theme: theme) }
-                        .buttonStyle(.plain)
-                        .textCase(nil)
-                        .foregroundStyle(.primary)
+                    #if os(macOS)
+                    wrong
+                    #endif
                 }
             } footer: {
-                Text("These are tips, not a repair. Some things are a defect no app can fix.")
+                #if os(macOS)
+                tipsOnly
+                #endif
             }
+            #if os(iOS)
+            // A row of its own here: the list moves everything below along while it opens, and keeps it above the keyboard.
+            Section { wrong.listRowInsets(EdgeInsets()).listRowBackground(Color.clear) } footer: { tipsOnly }
+            #endif
 
             ForEach(HelpGroup.allCases) { group in
                 Section(group.title) { ForEach(group.topics, id: \.self) { TopicRow(topic: $0) } }.auraRows()
@@ -61,8 +66,15 @@ struct HelpView: View {
         .auraPage()
         .navigationTitle("Help")
         .navigationDestination(item: $topic) { HelpTopicView(topic: $0) }
-        .sheet(isPresented: $searches, onDismiss: { topic = picked; picked = nil }) {
-            WrongView(words: $words, examples: Self.examples, theme: theme) { picked = $0; searches = false }
+        .onChange(of: topic) {
+            guard topic != nil else { return }
+            // Found: once the topic's page covers it the card is ready for the next question.
+            asked = typed
+            Task {
+                try? await Task.sleep(for: .seconds(0.7))
+                searches = false
+                words = ""
+            }
         }
         .sheet(item: $guide) { HelpGuideView(guide: $0, color: model.budsColor ?? .silver) }
         #if DEBUG
@@ -70,6 +82,14 @@ struct HelpView: View {
         .onAppear { guide = UserDefaults.standard.string(forKey: "showGuide").flatMap(HelpGuide.init) }
         #endif
     }
+
+    private var wrong: some View {
+        WrongCard(words: $words, isOpen: $searches, examples: Self.examples, theme: theme) { topic = $0 }
+            .textCase(nil)
+            .foregroundStyle(.primary)
+    }
+
+    private var tipsOnly: some View { Text("These are tips, not a repair. Some things are a defect no app can fix.") }
 
     private var cards: some View {
         ScrollView(.horizontal) {
@@ -96,7 +116,7 @@ struct HelpView: View {
         #else
         let system = "macOS"
         #endif
-        openURL(IssueLink.problem(typed, earbuds: name, firmware: firmware, app: "\(BudsSettingsView.appVersion), \(system)").url)
+        openURL(IssueLink.problem(typed.isEmpty ? asked : typed, earbuds: name, firmware: firmware, app: "\(BudsSettingsView.appVersion), \(system)").url)
     }
 }
 
@@ -119,7 +139,7 @@ private struct GuideCard: View {
         VStack(alignment: .leading, spacing: 6) {
             Color.clear
                 .frame(height: 132)
-                .overlay { still }
+                .overlay { still.offset(y: isClose ? 16 : 0) }
                 .clipped()
                 // Runs out softly above the text; at the other edges the card itself cuts it off.
                 .mask { LinearGradient(stops: [.init(color: .black, location: isClose ? 0.72 : 1), .init(color: isClose ? .clear : .black, location: 1)], startPoint: .top, endPoint: .bottom) }
@@ -141,7 +161,7 @@ private struct GuideCard: View {
 
     /// Close up it fills the card and runs over its edges; whole it stays inside.
     private var isClose: Bool { guide == .reset || guide == .pairing }
-    private static let side: CGFloat = 188, wholeSide: CGFloat = 138
+    private static let side: CGFloat = 206, wholeSide: CGFloat = 138
 
     @ViewBuilder private var still: some View {
         switch guide {

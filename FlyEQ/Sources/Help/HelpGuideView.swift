@@ -131,7 +131,7 @@ struct HelpGuideView: View {
 /// Everything that moves in a guide's picture, as numbers.
 struct GuidePose: Equatable {
     /// See `GuideScene`.
-    var near = 0.0, slid = 0.0, pressed = 0.0
+    var near = 0.0, slid = 0.0, worn = 0.0, pressed = 0.0
     /// See `CaseScene.way`; the rest is 0 meanwhile.
     var way = 0.0
     /// The headphones step back between the Mac and the iPhone.
@@ -141,7 +141,7 @@ struct GuidePose: Equatable {
 
     func toward(_ to: GuidePose, _ t: Double) -> GuidePose {
         func at(_ a: Double, _ b: Double) -> Double { a + (b - a) * t }
-        return GuidePose(near: at(near, to.near), slid: at(slid, to.slid), pressed: at(pressed, to.pressed),
+        return GuidePose(near: at(near, to.near), slid: at(slid, to.slid), worn: at(worn, to.worn), pressed: at(pressed, to.pressed),
                          way: at(way, to.way), devices: at(devices, to.devices), glow: at(glow, to.glow))
     }
 }
@@ -185,20 +185,20 @@ struct GuidePath {
         add(go(0.6 + 1.4 * now.way) { $0.way = 0 })
         switch picture {
         case .hold:
-            add(go(1.6) { $0 = GuidePose(near: 1) })
-            add(go(0.35) { $0.glow = 1 })
+            // The light comes on while the last bit of the way runs out, not after it.
+            add(go(0.35 + 1.25 * (1 - now.near)) { $0 = GuidePose(near: 1, glow: 1) })
         case .devices: add(go(1.2) { $0 = GuidePose(devices: 1) })
         case .slideIn:
             add(go(1.1) { $0 = GuidePose(slid: -1) })
             add(rest(0.5))
             add(go(1.4) { $0.slid = 1 })
         case .pressOn:
-            add(go(1.1) { $0 = GuidePose(slid: 1) })
+            add(go(1.6) { $0 = GuidePose(slid: 1, worn: 1) })
             for _ in 0..<3 {
+                add(rest(0.6))
+                add(go(0.9) { $0.pressed = 1 })
                 add(rest(0.7))
-                add(go(0.7) { $0.pressed = 1 })
-                add(rest(0.5))
-                add(go(0.7) { $0.pressed = 0 })
+                add(go(0.9) { $0.pressed = 0 })
             }
         default: add(go(1.2) { $0 = GuidePose() })
         }
@@ -262,22 +262,23 @@ struct GuidePicture: View {
     }
 
     private func drawing(_ pose: GuidePose, side: CGFloat) -> some View {
-        let guide = GuideScene(color: color, near: pose.near, slid: pose.slid, pressed: pose.pressed)
+        let guide = GuideScene(color: color, near: pose.near, slid: pose.slid, worn: pose.worn, pressed: pose.pressed)
         let cased = CaseScene(color: color, way: pose.way, alone: 1, closer: CaseScene.frame / GuideScene.wholeFrame - 1)
         return ZStack {
             ZStack {
+                if pose.worn > 0 { GuideHead(scene: guide, side: side).opacity(max(0, 2 * pose.worn - 1)) }
                 ScenePicture(pose.way > 0 ? .scene(cased) : .guide(guide), side: side)
                 if pose.glow > 0 {
                     ForEach(held, id: \.self) { control in
                         let spot = guide.spot(control)
-                        HeldMark(control: control, side: side, since: since, seconds: seconds ?? 5)
+                        HeldMark(control: control, side: side, since: since, seconds: seconds ?? 5, start: path.start)
                             .position(x: spot.x * side, y: spot.y * side)
                     }
-                    .opacity(pose.glow)
+                    .opacity(min(1, max(0, (pose.glow - 0.6) / 0.4)))
                 }
             }
             .frame(width: side, height: side)
-            .mask { SoftEdges(height: max(0.12 * pose.near, cased.fade * min(1, pose.way * 5))) }
+            .mask { SoftEdges(height: max(0.12 * pose.near, 0.16 * pose.worn, cased.fade * min(1, pose.way * 5))) }
             // On the way closer they are wider than the picture.
             .mask { SoftEdges(height: min(0.14, 1.2 * pose.near * (1 - pose.near))).rotationEffect(.degrees(90)) }
             .scaleEffect(1 - 0.56 * pose.devices)
@@ -306,7 +307,7 @@ struct HeldGlow: View {
 
     var body: some View {
         Capsule().fill(AppColor.accent.opacity(0.75))
-            .frame(width: side * (control == .button ? 0.118 : 0.085), height: side * (control == .button ? 0.05 : 0.085))
+            .frame(width: side * (control == .button ? 0.1 : 0.072), height: side * (control == .button ? 0.036 : 0.066))
             .rotationEffect(.degrees(control == .button ? 13 : 0))
             .blur(radius: side * 0.008)
             .shadow(color: AppColor.accent, radius: side * 0.03)
@@ -319,11 +320,13 @@ private struct HeldMark: View {
     let side: CGFloat
     let since: Date?
     let seconds: Int
+    /// The waves of all controls run by this one clock.
+    let start: Date
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let ring = side * 0.2
+        let ring = side * 0.17
         ZStack {
             HeldGlow(control: control, side: side)
             if let since {
@@ -337,15 +340,68 @@ private struct HeldMark: View {
                 .frame(width: ring, height: ring)
                 .transition(.opacity)
             } else if !reduceMotion {
-                Circle().stroke(AppColor.accent, lineWidth: side * 0.008)
-                    .frame(width: ring, height: ring)
-                    .phaseAnimator([false, true]) { wave, out in
-                        wave.scaleEffect(out ? 1.15 : 0.5).opacity(out ? 0 : 0.8)
-                    } animation: { out in out ? .easeOut(duration: 1.5) : .linear(duration: 0.01) }
-                    .transition(.opacity)
+                TimelineView(.animation) { t in
+                    let part = (t.date.timeIntervalSince(start) / 1.6).truncatingRemainder(dividingBy: 1), out = 1 - pow(1 - max(0, part), 2)
+                    Circle().stroke(AppColor.accent, lineWidth: side * 0.008)
+                        .scaleEffect(0.5 + 0.65 * out)
+                        .opacity(0.8 * (1 - out))
+                }
+                .frame(width: ring, height: ring)
+                .transition(.opacity)
             }
         }
         .animation(.smooth, value: since)
+    }
+}
+
+/// Whoever wears the headphones: a plain figure like in a symbol, and two arrows where the ear cups are pressed.
+private struct GuideHead: View {
+    @Environment(\.colorScheme) private var scheme
+    let scene: GuideScene
+    let side: CGFloat
+
+    var body: some View {
+        ZStack {
+            Canvas { context, _ in
+                func at(_ x: Float, _ y: Float) -> CGPoint { let p = scene.place(x, y); return CGPoint(x: p.x * side, y: p.y * side) }
+                let w = GuideScene.head
+                var body = Path()
+                body.move(to: at(-54, 110))
+                body.addCurve(to: at(-92, 196), control1: at(-54, 166), control2: at(-58, 184))
+                body.addCurve(to: at(-200, 280), control1: at(-150, 214), control2: at(-196, 222))
+                body.addLine(to: at(200, 280))
+                body.addCurve(to: at(92, 196), control1: at(196, 222), control2: at(150, 214))
+                body.addCurve(to: at(54, 110), control1: at(58, 184), control2: at(54, 166))
+                body.closeSubpath()
+                // A little wider than between the cushions, which lie in front of its edge: no gap, however flat they are.
+                var head = Path()
+                head.move(to: at(0, -114))
+                head.addCurve(to: at(w + 7, 14), control1: at(72, -114), control2: at(w + 7, -62))
+                head.addCurve(to: at(w - 7, 110), control1: at(w + 7, 52), control2: at(w + 1, 86))
+                head.addCurve(to: at(0, 180), control1: at(w - 22, 154), control2: at(42, 180))
+                head.addCurve(to: at(7 - w, 110), control1: at(-42, 180), control2: at(22 - w, 154))
+                head.addCurve(to: at(-w - 7, 14), control1: at(-w - 1, 86), control2: at(-w - 7, 52))
+                head.addCurve(to: at(0, -114), control1: at(-w - 7, -62), control2: at(-72, -114))
+                context.fill(body, with: .linearGradient(Gradient(colors: [skin(0.42), skin(0.2)]), startPoint: at(0, 140), endPoint: at(0, 260)))
+                context.fill(head, with: .linearGradient(Gradient(colors: [skin(0.14), skin(0.30)]), startPoint: at(0, -114), endPoint: at(0, 180)))
+            }
+            ForEach([-1.0, 1.0], id: \.self) { way in
+                let p = scene.place(Float(way) * (188 - 12 * Float(scene.pressed)), 71)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: side * 0.05, weight: .bold))
+                    .foregroundStyle(AppColor.accent)
+                    .scaleEffect(x: -way)
+                    .position(x: p.x * side, y: p.y * side)
+                    .opacity(0.35 + 0.65 * scene.pressed)
+            }
+        }
+        .frame(width: side, height: side)
+    }
+
+    /// Solid, so that the neck does not show through the chin.
+    private func skin(_ depth: Double) -> Color {
+        let light = scheme == .dark ? 0.2 + 0.5 * depth : 1 - 0.5 * depth
+        return Color(red: light, green: light + 0.005, blue: light + 0.018)
     }
 }
 
