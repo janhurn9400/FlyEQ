@@ -73,7 +73,7 @@ int main(){std::vector<std::thread> jobs;jobs.emplace_back(pro2);jobs.emplace_ba
   // What only one of the two ear cups has, each a small mesh of its own (the right one mirrored like its cup). Places were read off
   // photos of the headphones lying in their case, so they are given there and turned back on the hinge (CaseScene).
   N slope=[&](P3 p){return grad(sh,p,2);};for(int right=0;right<2;right++){Mesh d;struct Spot{P3 p,n,u,w;};
-   auto spot=[&](double x,double y,double z){const double S=sin(.4962),C=cos(.4962);double u=x+113,v=y-10,l=u*S+v*C,a=-z;P3 p{-113+l*S+a*C,17+l*C-a*S,-(u*C-v*S)};for(int k=0;k<60;k++){double e=sh(p.x,p.y,p.z);P3 g=grad(sh,p,.5);e=std::clamp(e,-2.,2.);p={p.x-g.x*e*.7,p.y-g.y*e*.7,p.z-g.z*e*.7};}
+   auto spot=[&](double x,double y,double z){const double S=sin(.4962),C=cos(.4962);double u=x+113,v=y-10,l=u*S+v*C,a=-z;P3 p{-113+l*S+a*C,17+l*C-a*S,u*C-v*S};for(int k=0;k<60;k++){double e=sh(p.x,p.y,p.z);P3 g=grad(sh,p,.5);e=std::clamp(e,-2.,2.);p={p.x-g.x*e*.7,p.y-g.y*e*.7,p.z-g.z*e*.7};}
     // Across: towards the cushion. Along: around the cup.
     P3 n=slope(p),w{C,-S,0};double k=w.x*n.x+w.y*n.y+w.z*n.z;w=norm({w.x-n.x*k,w.y-n.y*k,w.z-n.z*k});return Spot{p,n,{n.y*w.z-n.z*w.y,n.z*w.x-n.x*w.z,n.x*w.y-n.y*w.x},w};};
    auto at=[&](const Spot&s,double u,double w,double h){return P3{s.p.x+s.u.x*u+s.w.x*w+s.n.x*h,s.p.y+s.u.y*u+s.w.y*w+s.n.y*h,s.p.z+s.u.z*u+s.w.z*w+s.n.z*h};};
@@ -82,9 +82,11 @@ int main(){std::vector<std::thread> jobs;jobs.emplace_back(pro2);jobs.emplace_ba
     for(int r=0;r<=R;r++)for(int i=0;i<E;i++){auto q=e[i],a=e[(i+E-1)%E],c=e[(i+1)%E];double nx=c.second-a.second,ny=a.first-c.first,l=len(nx,ny);nx/=l;ny/=l;if(nx*q.first+ny*q.second<0){nx=-nx;ny=-ny;}double t=r?(r-1)*M_PI/2/(R-1):0,in=soft*(1-cos(t)),up=r?h-soft+soft*sin(t):-3;P3 n{nx*cos(t),ny*cos(t),sin(t)};n=norm({s.u.x*n.x+s.w.x*n.y+s.n.x*n.z,s.u.y*n.x+s.w.y*n.y+s.n.y*n.z,s.u.z*n.x+s.w.z*n.y+s.n.z*n.z});d.v.push_back({at(s,q.first-nx*in,q.second-ny*in,up),n,grip&&r<2&&i%2?.45:1,part});}
     for(int r=0;r<R;r++)for(int i=0;i<E;i++){int g=(i+1)%E,x=b+r*E;tri(d,x+i,x+g,x+E+i);tri(d,x+g,x+E+g,x+E+i);}int c=d.v.size();d.v.push_back({at(s,0,0,h),s.n,1,part});for(int i=0;i<E;i++)tri(d,c,b+R*E+i,b+R*E+(i+1)%E);};
    auto dark=[&](const Spot&s,const std::vector<std::pair<double,double>>&e,int part=2,double lift=.35){patch(d,sh,slope,s.p,s.n,s.u,s.w,e,part,lift,-20);};
-   if(right){knob(spot(-93,-7,-9),pill(12,12,6,0,true),4.2,1.1,5,true);knob(spot(-133,12,-9),pill(14,6.6,3.3,0,false),1.7,1,5,false);d.solid=d.i.size();
-    dark(spot(-147,33,-9),pill(7,2.4,1.2,0,false));dark(spot(-49,134,-6),pill(15.4,6.6,3.3,0,false),3,.3);dark(spot(-49,134,-6),pill(13,4.4,2.2,0,false),2,.6);dark(spot(-60,134,-6),pill(1.8,1.8,.9,0,true));dark(spot(-49,134,-13),pill(5,2.6,1.3,0,false));}
+   if(right){knob(spot(-93,-7,-7),pill(12.6,12.6,6.3,0,true),1.9,.8,5,true);knob(spot(-138.5,17,-9),pill(17,7.6,3.8,0,false),1.5,1,5,false);d.solid=d.i.size();
+    dark(spot(-149,37,-9),pill(9,2.6,1.3,0,false));dark(spot(-49,134,-6),pill(15.4,6.6,3.3,0,false),3,.3);dark(spot(-49,134,-6),pill(13,4.4,2.2,0,false),2,.6);dark(spot(-60,134,-6),pill(1.8,1.8,.9,0,true));dark(spot(-49,134,-13),pill(5,2.6,1.3,0,false));}
    else dark(spot(-147,36,-9),pill(19,2.8,1.4,0,false));
+   // On both, towards the wearer's back: a small slot near the top, one at the lower edge.
+   dark(spot(-73,-2,-9),pill(6.5,2.4,1.2,0,false));dark(spot(-19.5,105,-6),pill(14,2.4,1.2,0,false));
    write(d,right?"headphones_right":"headphones_left",0,0);}});
  jobs.emplace_back([]{SmartCase K;F f=[&](double x,double y,double z){return K.body(x,y,z);},g=[&](double x,double y,double z){return K.flap(x,y,z);};N n=[&](P3 p){return grad(f,p,.5);},o=[&](P3 p){return grad(g,p,.8);};
   Mesh m;nets(m,f,f,n,{-168,-20,-68},{168,152,28},1.15,0);for(auto&v:m.v){for(int k=0;k<4;k++){double d=f(v.p.x,v.p.y,v.p.z);P3 q=grad(f,v.p,.3);v.p={v.p.x-q.x*d*.7,v.p.y-q.y*d*.7,v.p.z-q.z*d*.7};}v.n=n(v.p);}thin(m,.03,5);

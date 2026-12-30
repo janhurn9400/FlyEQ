@@ -58,8 +58,10 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 - **Laid over the photos.** A small program (not kept here) worked out from the outline where the phone stood for eight of the photos and
   drew the model over them in the same perspective. Flap, rims, slots and rib were corrected until the outlines agreed, and the places of
   crown, button, port and microphone slots were read off the same way. The outlines are about 1 to 2.5 mm off on average.
-- **Only on one side.** The headphones' mesh is one half and drawn twice. What only one ear cup has (left: a microphone slot; right:
-  button, crown, port, slots) is a small mesh of its own, `headphones_left` and `headphones_right`, and turns with its cup.
+- **Only on one side.** The headphones' mesh is one half and drawn twice. What the two ear cups do not share (left: a long
+  slot; right: button, crown, port, slots) is a small mesh of its own, `headphones_left` and `headphones_right`, and turns with its cup. The crown
+  is on the wearer's back side of the rod, the button on the front side; both cups have a small slot near the top and one at the lower
+  edge on the back. Places and sizes were checked from six sides against a turning clip of the original.
 - **Mesh.** Its wall is thin, so it is made with small triangles first, which are then joined wherever the surface is smooth (`thin`).
 - **Meeting.** The two find each other: the headphones float in from above, the case from below, both a little askew, and they straighten up
   against each other. The ear cups turn on their hinges all the way down and lie flat just as they slide in; the flap rolls over at the end. Every
