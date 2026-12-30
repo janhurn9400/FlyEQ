@@ -45,31 +45,13 @@ float knit(vec2 g) {
     return hole * (1.0 - smoothstep(0.22, 0.50, max(w.x, w.y)));
 }
 
-// Smooth noise around 0, from -0.5 to 0.5.
-float hash(vec3 p) {
-    p = fract(p * 0.1031);
-    p += dot(p, p.zyx + 31.32);
-    return fract((p.x + p.y) * p.z);
-}
-float grain(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    vec2 o = vec2(0.0, 1.0);
-    return mix(mix(mix(hash(i), hash(i + o.yxx), f.x), mix(hash(i + o.xyx), hash(i + o.yyx), f.x), f.y),
-               mix(mix(hash(i + o.xxy), hash(i + o.yxy), f.x), mix(hash(i + o.xyy), hash(i + o.yyy), f.x), f.y), f.z) - 0.5;
-}
-
-// Soft material that scatters the light: no lamp is mirrored in it, it only gets slowly darker away from the light.
-// `suede` 1: with a nap, which is a little uneven and catches light at its edge.
-vec3 cloth(vec3 base, vec3 n, vec3 place, float ao, float suede) {
+// Soft material that scatters the light: no lamp is mirrored in it, it only gets slowly darker away from the light. Drawn flat like
+// everything else, without a grain. `suede` 1: its nap catches a little more light at the edge.
+vec3 cloth(vec3 base, vec3 n, float ao, float suede) {
     float turned = smoothstep(0.05, 0.95, 0.5 + 0.5 * dot(n, vec3(-0.313, -0.671, 0.671)));
-    float shade = mix(0.76, 1.02, turned) * mix(0.68, 1.0, smoothstep(0.0, 0.8, ao));
-    vec3 w = fwidth(place);
-    float fine = grain(place * 1.1) * (1.0 - smoothstep(0.45, 1.1, max(max(w.x, w.y), w.z)));
-    float nap = 0.6 * grain(place * 0.12) + 0.4 * grain(place * 0.31);
-    vec3 c = base * shade * (1.0 + fine * mix(0.03, 0.12, suede) + nap * 0.12 * suede);
+    float shade = mix(mix(0.76, 0.86, suede), 1.02, turned) * mix(0.68, 1.0, smoothstep(0.0, 0.8, ao));
     float edge = 1.0 - clamp(n.z, 0.0, 1.0);
-    return mix(c, mix(base, vec3(1.0), 0.45), edge * edge * mix(0.06, 0.2, suede));
+    return mix(base * shade, mix(base, vec3(1.0), 0.45), edge * edge * mix(0.06, 0.16, suede));
 }
 
 void main() {
@@ -83,7 +65,7 @@ void main() {
         return;
     }
     vec3 n = normalize(vNormal);
-    if (uCloth[vPart] > 0.0) { color = vec4(cloth(base, n, vPos, vAo, uCloth[vPart] - 1.0), 1.0); return; }
+    if (uCloth[vPart] > 0.0) { color = vec4(cloth(base, n, vAo, uCloth[vPart] - 1.0), 1.0); return; }
     float facing = max(n.z, 0.02);
     vec3 r = vec3(2.0 * facing * n.xy, 2.0 * facing * n.z - 1.0);
     float light = (0.815 - 0.085 * n.y + 0.05 * facing + 0.02 * n.x) * (0.35 + 0.65 * vAo) * (0.86 + 0.14 * sqrt(facing));
