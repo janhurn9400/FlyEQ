@@ -98,8 +98,9 @@ vec3 drawn(vec3 c, vec3 n, float ao, int part, float low) {
     }
     if (part == 7) return c * mix(vec3(0.86, 0.87, 0.895), vec3(1.0), litside(n) * smoothstep(0.05, 0.60, ao));
     if (part < 2) {
-        // White plastic and silicone, as calm as the ear cups: one slow fall from the light downwards, and a clear shadow where parts meet.
-        vec3 tone = mix(vec3(0.86, 0.875, 0.91), vec3(1.0), smoothstep(0.10, 0.85, litside(n)));
+        // White plastic and silicone, as calm as the ear cups: evenly a little darker towards the bottom, whatever the shape, as in a
+        // symbol. Only surfaces far from the light and the places where parts meet stand out.
+        vec3 tone = mix(vec3(1.0), vec3(0.90, 0.91, 0.935), smoothstep(-1.0, 1.15, low)) * mix(vec3(0.93, 0.94, 0.965), vec3(1.0), smoothstep(0.05, 0.38, litside(n)));
         tone *= mix(vec3(0.64, 0.66, 0.71), vec3(1.0), smoothstep(0.10, 0.85, ao));
         return c * (part == 1 ? tone * vec3(0.93, 0.94, 0.965) : tone);
     }
@@ -122,6 +123,7 @@ void main() {
     }
     vec3 n = normalize(vNormal), c = base;
     float gloss = uGloss[part], low = 0.0;
+    if (part < 2) low = dot(vPos * uMirror, vec3(uTurn[0].y, uTurn[1].y, uTurn[2].y)) / 90.0;
     if (part == 2 && vAcross > 0.5) {
         // A fine grille, its dots counted from the front (1) or from above (2). Only once it is lifted.
         c *= 1.0 + uLight * (0.3 - 0.75 * knit((vAcross > 1.5 ? vPos.xz : vPos.xy) / 1.25));

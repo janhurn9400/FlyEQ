@@ -67,7 +67,7 @@ struct CaseShape{const char*file,*mesh;double line;/* where the lid begins */dou
 // The gap between lid and base: the strip along the line is taken out and the edges go inwards, a little rounded, to a dark bottom.
 static void gap(Mesh&m,int strip,double line,double half,const N&out){std::map<std::pair<int,int>,int> uses;std::vector<int> keep;std::vector<std::array<int,3>> gone;
  for(size_t k=0;k<m.i.size();k+=3){int a=m.i[k],b=m.i[k+1],c=m.i[k+2];if(m.v[a].part==strip){gone.push_back({a,b,c});uses[{a,b}]++;uses[{b,c}]++;uses[{c,a}]++;}else keep.insert(keep.end(),{a,b,c});}
- m.i=keep;const double in[]={0,.10,.45,4,4},at[]={1,.72,.5,.5,0},ao[]={1,.95,.5,.04,0},turn[]={0,.75,1,1,0};std::map<int,int> first;
+ m.i=keep;const double in[]={0,.05,.2,1.6,1.6},at[]={1,.6,.36,.36,0},ao[]={1,.98,.85,.5,.45},turn[]={0,.5,.5,.2,0};std::map<int,int> first;
  auto ring=[&](int a){auto&id=first[a];if(!id){id=m.v.size();Vtx q=m.v[a];P3 n=out(q.p);double l=len(n.x,n.z);P3 h{n.x/l,0,n.z/l};double t=std::clamp((q.p.y-line)/half,-1.,1.);
    for(int r=0;r<5;r++){Vtx v=q;v.part=0;v.v=0;v.p={q.p.x-h.x*in[r],line+t*half*at[r],q.p.z-h.z*in[r]};v.n=r?norm({h.x*(1-turn[r]*.95),-t*turn[r],h.z*(1-turn[r]*.95)}):q.n;v.ao=q.ao*ao[r];m.v.push_back(v);}}return id;};
  for(auto&f:gone)for(int e=0;e<3;e++){int a=f[e],b=f[(e+1)%3];if(uses.count({b,a}))continue;int A=ring(a),B=ring(b);for(int r=0;r<4;r++){tri(m,A+r,B+r,B+r+1);tri(m,A+r,B+r+1,A+r+1);}}
@@ -76,7 +76,7 @@ static void gap(Mesh&m,int strip,double line,double half,const N&out){std::map<s
 static void closedcase(const CaseShape&s){Box C(load(s.file));Mesh m;const double L=s.line;auto pill=[](double x,double y,double w,double h,double R){return len(std::max(std::fabs(x)-w/2+R,0.),std::max(std::fabs(y)-h/2+R,0.))-R;};
  // Deepest where the lid begins, so that a finger finds its edge.
  double up=L-s.notch[0]+s.notch[2]/2,down=s.notch[0]+s.notch[2]/2-L;
- auto notch=[&](double x,double y,double z){if(z<0||std::fabs(x)>s.notch[1]/2+6||y<L-up-4||y>L+down+4)return 0.;double u=L-y,k=1-sst(-4.2,1,pill(x,y-s.notch[0],s.notch[1]+2,s.notch[2]+2,7));return k*(u>0?2.6*(1-.72*std::min(1.,u/up)):(s.tips?1.3:2.)*(1-std::min(1.,-u/down)));};
+ auto notch=[&](double x,double y,double z){if(z<0||std::fabs(x)>s.notch[1]/2+6||y<L-up-4||y>L+down+4)return 0.;double u=L-y,k=1-sst(-4.2,1,pill(x,y-s.notch[0],s.notch[1]+2,s.notch[2]+2,7));return k*(u>0?2.6*(1-.72*std::min(1.,u/up)):2.*(1-std::min(1.,-u/down)));};
  auto plate=[&](double y,double z){return pill(z+3.9,y+1,18,37,9);};auto hinge=[&](double x,double y){return pill(x,y-s.hinge[0],s.hinge[1],s.hinge[2],s.hinge[3]);};
  F dents=[&](double x,double y,double z){double d=notch(x,y,z);if(s.tips&&x>100)d+=.9*(1-sst(-3,.3,plate(y,z)));return d;};
  F f=[&](double x,double y,double z){double d=C.all(x,y,z)+dents(x,y,z);if(z<-28)d+=.6*(1-sst(-1,.4,hinge(x,y)));return d;};
@@ -89,11 +89,11 @@ static void closedcase(const CaseShape&s){Box C(load(s.file));Mesh m;const doubl
  // The hinge is one leaf between two ears: fine slits part them.
  hair(m,[&](P3 p){double a=std::fabs(p.x);return !back(p)||a<s.leaf?1e9:p.y-L;},.4,2,3,1);hair(m,[&](P3 p){return !back(p)||p.y<L?1e9:std::fabs(p.x)-s.leaf;},.3,2,3,1);
  if(s.tips){split(m,[&](P3 p){return p.x>100?plate(p.y,p.z):99.;},3,0);hair(m,[&](P3 p){return back(p)?len(p.x,p.y-24.6)-14:99.;},.3,0,0,.6);}
- // The lid's part of the notch lies in the shade, most of all under its upper edge.
- for(auto&v:m.v)if(v.part==0&&v.p.z>0&&v.p.y<L){double k=1-sst(-3.4,-.4,pill(v.p.x,v.p.y-s.notch[0],s.notch[1]+2,s.notch[2]+2,7));v.ao*=1-k*(.62-.3*sst(L-up,L,v.p.y));}
+ // The notch lies in the shade, above the gap and below it, most of all under its upper edge.
+ for(auto&v:m.v)if(v.part==0&&v.p.z>0){double k=1-sst(-3.2,-1.2,pill(v.p.x,v.p.y-s.notch[0],s.notch[1]+2,s.notch[2]+2,7));v.ao*=1-k*(.48-.14*sst(L-up,L-up*.3,v.p.y)-.06*sst(L-1,L+1,v.p.y));}
  // Satin, not polished.
  for(auto&v:m.v)if(v.part==3)v.v=1;
- const double HALF=1.05;split(m,[&](P3 p){return std::fabs(p.y-L)<3?p.y-L-HALF:p.y<L?-9.:9.;},10,0);split(m,[&](P3 p){return p.y-L+HALF;},0,10);
+ const double HALF=.6;split(m,[&](P3 p){return std::fabs(p.y-L)<3?p.y-L-HALF:p.y<L?-9.:9.;},10,0);split(m,[&](P3 p){return p.y-L+HALF;},0,10);
  lean(m,f,n,.025,11,[&](P3 p){return (p.z>0&&pill(p.x,p.y-s.notch[0],s.notch[1]+7,s.notch[2]+7,9)<0)||(s.tips&&p.x>100&&plate(p.y,p.z)<1);});
  m.solid=m.i.size();{int left=0;for(size_t k=0;k<m.i.size();k+=3)left+=m.v[m.i[k]].part!=10;m.solid=left*3;}
  gap(m,10,L,HALF,out);
@@ -103,5 +103,5 @@ static void closedcase(const CaseShape&s){Box C(load(s.file));Mesh m;const doubl
   for(double y:{-10.4,8.6})patch(m,f,n,{0,y,-3.9},{1,0,0},{0,0,1},{0,1,0},pill2(12.4,13.8),2,.3,110);}
  patch(m,f,n,{0,s.light,0},{0,0,1},{1,0,0},{0,1,0},pill2(4.6,4.6),4,.3,30);
  write(m,s.mesh,0,0);}
-static void pro2case(){closedcase({"ct.txt","case_tips",-33,{-35.6,110,13},{-36.9,112,23.8,7},31.5,-1.2,1.45,true});}
-static void opencase(){closedcase({"co.txt","case_open",-34.8,{-35,92,13.2},{-39,100,24.4,8},23.5,-16.4,1.45,false});}
+static void pro2case(){closedcase({"ct.txt","case_tips",-33,{-34,110,14.6},{-36.9,112,23.8,7},31.5,-1.2,1.1,true});}
+static void opencase(){closedcase({"co.txt","case_open",-34.8,{-35,92,13.2},{-39,100,24.4,8},23.5,-16.4,1.1,false});}

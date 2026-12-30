@@ -149,8 +149,9 @@ static float3 drawn(float3 c, float3 n, float ao, int part, float low) {
     }
     if (part == 7) return c * mix(float3(0.86, 0.87, 0.895), float3(1.0), litside(n) * smoothstep(0.05, 0.60, ao));
     if (part < 2) {
-        // White plastic and silicone, as calm as the ear cups: one slow fall from the light downwards, and a clear shadow where parts meet.
-        float3 tone = mix(float3(0.86, 0.875, 0.91), float3(1.0), smoothstep(0.10, 0.85, litside(n)));
+        // White plastic and silicone, as calm as the ear cups: evenly a little darker towards the bottom, whatever the shape, as in a
+        // symbol. Only surfaces far from the light and the places where parts meet stand out.
+        float3 tone = mix(float3(1.0), float3(0.90, 0.91, 0.935), smoothstep(-1.0, 1.15, low)) * mix(float3(0.93, 0.94, 0.965), float3(1.0), smoothstep(0.05, 0.38, litside(n)));
         tone *= mix(float3(0.64, 0.66, 0.71), float3(1.0), smoothstep(0.10, 0.85, ao));
         return c * (part == 1 ? tone * float3(0.93, 0.94, 0.965) : tone);
     }
@@ -172,6 +173,7 @@ fragment float4 modelFragment(ModelPixel in [[stage_in]], constant ModelLook &u 
     }
     float3 n = normalize(in.normal), c = base;
     float gloss = u.color[part].w, low = 0.0;
+    if (part < 2) low = dot(in.place * u.mirror.xyz, float3(u.turn[0].y, u.turn[1].y, u.turn[2].y)) / 90.0;
     if (part == 2 && in.across > 0.5) {
         // A fine grille, its dots counted from the front (1) or from above (2). Only once it is lifted.
         c *= 1.0 + u.light.x * (0.3 - 0.75 * knit((in.across > 1.5 ? in.place.xz : in.place.xy) / 1.25));
