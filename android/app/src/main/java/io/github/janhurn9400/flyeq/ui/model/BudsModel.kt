@@ -59,15 +59,14 @@ data class BudsModel(val shape: Shape, val open: Boolean = false, val color: Hea
     internal val seam get() = if (shape != Shape.CASE) null else if (open) -34.4f else -33f
     internal val ring get() = if (open || shape == Shape.CASE || shape == Shape.HEADPHONES || shape == Shape.SMART_CASE) null else 73f
     internal val soft get() = if (shape == Shape.CASE) ModelRenderer.SOFT.copyOf().also { it[0] = 7f } else ModelRenderer.SOFT
-    /** The gloss of plastic is white and sharp; the ear cups are matt metal, the soft case is dull. */
-    internal val gloss get() = if (shape == Shape.SMART_CASE) FloatArray(9) else ModelRenderer.GLOSS
-
-    internal val metal get() = if (shape == Shape.SMART_CASE) ModelRenderer.METAL.copyOf().also { it.fill(0.45f, 0, 4) } else ModelRenderer.METAL
+    /** 1: matt material that scatters the light, 2: suede. The soft case outside and inside, and the headband's rubber. */
+    internal val cloth get() = if (shape == Shape.SMART_CASE) ModelRenderer.CASE_CLOTH else ModelRenderer.CLOTH
 
     /** By part: body, silicone, sensors, metal, light, ear cup, cushion, headband, its net. */
     internal val colors get() = color.tones.let { t ->
-        // The soft case: outside, seams, lines, lining.
-        if (shape == Shape.SMART_CASE) (rgb(t.band) + rgb(t.band).map { it * 0.84f } + rgb(t.opening) + List(6) { t.net }.flatMap(::rgb)).toFloatArray()
+        // The soft case: outside, seams, lines, lining. The suede inside is darker.
+        if (shape == Shape.SMART_CASE) (rgb(t.band) + rgb(t.band).map { it * 0.84f } + rgb(t.opening) +
+            List(6) { rgb(t.net).zip(listOf(0.87f, 0.85f, 0.83f)) { c, k -> c * k } }.flatten()).toFloatArray()
         else listOf(WHITE, WHITE, 0x3C3C3F, 0xB3B4B8, if (open) 0x6ED985 else 0x1FDB3B, t.cup, t.cushion, t.band, t.net).flatMap(::rgb).toFloatArray()
     }
     internal val deep get() = rgb(color.tones.opening).toFloatArray()

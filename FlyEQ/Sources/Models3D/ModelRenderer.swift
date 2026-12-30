@@ -110,10 +110,11 @@ final class ModelRenderer {
         let model = piece.model, turn = piece.turn.columns
         encoder.setVertexBuffer(mesh.corners, offset: 0, index: 0)
         // Per part, see `BudsModel.colors`. The gloss of plastic is white and sharp; the ear cups are matt metal.
-        let gloss: [Float] = model.part == .smartCase ? Array(repeating: 0, count: 9) : [1, 0.9, 0.05, 0.45, 0.2, 0, 0.04, 0.12, 0]
+        let gloss: [Float] = [1, 0.9, 0.05, 0.45, 0.2, 0, 0.04, 0, 0]
         let soft: [Float] = [model.part == .case ? 7 : 16, 20, 16, 14, 10, 9, 26, 18, 30]
-        let dull: Float = model.part == .smartCase ? 0.45 : 0
-        let metal: [Float] = [dull, dull, dull, dull, 0, 1, 0.35, 0.5, 0.2]
+        let metal: [Float] = [0, 0, 0, 0, 0, 1, 0.35, 0, 0.2]
+        // The soft case is matt outside and suede inside; the headband's rubber scatters the light like the case.
+        let cloth: [Float] = model.part == .smartCase ? [1, 1, 1, 2, 2, 2, 2, 2, 2] : [0, 0, 0, 0, 0, 0, 0, 1, 0]
         for outline in [true, false] {
             // ModelLook in BudsModel.metal. A line of negative width is off.
             var look: [SIMD4<Float>] = [
@@ -124,7 +125,7 @@ final class ModelRenderer {
                 SIMD4(model.opening, 0),
             ]
             look += zip(model.colors, gloss).map { SIMD4($0, $1) }
-            look += zip(soft, metal).map { [$0, $1, 0, 0] }
+            look += (0..<9).map { [soft[$0], metal[$0], cloth[$0], 0] }
             look.append(piece.bend)
             let length = look.count * MemoryLayout<SIMD4<Float>>.stride
             encoder.setVertexBytes(look, length: length, index: 1)

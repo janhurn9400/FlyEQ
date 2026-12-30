@@ -218,9 +218,10 @@ internal object ModelRenderer {
             piece.bend.let { GLES30.glUniform4f(at("uBend"), it[0], it[1], it[2], it[3]) }
             model.colors.let { GLES30.glUniform3fv(at("uColor"), it.size / 3, it, 0) }
             model.deep.let { GLES30.glUniform3fv(at("uDeep"), 1, it, 0) }
-            GLES30.glUniform1fv(at("uGloss"), GLOSS.size, model.gloss, 0)
+            GLES30.glUniform1fv(at("uGloss"), GLOSS.size, GLOSS, 0)
             GLES30.glUniform1fv(at("uSoft"), SOFT.size, model.soft, 0)
-            GLES30.glUniform1fv(at("uMetal"), METAL.size, model.metal, 0)
+            GLES30.glUniform1fv(at("uMetal"), METAL.size, METAL, 0)
+            GLES30.glUniform1fv(at("uCloth"), CLOTH.size, model.cloth, 0)
             // Off: a line of negative width.
             GLES30.glUniform2f(at("uSeam"), model.seam ?: 0f, if (model.seam != null) 0.55f else -9f)
             GLES30.glUniform2f(at("uRing"), model.ring ?: 0f, if (model.ring != null) 2f else -9f)
@@ -249,7 +250,9 @@ internal object ModelRenderer {
     private const val STRIDE = 16
 
     // Per part, see [BudsModel.colors].
-    internal val GLOSS = floatArrayOf(1f, 0.9f, 0.05f, 0.45f, 0.2f, 0f, 0.04f, 0.12f, 0f)
+    internal val GLOSS = floatArrayOf(1f, 0.9f, 0.05f, 0.45f, 0.2f, 0f, 0.04f, 0f, 0f)
     internal val SOFT = floatArrayOf(16f, 20f, 16f, 14f, 10f, 9f, 26f, 18f, 30f)
-    internal val METAL = floatArrayOf(0f, 0f, 0f, 0f, 0f, 1f, 0.35f, 0.5f, 0.2f)
+    internal val METAL = floatArrayOf(0f, 0f, 0f, 0f, 0f, 1f, 0.35f, 0f, 0.2f)
+    internal val CLOTH = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)
+    internal val CASE_CLOTH = floatArrayOf(1f, 1f, 1f, 2f, 2f, 2f, 2f, 2f, 2f)
 }
