@@ -51,8 +51,15 @@ public enum MusicHeadroom {
 }
 
 extension BudsSession {
-    /// Reads the music limiter (`0x0A00`, read only). Nil when the key has another layout.
-    public func readMusicLimiter() async throws -> MusicLimiter? {
-        MusicLimiter(nvkeyValue: try await readNVKey(MusicLimiter.nvkey))
+    /// Reads the music limiter (`0x0A00`, read only). Nil when the key has another layout. The 960 bytes are sometimes
+    /// left unanswered or cut short right after connecting, so they are asked for up to `attempts` times.
+    public func readMusicLimiter(attempts: Int = 3, timeout: Duration = .seconds(5)) async throws -> MusicLimiter? {
+        for _ in 1..<max(1, attempts) {
+            do {
+                let value = try await readNVKey(MusicLimiter.nvkey, timeout: timeout)
+                if let limiter = MusicLimiter(nvkeyValue: value) { return limiter }
+            } catch BudsError.timeout {}
+        }
+        return MusicLimiter(nvkeyValue: try await readNVKey(MusicLimiter.nvkey, timeout: timeout))
     }
 }

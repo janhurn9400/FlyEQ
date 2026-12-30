@@ -845,14 +845,14 @@ class BudsSession(
         val key = OldLayoutSlots.coefKey(slot)
         val coef = withContext(compute) { OldLayoutSlots.coefficientData(bands, masterGain) }
         val previous = readEQSelection()
-        val partner = oldLayoutPartner()
+        val partner = secondCup()
         val list = readNVKey(OldLayoutSlots.GROUP_LIST)
         // Overwriting keeps the slot's place in the list; a fresh slot is appended.
         val existing = OldLayoutSlots.selectionIndex(list, slot)
         val (newList, index) = if (existing != null) list to existing else OldLayoutSlots.groupList(list, slot) ?: throw BudsError.Rejected
         val data = mutableListOf(key to coef)
         if (!newList.contentEquals(list)) {
-            if (partner != null && !readNVKeyVia(OldLayoutSlots.GROUP_LIST, partner).contentEquals(list)) {
+            if (!readNVKeyVia(OldLayoutSlots.GROUP_LIST, partner).contentEquals(list)) {
                 throw BudsError.VerificationFailed("EQ list differs between the cups")
             }
             data += OldLayoutSlots.GROUP_LIST to newList
@@ -860,7 +860,7 @@ class BudsSession(
         writeOldLayout(data, partner)
         val apply = RaceFrame.encode(RaceType.COMMAND, RaceID.PEQ_GROUP_APPLY, bytesOf(0) + le16(key))
         expectPrepared(response(RaceFrame.encode(RaceType.COMMAND, RaceID.NVKEY_PREPARE, bytesOf(6, 0))))
-        if (partner != null) expect(relay(apply, partner), bytesOf(0))
+        expect(relay(apply, partner), bytesOf(0))
         expect(response(apply), bytesOf(0))
         selectEQ(index)
         if (!select && previous != null && previous != index) selectEQ(previous)
@@ -880,7 +880,7 @@ class BudsSession(
         val index = OldLayoutSlots.selectionIndex(list, slot) ?: run { readOldLayoutSlots(); return } // already free
         val reduced = OldLayoutSlots.groupListRemoving(list, slot) ?: throw BudsError.Rejected
         val current = readEQSelection()
-        writeOldLayout(listOf(OldLayoutSlots.coefKey(slot) to OldLayoutSlots.EMPTY, OldLayoutSlots.GROUP_LIST to reduced), oldLayoutPartner())
+        writeOldLayout(listOf(OldLayoutSlots.coefKey(slot) to OldLayoutSlots.EMPTY, OldLayoutSlots.GROUP_LIST to reduced), secondCup())
         // Groups behind the removed one moved up by one: select the same curve again under its new number.
         if (current != null && current >= index) selectEQ(if (current == index) 1 else current - 1)
         _state.update { it.copy(customEQ = null) }
@@ -889,11 +889,11 @@ class BudsSession(
     }
 
     /** Writes the keys to both cups, then reads each back from both. */
-    private suspend fun writeOldLayout(data: List<Pair<Int, ByteArray>>, partner: ByteArray?) {
+    private suspend fun writeOldLayout(data: List<Pair<Int, ByteArray>>, partner: ByteArray) {
         for ((k, v) in data) writeNVKey(k, v, partner)
         for ((k, v) in data) {
             if (!readNVKey(k).contentEquals(v)) throw BudsError.VerificationFailed("NVKEY 0x%04X not applied".format(k))
-            if (partner != null && !readNVKeyVia(k, partner).contentEquals(v)) {
+            if (!readNVKeyVia(k, partner).contentEquals(v)) {
                 throw BudsError.VerificationFailed("NVKEY 0x%04X not applied on the second cup".format(k))
             }
         }
@@ -1053,6 +1053,26 @@ class BudsSession(
             it is FlyccMessage.Other && it.packet.id == RaceID.TARGETS && it.packet.type == RaceType.RESPONSE
         } as FlyccMessage.Other
         return OldLayoutSlots.partner(msg.packet.payload)
+    }
+
+    /**
+     * The second cup, for writes: headphones always have both, so a missing one is an error. Writing to one cup alone
+     * would leave them playing different EQs.
+     */
+    private suspend fun secondCup(): ByteArray =
+        oldLayoutPartner() ?: throw BudsError.VerificationFailed("The second ear cup did not answer")
+
+    /**
+     * Reads the music limiter (read only); null when the key has another layout. The 960 bytes are sometimes left
+     * unanswered or cut short right after connecting, so they are asked for up to [attempts] times.
+     */
+    suspend fun readMusicLimiter(attempts: Int = 3): MusicLimiter? {
+        repeat(attempts - 1) {
+            try {
+                MusicLimiter.parse(readNVKey(MusicLimiter.NVKEY, 5_000))?.let { limiter -> return limiter }
+            } catch (_: BudsError.Timeout) {}
+        }
+        return MusicLimiter.parse(readNVKey(MusicLimiter.NVKEY, 5_000))
     }
 
     private suspend fun readEQSelection(): Int? {

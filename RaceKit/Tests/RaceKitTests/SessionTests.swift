@@ -555,6 +555,19 @@ final class DeadLink: RaceTransport {
         #expect(slots[2].content == .empty)
     }
 
+    /// Without the second cup nothing is written: one cup alone would play another EQ than the other.
+    @Test func oldLayoutWritesNothingToOneCupAlone() async throws {
+        let (s, buds) = try maxSession()
+        try await s.refresh()
+        try await s.saveOldLayoutSlot(0, bands: [PEQBand(frequency: 80, gain: 3, q: 1)])
+        buds.targets = hex("0000")
+        let (keys, group) = (buds.nvkeys, buds.group)
+        let missing = BudsError.verificationFailed("The second ear cup did not answer")
+        await #expect(throws: missing) { try await s.saveOldLayoutSlot(1, bands: [PEQBand(frequency: 80, gain: 6, q: 1)]) }
+        await #expect(throws: missing) { try await s.resetOldLayoutSlot(0) }
+        #expect(buds.nvkeys == keys && buds.group == group)
+    }
+
     /// Freeing a slot moves the groups behind it up: the slot that was playing plays on under its new number.
     @Test func oldLayoutResetKeepsLaterSlotPlaying() async throws {
         let (s, buds) = try maxSession()

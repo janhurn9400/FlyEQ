@@ -387,6 +387,20 @@ class OldLayoutSessionTest {
         assertEquals(CustomSlotContent.Empty, s.state.value.customSlots!![2].content)
     }
 
+    /** Without the second cup nothing is written: one cup alone would play another EQ than the other. */
+    @Test fun oldLayoutWritesNothingToOneCupAlone() = runTest {
+        val (s, buds) = max()
+        s.saveOldLayoutSlot(0, listOf(PEQBand(80.0, 3.0, 1.0)))
+        buds.targets = bytesOf(0, 0)
+        val keys = listOf(0xF234, 0xF27C, 0xF27D)
+        val before = keys.map { buds.value(it, 0)?.toList() }
+        for (write in listOf<suspend () -> Unit>({ s.saveOldLayoutSlot(1, listOf(PEQBand(80.0, 6.0, 1.0))) }, { s.resetOldLayoutSlot(0) })) {
+            assertTrue(runCatching { write() }.exceptionOrNull() is BudsError.VerificationFailed)
+        }
+        assertEquals(before, keys.map { buds.value(it, 0)?.toList() })
+        assertEquals(5, s.group())
+    }
+
     /** Freeing a slot moves the groups behind it up: the slot that was playing plays on under its new number. */
     @Test fun oldLayoutResetKeepsLaterSlotPlaying() = runTest {
         val (s, _) = max()

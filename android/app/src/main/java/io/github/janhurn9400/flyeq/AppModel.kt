@@ -941,9 +941,9 @@ class AppModel(private val app: Application) {
         // Written, but they still play with the old limit.
         if (bassFix.state.value.needsRestart && _musicLimit.value != null) return
         val profile = _currentProfileID.value
-        val value = runCatching { session.readNVKey(MusicLimiter.NVKEY) }.getOrElse { return }
+        val limiter = runCatching { session.readMusicLimiter() }.getOrElse { return }
         // Null: read, but not the layout we know. Then the switch goes away instead of using an old value.
-        val limit = MusicLimiter.parse(value)?.limitDB
+        val limit = limiter?.limitDB
         if (_currentProfileID.value != profile || limit == _musicLimit.value) return
         _musicLimit.value = limit
         store.musicLimit = limit

@@ -221,7 +221,7 @@ extension BudsSession {
             try OldLayoutSlots.coefficientData(bands, masterGain: masterGain)
         }.value
         let previous = try await readEQSelection()
-        let partner = try await oldLayoutPartner()
+        let partner = try await secondCup()
         let list = try await readNVKey(OldLayoutSlots.groupList)
         // Overwrite keeps the slot's place in the list; a fresh slot is appended.
         let newList: [UInt8]
@@ -237,7 +237,7 @@ extension BudsSession {
         }
         var data: [(UInt16, [UInt8])] = [(key, coef)]
         if newList != list {
-            if let partner, try await readNVKey(OldLayoutSlots.groupList, via: partner) != list {
+            if try await readNVKey(OldLayoutSlots.groupList, via: partner) != list {
                 throw BudsError.verificationFailed("EQ list differs between the cups")
             }
             data.append((OldLayoutSlots.groupList, newList))
@@ -247,7 +247,7 @@ extension BudsSession {
             guard try await readNVKey(k) == v else {
                 throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not applied", k))
             }
-            if let partner, try await readNVKey(k, via: partner) != v {
+            if try await readNVKey(k, via: partner) != v {
                 throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not applied on the second cup", k))
             }
         }
@@ -272,7 +272,7 @@ extension BudsSession {
         }
         guard let reduced = OldLayoutSlots.groupList(list, removing: slot) else { throw BudsError.rejected }
         let current = try await readEQSelection()
-        let partner = try await oldLayoutPartner()
+        let partner = try await secondCup()
         let writes: [(UInt16, [UInt8])] = [(OldLayoutSlots.coefKey(slot), OldLayoutSlots.empty),
                                            (OldLayoutSlots.groupList, reduced)]
         for (k, v) in writes { try await writeNVKey(k, v, partner: partner) }
@@ -280,7 +280,7 @@ extension BudsSession {
             guard try await readNVKey(k) == v else {
                 throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not cleared", k))
             }
-            if let partner, try await readNVKey(k, via: partner) != v {
+            if try await readNVKey(k, via: partner) != v {
                 throw BudsError.verificationFailed(String(format: "NVKEY 0x%04X not cleared on the second cup", k))
             }
         }
@@ -317,6 +317,15 @@ extension BudsSession {
         }
         guard case .other(let p) = msg else { return nil }
         return OldLayoutSlots.partner(fromTargets: p.payload)
+    }
+
+    /// The second cup, for writes: headphones always have both, so a missing one is an error. Writing to one cup alone
+    /// would leave them playing different EQs.
+    private func secondCup() async throws -> [UInt8] {
+        guard let partner = try await oldLayoutPartner() else {
+            throw BudsError.verificationFailed("The second ear cup did not answer")
+        }
+        return partner
     }
 
     /// Reads the music limiter's key from both cups (read only), for the state of the bass fix and its backup. The 960

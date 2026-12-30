@@ -10179,6 +10179,16 @@
         }
       }
     },
+    "The second ear cup did not answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die zweite Hörmuschel hat nicht geantwortet"
+          }
+        }
+      }
+    },
     "The second ear cup did not answer. Nothing was written.": {
       "localizations": {
         "de": {

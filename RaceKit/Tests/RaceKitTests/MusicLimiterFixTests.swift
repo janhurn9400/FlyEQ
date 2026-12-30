@@ -183,6 +183,17 @@ struct MusicLimiterWriteTests {
         }
     }
 
+    /// The limit Clean Bass works with: a lost answer must not leave the app with an old value.
+    @Test func limitIsAskedForAgain() async throws {
+        try await run { s, buds in
+            buds.losesLimiter = (2, 0)
+            let limit = try await s.readMusicLimiter(timeout: .milliseconds(200))?.limitDB
+            #expect(limit == -5)
+            buds.losesLimiter = (3, 0)
+            await #expect(throws: BudsError.timeout) { _ = try await s.readMusicLimiter(timeout: .milliseconds(200)) }
+        }
+    }
+
     @Test func repairsOneCup() async throws {
         for fixed in [true, false] {
             try await run(agent: Self.original, partner: Self.fixed) { s, buds in

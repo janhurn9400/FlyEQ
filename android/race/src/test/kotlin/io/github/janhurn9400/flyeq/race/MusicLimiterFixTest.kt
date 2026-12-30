@@ -167,6 +167,15 @@ class MusicLimiterFixTest {
         assertEquals(6, b.losesLimiter[1])
     }
 
+    /** The limit Clean Bass works with: a lost answer must not leave the app with an old value. */
+    @Test fun limitIsAskedForAgain() = runTest {
+        val (s, b) = buds()
+        b.losesLimiter[0] = 2
+        assertEquals(-5.0, s.readMusicLimiter()!!.limitDB, 0.0)
+        b.losesLimiter[0] = 3
+        try { s.readMusicLimiter(); fail() } catch (_: BudsError.Timeout) {}
+    }
+
     @Test fun repairsOneCup() = runTest {
         for (wanted in listOf(true, false)) {
             val (s, b) = buds(original, fixed)
