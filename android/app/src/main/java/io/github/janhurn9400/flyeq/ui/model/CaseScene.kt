@@ -43,7 +43,7 @@ internal class ModelPiece(val model: BudsModel, val mesh: String, val range: Ran
 
 /**
  * The headphones on their way into their soft case, all of it from one number: 0 as they are worn, 1 in the closed case.
- * The ear cups turn flat on their hinges while the headphones swing around once, the case comes up in the same swing, catches them,
+ * The ear cups turn flat on their hinges while the headphones swing slowly to the side, the case comes up in the same swing, catches them,
  * and its flap rolls over as the turn runs out. It is one gesture: every part of it only ever goes one way, and the one clock is the
  * animation of [way] itself, which starts softly and runs out for long.
  * Nothing is scaled or hidden: the case is hollow and the ear cups fit into it. Mirror of CaseScene.swift.
@@ -56,9 +56,9 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
         val lean = 1 - step(0f, 0.7f, near)
         val phones = BudsModel(BudsModel.Shape.HEADPHONES, color = color)
         val cover = BudsModel(BudsModel.Shape.SMART_CASE, color = color)
-        // Once around, and it ends a little from above and from the side, so that one sees into the opening.
-        val rest = (1 - way).coerceAtLeast(0f).pow(2.2f)
-        val view = times(turn(-16 * step(0f, 1f), 1f, 0f, 0f), turn(yaw - 376 * (1 - rest), 0f, 1f, 0f))
+        // One slow swing from one side to the other, and it ends a little from above and from the side, so that one sees into the opening.
+        val rest = (1 - way).coerceAtLeast(0f).pow(1.6f)
+        val view = times(turn(-16 * step(0f, 1f), 1f, 0f, 0f), turn(yaw + 26 - 42 * (1 - rest), 0f, 1f, 0f))
 
         /** A corner goes to `own * corner + place`, then [ModelPiece.moved] places the whole thing. */
         fun piece(model: BudsModel, mesh: String, range: ModelPiece.Range, own: FloatArray = SAME, place: FloatArray = FloatArray(3),

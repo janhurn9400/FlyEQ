@@ -121,23 +121,23 @@ struct RestartGuideView: View {
         switch guide.step {
         case .putIn: await loop(from: 0, to: 1)
         case .waiting:
-            move(to: 1, 5)
-            try? await Task.sleep(for: .seconds(5))
+            move(to: 1, 4)
+            try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled, !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { sway = 36 }
         case .takeOut: await loop(from: 1, to: 0)
-        case .checking, .done: move(to: 0, 5)
+        case .checking, .done: move(to: 0, 4)
         }
     }
 
     private func loop(from start: Double, to end: Double) async {
         guard !reduceMotion else { way = end; return }
         while !Task.isCancelled {
-            move(to: end, 6)
-            try? await Task.sleep(for: .seconds(6.8))
+            move(to: end, 4.5)
+            try? await Task.sleep(for: .seconds(5.5))
             guard !Task.isCancelled else { return }
-            move(to: start, 6)
-            try? await Task.sleep(for: .seconds(6.4))
+            move(to: start, 4.5)
+            try? await Task.sleep(for: .seconds(5))
         }
     }
 

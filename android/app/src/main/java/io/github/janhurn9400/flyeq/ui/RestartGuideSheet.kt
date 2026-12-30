@@ -148,17 +148,17 @@ private fun CaseShow(step: Step, color: HeadsetColor) {
         suspend fun move(to: Float, millis: Int) { if (still) way.snapTo(to) else way.animateTo(to, tween(millis, easing = Swing)) }
         suspend fun loop(from: Float, to: Float) {
             if (still) return move(to, 0)
-            while (true) { move(to, 6000); delay(800); move(from, 6000); delay(400) }
+            while (true) { move(to, 4500); delay(1000); move(from, 4500); delay(500) }
         }
         if (sway.value != 0f) launch { if (still) sway.snapTo(0f) else sway.animateTo(0f, tween(800)) }
         when (step) {
             Step.PutIn -> loop(0f, 1f)
             is Step.Waiting -> {
-                move(1f, 5000)
+                move(1f, 4000)
                 if (!still) sway.animateTo(36f, infiniteRepeatable(tween(3000, easing = EaseInOut), RepeatMode.Reverse))
             }
             Step.TakeOut -> loop(1f, 0f)
-            else -> move(0f, 5000)
+            else -> move(0f, 4000)
         }
     }
     // The case comes from below: it fades in instead of being cut off at the edge.

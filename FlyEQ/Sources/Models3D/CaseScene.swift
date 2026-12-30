@@ -25,7 +25,7 @@ struct ModelPiece {
 }
 
 /// The headphones on their way into their soft case, all of it from one number: 0 as they are worn, 1 in the closed case.
-/// The ear cups turn flat on their hinges while the headphones swing around once, the case comes up in the same swing, catches them,
+/// The ear cups turn flat on their hinges while the headphones swing slowly to the side, the case comes up in the same swing, catches them,
 /// and its flap rolls over as the turn runs out. It is one gesture: every part of it only ever goes one way, and the one clock is the
 /// animation of `way` itself, which starts softly and runs out for long.
 /// Nothing is scaled or hidden: the case is hollow and the ear cups fit into it. Mirror of Android's CaseScene.kt.
@@ -70,8 +70,8 @@ struct CaseScene: Equatable {
     var pieces: [ModelPiece] {
         let turned = Self.step(way, 0, 0.4), near = Self.smoother(Float(min(max((way - 0.1) / 0.7, 0), 1))), lean = 1 - Self.step(Double(near), 0, 0.7)
         let phones = BudsModel(part: .headphones, color: color), cover = BudsModel(part: .smartCase, color: color)
-        // Once around, and it ends a little from above and from the side, so that one sees into the opening.
-        let rest = Float(pow(1 - way, 2.2)), view = Self.turn(-16 * Self.step(way, 0, 1), [1, 0, 0]) * Self.turn(Float(yaw) - 376 * (1 - rest), [0, 1, 0])
+        // One slow swing from one side to the other, and it ends a little from above and from the side, so that one sees into the opening.
+        let rest = Float(pow(1 - way, 1.6)), view = Self.turn(-16 * Self.step(way, 0, 1), [1, 0, 0]) * Self.turn(Float(yaw) + 26 - 42 * (1 - rest), [0, 1, 0])
 
         /// A corner goes to `own * corner + place`, then `moved` places the whole thing.
         func piece(_ model: BudsModel, _ mesh: String, _ range: ModelPiece.Range, mirror: Float = 1,

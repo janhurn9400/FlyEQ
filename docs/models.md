@@ -37,8 +37,8 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 - **Only on one side.** The headphones' mesh is one half and drawn twice. What only one ear cup has (left: a microphone slot; right:
   button, crown, port, slots) is a small mesh of its own, `headphones_left` and `headphones_right`, and turns with its cup.
 - **Mesh.** Its wall is thin, so it is made with small triangles first, which are then joined wherever the surface is smooth (`thin`).
-- **Meeting.** One gesture: the headphones swing around once, the case comes up in the same swing and catches them, and the flap rolls over
-  as the turn runs out. Every part of it only ever goes one way (no tilting there and back, no camera moves), and one soft clock drives all
+- **Meeting.** One gesture: the headphones swing slowly to the side, the case comes up in the same swing and catches them, and the flap rolls over
+  as the swing runs out. Every part of it only ever goes one way (no tilting there and back, no camera moves), and one soft clock drives all
   of them (`RestartGuideView`, `RestartGuideSheet`). The idea comes from watching how setup cards on phones turn a product steadily.
   Only the case leans back a little at first, so that the ear cups slide in past the flap; they never go through its walls.
 - **Flap.** A flat sheet bent in the vertex shader (`roll`). It is stiff leather that wants to be round: it stands bent forward a little and
