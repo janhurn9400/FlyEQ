@@ -10,7 +10,7 @@ clang++ -O3 -ffast-math -std=c++17 -o /tmp/bake bake.cpp && mkdir -p assets && /
 File: three int32 (corners, indices, indices without the parts laid on), per corner 16 bytes (place × 64 and slope as int16, corner shade, part,
 way across the knit × 256), then uint16 indices.
 
-The earbud with tips and both cases are in `pro2.h`: details cut into the mesh (`split`, `hair` for lines finer than the triangles), the tip
+The earbuds and their cases are in `buds.h`: details cut into the mesh (`split`, `hair` for lines finer than the triangles), the tip
 turned like on a lathe. For part 2 the "way across" marks a grille: 1 = dots counted from the front, 2 = from above; for part 3, 1 = satin metal,
 2 = polished.
 

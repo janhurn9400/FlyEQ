@@ -53,15 +53,8 @@ static void thin(Mesh&m,double error,double longest,const std::function<bool(P3)
   if(!good)continue;gone[a]=1;for(int k:at[a]){auto&f=t[k];if(f[0]==b||f[1]==b||f[2]==b){for(int c:f)if(c!=a){auto&l=at[c];l.erase(std::find(l.begin(),l.end(),k));}f={-1,-1,-1};}else{for(int&c:f)if(c==a)c=b;at[b].push_back(k);}}
   for(int i=0;i<10;i++)q[b][i]+=q[a][i];age[b]++;std::vector<int> ring;for(int k:at[b])for(int c:t[k])if(c!=b)ring.push_back(c);std::sort(ring.begin(),ring.end());ring.erase(std::unique(ring.begin(),ring.end()),ring.end());for(int c:ring){push(b,c);push(c,b);}}
  std::vector<int> to(n,-1);std::vector<Vtx> v;m.i.clear();for(auto&f:t)if(f[0]>=0)for(int c:f){if(to[c]<0){to[c]=v.size();v.push_back(m.v[c]);}m.i.push_back(to[c]);}m.v=v;}
-static void decals(Mesh&m,const Scene&S,const F&f,const N&nor){m.solid=m.i.size();for(size_t q=0;q<S.D.size();q++){auto&d=S.D[q];int part=d.mat==LED?4:d.mat==METAL||d.mat==GROOVE?3:2;
-  if(d.ang==999){P3 A{-82,-60,52},B{-52,-74,58},c{(A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2};P3 n=nor(c);P3 u=norm({B.x-A.x,B.y-A.y,B.z-A.z});double k=u.x*n.x+u.y*n.y+u.z*n.z;u=norm({u.x-n.x*k,u.y-n.y*k,u.z-n.z*k});P3 v{n.y*u.z-n.z*u.y,n.z*u.x-n.x*u.z,n.x*u.y-n.y*u.x};patch(m,f,nor,c,n,v,u,pill(11,42,5.5,0,false),2,.35,0);continue;}
-  double a=d.ang*M_PI/180,c=cos(a),s=sin(a),X=d.x-S.cx,Y=d.y-140;if(d.x==0){const double*p=&S.B.p[1];double u=Y-60;X=(p[0]+p[2]*u)*c+(p[1]+p[3]*u)*s;}
-  double R=std::min(d.w,d.h)/2;if(d.mat==METAL&&S.kind==2)R=3.5;patch(m,f,nor,{X*c,Y,X*s},{-s,0,c},{c,0,s},{0,1,0},pill(d.w,d.h,R,d.rot*M_PI/180,S.kind==0&&d.ang==-30),part,.35,S.kind==2?60:S.dz[q]);}}
-#include "pro2.h"
-int main(){std::vector<std::thread> jobs;jobs.emplace_back(pro2);jobs.emplace_back(pro2case);jobs.emplace_back(opencase);
- jobs.emplace_back([]{Scene S(0,load("o3.txt"));Mesh m;F core=[&](double x,double y,double z){return S.core(x,y,z);},all=[&](double x,double y,double z){return S.bud(x,y,z);};N soft=[&](P3 q){double e=1.5;return norm({S.soft(q.x+e,q.y,q.z)-S.soft(q.x-e,q.y,q.z),S.soft(q.x,q.y+e,q.z)-S.soft(q.x,q.y-e,q.z),S.soft(q.x,q.y,q.z+e)-S.soft(q.x,q.y,q.z-e)});};
-  nets(m,core,all,soft,{-128,-88,-45},{8,84,112},1.9,0);
-  decals(m,S,core,soft);write(m,"earbud_open",0,0);});
+#include "buds.h"
+int main(){std::vector<std::thread> jobs;jobs.emplace_back(pro2);jobs.emplace_back(pro2case);jobs.emplace_back(opencase);jobs.emplace_back(openbud);
  jobs.emplace_back([]{Max M(load("m.txt"));Mesh m;P3 a{-140,-22,-66},b{4,142,66};F sh=[&](double x,double y,double z){return M.shell(x,y,z);},pd=[&](double x,double y,double z){return M.pad(x,y,z);},rd=[&](double x,double y,double z){return M.rod(x,y,z);},all=[&](double x,double y,double z){return std::min(M.shell(x,y,z),M.pad(x,y,z));};
   nets(m,sh,all,[&](P3 p){return grad(sh,p,2);},a,b,2.7,5);nets(m,pd,all,[&](P3 p){return grad(pd,p,1.5);},a,b,2.7,6);// Across the cushion from the opening (0) over the face to the outer side: the knit follows it.
   for(auto&v:m.v)if(v.part==6){P3 l=M.loc(v.p.x,v.p.y,v.p.z);l.x-=M.p[14];l.y-=M.p[19];double t=atan2(l.y,l.z),c=fabs(cos(t)),s=fabs(sin(t)),o=1/pow(pow(c/M.p[15],2.6)+pow(s/M.p[16],2.6),1/2.6),i=1/len(c/(M.p[15]-25),s/(M.p[16]-26));double phi=atan2(l.x,len(l.y,l.z)-(o+i)/2);if(phi<-M_PI/2)phi+=2*M_PI;v.v=std::clamp((M_PI*1.5-phi)*14,0.,100.);}

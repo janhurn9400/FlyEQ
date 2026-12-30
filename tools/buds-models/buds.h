@@ -1,4 +1,4 @@
-// Earbud with silicone tips, second kind: the body of t3.txt with everything on it. Included by bake.cpp after its helpers.
+// The earbuds with and without silicone tips and their cases, with everything on them. Included by bake.cpp after its helpers.
 // Places are read off in the same picture as the solids (280 wide, turned by 0, 45, 90 … degrees).
 #pragma once
 // A closed outline turned around an axis: way along the axis, distance from it. Negative inside.
@@ -61,6 +61,36 @@ static void pro2(){Scene S(1,load("t3.txt"));Pro2 K(S);Mesh m;F body=[&](double 
  // Polished: the flat look mirrors in it too.
  for(auto&v:m.v)if(v.part==3)v.v=2;
  m.solid=m.i.size();write(m,"earbud_tips",0,0);}
+// Earbud without tips: the body of o3.txt, open at the front, with everything on it. Places read off in the same way.
+struct Open{using F2=std::function<double(P3)>;const Scene&S;
+ double around(P3 p)const{const double*s=&S.B.p[1];double k=p.y-60;return atan2((p.x-s[0]-s[2]*k)/s[4],-(p.z-s[1]-s[3]*k)/s[5]);}
+ // Off the middle of a shape seen in the picture at an angle, along its own two axes. False: on the other side.
+ bool seen(P3 p,double deg,double x,double y,double turn,double side,double&U,double&W)const{double a=deg*M_PI/180,c=cos(a),s=sin(a);if(-p.x*s+p.z*c<side)return false;double X=p.x*c+p.z*s+S.cx-x,Y=p.y+140-y,r=turn*M_PI/180;U=X*cos(r)+Y*sin(r);W=-X*sin(r)+Y*cos(r);return true;}
+ static double box(double u,double v,double w,double h,double R){double a=std::fabs(u)-w/2+R,b=std::fabs(v)-h/2+R;return len(std::max(a,0.),std::max(b,0.))+std::min(std::max(a,b),0.)-R;}
+ // The opening towards the ear: an oval bowl with the grille at its bottom.
+ double bowl(P3 p)const{double u,w;if(!seen(p,315,82.8,120.2,15,10,u,w))return 99;return (len(u/12.4,w/20.4)-1)*14;}
+ double outer(P3 p)const{double u,w;return seen(p,180,201.9,95.8,-10,-6,u,w)?box(u,w,16.4,31,6.6):99;}
+ double sensor(P3 p)const{double u,w;return seen(p,0,86.2,106,33,30,u,w)?box(u,w,15.6,10.4,5.2):99;}
+ // On the top edge, along a line from the outer side to the front.
+ double top(P3 p)const{if(p.y>-48)return 99;const P3 A{-81.5,-61,47},B{-53,-73,51.7};P3 u=norm({B.x-A.x,B.y-A.y,B.z-A.z}),n=norm({-.32,-.86,.40});double k=u.x*n.x+u.y*n.y+u.z*n.z;u=norm({u.x-n.x*k,u.y-n.y*k,u.z-n.z*k});P3 v{n.y*u.z-n.z*u.y,n.z*u.x-n.x*u.z,n.x*u.y-n.y*u.x},q{p.x-(A.x+B.x)/2,p.y-(A.y+B.y)/2,p.z-(A.z+B.z)/2};
+  return box(q.x*u.x+q.y*u.y+q.z*u.z,q.x*v.x+q.y*v.y+q.z*v.z,31,9.6,3.8);}
+ double press(P3 p)const{if(p.y<-4||p.y>56)return 0;double a=(around(p)-1.22)*16.4;if(std::fabs(a)>14)return 0;double g=len(std::max(std::fabs(p.y-24.7)-12.6,0.),a)-6.4;return 1.05*(1-sst(-4,.6,g))*(1-.5*std::min(1.,a*a/41));}
+ double rim(P3 p,double mid,double half,double tall)const{return p.y<58?99:box(std::remainder(around(p)-mid,2*M_PI)*16.4,p.y-68.9,half*2,tall,tall/2);}
+ // Two contacts at the lower edge, and the plate with the microphone's slot on the outer side.
+ double metal(P3 p)const{return std::min({rim(p,-2.36,6.9,5.4),rim(p,2.12,6.2,5.4),rim(p,-.27,7,5)});}
+ double slot(P3 p)const{return rim(p,-.27,4.6,2.1);}
+ double dents(P3 p)const{return press(p)+3.4*(1-sst(-3.4,.6,bowl(p)))+.5*(1-sst(-.9,.4,metal(p)));}
+ double body(double x,double y,double z)const{P3 p{x,y,z};return S.B.body(x,y,z)+dents(p);}
+ P3 slope(P3 p)const{const double e=1.5,h=.6;auto g=[&](const F2&f,double e){return P3{(f({p.x+e,p.y,p.z})-f({p.x-e,p.y,p.z}))/(2*e),(f({p.x,p.y+e,p.z})-f({p.x,p.y-e,p.z}))/(2*e),(f({p.x,p.y,p.z+e})-f({p.x,p.y,p.z-e}))/(2*e)};};
+  P3 a=norm(g([&](P3 q){return S.soft(q.x,q.y,q.z);},e)),b=norm(g([&](P3 q){return S.B.body(q.x,q.y,q.z);},.5)),d=g([&](P3 q){return dents(q);},h);double w=sst(64,71,p.y);
+  return norm({a.x+(b.x-a.x)*w+d.x,a.y+(b.y-a.y)*w+d.y,a.z+(b.z-a.z)*w+d.z});}
+};
+static void openbud(){Scene S(0,load("o3.txt"));Open K{S};Mesh m;F body=[&](double x,double y,double z){return K.body(x,y,z);};N slope=[&](P3 p){return K.slope(p);};
+ nets(m,body,body,slope,{-128,-88,-45},{8,84,112},1.2,0);
+ split(m,[&](P3 p){return K.bowl(p)+2.6;},2);split(m,[&](P3 p){return K.outer(p);},2,0);split(m,[&](P3 p){return K.sensor(p);},2,0);split(m,[&](P3 p){return K.top(p);},2,0);split(m,[&](P3 p){return K.metal(p);},3,0);split(m,[&](P3 p){return K.slot(p);},2,3);
+ lean(m,body,slope,.02,6);
+ for(auto&v:m.v){if(v.part==2)v.v=K.top(v.p)<.5?2:K.sensor(v.p)<.5||v.p.y>50?0:1;if(v.part==3)v.v=1;}
+ m.solid=m.i.size();write(m,"earbud_open",0,0);}
 static std::vector<std::pair<double,double>> pill2(double w,double h){return pill(w,h,std::min(w,h)/2,0,false);}
 // The two cases, closed. What differs between them, in the picture's units.
 struct CaseShape{const char*file,*mesh;double line;/* where the lid begins */double notch[3];/* middle, width, height of the dent for the finger */double hinge[4];/* middle, width, height, corner */double leaf;/* half the width of the hinge's middle piece */double light,cell;bool tips;};

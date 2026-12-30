@@ -28,19 +28,21 @@ Small parts are simplified or missing (the headphones' antenna lines are left ou
 
 FlyEQ is not connected with Apple.
 
-## The earbuds with tips and the two cases
+## The earbuds and their cases
 
-They have a file of their own, `tools/buds-models/pro2.h`, with the small parts as real shapes instead of patches:
+The two kinds of earbuds and their cases have a file of their own, `tools/buds-models/buds.h`, with the small parts as real shapes instead of patches:
 
 - **Body.** The sensors, the outer grille and the vent on top are cut into the mesh, the grilles show fine dots. The stem has its flat press
   area, the metal strips and slot at its end, and there are thin lines where the shells meet.
+- **Without tips.** The grille towards the ear lies at the bottom of a shallow oval bowl; two contacts and the microphone's slot sit at the lower edge.
 - **Tip.** Turned like on a lathe from one outline, so its rim is a clean circle: hollow at the back with a dark gap to the body, and an
   opening in front with the grille at its bottom.
 - **Cases.** One function builds both, `closedcase`: the notch for the finger in front, the hinge with its slits on the back, light and port, and for
   the earbuds with tips also the round button, the loop's plate at the side and the speaker holes. Between lid and base there is a real gap:
   a strip is cut out of the mesh and its edges go inwards, slightly rounded (`gap`). The lid does not open and there is no inside.
 - **Measured** in frames of Apple's turning clips: where each part sits was read off in the same coordinates, then our picture and the
-  frame were laid next to each other at 0°, 45° and 180°. The earbuds without tips are still the simpler, older model.
+  frame were laid next to each other at 0°, 45° and 180°. For the earbuds without tips eight
+  sides were compared; width and height of the outlines agree within 2 %.
 
 ## The soft case and its guide
 
@@ -78,7 +80,7 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
    tips), `ct.txt` and `co.txt` (their cases) and `m.txt` (headphones).
 2. **Fitting.** The numbers were adjusted against outlines seen from many sides, one side after the other while the model turns.
 3. **Meshes** (`bake.cpp`). The solids become triangles, each corner is pulled exactly onto the surface and gets its slope and a corner
-   shade. Sensors, metal contacts and the light are thin patches laid onto the surface. The meshes are in `shared/assets/models`; both
+   shade. Light, port and a few small holes are thin patches laid onto the surface. The meshes are in `shared/assets/models`; both
    apps use the same files. How to run it and the file format: `tools/buds-models/README.md`.
 4. **Look** (shaders, `drawn` and the functions under "Lit"). Drawn has no sheen at all, only a clear shadow where parts meet. Lit: lamps stand
    still in the room while the model turns, so the sheen wanders over the plastic; the ear cups are blasted aluminum (a broad soft band of
