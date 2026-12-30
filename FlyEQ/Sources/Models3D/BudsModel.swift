@@ -80,4 +80,6 @@ extension HeadsetColor {
 struct ModelPose: Equatable {
     var yaw: Double
     var pitch = 0.0
+    /// 0: drawn, as it rests on the page, 1: lit like the real thing.
+    var light = 0.0
 }

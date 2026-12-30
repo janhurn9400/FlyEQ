@@ -42,7 +42,7 @@ internal object ModelRenderer {
         draw(context, px, into) { draw(model, pose, it, line) }
 
     suspend fun draw(context: Context, scene: CaseScene, px: Int, line: Float, into: Bitmap?): Bitmap? =
-        draw(context, px, into) { draw(scene.pieces(), CaseScene.FRAME / scene.zoom, it, line / scene.zoom) }
+        draw(context, px, into) { draw(scene.pieces(), CaseScene.FRAME / scene.zoom, it, line / scene.zoom, 1f) }
 
     private suspend fun draw(context: Context, px: Int, into: Bitmap?, paint: Gl.(Bitmap) -> Unit): Bitmap? = suspendCancellableCoroutine { done ->
         val app = context.applicationContext
@@ -185,10 +185,11 @@ internal object ModelRenderer {
                     ModelPiece(model, it, ModelPiece.Range.ALL, mirror, turn,
                         floatArrayOf(if (alone) mesh.middle[0] * mirror else 0f, mesh.middle[1], mesh.middle[2]))
                 }
-            }, model.frame, target, line)
+            }, model.frame, target, line, pose.light)
         }
 
-        fun draw(pieces: List<ModelPiece>, frame: Float, target: Bitmap, line: Float) {
+        /** [light]: 0 drawn, 1 lit. */
+        fun draw(pieces: List<ModelPiece>, frame: Float, target: Bitmap, line: Float, light: Float) {
             val px = target.width
             frame(px)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, frames[0])
@@ -196,7 +197,9 @@ internal object ModelRenderer {
             GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
             // y points down in the models; the first row read back is the lowest one, so nothing has to be flipped.
             GLES30.glUniform2f(at("uScale"), 2 / frame, 2 / frame)
-            for (piece in pieces) draw(piece, line)
+            GLES30.glUniform1f(at("uLight"), light)
+            // The lit one needs less of an outline.
+            for (piece in pieces) draw(piece, line * (1 - 0.4f * light))
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, frames[0])
             GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, frames[1])
             // Same size and place on both sides, as smoothed frames require.
@@ -219,8 +222,6 @@ internal object ModelRenderer {
             model.colors.let { GLES30.glUniform3fv(at("uColor"), it.size / 3, it, 0) }
             model.deep.let { GLES30.glUniform3fv(at("uDeep"), 1, it, 0) }
             GLES30.glUniform1fv(at("uGloss"), GLOSS.size, GLOSS, 0)
-            GLES30.glUniform1fv(at("uSoft"), SOFT.size, model.soft, 0)
-            GLES30.glUniform1fv(at("uMetal"), METAL.size, METAL, 0)
             GLES30.glUniform1fv(at("uCloth"), CLOTH.size, model.cloth, 0)
             // Off: a line of negative width.
             GLES30.glUniform2f(at("uSeam"), model.seam ?: 0f, if (model.seam != null) 0.55f else -9f)
@@ -250,9 +251,7 @@ internal object ModelRenderer {
     private const val STRIDE = 16
 
     // Per part, see [BudsModel.colors].
-    internal val GLOSS = floatArrayOf(1f, 0.9f, 0.05f, 0.45f, 0.2f, 0f, 0.04f, 0f, 0f)
-    internal val SOFT = floatArrayOf(16f, 20f, 16f, 14f, 10f, 9f, 26f, 18f, 30f)
-    internal val METAL = floatArrayOf(0f, 0f, 0f, 0f, 0f, 1f, 0.35f, 0f, 0.2f)
+    internal val GLOSS = floatArrayOf(1f, 0f, 0.35f, 0.45f, 0.35f, 0f, 0f, 0f, 0f)
     internal val CLOTH = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)
     internal val CASE_CLOTH = floatArrayOf(1f, 1f, 1f, 2f, 2f, 2f, 2f, 2f, 2f)
 }

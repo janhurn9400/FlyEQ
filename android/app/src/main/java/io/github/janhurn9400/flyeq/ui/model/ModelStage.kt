@@ -58,7 +58,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * A long press on a model takes it from its place to the middle of the screen, where it can be turned; the page behind
+ * A long press on a model takes it from its place to the middle of the screen, where it can be turned. At rest it is drawn like
+ * an icon, on its way up the light goes on and it looks like the real thing; the page behind
  * is blurred. One finger pulls it away and the page gets clear again, let go it returns to its place; two fingers turn it.
  * A tap or back sends it home as well.
  */
@@ -81,7 +82,9 @@ class ModelStage(private val scope: CoroutineScope, private val still: Boolean) 
     private val pitch = Animatable(0f)
     internal var closing by mutableStateOf(false)
         private set
-    internal val pose get() = model?.let { ModelPose(it.rest + yaw.value, pitch.value) }
+    internal var standing by mutableStateOf(false)
+        private set
+    internal val pose get() = model?.let { ModelPose(it.rest + yaw.value, pitch.value, way.value.coerceIn(0f, 1f)) }
     val isOpen get() = model != null
 
     /** How much of the blur and the hint shows, 0 to 1. [reach]: pixels after which the page is clear. */
@@ -93,7 +96,16 @@ class ModelStage(private val scope: CoroutineScope, private val still: Boolean) 
         this.model = model
         this.home = home
         closing = false
-        scope.launch { way.snapTo(0f); pulled.snapTo(Offset.Zero); yaw.snapTo(0f); pitch.snapTo(0f); way.animateTo(1f, if (still) snap() else spring(0.72f, 260f)) }
+        standing = false
+        scope.launch { way.snapTo(0f); pulled.snapTo(Offset.Zero); yaw.snapTo(0f); pitch.snapTo(0f) }
+    }
+
+    /** The turning model was drawn for the first time, still at home: only now the resting one goes and the way begins. */
+    internal fun arrived() {
+        if (model == null || standing) return
+        standing = true
+        if (closing) return
+        scope.launch { if (still) way.snapTo(1f) else { launch { yaw.animateTo(LIFTED, LIFT) }; way.animateTo(1f, LIFT) } }
     }
 
     /** [drag] in dp. */
@@ -133,11 +145,11 @@ class ModelStage(private val scope: CoroutineScope, private val still: Boolean) 
         left = veilAt(reach)
         closing = true
         val end = (yaw.value / 360).roundToInt() * 360f
-        scope.launch { yaw.animateTo(end, if (still) snap() else spring(1f, 170f)) }
-        scope.launch { pitch.animateTo(0f, if (still) snap() else spring(1f, 220f)) }
-        scope.launch { pulled.animateTo(Offset.Zero, if (still) snap() else spring(0.86f, 190f), if (still) Offset.Zero else speed) }
+        scope.launch { yaw.animateTo(end, if (still) snap() else spring(0.86f, 95f)) }
+        scope.launch { pitch.animateTo(0f, if (still) snap() else spring(0.86f, 95f)) }
+        scope.launch { pulled.animateTo(Offset.Zero, if (still) snap() else spring(0.86f, 95f), if (still) Offset.Zero else speed) }
         scope.launch {
-            way.animateTo(0f, if (still) snap() else spring(0.86f, 190f, 0.002f))
+            way.animateTo(0f, if (still) snap() else spring(0.86f, 95f, 0.002f))
             // The last hair, so that the still picture takes over without a jump.
             yaw.snapTo(end)
             pulled.snapTo(Offset.Zero)
@@ -148,6 +160,9 @@ class ModelStage(private val scope: CoroutineScope, private val still: Boolean) 
     private companion object {
         const val DEGREES = 0.55f
         const val TIP = 65f
+        /** On its way up it turns a little, so that one sees it is not a drawing. */
+        const val LIFTED = 25f
+        val LIFT = spring<Float>(0.8f, 80f)
     }
 }
 
@@ -180,7 +195,7 @@ fun RestingModel(model: BudsModel, name: String, modifier: Modifier = Modifier, 
     }
     ModelPicture(model, modifier
         .onGloballyPositioned { place = it.boundsInWindow(clipBounds = false); if (stage?.model == model) stage.home = place }
-        .graphicsLayer { alpha = if (stage?.model == model) 0f else 1f }
+        .graphicsLayer { alpha = if (stage?.model == model && stage.standing) 0f else 1f }
         .then(if (stage == null) Modifier else Modifier
             .semantics { contentDescription = name; onLongClick(label) { open(); true } }
             .pointerInput(model) {
@@ -267,7 +282,7 @@ fun BoxScope.StagedModel(stage: ModelStage) {
             scaleY = scale()
             translationX = from.x + (middle.x - from.x) * way + stage.pulled.value.x - place / 2
             translationY = from.y + (middle.y - from.y) * way + stage.pulled.value.y - place / 2
-        }, pose = { stage.pose }, scale = scale)
+        }, pose = { stage.pose }, scale = scale, drawn = stage::arrived)
         Text(stringResource(R.string.model_hint), Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(32.dp)
             .graphicsLayer { alpha = stage.veil(reach) }, color = MaterialTheme.colorScheme.onBackground,
             style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)

@@ -95,24 +95,23 @@ final class ModelRenderer {
             [model.mesh, model.details(mirror: mirror)].compactMap(\.self).map {
                 ModelPiece(model: model, mesh: $0, mirror: mirror, turn: turn, middle: [0, mesh.middle.y, mesh.middle.z])
             }
-        }, frame: Float(model.frame), line: line, encoder)
+        }, frame: Float(model.frame), line: line, light: Float(pose.light), encoder)
     }
 
-    private func encode(_ pieces: [ModelPiece], frame: Float, line: Float, _ encoder: any MTLRenderCommandEncoder) {
+    private func encode(_ pieces: [ModelPiece], frame: Float, line: Float, light: Float, _ encoder: any MTLRenderCommandEncoder) {
         encoder.setRenderPipelineState(pipeline)
         encoder.setDepthStencilState(depth)
         encoder.setCullMode(.back)
-        for piece in pieces { encode(piece, frame: frame, line: line, encoder) }
+        // The lit one needs less of an outline.
+        for piece in pieces { encode(piece, frame: frame, line: line * (1 - 0.4 * light), light: light, encoder) }
     }
 
-    private func encode(_ piece: ModelPiece, frame: Float, line: Float, _ encoder: any MTLRenderCommandEncoder) {
+    private func encode(_ piece: ModelPiece, frame: Float, line: Float, light: Float, _ encoder: any MTLRenderCommandEncoder) {
         guard let mesh = mesh(piece.mesh) else { return }
         let model = piece.model, turn = piece.turn.columns
         encoder.setVertexBuffer(mesh.corners, offset: 0, index: 0)
-        // Per part, see `BudsModel.colors`. The gloss of plastic is white and sharp; the ear cups are matt metal.
-        let gloss: [Float] = [1, 0.9, 0.05, 0.45, 0.2, 0, 0.04, 0, 0]
-        let soft: [Float] = [model.part == .case ? 7 : 16, 20, 16, 14, 10, 9, 26, 18, 30]
-        let metal: [Float] = [0, 0, 0, 0, 0, 1, 0.35, 0, 0.2]
+        // Per part, see `BudsModel.colors`: how much plastic mirrors the lamps.
+        let gloss: [Float] = [1, 0, 0.35, 0.45, 0.35, 0, 0, 0, 0]
         // The soft case is matt outside and suede inside; the headband's rubber scatters the light like the case.
         let cloth: [Float] = model.part == .smartCase ? [1, 1, 1, 2, 2, 2, 2, 2, 2] : [0, 0, 0, 0, 0, 0, 0, 1, 0]
         for outline in [true, false] {
@@ -125,8 +124,9 @@ final class ModelRenderer {
                 SIMD4(model.opening, 0),
             ]
             look += zip(model.colors, gloss).map { SIMD4($0, $1) }
-            look += (0..<9).map { [soft[$0], metal[$0], cloth[$0], 0] }
+            look += (0..<9).map { [cloth[$0], 0, 0, 0] }
             look.append(piece.bend)
+            look.append([light, 0, 0, 0])
             let length = look.count * MemoryLayout<SIMD4<Float>>.stride
             encoder.setVertexBytes(look, length: length, index: 1)
             encoder.setFragmentBytes(look, length: length, index: 1)
@@ -145,7 +145,7 @@ final class ModelRenderer {
     private func encode(_ subject: Subject, line: Float, _ encoder: any MTLRenderCommandEncoder) {
         switch subject {
         case .model(let model, let pose): encode(model, pose, line: line, encoder)
-        case .scene(let scene): encode(scene.pieces, frame: CaseScene.frame / scene.zoom, line: line / scene.zoom, encoder)
+        case .scene(let scene): encode(scene.pieces, frame: CaseScene.frame / scene.zoom, line: line / scene.zoom, light: 1, encoder)
         }
     }
 

@@ -15,11 +15,14 @@ videos and pictures and adjusted our numbers until the outlines matched, and we 
 dark videos a white cushion comes out gray. Those files
 were only a measure and stay out of the repo.
 
-The result is a drawing, not a replica:
+Every model has two looks from the same mesh:
 
-- a flat look with few tones and an outline instead of a photo-like picture;
-- the headphones' ear cups are lighter than measured, chosen by eye next to a real pair;
-- small parts are simplified or missing (the headphones' antenna lines are left out, there is no lettering and no logo).
+- **Drawn**, at rest on the page: calm surfaces with few tones and an outline, like an icon, in FlyEQ's own style;
+- **lit**, once a long press lifts it from the page, and in the guide with the soft case: blasted aluminum, glossy plastic, matt silicone and
+  cloth, close to the real thing. The light goes on while it rises (`light` in `ModelPose`).
+
+Both are our own work, but the lit look is meant to be recognised: these are models of the replicas, which look like the originals.
+Small parts are simplified or missing (the headphones' antenna lines are left out, there is no lettering and no logo).
 
 FlyEQ is not connected with Apple.
 
@@ -61,12 +64,11 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 3. **Meshes** (`bake.cpp`). The solids become triangles, each corner is pulled exactly onto the surface and gets its slope and a corner
    shade. Sensors, metal contacts and the light are thin patches laid onto the surface. The meshes are in `shared/assets/models`; both
    apps use the same files. How to run it and the file format: `tools/buds-models/README.md`.
-4. **Look** (shaders). Lamps stand still in the room while the model turns, which makes the sheen wander over it. Plastic gets a sharp
-   white sheen, the ear cups are blasted aluminum (a broad soft band of light, a dark one
-   before the edge, light again on the edge, darker towards the bottom, `aluminium` in the shaders), cushions and the headband's net have a knit of small
-   dots. The soft case and the headband's rubber mirror no lamp at all, they scatter the light and only get slowly darker away from it; the
-   inside of the case is darker suede, whose nap catches light at its edge (`cloth`). No grain: a realistic texture stood out from the flat
-   look of everything else. The outline is the far side of the model, drawn a little larger.
+4. **Look** (shaders, `drawn` and the functions under "Lit"). Drawn has no sheen at all, only a clear shadow where parts meet. Lit: lamps stand
+   still in the room while the model turns, so the sheen wanders over the plastic; the ear cups are blasted aluminum (a broad soft band of
+   light, a dark one before the edge, light again on the edge, darker towards the bottom); silicone, the soft case and the headband's rubber
+   mirror no lamp, they scatter the light. Cushions and the headband's net have a knit of small dots in both.
+   The outline is the far side of the model, drawn a little larger, and thinner when lit.
 
 | | iPhone, iPad, Mac | Android |
 |---|---|---|

@@ -73,7 +73,11 @@ final class ModelStage {
         guard model != nil, !standing else { return }
         standing = true
         guard !closing else { return }
-        withAnimation(still ? nil : .spring(duration: 0.5, bounce: 0.22)) { place.way = 1 }
+        // On its way up it turns a little, so that one sees it is not a drawing.
+        withAnimation(still ? nil : .spring(duration: 0.7, bounce: 0.2)) {
+            place.way = 1
+            if !still { turned.yaw = 25 }
+        }
     }
 
     /// Two fingers, in points.
@@ -123,7 +127,7 @@ final class ModelStage {
     func close() {
         guard model != nil, !closing else { return }
         released = cover
-        withAnimation(still ? nil : .spring(duration: 0.5, bounce: 0.12), completionCriteria: .removed) {
+        withAnimation(still ? nil : .spring(duration: 0.65, bounce: 0.14), completionCriteria: .removed) {
             closing = true
             place = Place()
             turned = Turn(yaw: (drawnTurn.yaw / 360).rounded() * 360)
@@ -321,7 +325,7 @@ private struct StagedModel: View {
             Animated(animatableData: place.way) { way in
                 let size = max(home.height + (height - home.height) * way, 1)
                 // As wide a line on the screen at every size, else it jumps when the still picture takes over.
-                TurningModel(stage: stage, model: model, line: ModelRenderer.line(model, height: size))
+                TurningModel(stage: stage, model: model, line: ModelRenderer.line(model, height: size), light: min(max(way, 0), 1))
                 .frame(width: side, height: side)
                 // By the system, not in the drawing: size and place have to change in the same frame.
                 .scaleEffect(size / height)
@@ -345,11 +349,13 @@ private struct TurningModel: View {
     let stage: ModelStage
     let model: BudsModel
     let line: Float
+    /// At home it is drawn like an icon, on its way up the light goes on.
+    let light: Double
 
     var body: some View {
         Animated(animatableData: AnimatablePair(stage.turned.yaw, stage.turned.pitch)) { turn in
             let _ = { stage.drawnTurn = .init(yaw: turn.first, pitch: turn.second) }()
-            ModelCanvas(subject: .model(model, ModelPose(yaw: model.rest + turn.first, pitch: turn.second)), line: line, drawn: stage.arrived)
+            ModelCanvas(subject: .model(model, ModelPose(yaw: model.rest + turn.first, pitch: turn.second, light: light)), line: line, drawn: stage.arrived)
         }
     }
 }

@@ -58,7 +58,6 @@ data class BudsModel(val shape: Shape, val open: Boolean = false, val color: Hea
     /** The line around the case where it opens, and the metal ring at the end of the stem. */
     internal val seam get() = if (shape != Shape.CASE) null else if (open) -34.4f else -33f
     internal val ring get() = if (open || shape == Shape.CASE || shape == Shape.HEADPHONES || shape == Shape.SMART_CASE) null else 73f
-    internal val soft get() = if (shape == Shape.CASE) ModelRenderer.SOFT.copyOf().also { it[0] = 7f } else ModelRenderer.SOFT
     /** 1: matt material that scatters the light, 2: suede. The soft case outside and inside, and the headband's rubber. */
     internal val cloth get() = if (shape == Shape.SMART_CASE) ModelRenderer.CASE_CLOTH else ModelRenderer.CLOTH
 
@@ -113,10 +112,11 @@ private fun BudsModel.measure(height: Float, density: Float, scale: Float): Pair
 /**
  * [model] standing still, or turned by [pose] while that is not null (read outside composition, so it may be animated).
  * The place gives the height, see [BudsModel.span]; [scale] is how much larger a layer shows it at the moment, so that the
- * outline stays as wide on the screen. [instead] shows where the device cannot draw it.
+ * outline stays as wide on the screen. [drawn] is called once there is a picture, or none can be made. [instead] shows where the device cannot draw it.
  */
 @Composable
 fun ModelPicture(model: BudsModel, modifier: Modifier = Modifier, pose: (() -> ModelPose?)? = null, scale: () -> Float = { 1f },
+                 drawn: () -> Unit = {},
                  instead: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
@@ -127,6 +127,8 @@ fun ModelPicture(model: BudsModel, modifier: Modifier = Modifier, pose: (() -> M
     val measured = if (height > 0) model.measure(height.toFloat(), density, first) else null
     var still by remember(model) { mutableStateOf<Bitmap?>(null) }
     if (measured != null && still?.width != measured.first) ModelRenderer.still(model, measured.first, measured.second)?.let { still = it }
+    val seen = turned != null || still != null || failed
+    LaunchedEffect(model, seen) { if (seen) drawn() }
     LaunchedEffect(model, measured) {
         val (px, start) = measured ?: return@LaunchedEffect
         ModelRenderer.drawStill(context, model, px, start).let { if (it != null) still = it else failed = true }
@@ -144,5 +146,6 @@ fun ModelPicture(model: BudsModel, modifier: Modifier = Modifier, pose: (() -> M
     }
 }
 
-/** Degrees: [yaw] to the right around the upright axis ([BudsModel.rest] is the front), [pitch] tips the lower side forward. */
-data class ModelPose(val yaw: Float, val pitch: Float = 0f)
+/** Degrees: [yaw] to the right around the upright axis ([BudsModel.rest] is the front), [pitch] tips the lower side forward.
+ *  [light]: 0 drawn, as it rests on the page, 1 lit like the real thing. */
+data class ModelPose(val yaw: Float, val pitch: Float = 0f, val light: Float = 0f)
