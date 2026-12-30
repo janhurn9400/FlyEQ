@@ -83,7 +83,7 @@ struct RestartGuideView: View {
         .presentationDetents([.fraction(0.8), .large])
         .presentationDragIndicator(.visible)
         #endif
-        .task(id: guide.step) { await play() }
+        .task(id: inCase) { await play() }
         .task(id: guide.step) {
             lingers = false
             guard guide.step == .putIn else { return }
@@ -123,35 +123,27 @@ struct RestartGuideView: View {
                               startPoint: .top, endPoint: .bottom)
     }
 
-    /// Shows what to do, over and over, until it is done.
+    /// Shows once what to do and rests there: in the case with a slow sway, or taken out.
     private func play() async {
-        if sway != 0 { withAnimation(reduceMotion ? nil : .smooth(duration: 0.8)) { sway = 0 } }
-        switch guide.step {
-        case .putIn: await loop(from: 0, to: 1)
-        case .waiting:
-            move(to: 1, 4)
-            try? await Task.sleep(for: .seconds(4))
+        if inCase {
+            // One clock for all of it: a soft start and a long run-out.
+            withAnimation(clock) { way = 1 }
+            try? await Task.sleep(for: .seconds(4.5))
             guard !Task.isCancelled, !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { sway = 36 }
-        case .takeOut: await loop(from: 1, to: 0)
-        case .checking, .done: move(to: 0, 4, alone: 1)
+        } else {
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.8)) { sway = 0 }
+            withAnimation(clock) { way = 0; alone = 1 }
         }
     }
 
-    private func loop(from start: Double, to end: Double) async {
-        guard !reduceMotion else { way = end; alone = 1 - end; return }
-        while !Task.isCancelled {
-            move(to: end, 4.5)
-            try? await Task.sleep(for: .seconds(5.5))
-            guard !Task.isCancelled else { return }
-            move(to: start, 4.5)
-            try? await Task.sleep(for: .seconds(5))
-        }
-    }
+    private var clock: Animation? { reduceMotion ? nil : .timingCurve(0.25, 0, 0.55, 1, duration: 4.5) }
 
-    private func move(to end: Double, _ duration: Double, alone goal: Double = 0) {
-        // One clock for all of it: a soft start and a long run-out.
-        withAnimation(reduceMotion ? nil : .timingCurve(0.35, 0, 0.6, 1, duration: duration)) { way = end; alone = goal }
+    private var inCase: Bool {
+        switch guide.step {
+        case .putIn, .waiting: true
+        case .takeOut, .checking, .done: false
+        }
     }
 
     // MARK: Words

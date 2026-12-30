@@ -24,9 +24,9 @@ struct ModelPiece {
     }
 }
 
-/// The headphones on their way into their soft case, all of it from one number: 0 both hardly to be seen at the edges of the picture, 1 in the closed case.
-/// The two find each other: the headphones float in from above and the case from below, a little askew, and the nearer they are, the harder
-/// they pull, straighten up against each other and settle; the flap rolls over as that runs out. It is one gesture: every part of it only ever goes one way, and the one clock is the
+/// The headphones on their way into their soft case, all of it from one number: 0 both out of the picture, 1 in the closed case.
+/// The two find each other: the headphones float in from above and the case from below, a little askew, and straighten up against each
+/// other as they meet. The ear cups turn on their hinges on the way and lie flat just as they slide in; the flap rolls over as that runs out. It is one gesture: every part of it only ever goes one way, and the one clock is the
 /// animation of `way` itself, which starts softly and runs out for long.
 /// Nothing is scaled or hidden: the case is hollow and the ear cups fit into it. Mirror of Android's CaseScene.kt.
 struct CaseScene: Equatable {
@@ -47,8 +47,8 @@ struct CaseScene: Equatable {
     private static let base = SIMD3<Float>(0, 21, -56.2)
     private static let center = SIMD3<Float>(0, 8, -14)
 
-    /// How near the two are, 0 to 1: it gathers pace like something pulled by a magnet and settles softly.
-    private var near: Float { pow(Self.smoother(Float(min(max(way / 0.8, 0), 1))), 1.25) }
+    /// How near the two are, 0 to 1: it gathers pace and settles softly.
+    private var near: Float { Self.smoother(Float(min(max(way / 0.8, 0), 1))) }
     /// How much of the picture fades out at its top and bottom edge: wide while something comes in there, hardly any in the end.
     var fade: Double { 0.08 + 0.3 * Double(1 - near) * (1 - alone) }
 
@@ -75,7 +75,7 @@ struct CaseScene: Equatable {
     }
 
     var pieces: [ModelPiece] {
-        let turned = Self.step(way, 0, 0.4), near = near, lean = 1 - Self.step(Double(near), 0.1, 0.84)
+        let near = near, turned = Self.step(Double(near), 0.3, 0.86), lean = 1 - turned
         let phones = BudsModel(part: .headphones, color: color), cover = BudsModel(part: .smartCase, color: color)
         // One slow swing from one side to the other, and it ends a little from above and from the side, so that one sees into the opening.
         let rest = Float(pow(1 - way, 1.6)), view = Self.turn(-16 * Self.step(way, 0, 1), [1, 0, 0]) * Self.turn(Float(yaw) + 26 - 42 * (1 - rest), [0, 1, 0])
@@ -96,11 +96,11 @@ struct CaseScene: Equatable {
             if let details = phones.details(mirror: mirror) { all.append(piece(phones, details, .all, mirror: mirror, flip * quarter * flip, flip * place)) }
         }
         // Both have the same way to go; what the headphones do not go when they are alone, the case does.
-        let high = (14 * Float(alone) - 220 * Float(1 - alone)) * (1 - near), askew = 9 * (1 - Self.step(Double(near), 0, 0.55))
+        let high = (14 * Float(alone) - 270 * Float(1 - alone)) * (1 - near), askew = 9 * (1 - Self.step(Double(near), 0, 0.55))
         all = all.map { $0.moved(by: view, Self.turn(-askew * Float(1 - alone), [0, 0, 1]), [0, high, 0], Self.center) }
         guard way > 0 else { return all }
         // The case leans back at first, so that the ear cups slide in past its flap, and straightens up as it rises.
-        let own = Self.turn(askew, [0, 0, 1]) * Self.turn(14 * lean, [1, 0, 0]), pivot = SIMD3<Float>(0, 70, -20), place = pivot - own * pivot + [0, 7 + high + 440 * (1 - near), -8 * lean]
+        let own = Self.turn(askew, [0, 0, 1]) * Self.turn(14 * lean, [1, 0, 0]), pivot = SIMD3<Float>(0, 70, -20), place = pivot - own * pivot + [0, 7 + high + 540 * (1 - near), -8 * lean]
         all += [piece(cover, cover.mesh, .all), piece(cover, "smart_case_flap", .all, matrix_identity_float3x3, Self.base, bend: Self.flap(way))]
             .map { $0.moved(by: view, own, place, Self.center) }
         return all

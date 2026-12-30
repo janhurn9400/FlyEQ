@@ -61,7 +61,6 @@ import io.github.janhurn9400.flyeq.race.RestartGuide.Result
 import io.github.janhurn9400.flyeq.race.RestartGuide.Step
 import io.github.janhurn9400.flyeq.ui.model.CasePicture
 import io.github.janhurn9400.flyeq.ui.model.CaseScene
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -137,7 +136,7 @@ private fun Guide(guide: RestartGuide, color: HeadsetColor, again: () -> Unit, c
     }
 }
 
-/** Shows what to do, over and over, until it is done. */
+/** Shows once what to do and rests there: in the case with a slow sway, or taken out. */
 @Composable
 private fun CaseShow(step: Step, color: HeadsetColor) {
     val way = remember { Animatable(0f) }
@@ -146,25 +145,17 @@ private fun CaseShow(step: Step, color: HeadsetColor) {
     // While they wait in the case the picture sways from side to side.
     val sway = remember { Animatable(0f) }
     val still = reduceMotion()
-    LaunchedEffect(step, still) {
+    val inCase = step == Step.PutIn || step is Step.Waiting
+    LaunchedEffect(inCase, still) {
         // One clock for all of it: a soft start and a long run-out.
-        suspend fun move(to: Float, millis: Int, goal: Float = 0f) = coroutineScope {
-            launch { if (still) alone.snapTo(goal) else alone.animateTo(goal, tween(millis, easing = Swing)) }
-            if (still) way.snapTo(to) else way.animateTo(to, tween(millis, easing = Swing))
-        }
-        suspend fun loop(from: Float, to: Float) {
-            if (still) return move(to, 0, 1 - to)
-            while (true) { move(to, 4500); delay(1000); move(from, 4500); delay(500) }
-        }
-        if (sway.value != 0f) launch { if (still) sway.snapTo(0f) else sway.animateTo(0f, tween(800)) }
-        when (step) {
-            Step.PutIn -> loop(0f, 1f)
-            is Step.Waiting -> {
-                move(1f, 4000)
-                if (!still) sway.animateTo(36f, infiniteRepeatable(tween(3000, easing = EaseInOut), RepeatMode.Reverse))
-            }
-            Step.TakeOut -> loop(1f, 0f)
-            else -> move(0f, 4000, 1f)
+        suspend fun Animatable<Float, *>.move(to: Float) { if (still) snapTo(to) else animateTo(to, tween(4500, easing = Swing)) }
+        if (inCase) {
+            way.move(1f)
+            if (!still) sway.animateTo(36f, infiniteRepeatable(tween(3000, easing = EaseInOut), RepeatMode.Reverse))
+        } else {
+            launch { if (still) sway.snapTo(0f) else sway.animateTo(0f, tween(800)) }
+            launch { alone.move(1f) }
+            way.move(0f)
         }
     }
     // What comes from above and below appears out of nothing instead of being cut off at the edge.
@@ -205,4 +196,4 @@ private fun words(guide: RestartGuide, lingers: Boolean): Pair<Int, Int> = when 
     }
 }
 
-private val Swing = CubicBezierEasing(0.35f, 0f, 0.6f, 1f)
+private val Swing = CubicBezierEasing(0.25f, 0f, 0.55f, 1f)

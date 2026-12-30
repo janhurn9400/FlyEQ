@@ -37,11 +37,12 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 - **Only on one side.** The headphones' mesh is one half and drawn twice. What only one ear cup has (left: a microphone slot; right:
   button, crown, port, slots) is a small mesh of its own, `headphones_left` and `headphones_right`, and turns with its cup.
 - **Mesh.** Its wall is thin, so it is made with small triangles first, which are then joined wherever the surface is smooth (`thin`).
-- **Meeting.** The two find each other: the headphones float in from above, the case from below, both a little askew. The nearer they are,
-  the harder they pull, like magnets; they straighten up against each other and settle, and the flap rolls over as that runs out. Every part
-  only ever goes one way, and one soft clock drives all of them (`RestartGuideView`, `RestartGuideSheet`). The picture has no hard edge: it
-  fades out at the top and bottom, widely while something comes in there. Only the case leans back a little at first, so that the ear cups
-  slide in past the flap; they never go through its walls. At the end of the guide the headphones come back on their own (`alone`).
+- **Meeting.** The two find each other: the headphones float in from above, the case from below, both a little askew, and they straighten up
+  against each other. The ear cups turn on their hinges on the way and lie flat just as they slide in; the flap rolls over at the end. Every
+  part only ever goes one way, and one soft clock drives all of them (`RestartGuideView`, `RestartGuideSheet`). It plays once, then they
+  rest in the case with a slow sway. The picture has no hard edge: it fades out at the top and bottom, widely while something comes in
+  there. The case leans back a little at first, so that the ear cups slide in past the flap; they never go through its walls. When they are
+  taken out, the headphones stay on their own in the middle (`alone`).
 - **Flap.** A flat sheet bent in the vertex shader (`roll`). It is stiff leather that wants to be round: it stands bent forward a little and
   goes on bending in one sweep, over the ear cups and shut, without ever leaning back. `tools/buds-models/flap.py` checks that, and that it
   touches neither headband, ear cups nor case.

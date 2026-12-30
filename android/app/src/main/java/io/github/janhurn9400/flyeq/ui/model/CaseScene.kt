@@ -42,24 +42,24 @@ internal class ModelPiece(val model: BudsModel, val mesh: String, val range: Ran
 }
 
 /**
- * The headphones on their way into their soft case, all of it from one number: 0 both hardly to be seen at the edges of the picture, 1 in the closed case.
- * The two find each other: the headphones float in from above and the case from below, a little askew, and the nearer they are, the harder
- * they pull, straighten up against each other and settle; the flap rolls over as that runs out. It is one gesture: every part of it only ever goes one way, and the one clock is the
+ * The headphones on their way into their soft case, all of it from one number: 0 both out of the picture, 1 in the closed case.
+ * The two find each other: the headphones float in from above and the case from below, a little askew, and straighten up against each
+ * other as they meet. The ear cups turn on their hinges on the way and lie flat just as they slide in; the flap rolls over as that runs out. It is one gesture: every part of it only ever goes one way, and the one clock is the
  * animation of [way] itself, which starts softly and runs out for long.
  * Nothing is scaled or hidden: the case is hollow and the ear cups fit into it. Mirror of CaseScene.swift.
  * [yaw]: degrees the viewer has walked around it, on top of what belongs to the way.
  * [alone]: 1, the headphones do not come from above, they are in the middle of the picture on their own at the start of the way.
  */
 data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0f, val alone: Float = 0f) {
-    /** How near the two are, 0 to 1: it gathers pace like something pulled by a magnet and settles softly. */
-    private val near get() = (way / 0.8f).coerceIn(0f, 1f).let { it * it * it * (10 - 15 * it + 6 * it * it) }.coerceIn(0f, 1f).pow(1.25f)
+    /** How near the two are, 0 to 1: it gathers pace and settles softly. */
+    private val near get() = (way / 0.8f).coerceIn(0f, 1f).let { it * it * it * (10 - 15 * it + 6 * it * it) }
     /** How much of the picture fades out at its top and bottom edge: wide while something comes in there, hardly any in the end. */
     val fade get() = 0.08f + 0.3f * (1 - near) * (1 - alone)
 
     internal fun pieces(): List<ModelPiece> {
-        val turned = step(0f, 0.4f)
         val near = near
-        val lean = 1 - step(0.1f, 0.84f, near)
+        val turned = step(0.3f, 0.86f, near)
+        val lean = 1 - turned
         val phones = BudsModel(BudsModel.Shape.HEADPHONES, color = color)
         val cover = BudsModel(BudsModel.Shape.SMART_CASE, color = color)
         // One slow swing from one side to the other, and it ends a little from above and from the side, so that one sees into the opening.
@@ -83,7 +83,7 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
             }
         }
         // Both have the same way to go; what the headphones do not go when they are alone, the case does.
-        val high = (14 * alone - 220 * (1 - alone)) * (1 - near)
+        val high = (14 * alone - 270 * (1 - alone)) * (1 - near)
         val askew = 9 * (1 - step(0f, 0.55f, near))
         val tilt = turn(-askew * (1 - alone), 0f, 0f, 1f)
         val phonesNow = all.map { it.moved(view, tilt, floatArrayOf(0f, high, 0f), CENTER) }
@@ -91,7 +91,7 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
         // The case leans back at first, so that the ear cups slide in past its flap, and straightens up as it rises.
         val own = times(turn(askew, 0f, 0f, 1f), turn(14 * lean, 1f, 0f, 0f))
         val at = apply(own, PIVOT)
-        val place = floatArrayOf(PIVOT[0] - at[0], PIVOT[1] - at[1] + 7 + high + 440 * (1 - near), PIVOT[2] - at[2] - 8 * lean)
+        val place = floatArrayOf(PIVOT[0] - at[0], PIVOT[1] - at[1] + 7 + high + 540 * (1 - near), PIVOT[2] - at[2] - 8 * lean)
         return phonesNow + listOf(piece(cover, cover.mesh, ModelPiece.Range.ALL), piece(cover, "smart_case_flap", ModelPiece.Range.ALL, place = BASE, bend = flap()))
             .map { it.moved(view, own, place, CENTER) }
     }
