@@ -527,6 +527,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var hearingWindow: NSWindow?
     private var soundFinderWindow: NSWindow?
     private var batteryWindow: NSWindow?
+    private var helpWindow: NSWindow?
     private var galleryWindow: NSWindow?
     private var describeWindow: NSWindow?
     /// The EQ `describeWindow` was opened for.
@@ -595,6 +596,12 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(2))
                 self?.showBattery()
+            }
+        }
+        if args.contains("-showHelp") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                self?.showHelp()
             }
         }
         if args.contains("-showSoundFinder") {
@@ -978,13 +985,16 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         let unknown = NSMenuItem(title: String(localized: "Unknown earbuds: create report …"), action: #selector(showUnknownDevices), keyEquivalent: "")
         unknown.image = NSImage(systemSymbolName: "doc.text.magnifyingglass", accessibilityDescription: nil)
         menu.autoenablesItems = false
-        for item in [settings, setup, log, diagnose, unknown, update] { item.target = self }
-        menu.items = [settings, setup, .separator(), model.isReady ? diagnose : unknown, log, .separator(), update, quit]
+        let help = NSMenuItem(title: String(localized: "Help …"), action: #selector(openHelp), keyEquivalent: "")
+        help.image = NSImage(systemSymbolName: "questionmark.circle", accessibilityDescription: nil)
+        for item in [settings, setup, log, diagnose, unknown, update, help] { item.target = self }
+        menu.items = [settings, setup] + (HelpView.isShown(model) ? [help] : []) + [.separator(), model.isReady ? diagnose : unknown, log, .separator(), update, quit]
         guard let view = hostWindow.contentView, let event = NSApp.currentEvent else { return }
         menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
     }
 
     @objc private func openSettings() { showSettings() }
+    @objc private func openHelp() { showHelp() }
     @objc private func openLog() { showLog() }
     @objc private func openSetup() { showSetup() }
     @objc private func checkForUpdates() { close(); AppUpdates.shared.checkNow() }
@@ -1332,6 +1342,22 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         batteryWindow = window
+        DockPresence.present(window)
+    }
+
+    /// Guides and tips for the headphones, in their own window.
+    func showHelp() {
+        close()
+        if reopen(helpWindow) { return }
+        let host = NSHostingController(rootView: HelpWindow().environment(model))
+        host.sceneBridgingOptions = [.toolbars, .title]  // the back button of its pages lives in the window's toolbar
+        let window = NSWindow(contentViewController: host)
+        window.title = String(localized: "Help")
+        window.animationBehavior = .documentWindow
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        helpWindow = window
         DockPresence.present(window)
     }
 

@@ -139,12 +139,13 @@ final class ModelRenderer {
     }
 
     /// What a canvas shows.
-    enum Subject: Equatable { case model(BudsModel, ModelPose), scene(CaseScene) }
+    enum Subject: Equatable { case model(BudsModel, ModelPose), scene(CaseScene), guide(GuideScene) }
 
     private func encode(_ subject: Subject, line: Float, _ encoder: any MTLRenderCommandEncoder) {
         switch subject {
         case .model(let model, let pose): encode(model, pose, line: line, encoder)
         case .scene(let scene): encode(scene.pieces, frame: CaseScene.frame / scene.zoom, line: line / scene.zoom, light: 1, encoder)
+        case .guide(let scene): encode(scene.pieces, frame: scene.frame, line: line * scene.frame / 316, light: 1, encoder)
         }
     }
 

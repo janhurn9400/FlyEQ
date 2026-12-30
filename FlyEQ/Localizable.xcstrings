@@ -12298,6 +12298,1996 @@
           }
         }
       }
+    },
+    "A live EQ once reached only one ear cup, and one side was much louder. Saving the EQ to the headphones made both equal again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Live-EQ kam einmal nur in einer Muschel an, eine Seite war dann viel lauter. Nachdem der EQ auf den Kopfhörern gespeichert war, waren beide wieder gleich laut."
+          }
+        }
+      }
+    },
+    "A short listening test finds out whether it is the headphones, the fit or the device. FlyEQ also compares what both ear cups have stored.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein kurzer Hörtest grenzt ein, ob es an den Kopfhörern, am Sitz oder am Gerät liegt. FlyEQ vergleicht dabei auch, was beide Muscheln gespeichert haben."
+          }
+        }
+      }
+    },
+    "AirReps Studio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirReps Studio"
+          }
+        }
+      }
+    },
+    "AirReps Studio is made by other people and knows more about firmware. Read its warnings before you install anything. A report opens on GitHub in your browser, where you can read it before you send it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirReps Studio ist nicht von uns und kennt sich besser mit Firmware aus. Lies dort die Warnungen, bevor du etwas installierst. Eine Meldung öffnet sich im Browser auf GitHub, dort kannst du sie lesen, bevor du sie abschickst."
+          }
+        }
+      }
+    },
+    "AirReps Studio may be able to change it for your model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirReps Studio kann sie bei deinem Modell vielleicht ändern."
+          }
+        }
+      }
+    },
+    "All pairings are deleted, and they show up under their original name. Remove them from the Bluetooth list of your devices first, then pair them like new ones.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Kopplungen sind gelöscht, und sie erscheinen wieder unter ihrem ursprünglichen Namen. Entferne sie zuerst aus der Bluetooth-Liste deiner Geräte und kopple sie dann wie neue."
+          }
+        }
+      }
+    },
+    "An EQ played live is gone once the headphones restart. Save it to the headphones and it stays, also without FlyEQ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein live gespielter EQ ist weg, sobald die Kopfhörer neu starten. Speichere ihn auf den Kopfhörern, dann bleibt er, auch ohne FlyEQ."
+          }
+        }
+      }
+    },
+    "And Now?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Und jetzt?"
+          }
+        }
+      }
+    },
+    "Bass that is missing altogether often comes from the fit.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlt der Bass ganz, liegt es oft am Sitz."
+          }
+        }
+      }
+    },
+    "Batteries age. No app can bring back lost capacity.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkus altern. Verlorene Kapazität bringt keine App zurück."
+          }
+        }
+      }
+    },
+    "Battery and Case": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akku und Case"
+          }
+        }
+      }
+    },
+    "Both Sides Play Equally Loud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Seiten sind gleich laut"
+          }
+        }
+      }
+    },
+    "Both Sides Play the Same": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Seiten spielen dasselbe"
+          }
+        }
+      }
+    },
+    "Both the Same": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide gleich"
+          }
+        }
+      }
+    },
+    "Buttons Do Not React": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasten reagieren nicht"
+          }
+        }
+      }
+    },
+    "Careful: a Max cannot be recovered after a failed update. Do not install one to repair something, and never one for another model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorsicht: Eine Max lässt sich nach einem fehlgeschlagenen Update nicht retten. Installiere keins, um etwas zu reparieren, und niemals eins für ein anderes Modell."
+          }
+        }
+      }
+    },
+    "Check Left and Right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links und rechts prüfen"
+          }
+        }
+      }
+    },
+    "Check that the sound goes to the headphones and turn up the volume, then start again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe, ob der Ton auf die Kopfhörer geht, mach lauter und starte noch einmal."
+          }
+        }
+      }
+    },
+    "Check that you wear them the right way round: the crown belongs on the right ear.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe, ob du sie richtig herum trägst: Die Krone gehört ans rechte Ohr."
+          }
+        }
+      }
+    },
+    "Check the Fit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitz prüfen"
+          }
+        }
+      }
+    },
+    "Choose Them": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen"
+          }
+        }
+      }
+    },
+    "Clean Bass and strong EQs play quieter so that nothing distorts. Compare with a factory preset.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauberer Bass und starke EQs spielen leiser, damit nichts verzerrt. Vergleiche mit einem Werks-Preset."
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Connect iPhone and Mac Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone und Mac neu verbinden"
+          }
+        }
+      }
+    },
+    "Count %lld Seconds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Sekunden zählen"
+          }
+        }
+      }
+    },
+    "Describe it in your own words": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreib es in deinen Worten"
+          }
+        }
+      }
+    },
+    "Different": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschieden"
+          }
+        }
+      }
+    },
+    "During a call the sound gets worse by design: Bluetooth then carries your voice as well.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Telefonieren klingt alles schlechter, das ist normal: Bluetooth überträgt dann auch deine Stimme."
+          }
+        }
+      }
+    },
+    "Experience of FlyEQ's developer with a Max V3 TB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfahrung des FlyEQ-Entwicklers mit einer Max V3 TB"
+          }
+        }
+      }
+    },
+    "First the left side, then the right one, twice.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erst die linke Seite, dann die rechte, zweimal."
+          }
+        }
+      }
+    },
+    "FlyEQ cannot see whether a live EQ reached both sides, or measure the speakers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ kann nicht sehen, ob ein Live-EQ auf beiden Seiten angekommen ist, und die Lautsprecher nicht messen."
+          }
+        }
+      }
+    },
+    "FlyEQ cannot test or change the microphones.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ kann die Mikrofone weder prüfen noch ändern."
+          }
+        }
+      }
+    },
+    "FlyEQ could not compare it: your headphones are not connected to it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ konnte es nicht vergleichen: Deine Kopfhörer sind nicht mit FlyEQ verbunden."
+          }
+        }
+      }
+    },
+    "FlyEQ installs no firmware. AirReps Studio explains what exists for which model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ installiert keine Firmware. AirReps Studio erklärt, was es für welches Modell gibt."
+          }
+        }
+      }
+    },
+    "FlyEQ keeps a log while they are connected. It shows how long they really last and whether that has changed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ führt Buch, solange sie verbunden sind. Dort siehst du, wie lange sie wirklich halten und ob sich das verändert hat."
+          }
+        }
+      }
+    },
+    "For a new device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für ein neues Gerät"
+          }
+        }
+      }
+    },
+    "For another device, use pairing mode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für ein weiteres Gerät nimm den Kopplungsmodus."
+          }
+        }
+      }
+    },
+    "Forget Them on the iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem iPhone entfernen"
+          }
+        }
+      }
+    },
+    "General tip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemeiner Tipp"
+          }
+        }
+      }
+    },
+    "Glasses and hair at the sensors can cause it too. Check the fit.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch Brille und Haare an den Sensoren können das auslösen. Prüfe den Sitz."
+          }
+        }
+      }
+    },
+    "Glasses, thick hair and worn cushions let sound in and bass out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brille, dicke Haare und alte Polster lassen Lärm herein und Bass hinaus."
+          }
+        }
+      }
+    },
+    "Guides and tips for your headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anleitungen und Tipps für deine Kopfhörer"
+          }
+        }
+      }
+    },
+    "Help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        }
+      }
+    },
+    "Help …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe …"
+          }
+        }
+      }
+    },
+    "If Siri or dictation stops, try it with only one device connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bricht Siri oder das Diktat ab, probiere es mit nur einem verbundenen Gerät."
+          }
+        }
+      }
+    },
+    "Hiss, Crackling, Buzzing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rauschen, Knistern, Brummen"
+          }
+        }
+      }
+    },
+    "Hold Both": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide halten"
+          }
+        }
+      }
+    },
+    "Hold it for about 5 seconds until the light at the bottom blinks green. It works best right after you took them out of the case.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte sie etwa 5 Sekunden, bis das Licht unten grün blinkt. Am besten klappt es, kurz nachdem du sie aus dem Case genommen hast."
+          }
+        }
+      }
+    },
+    "Hold the Noise Button": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANC-Taste halten"
+          }
+        }
+      }
+    },
+    "Hold the crown and the noise button together for about 10 seconds until you hear them disconnect.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte Krone und ANC-Taste zusammen etwa 10 Sekunden, bis du hörst, dass sie sich trennen."
+          }
+        }
+      }
+    },
+    "Hold the crown and the noise button together for about 10 seconds. You hear them disconnect, then they start again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte Krone und ANC-Taste zusammen etwa 10 Sekunden. Du hörst, wie sie sich trennen, dann starten sie neu."
+          }
+        }
+      }
+    },
+    "Hold the noise button for about 5 seconds, then choose the headphones in the iPhone's Bluetooth settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte die ANC-Taste etwa 5 Sekunden und wähle die Kopfhörer dann in den Bluetooth-Einstellungen des iPhones."
+          }
+        }
+      }
+    },
+    "I Cannot Try It": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kann ich nicht testen"
+          }
+        }
+      }
+    },
+    "I Don’t Know": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiß ich nicht"
+          }
+        }
+      }
+    },
+    "If Nothing Happens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn nichts passiert"
+          }
+        }
+      }
+    },
+    "If Nothing Helps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn nichts hilft"
+          }
+        }
+      }
+    },
+    "If it crackles with every device and in every mode, it is probably a defect.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knistert es mit jedem Gerät und in jedem Modus, ist es wahrscheinlich ein Defekt."
+          }
+        }
+      }
+    },
+    "If it happens with every device and close to it, FlyEQ cannot find out more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passiert es mit jedem Gerät und auch direkt daneben, kann FlyEQ nicht mehr herausfinden."
+          }
+        }
+      }
+    },
+    "If it has always been this way, it may simply be all these headphones can do.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "War es schon immer so, können diese Kopfhörer vielleicht einfach nicht mehr."
+          }
+        }
+      }
+    },
+    "If it only distorts when loud, turn it down or pick an EQ with less bass.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verzerrt es nur, wenn es laut ist, mach leiser oder nimm einen EQ mit weniger Bass."
+          }
+        }
+      }
+    },
+    "If it suddenly sounds dull, check how they sit first. Without a seal, bass and voices get thin.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klingt es plötzlich dumpf, prüfe zuerst den Sitz. Liegen sie nicht dicht an, werden Bass und Stimmen dünn."
+          }
+        }
+      }
+    },
+    "If it was better before, restart the app and connect the headphones again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "War es vorher besser, starte die App neu und verbinde die Kopfhörer noch einmal."
+          }
+        }
+      }
+    },
+    "If music still sounds one-sided, try another song: some are mixed that way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klingt Musik trotzdem einseitig, probiere ein anderes Lied: Manche sind so abgemischt."
+          }
+        }
+      }
+    },
+    "If none of this helps, FlyEQ does not know more about it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilft nichts davon, weiß FlyEQ auch nicht mehr darüber."
+          }
+        }
+      }
+    },
+    "If nothing lights up after that, it is probably a defect.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leuchtet danach nichts, ist es wahrscheinlich ein Defekt."
+          }
+        }
+      }
+    },
+    "If one device no longer connects after a switch, connect both again in the right order.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindet sich ein Gerät nach einem Wechsel nicht mehr, verbinde beide in der richtigen Reihenfolge neu."
+          }
+        }
+      }
+    },
+    "If one side stays silent on every device, it is probably a defect no app can fix.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibt eine Seite an jedem Gerät stumm, ist es wahrscheinlich ein Defekt, den keine App beheben kann."
+          }
+        }
+      }
+    },
+    "If that does not help, let them rest in the case for longer, then try the reset. It deletes all pairings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilft das nicht, lass sie länger im Case ruhen und versuche dann den Reset. Er löscht alle Kopplungen."
+          }
+        }
+      }
+    },
+    "If wear detection does not react at all, restart them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reagiert die Trageerkennung gar nicht, starte sie neu."
+          }
+        }
+      }
+    },
+    "In the Middle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Mitte"
+          }
+        }
+      }
+    },
+    "In the iPhone's Bluetooth settings, tap the info button next to your headphones and remove them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe in den Bluetooth-Einstellungen des iPhones auf das Info-Symbol neben deinen Kopfhörern und entferne sie."
+          }
+        }
+      }
+    },
+    "Is It the Same Elsewhere?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist es woanders genauso?"
+          }
+        }
+      }
+    },
+    "Is the Balance in the Middle?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steht die Balance in der Mitte?"
+          }
+        }
+      }
+    },
+    "It Is Not the Headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es liegt nicht an den Kopfhörern"
+          }
+        }
+      }
+    },
+    "It Is This Device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es liegt an diesem Gerät"
+          }
+        }
+      }
+    },
+    "It Was Moved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "War verschoben"
+          }
+        }
+      }
+    },
+    "Lay them in flat and close the flap. The magnets send them to sleep, and sometimes they do not catch at once: take them out and lay them in again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leg sie flach hinein und schließ die Klappe. Die Magnete schicken sie schlafen, das klappt manchmal nicht sofort: Nimm sie dann heraus und leg sie noch einmal hinein."
+          }
+        }
+      }
+    },
+    "Leave it off until the last step. Otherwise the Mac takes the headphones first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass es bis zum letzten Schritt aus. Sonst schnappt sich der Mac die Kopfhörer zuerst."
+          }
+        }
+      }
+    },
+    "Left and Right Are Swapped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links und rechts sind vertauscht"
+          }
+        }
+      }
+    },
+    "Listen in a quiet room with noise control off, with noise cancelling and with transparency. If it hisses only in transparency, it comes from the microphones: a lower transparency level can help.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hör in einem ruhigen Raum einmal ohne Geräuschkontrolle, einmal mit ANC und einmal mit Transparenz. Rauscht es nur bei Transparenz, kommt es von den Mikrofonen: Eine niedrigere Transparenzstufe kann helfen."
+          }
+        }
+      }
+    },
+    "Listen to the same song on another device with these headphones.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hör dasselbe Lied mit diesen Kopfhörern an einem anderen Gerät."
+          }
+        }
+      }
+    },
+    "Little Bass, Weak Noise Cancelling": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenig Bass, schwaches ANC"
+          }
+        }
+      }
+    },
+    "Look for a volume limit in the device's settings for headphone safety.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schau in den Einstellungen des Geräts zur Kopfhörersicherheit nach einer Lautstärkegrenze."
+          }
+        }
+      }
+    },
+    "Make sure they fall asleep in the case, otherwise they go on draining.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achte darauf, dass sie im Case einschlafen, sonst verbrauchen sie weiter Strom."
+          }
+        }
+      }
+    },
+    "Mono audio is probably on. You find it in the accessibility settings of this device, under Audio.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wahrscheinlich ist Mono-Audio an. Du findest es in den Bedienungshilfen dieses Geräts unter Audio."
+          }
+        }
+      }
+    },
+    "Move the slider back to the middle in the accessibility settings, under Audio, then listen again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schieb den Regler in den Bedienungshilfen unter Audio zurück in die Mitte und hör noch einmal."
+          }
+        }
+      }
+    },
+    "Music Stops by Itself": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musik stoppt von selbst"
+          }
+        }
+      }
+    },
+    "My EQ Is Gone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein EQ ist weg"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        }
+      }
+    },
+    "No Pop-up on the iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Pop-up am iPhone"
+          }
+        }
+      }
+    },
+    "No Sound at All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gar kein Ton"
+          }
+        }
+      }
+    },
+    "No sound at all: check that the sound really goes to the headphones, then turn up the device and the crown.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gar kein Ton: Prüfe, ob der Ton wirklich auf die Kopfhörer geht, und mach am Gerät und an der Krone lauter."
+          }
+        }
+      }
+    },
+    "Noise cancelling and transparency use more than off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANC und Transparenz verbrauchen mehr als „Aus“."
+          }
+        }
+      }
+    },
+    "Not Clear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht eindeutig"
+          }
+        }
+      }
+    },
+    "Not known": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht bekannt"
+          }
+        }
+      }
+    },
+    "Nothing here fits that yet. Say what happens and when, or look through the list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dazu passt hier noch nichts. Sag, was wann passiert, oder schau in die Liste."
+          }
+        }
+      }
+    },
+    "Now the Mac": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt der Mac"
+          }
+        }
+      }
+    },
+    "Nowhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nirgends"
+          }
+        }
+      }
+    },
+    "Some older Max models need a firmware fix for iOS 26 and later. AirReps Studio shows whether there is one for yours.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manche älteren Max-Modelle brauchen ab iOS 26 eine korrigierte Firmware. AirReps Studio zeigt, ob es für deine eine gibt."
+          }
+        }
+      }
+    },
+    "On Both Sides": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf beiden Seiten"
+          }
+        }
+      }
+    },
+    "On newer iOS versions the pop-up does not appear for the Max V3 TB, although the headphones send their signal. It is known and has no fix yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf neueren iOS-Versionen erscheint das Pop-up bei der Max V3 TB nicht, obwohl die Kopfhörer ihr Signal senden. Das ist bekannt und noch nicht gelöst."
+          }
+        }
+      }
+    },
+    "One Side Louder or Silent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Seite lauter oder stumm"
+          }
+        }
+      }
+    },
+    "One side is quieter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Seite ist leiser"
+          }
+        }
+      }
+    },
+    "Only on This Device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur an diesem Gerät"
+          }
+        }
+      }
+    },
+    "Open AirReps Studio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirReps Studio öffnen"
+          }
+        }
+      }
+    },
+    "Open Help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe öffnen"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Open the Bluetooth settings on the device you want to connect and choose your headphones there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die Bluetooth-Einstellungen auf dem Gerät, das du verbinden willst, und wähle dort deine Kopfhörer."
+          }
+        }
+      }
+    },
+    "Open the accessibility settings of this device, then Audio, and look at the slider between left and right.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die Bedienungshilfen dieses Geräts, dann Audio, und schau auf den Regler zwischen links und rechts."
+          }
+        }
+      }
+    },
+    "Others Hear Me Badly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere hören mich schlecht"
+          }
+        }
+      }
+    },
+    "Pair Them Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu koppeln"
+          }
+        }
+      }
+    },
+    "Pair the iPhone First": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuerst das iPhone koppeln"
+          }
+        }
+      }
+    },
+    "Pairing Mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopplungsmodus"
+          }
+        }
+      }
+    },
+    "Play the Tones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Töne abspielen"
+          }
+        }
+      }
+    },
+    "Play Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch einmal abspielen"
+          }
+        }
+      }
+    },
+    "Play music with bass and press both ear cups on gently. If the bass gets much fuller, they did not seal: glasses, hair or worn cushions are the usual reasons.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel Musik mit Bass und drück beide Muscheln leicht an. Wird der Bass deutlich voller, lagen sie nicht dicht an: Meist sind Brille, Haare oder alte Polster der Grund."
+          }
+        }
+      }
+    },
+    "Press Lightly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht andrücken"
+          }
+        }
+      }
+    },
+    "Push them in until both cushions lie close all around your ears. Do not bend the headband.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schieb sie so weit ein, bis beide Polster rundum fest anliegen. Verbieg den Bügel nicht."
+          }
+        }
+      }
+    },
+    "Put them in the case for about 20 seconds. After an update they sometimes believe they are still in there and ignore everything.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leg sie etwa 20 Sekunden ins Case. Nach einem Update glauben sie manchmal, sie lägen noch darin, und ignorieren alles."
+          }
+        }
+      }
+    },
+    "Put them on the other way round, the left ear cup on your right ear, then play the tones again. The left ear was the quieter one before. Which is it now?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setz sie verkehrt herum auf, die linke Muschel ans rechte Ohr, und spiel die Töne noch einmal ab. Vorher war es am linken Ohr leiser. An welchem ist es jetzt leiser?"
+          }
+        }
+      }
+    },
+    "Put them on the other way round, the left ear cup on your right ear, then play the tones again. The right ear was the quieter one before. Which is it now?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setz sie verkehrt herum auf, die linke Muschel ans rechte Ohr, und spiel die Töne noch einmal ab. Vorher war es am rechten Ohr leiser. An welchem ist es jetzt leiser?"
+          }
+        }
+      }
+    },
+    "Put your headphones on, pause the music and set a medium volume. FlyEQ plays tones and asks what you hear. Meanwhile it compares what both ear cups have stored.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setz deine Kopfhörer auf, halte die Musik an und stell eine mittlere Lautstärke ein. FlyEQ spielt Töne und fragt, was du hörst. Nebenbei vergleicht es, was beide Muscheln gespeichert haben."
+          }
+        }
+      }
+    },
+    "Read by FlyEQ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von FlyEQ ausgelesen"
+          }
+        }
+      }
+    },
+    "Removing them from one device can remove them from all devices of your account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernst du sie auf einem Gerät, können sie auf allen Geräten deines Accounts verschwinden."
+          }
+        }
+      }
+    },
+    "Report a Problem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem melden"
+          }
+        }
+      }
+    },
+    "Reported by other owners": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von anderen Besitzern berichtet"
+          }
+        }
+      }
+    },
+    "Reset the Headphones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfhörer zurücksetzen"
+          }
+        }
+      }
+    },
+    "Restart": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neustart"
+          }
+        }
+      }
+    },
+    "Restart them in the case and choose your EQ again: a live EQ sometimes reaches only one side. If it stays quieter after that, it is probably a defect no app can fix.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte sie im Case neu und wähle deinen EQ noch einmal: Ein Live-EQ kommt manchmal nur auf einer Seite an. Bleibt sie danach leiser, ist es wahrscheinlich ein Defekt, den keine App beheben kann."
+          }
+        }
+      }
+    },
+    "Restart them in the case once. If it stays silent on every device, it is probably a defect no app can fix.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte sie einmal im Case neu. Bleibt sie an jedem Gerät stumm, ist es wahrscheinlich ein Defekt, den keine App beheben kann."
+          }
+        }
+      }
+    },
+    "Restart them in the case.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte sie im Case neu."
+          }
+        }
+      }
+    },
+    "Saved EQs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte EQs"
+          }
+        }
+      }
+    },
+    "Say in your own words how it should sound. FlyEQ turns it into an EQ, and you can take every change back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sag in deinen Worten, wie es klingen soll. FlyEQ macht einen EQ daraus, und du kannst jede Änderung zurücknehmen."
+          }
+        }
+      }
+    },
+    "Slide the Arms In": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bügel einschieben"
+          }
+        }
+      }
+    },
+    "Slide the arms in until the cushions lie close all around. They sit much tighter then.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schieb die Bügel ein, bis die Polster rundum anliegen. Dann sitzen sie viel fester."
+          }
+        }
+      }
+    },
+    "Sound Comes Too Late": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton kommt zu spät"
+          }
+        }
+      }
+    },
+    "Sound Cuts Out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton setzt aus"
+          }
+        }
+      }
+    },
+    "Step by Step": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritt für Schritt"
+          }
+        }
+      }
+    },
+    "That alone can make one side louder. Save your EQ to the headphones again, then listen once more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon das kann eine Seite lauter machen. Speichere deinen EQ noch einmal auf den Kopfhörern und hör dann erneut."
+          }
+        }
+      }
+    },
+    "That can make one side louder with bass. You can finish it on the Bass Fix page in the settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das kann eine Seite bei Bass lauter machen. Du kannst es auf der Bass-Fix-Seite in den Einstellungen abschließen."
+          }
+        }
+      }
+    },
+    "The Balance Is the Reason": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es liegt an der Balance"
+          }
+        }
+      }
+    },
+    "The Bass Fix Is Only on One Side": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bass Fix ist nur auf einer Seite"
+          }
+        }
+      }
+    },
+    "The Bass Sounds Odd": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bass klingt komisch"
+          }
+        }
+      }
+    },
+    "The Battery Drains Fast": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Akku ist schnell leer"
+          }
+        }
+      }
+    },
+    "The Crown Turns the Wrong Way": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Krone dreht falsch herum"
+          }
+        }
+      }
+    },
+    "The Ear Cups Hold Different EQs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Muscheln haben verschiedene EQs"
+          }
+        }
+      }
+    },
+    "The Left Ear Cup Is Quieter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die linke Muschel ist leiser"
+          }
+        }
+      }
+    },
+    "The Left Ear Cup Is Silent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die linke Muschel ist stumm"
+          }
+        }
+      }
+    },
+    "The Max V3 TB holds loud bass back by itself. Then the bass pumps or gets weaker as you turn it up. Clean Bass keeps your EQs below that point.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Max V3 TB bremst lauten Bass von selbst. Dann pumpt er oder wird schwächer, je lauter du machst. „Sauberer Bass“ hält deine EQs unter dieser Grenze."
+          }
+        }
+      }
+    },
+    "The Other Ear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am anderen Ohr"
+          }
+        }
+      }
+    },
+    "The Right Ear Cup Is Quieter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die rechte Muschel ist leiser"
+          }
+        }
+      }
+    },
+    "The Right Ear Cup Is Silent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die rechte Muschel ist stumm"
+          }
+        }
+      }
+    },
+    "The Same Ear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am selben Ohr"
+          }
+        }
+      }
+    },
+    "The Same There": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dort genauso"
+          }
+        }
+      }
+    },
+    "The answers do not point to one reason. Restart the headphones in the case, check the fit and try again another time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antworten deuten nicht auf einen bestimmten Grund. Starte die Kopfhörer im Case neu, prüfe den Sitz und versuch es ein andermal noch einmal."
+          }
+        }
+      }
+    },
+    "The button does nothing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Taste macht nichts"
+          }
+        }
+      }
+    },
+    "The headphones play fine elsewhere. Disconnect and connect them again, and restart the device if that does not help.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woanders spielen die Kopfhörer richtig. Trenne und verbinde sie neu, und starte das Gerät neu, falls das nicht hilft."
+          }
+        }
+      }
+    },
+    "The headphones store the direction themselves. FlyEQ shows it under More from the Earbuds, but cannot change it yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Richtung ist in den Kopfhörern gespeichert. FlyEQ zeigt sie unter „Mehr von den Earbuds“, kann sie aber noch nicht ändern."
+          }
+        }
+      }
+    },
+    "The magnets do not always catch. Take them out, lay them in flat and close the flap again. Often it works a moment later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Magnete greifen nicht immer. Nimm sie heraus, leg sie flach hinein und schließ die Klappe noch einmal. Oft klappt es kurz darauf."
+          }
+        }
+      }
+    },
+    "The quieter side stayed at the same ear. Check the fit there: glasses, hair and a cushion that does not lie close take away a lot. If it stays with every pair of headphones, have your ear looked at.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die leisere Seite blieb am selben Ohr. Prüfe dort den Sitz: Brille, Haare und ein Polster, das nicht anliegt, machen viel aus. Ist es mit allen Kopfhörern so, lass dein Ohr untersuchen."
+          }
+        }
+      }
+    },
+    "The reset does not work every time. Let them rest in the case for a good while, then try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Reset klappt nicht jedes Mal. Lass sie eine ganze Weile im Case ruhen und versuch es dann noch einmal."
+          }
+        }
+      }
+    },
+    "The same": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleich"
+          }
+        }
+      }
+    },
+    "The sound does not go to Bluetooth headphones right now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton geht gerade nicht auf Bluetooth-Kopfhörer."
+          }
+        }
+      }
+    },
+    "These are tips, not a repair. Some things are a defect no app can fix.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das sind Tipps, keine Reparatur. Manches ist ein Defekt, den keine App beheben kann."
+          }
+        }
+      }
+    },
+    "They Do Not Charge or Turn On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie laden nicht oder gehen nicht an"
+          }
+        }
+      }
+    },
+    "They Do Not Connect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie verbinden sich nicht"
+          }
+        }
+      }
+    },
+    "They Jump Between Devices": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie springen zwischen Geräten"
+          }
+        }
+      }
+    },
+    "They Stay On in the Case": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Case bleiben sie an"
+          }
+        }
+      }
+    },
+    "They cannot be switched off any other way. Only after a good while in the case do they seem to be really off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anders lassen sie sich nicht ausschalten. Erst nach einer ganzen Weile im Case scheinen sie wirklich aus zu sein."
+          }
+        }
+      }
+    },
+    "They start again and connect by themselves. After a firmware update they sometimes ignore buttons, noise cancelling and wear detection until they have been in the case once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie starten neu und verbinden sich von selbst. Nach einem Firmware-Update ignorieren sie Tasten, ANC und Trageerkennung manchmal, bis sie einmal im Case lagen."
+          }
+        }
+      }
+    },
+    "They won't connect to my iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie verbinden sich nicht mit meinem iPhone"
+          }
+        }
+      }
+    },
+    "This order helped when the iPhone kept refusing them while the Mac still connected. Why it happens is unknown.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Reihenfolge half, als das iPhone sie immer wieder ablehnte, der Mac aber noch verband. Warum das passiert, ist nicht bekannt."
+          }
+        }
+      }
+    },
+    "Three short tones again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder drei kurze Töne."
+          }
+        }
+      }
+    },
+    "Three short tones.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drei kurze Töne."
+          }
+        }
+      }
+    },
+    "Time Is Up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit ist um"
+          }
+        }
+      }
+    },
+    "Too Quiet or No Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu leise oder kein Ton"
+          }
+        }
+      }
+    },
+    "Too Shrill, Too Dull": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu schrill, zu dumpf"
+          }
+        }
+      }
+    },
+    "Try a quieter volume, or an EQ with less bass. If it only happens when loud, that limit is the likely reason.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probiere es leiser oder mit einem EQ mit weniger Bass. Passiert es nur, wenn es laut ist, liegt es wahrscheinlich an dieser Grenze."
+          }
+        }
+      }
+    },
+    "Try another cable, another charger and the other way round. Leave them plugged in for half an hour if they were completely empty.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probiere ein anderes Kabel, ein anderes Netzteil und den Stecker andersherum. Waren sie ganz leer, lass sie eine halbe Stunde angesteckt."
+          }
+        }
+      }
+    },
+    "Turn Off Bluetooth on the Mac": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth am Mac ausschalten"
+          }
+        }
+      }
+    },
+    "Turn Them Around": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umdrehen"
+          }
+        }
+      }
+    },
+    "Turn its Bluetooth on again and wait a moment. It often connects by itself, or asks first. Do not remove them from one of the devices afterwards: iCloud passes that on to the others.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte sein Bluetooth wieder ein und warte kurz. Oft verbindet er sich von selbst oder fragt vorher. Entferne sie danach auf keinem der Geräte: iCloud gibt das an die anderen weiter."
+          }
+        }
+      }
+    },
+    "Turn off Bluetooth on every other device for a moment. If it stops then, two devices are in each other's way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte Bluetooth an allen anderen Geräten kurz aus. Hört es dann auf, kommen sich zwei Geräte in die Quere."
+          }
+        }
+      }
+    },
+    "Turn off Bluetooth on the device you are not using. That is the only sure way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte Bluetooth an dem Gerät aus, das du gerade nicht benutzt. Nur das hilft sicher."
+          }
+        }
+      }
+    },
+    "Video apps usually balance the delay, games do not. Bluetooth always has some.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video-Apps gleichen die Verzögerung meist aus, Spiele nicht. Ganz ohne geht es mit Bluetooth nie."
+          }
+        }
+      }
+    },
+    "Wear detection pauses when it thinks you took them off. Turn it off as a test, in the settings under Playback.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Trageerkennung hält die Musik an, wenn sie glaubt, du hättest sie abgenommen. Schalte sie zum Test aus, in den Einstellungen unter „Wiedergabe“."
+          }
+        }
+      }
+    },
+    "What Is Wrong?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was stimmt nicht?"
+          }
+        }
+      }
+    },
+    "What both ear cups have stored": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was beide Muscheln gespeichert haben"
+          }
+        }
+      }
+    },
+    "What is wrong?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was stimmt nicht?"
+          }
+        }
+      }
+    },
+    "When a button, noise cancelling or wear detection stops reacting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn Taste, ANC oder Trageerkennung nicht mehr reagieren"
+          }
+        }
+      }
+    },
+    "When bass or noise cancelling seems weak": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn Bass oder ANC schwach wirken"
+          }
+        }
+      }
+    },
+    "When one of them refuses to connect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn sich eines nicht mehr verbindet"
+          }
+        }
+      }
+    },
+    "When pairing fails again and again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn das Koppeln immer wieder scheitert"
+          }
+        }
+      }
+    },
+    "Where Do You Hear It?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo hörst du es?"
+          }
+        }
+      }
+    },
+    "Which Side Is Louder?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Seite ist lauter?"
+          }
+        }
+      }
+    },
+    "You Can Let Go": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst loslassen"
+          }
+        }
+      }
+    },
+    "You can connect them in the Bluetooth settings all the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Bluetooth-Einstellungen kannst du sie trotzdem verbinden."
+          }
+        }
+      }
+    },
+    "Your EQs are kept in FlyEQ either way. Open the equalizer and choose it again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine EQs bleiben in FlyEQ auf jeden Fall erhalten. Öffne den Equalizer und wähle ihn noch einmal."
+          }
+        }
+      }
+    },
+    "iCloud and Firmware": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud und Firmware"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -88,6 +88,27 @@ public struct IssueLink: Sendable {
         return link(count)
     }
 
+    /// "Report a problem" on the help page. `words`: what was typed there, in a code block so nothing in it acts as Markdown.
+    public static func problem(_ words: String, earbuds: String, firmware: String?, app: String) -> IssueLink {
+        let said = String(words.replacingOccurrences(of: "`", with: "'").trimmingCharacters(in: .whitespacesAndNewlines).prefix(1_000))
+        let title = "Problem with \(earbuds)"
+        let body = """
+            **Earbuds:** \(earbuds)
+            **Firmware:** \(firmware ?? "–")
+            **App:** FlyEQ \(app)
+
+            What happens, and with which device (iPhone, Mac, Android)?
+
+            ```text
+            \(said)
+            ```
+
+            What did you try already?
+
+            """
+        return IssueLink(url: makeURL(title: title, body: body), title: title, body: body, shortened: false)
+    }
+
     static func makeURL(title: String, body: String) -> URL {
         URL(string: "\(newIssue.absoluteString)?title=\(encode(title))&body=\(encode(body))")!
     }

@@ -1,0 +1,887 @@
+{
+ "_comment": "HelpFinder: what owners type, and the topics that answer it; an empty list: not about the headphones. Most of it was written before the search was tuned the last time. The tests ask for rates, not for every single one.",
+ "cases": [
+  {
+   "text": "die höhen tun mir in den ohren weh",
+   "accepts": [
+    "tone"
+   ]
+  },
+  {
+   "text": "klingt irgendwie wie durch ne decke",
+   "accepts": [
+    "tone"
+   ]
+  },
+  {
+   "text": "voices sound harsh, any fix?",
+   "accepts": [
+    "tone"
+   ]
+  },
+  {
+   "text": "wenn ich laut mache fängt der bass an zu wabern",
+   "accepts": [
+    "oddBass"
+   ]
+  },
+  {
+   "text": "bass gets weaker the more i turn it up",
+   "accepts": [
+    "oddBass"
+   ]
+  },
+  {
+   "text": "bei basslastigen liedern scheppert es",
+   "accepts": [
+    "oddBass",
+    "noise"
+   ]
+  },
+  {
+   "text": "ich hör alles um mich rum obwohl anc an ist",
+   "accepts": [
+    "weakSeal"
+   ]
+  },
+  {
+   "text": "null bass, klingt mega dünn",
+   "accepts": [
+    "weakSeal",
+    "oddBass"
+   ]
+  },
+  {
+   "text": "noise cancelling barely does anything on the bus",
+   "accepts": [
+    "weakSeal"
+   ]
+  },
+  {
+   "text": "mit brille ist das anc fast weg",
+   "accepts": [
+    "weakSeal"
+   ]
+  },
+  {
+   "text": "links ist deutlich leiser als rechts",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "right cup went silent yesterday",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "hör nur noch auf einem ohr was",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "sound feels off center, more to the left",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "da ist so ein rauschen wenn nix läuft",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "weird static in transparency mode",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "es knackt ständig in der rechten muschel",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "selbst auf voller lautstärke zu leise",
+   "accepts": [
+    "quiet"
+   ]
+  },
+  {
+   "text": "connected but there's no sound coming out",
+   "accepts": [
+    "quiet"
+   ]
+  },
+  {
+   "text": "verbunden aber ich hör nix",
+   "accepts": [
+    "quiet"
+   ]
+  },
+  {
+   "text": "am telefon versteht mich keiner",
+   "accepts": [
+    "microphone"
+   ]
+  },
+  {
+   "text": "people say i sound like im underwater",
+   "accepts": [
+    "microphone"
+   ]
+  },
+  {
+   "text": "siri hört mich nicht",
+   "accepts": [
+    "microphone"
+   ]
+  },
+  {
+   "text": "bei youtube sind die lippen nicht synchron",
+   "accepts": [
+    "delay"
+   ]
+  },
+  {
+   "text": "huge lag when gaming",
+   "accepts": [
+    "delay"
+   ]
+  },
+  {
+   "text": "mein iphone findet die max nicht mehr",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "keeps saying connection unsuccessful",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "am mac gehts aber am handy nicht",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "kriege sie nicht mit meinem neuen handy verbunden",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "musik setzt alle paar minuten kurz aus",
+   "accepts": [
+    "dropouts"
+   ]
+  },
+  {
+   "text": "they disconnect randomly while walking",
+   "accepts": [
+    "dropouts"
+   ]
+  },
+  {
+   "text": "verbindung bricht dauernd ab",
+   "accepts": [
+    "dropouts"
+   ]
+  },
+  {
+   "text": "springen immer aufs macbook wenn ich am handy musik höre",
+   "accepts": [
+    "switching"
+   ]
+  },
+  {
+   "text": "how do i stop them from jumping to my ipad",
+   "accepts": [
+    "switching"
+   ]
+  },
+  {
+   "text": "da kommt kein fenster mehr hoch wenn ich sie rausnehme",
+   "accepts": [
+    "popup"
+   ]
+  },
+  {
+   "text": "no animation on my iphone when i take them out of the case",
+   "accepts": [
+    "popup"
+   ]
+  },
+  {
+   "text": "gibts die auch mit icloud pairing",
+   "accepts": [
+    "iCloud"
+   ]
+  },
+  {
+   "text": "should i update the firmware",
+   "accepts": [
+    "iCloud"
+   ]
+  },
+  {
+   "text": "sie tauchen auf meinem ipad nicht automatisch auf",
+   "accepts": [
+    "iCloud"
+   ]
+  },
+  {
+   "text": "knopf oben reagiert null",
+   "accepts": [
+    "deadButtons"
+   ]
+  },
+  {
+   "text": "pressing the crown does nothing",
+   "accepts": [
+    "deadButtons"
+   ]
+  },
+  {
+   "text": "musik geht nicht mehr aus wenn ich sie abnehme",
+   "accepts": [
+    "deadButtons",
+    "pausing"
+   ]
+  },
+  {
+   "text": "lauter und leiser ist vertauscht am rädchen",
+   "accepts": [
+    "crownDirection"
+   ]
+  },
+  {
+   "text": "volume wheel is backwards",
+   "accepts": [
+    "crownDirection"
+   ]
+  },
+  {
+   "text": "musik stoppt von alleine",
+   "accepts": [
+    "pausing"
+   ]
+  },
+  {
+   "text": "keeps pausing whenever i move my head",
+   "accepts": [
+    "pausing"
+   ]
+  },
+  {
+   "text": "akku ist nach 5 stunden leer",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "battery drops 20 percent an hour",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "über nacht verlieren sie die hälfte vom akku",
+   "accepts": [
+    "battery",
+    "sleep"
+   ]
+  },
+  {
+   "text": "laden nicht mehr trotz kabel",
+   "accepts": [
+    "charging"
+   ]
+  },
+  {
+   "text": "won't turn on at all, no light",
+   "accepts": [
+    "charging"
+   ]
+  },
+  {
+   "text": "lampe leuchtet nicht wenn ich sie anstecke",
+   "accepts": [
+    "charging"
+   ]
+  },
+  {
+   "text": "im case bleiben sie mit dem handy verbunden",
+   "accepts": [
+    "sleep"
+   ]
+  },
+  {
+   "text": "how do i turn them off completely",
+   "accepts": [
+    "sleep"
+   ]
+  },
+  {
+   "text": "smart case macht sie nicht aus",
+   "accepts": [
+    "sleep"
+   ]
+  },
+  {
+   "text": "mein eq ist nach dem neustart weg",
+   "accepts": [
+    "eqGone"
+   ]
+  },
+  {
+   "text": "custom eq resets every time i put them away",
+   "accepts": [
+    "eqGone"
+   ]
+  },
+  {
+   "text": "einstellungen sind plötzlich wieder standard",
+   "accepts": [
+    "eqGone"
+   ]
+  },
+  {
+   "text": "rechte seite fällt immer wieder aus",
+   "accepts": [
+    "oneSide",
+    "dropouts"
+   ]
+  },
+  {
+   "text": "auf einmal kein ton mehr",
+   "accepts": [
+    "quiet"
+   ]
+  },
+  {
+   "text": "not working on one side",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "Won't connect despite showing up in my Bluetooth devices",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "connectivity issue and no audio",
+   "accepts": [
+    "pairing",
+    "dropouts"
+   ]
+  },
+  {
+   "text": "Transparency only working on left ear",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "noise cancelling only works in one cup",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "only playing in one ear",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "one ear louder than the other",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "anc unbalanced",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "sound imbalance",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "static in left ear cup when it's pressed or moved",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "left is quieter than the right",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "one ear switching off when moving",
+   "accepts": [
+    "oneSide",
+    "dropouts"
+   ]
+  },
+  {
+   "text": "severe battery drain",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "sudden rapid battery drain",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "battery draining to 1% overnight",
+   "accepts": [
+    "battery",
+    "sleep"
+   ]
+  },
+  {
+   "text": "smart case issue",
+   "accepts": [
+    "sleep"
+   ]
+  },
+  {
+   "text": "unresponsive when taken out of the case",
+   "accepts": [
+    "deadButtons"
+   ]
+  },
+  {
+   "text": "static sound / crackling sound",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "loud bass and hum with anc",
+   "accepts": [
+    "noise",
+    "oddBass"
+   ]
+  },
+  {
+   "text": "high frequency squeaking and static popping",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "very loud hissing sound",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "rattling sound?",
+   "accepts": [
+    "noise",
+    "oddBass"
+   ]
+  },
+  {
+   "text": "loud crack and then it disconnects",
+   "accepts": [
+    "noise",
+    "dropouts"
+   ]
+  },
+  {
+   "text": "the buttons and knob don't do anything",
+   "accepts": [
+    "deadButtons"
+   ]
+  },
+  {
+   "text": "they only sync to one device, moving from my iphone to ipad requires resyncing",
+   "accepts": [
+    "switching"
+   ]
+  },
+  {
+   "text": "the headphones disconnect from the device you paired them with and connect to nearby devices",
+   "accepts": [
+    "switching"
+   ]
+  },
+  {
+   "text": "the left side feels like the higher frequencies are rounded off",
+   "accepts": [
+    "tone"
+   ]
+  },
+  {
+   "text": "worked great for about 4 weeks then one side quit working",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "the headset could not be paired with anything",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "It shows up in the Bluetooth list, but pairing fails",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "switching between devices does not work. Need to forget and repair the device each time to switch from Mac to iPhone",
+   "accepts": [
+    "switching"
+   ]
+  },
+  {
+   "text": "No pop up on iPhone even when enabled",
+   "accepts": [
+    "popup"
+   ]
+  },
+  {
+   "text": "A noticeable hiss/buzz is audible when nothing is playing",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "Dictation on the iPhone stops after about 12 seconds",
+   "accepts": [
+    "microphone"
+   ]
+  },
+  {
+   "text": "remain connected after closing the case",
+   "accepts": [
+    "sleep"
+   ]
+  },
+  {
+   "text": "battery degradation",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "delay in audio output",
+   "accepts": [
+    "delay"
+   ]
+  },
+  {
+   "text": "controls are unresponsive",
+   "accepts": [
+    "deadButtons"
+   ]
+  },
+  {
+   "text": "not showing up in the Bluetooth settings. What can I do?",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "Why does the battery drain so quickly, and how can I fix it?",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "I'm experiencing audio lag during video playback",
+   "accepts": [
+    "delay"
+   ]
+  },
+  {
+   "text": "having trouble connecting to my Android device",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "it isn't charging",
+   "accepts": [
+    "charging"
+   ]
+  },
+  {
+   "text": "won't turn on",
+   "accepts": [
+    "charging"
+   ]
+  },
+  {
+   "text": "poor microphone quality",
+   "accepts": [
+    "microphone"
+   ]
+  },
+  {
+   "text": "stopped working correctly after a firmware update",
+   "accepts": [
+    "iCloud"
+   ]
+  },
+  {
+   "text": "how to reset pairing",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "track lost headphones using Find My iPhone",
+   "accepts": [
+    "iCloud"
+   ]
+  },
+  {
+   "text": "it connects to iOS 27 stably, but on Mac it does not",
+   "accepts": [
+    "pairing",
+    "switching"
+   ]
+  },
+  {
+   "text": "Short, high chirps in a quiet room",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "funktioniert nur auf einer Seite",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "Ton ist manchmal nur von der linken Seite",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "verlieren manchmal die Verbindung und spielen dann nur auf der linken Seite",
+   "accepts": [
+    "dropouts",
+    "oneSide"
+   ]
+  },
+  {
+   "text": "links ist auf einmal leiser als rechts",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "spielt sehr leise trotz voller Lautstärke",
+   "accepts": [
+    "quiet",
+    "oneSide"
+   ]
+  },
+  {
+   "text": "Einseitiger Ton nach kurzer Zeit",
+   "accepts": [
+    "oneSide"
+   ]
+  },
+  {
+   "text": "rauschen auf einer Seite",
+   "accepts": [
+    "noise"
+   ]
+  },
+  {
+   "text": "verzerren sehr stark",
+   "accepts": [
+    "noise",
+    "oddBass"
+   ]
+  },
+  {
+   "text": "Knöpfe reagieren nicht",
+   "accepts": [
+    "deadButtons"
+   ]
+  },
+  {
+   "text": "Akku Entladung",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "disconnecten die ganze Zeit",
+   "accepts": [
+    "dropouts"
+   ]
+  },
+  {
+   "text": "Akku schnell leer",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "lädt nicht",
+   "accepts": [
+    "charging"
+   ]
+  },
+  {
+   "text": "entladen sich schnell",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "müssen täglich neu gekoppelt werden",
+   "accepts": [
+    "pairing"
+   ]
+  },
+  {
+   "text": "lassen sich nicht mehr zurücksetzen",
+   "accepts": [
+    "pairing",
+    "deadButtons"
+   ]
+  },
+  {
+   "text": "rechts geht sehr schnell leer",
+   "accepts": [
+    "battery"
+   ]
+  },
+  {
+   "text": "enttäuschend",
+   "accepts": []
+  },
+  {
+   "text": "hallo",
+   "accepts": []
+  },
+  {
+   "text": "thanks a lot",
+   "accepts": []
+  },
+  {
+   "text": "wie spät ist es",
+   "accepts": []
+  },
+  {
+   "text": "the kitchen sink is leaking",
+   "accepts": []
+  },
+  {
+   "text": "mein auto springt nicht an",
+   "accepts": []
+  },
+  {
+   "text": "can you recommend a good movie",
+   "accepts": []
+  },
+  {
+   "text": "rezept für pfannkuchen",
+   "accepts": []
+  },
+  {
+   "text": "the baby is crying",
+   "accepts": []
+  },
+  {
+   "text": "ich brauche urlaub",
+   "accepts": []
+  },
+  {
+   "text": "what's the meaning of life",
+   "accepts": []
+  },
+  {
+   "text": "der kühlschrank brummt",
+   "accepts": []
+  },
+  {
+   "text": "how old are you",
+   "accepts": []
+  },
+  {
+   "text": "wer hat an der uhr gedreht",
+   "accepts": []
+  },
+  {
+   "text": "my laptop screen is cracked",
+   "accepts": []
+  },
+  {
+   "text": "wie lerne ich spanisch",
+   "accepts": []
+  },
+  {
+   "text": "book me a flight to rome",
+   "accepts": []
+  },
+  {
+   "text": "der nachbar ist nervig",
+   "accepts": []
+  },
+  {
+   "text": "great work, love it",
+   "accepts": []
+  },
+  {
+   "text": "lorem ipsum dolor",
+   "accepts": []
+  },
+  {
+   "text": "wo kann ich die kopfhörer kaufen",
+   "accepts": []
+  },
+  {
+   "text": "which color looks best",
+   "accepts": []
+  },
+  {
+   "text": "mein zahn tut weh",
+   "accepts": []
+  },
+  {
+   "text": "best pizza in town",
+   "accepts": []
+  },
+  {
+   "text": "wie heißt der bundeskanzler",
+   "accepts": []
+  },
+  {
+   "text": "translate this to german",
+   "accepts": []
+  }
+ ]
+}

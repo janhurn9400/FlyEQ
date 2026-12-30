@@ -111,11 +111,13 @@ struct CaseScene: Equatable {
     }
 }
 
-/// The way into the case, picture by picture. Not a `ModelCanvas`: on the Mac nothing drawn straight to the screen by Metal
+/// A scene, picture by picture. Not a `ModelCanvas`: on the Mac nothing drawn straight to the screen by Metal
 /// shows up inside a sheet (macOS 27.2; the pictures are dropped, `presentedTime` stays 0).
-struct CasePicture: View {
-    let scene: CaseScene
+struct ScenePicture: View {
+    let subject: ModelRenderer.Subject
     let side: CGFloat
+
+    init(_ subject: ModelRenderer.Subject, side: CGFloat) { self.subject = subject; self.side = side }
 
     @Environment(\.displayScale) private var scale
     @State private var painter = Painter()
@@ -125,29 +127,29 @@ struct CasePicture: View {
             if let image = painter.image { Image(decorative: image, scale: scale) }
         }
         .frame(width: side, height: side)
-        .onChange(of: scene, initial: true) { paint() }
+        .onChange(of: subject, initial: true) { paint() }
         .onChange(of: side) { paint() }
     }
 
     private func paint() {
-        painter.paint(scene, pixels: Int(side * scale), line: ModelRenderer.line(BudsModel(part: .headphones), height: side * 282 / CGFloat(CaseScene.frame)))
+        painter.paint(subject, pixels: Int(side * scale), line: ModelRenderer.line(BudsModel(part: .headphones), height: side * 282 / CGFloat(CaseScene.frame)))
     }
 
     /// One picture at a time; what comes in meanwhile replaces what waits.
     @MainActor @Observable final class Painter {
         private(set) var image: CGImage?
-        @ObservationIgnored private var next: (scene: CaseScene, pixels: Int, line: Float)?
+        @ObservationIgnored private var next: (subject: ModelRenderer.Subject, pixels: Int, line: Float)?
         @ObservationIgnored private var paints = false
 
-        func paint(_ scene: CaseScene, pixels: Int, line: Float) {
+        func paint(_ subject: ModelRenderer.Subject, pixels: Int, line: Float) {
             guard pixels > 0 else { return }
-            next = (scene, pixels, line)
+            next = (subject, pixels, line)
             guard !paints else { return }
             paints = true
             Task {
                 while let now = next {
                     next = nil
-                    if let new = await ModelRenderer.shared?.picture(.scene(now.scene), pixels: now.pixels, line: now.line) { image = new }
+                    if let new = await ModelRenderer.shared?.picture(now.subject, pixels: now.pixels, line: now.line) { image = new }
                 }
                 paints = false
             }

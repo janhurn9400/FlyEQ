@@ -943,10 +943,20 @@ final class AppModel {
     /// The limiter's raw data from both cups, for the byte view (read only).
     /// Not right in the middle of other commands, and asked for again when an answer is missing.
     func readLimiterData(onRetry: (Error?) -> Void = { _ in }) async throws -> MusicLimiterReading {
+        await waitForCommands()
+        return try await session.readMusicLimiterBothCups(attempts: 3, onRetry: onRetry)
+    }
+
+    /// Compares what both ear cups have stored (read only), after whatever else is being sent.
+    func compareSides(onFound: (SidesReport) -> Void) async throws -> SidesReport {
+        await waitForCommands()
+        return try await session.compareSides(onFound: onFound)
+    }
+
+    private func waitForCommands() async {
         for _ in 0..<150 where isReady && (startupReads > 0 || isSendingCommands) {
             try? await Task.sleep(for: .milliseconds(100))
         }
-        return try await session.readMusicLimiterBothCups(attempts: 3, onRetry: onRetry)
     }
 
     /// How much quieter this EQ plays because of Clean Bass (≤ 0; 0 when it needs nothing or its base is unknown).

@@ -306,6 +306,9 @@ struct BudsSettingsView: View {
                         page("More from the Earbuds", symbol: "list.bullet.rectangle") { ExtraSettingsSections() }
                     }
                 }
+                if HelpView.isShown(model) {
+                    NavigationLink { HelpView() } label: { SettingsIconLabel(title: "Help", symbol: "questionmark.circle.fill") }
+                }
                 page("About These Earbuds", symbol: "info.circle") { infoSection }
             } header: {
                 Text("Earbuds")
@@ -337,6 +340,11 @@ struct BudsSettingsView: View {
                         HeadphonesColorEntry()
                         BassFixEntry()
                     }
+                }
+            }
+            if pane == nil || pane == .earbuds, HelpView.isShown(model) {
+                Section {
+                    LabeledContent("Guides and tips for your headphones") { Button("Open Help") { MenuBarController.shared?.showHelp() } }
                 }
             }
             if pane == nil || pane == .earbuds, model.viewsOtherThanConnected {

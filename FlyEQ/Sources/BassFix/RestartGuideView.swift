@@ -105,7 +105,7 @@ struct RestartGuideView: View {
             let side = min(g.size.width, g.size.height)
             Animated(animatableData: AnimatablePair(way, alone)) { at in
                 let scene = CaseScene(color: color, way: at.first, alone: at.second)
-                CasePicture(scene: scene, side: side).mask { edges(scene.fade) }
+                ScenePicture(.scene(scene), side: side).mask { SoftEdges(height: scene.fade) }
             }
             // Only here, not `withAnimation`: else whatever moves on the page meanwhile, like the buttons, takes just as long.
             .animation(clock, value: [way, alone])
@@ -114,13 +114,6 @@ struct RestartGuideView: View {
         }
         .frame(minHeight: 160, maxHeight: 300)
         .accessibilityHidden(true)
-    }
-
-    /// What comes from above and below appears out of nothing instead of being cut off at the edge.
-    private func edges(_ height: Double) -> LinearGradient {
-        let soft = (0...6).map { i in let t = Double(i) / 6; return (at: t * height, color: Color.black.opacity(t * t * (3 - 2 * t))) }
-        return LinearGradient(stops: soft.map { .init(color: $0.color, location: $0.at) } + soft.reversed().map { .init(color: $0.color, location: 1 - $0.at) },
-                              startPoint: .top, endPoint: .bottom)
     }
 
     /// Shows once what to do and stays still on the last picture. One clock for all of it: the parts start softly by themselves, all of it

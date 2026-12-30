@@ -920,6 +920,25 @@ Static analysis with jadx, nothing executed. Confirms OpenHuilian and adds:
 - **Another product line in the same SDK:** "BIU" frames with head `0A`, 16-byte header (sequence, command `0x800x`, split, length, offset, CRC8-Maxim) for `metabuds_tws`, `MS7369`, `MS7771`. Not Huilian, irrelevant for FlyEQ.
 - **Product types (`C0 08`):** standard TWS devices of the 2nd/3rd generation, "pro", custom shapes and `yp3`; chip names include `TWS200`, `TWS200G`, `TWS206`.
 
+## Buttons of the Max V3 TB (maintainer's experience, 2026-12-30)
+
+Tried out on one Max V3 TB (firmware V310.6.25.13), written down because no manual says it. Nothing here is sent by FlyEQ; the
+help page (`FlyEQ/Sources/Help/HelpGuide.swift`) shows it.
+
+| What | How | What happens |
+|---|---|---|
+| Pairing mode | hold the noise button for about 5 s | the light at the bottom blinks green, the pairing signal is sent (seen over the air 2026-12-28) |
+| Reset | hold the crown and the noise button together for about 10 s | one hears them disconnect, all pairings are gone, they show up under their original name and start again; no factory reset of the settings as far as known. Does not work every time; after a good while in the case it did again (why is unknown) |
+| Restart | into the case, flap closed, then out again | the guide waits 20 s, which is chosen, not measured. The magnets do not always catch |
+
+The light is green (amber while charging), never white. One battery only; the soft case has none. From AirReps Studio and
+r/AirReps, not seen by us: after a firmware update they can believe they are still in their case and ignore the buttons, noise
+cancelling and wear detection until they have been in it once.
+
+**Comparing both ear cups** (`BudsSession.compareSides`, read only): the EQ keys named in `0xF234`, the firmware number `0xFC06` and
+the limiter `0xE106` are read from both cups with the approved reads and compared; a difference counts only after a second look. The
+maintainer's pair leaves `0xFC06` empty. A live EQ (`0x0E03`) that reached only one cup cannot be seen this way.
+
 ## Pop-up signal over Bluetooth LE (2026-12-29)
 
 What makes the battery pop-up appear on an iPhone: a proximity pairing advertisement, manufacturer data of company
