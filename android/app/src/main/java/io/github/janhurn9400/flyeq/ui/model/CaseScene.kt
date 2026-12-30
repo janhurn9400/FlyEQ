@@ -65,7 +65,7 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val alone: Float =
         val lean = 1 - step(0.42f, 0.883f, near)
         val phones = BudsModel(BudsModel.Shape.HEADPHONES, color = color)
         val cover = BudsModel(BudsModel.Shape.SMART_CASE, color = color)
-        // One slow swing until it nearly faces the viewer, a little from above.
+        // One slow swing until it faces the viewer, a little from above.
         val rest = (1 - way).coerceAtLeast(0f).pow(1.6f)
         val view = times(turn(ABOVE * step(0f, 1f), 1f, 0f, 0f), turn(26 + (SIDE - 26) * (1 - rest), 0f, 1f, 0f))
 
@@ -122,9 +122,9 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val alone: Float =
         private val HINGE = floatArrayOf(-113f, 17f, 0f)
         private const val LEAN = 0.4962f
         /** How the closed case is seen: degrees from the side and from above, how much larger it has become, and from where on the way it grows. */
-        private const val SIDE = -5f
-        private const val ABOVE = -15f
-        private const val GROWS = 1.16f
+        private const val SIDE = 0f
+        private const val ABOVE = -9f
+        private const val GROWS = 1.2f
         private const val GROWS_FROM = 0.4f
         /** The base of the flap on the back of the case. */
         private val BASE = floatArrayOf(0f, 21f, -56.2f)

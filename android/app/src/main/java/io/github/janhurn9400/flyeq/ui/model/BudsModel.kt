@@ -81,16 +81,16 @@ private class Tones(val cup: Int, val cushion: Int, val opening: Int, val band: 
 internal val HeadsetColor.cup get() = androidx.compose.ui.graphics.Color(0xFF000000 or tones.cup.toLong())
 
 private val HeadsetColor.tones get() = when (this) {
-    HeadsetColor.SPACE_GRAY -> Tones(0x565656, 0x272827, 0x0E0E0E, 0x383838, 0x2F302D)
-    HeadsetColor.SILVER -> Tones(0xD8DBDA, 0xA4A7A6, 0x545756, 0xC7C8C3, 0xB9BAB4)
-    HeadsetColor.GREEN -> Tones(0xB5C7B1, 0x6F776A, 0x1A2016, 0xCED4C9, 0xC8CEC1)
-    HeadsetColor.SKY_BLUE -> Tones(0xA9BAC9, 0x52616D, 0x10212E, 0x2B495D, 0x2D4355)
-    HeadsetColor.PINK -> Tones(0xE5BFB3, 0xAD615A, 0x571E19, 0xC23D32, 0x903733)
+    HeadsetColor.SPACE_GRAY -> Tones(0x666467, 0x2F3031, 0x0E0E0E, 0x484846, 0x3E3F3C)
+    HeadsetColor.SILVER -> Tones(0xDEDFDF, 0xD2D3D3, 0x7C7F7E, 0xEEEDEB, 0xDEDDDB)
+    HeadsetColor.GREEN -> Tones(0xBFD0BB, 0x8A9080, 0x1F261B, 0xE3E9DF, 0xD9DFD3)
+    HeadsetColor.SKY_BLUE -> Tones(0xB0C1D3, 0x6A7A8E, 0x12263A, 0x30506B, 0x36536C)
+    HeadsetColor.PINK -> Tones(0xE6C3BC, 0xCC736B, 0x6A2520, 0xDA4E45, 0xAD443F)
     HeadsetColor.MIDNIGHT -> Tones(0x4C5258, 0x393B41, 0x14161B, 0x37393D, 0x4F5053)
-    HeadsetColor.STARLIGHT -> Tones(0xDCD3C9, 0xD0C3B4, 0x766C64, 0xEFE8E0, 0xD6CCC0)
+    HeadsetColor.STARLIGHT -> Tones(0xDCD3C9, 0xD8CCBF, 0x766C64, 0xEFE8E0, 0xDED5CB)
     HeadsetColor.BLUE -> Tones(0xB0C4CA, 0x5F757F, 0x172129, 0x6E7E8A, 0x616D76)
     HeadsetColor.ORANGE -> Tones(0xE0B198, 0xF2B298, 0x8D3B17, 0xFBC1A5, 0xE2AA91)
-    HeadsetColor.PURPLE -> Tones(0xCDC6D4, 0xA9A2BD, 0x39354C, 0xDDD9E1, 0xD5CED7)
+    HeadsetColor.PURPLE -> Tones(0xCDC6D4, 0xB2ABC5, 0x39354C, 0xDDD9E1, 0xD8D1DA)
 }
 
 /** The part of the drawing that lies in the model's place; it stands out over it on all sides, as turning needs more room. */

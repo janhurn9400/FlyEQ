@@ -11,7 +11,8 @@ light, the sheen, the outline and the knit are computed in our own shaders.
 
 What we did take from outside are proportions and colors. The replicas FlyEQ controls look like Apple's products, and so do the models,
 on purpose: people should recognise the pair in their hand. To get the shapes right we laid our drawing over Apple's public product
-videos and pictures and adjusted our numbers until the outlines matched, and we measured the colors of the headphones there. Those files
+videos and pictures and adjusted our numbers until the outlines matched, and we measured the colors of the headphones there, on surfaces in the light: in
+dark videos a white cushion comes out gray. Those files
 were only a measure and stay out of the repo.
 
 The result is a drawing, not a replica:
@@ -31,6 +32,8 @@ product photos and the preview pictures of a 3D model on sale. A downloaded mode
 ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 
 - **Hinge.** The ear cups are not scaled: they turn 90° around their own length axis, through the point where the metal rod ends in them.
+- **Laid over a product photo.** Seen from the front, the case's outline and the headphones lie on the outline in public product photos. The rims
+  are smooth curves through a few points, and the seam keeps the same distance to the edge all the way round (`edgeline` in `smartcase.h`).
 - **Laid over the photos.** A small program (not kept here) worked out from the outline where the phone stood for eight of the photos and
   drew the model over them in the same perspective. Flap, rims, slots and rib were corrected until the outlines agreed, and the places of
   crown, button, port and microphone slots were read off the same way. The outlines are about 1 to 2.5 mm off on average.

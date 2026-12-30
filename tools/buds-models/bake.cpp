@@ -70,7 +70,7 @@ int main(){std::vector<std::thread> jobs;
   std::vector<std::pair<double,double>> O={{0,5.2},{20,7},{39,11},{57,19},{69.6,28},{79,36},{87,44},{93,52},{99.5,61},{105,69},{108.9,78},{112,86},{114.8,94},{117,102},{118.5,111},{119.6,119},{120.2,128},{120.4,132}};
   const int K=110;std::vector<double> L{0};for(size_t i=1;i<O.size();i++)L.push_back(L.back()+len(O[i].first-O[i-1].first,O[i].second-O[i-1].second));
   auto at=[&](double t){double s=std::clamp(t,0.,1.)*L.back();size_t i=1;while(i+1<L.size()&&L[i]<s)i++;double u=(s-L[i-1])/(L[i]-L[i-1]);return std::pair<double,double>{O[i-1].first+(O[i].first-O[i-1].first)*u,O[i-1].second+(O[i].second-O[i-1].second)*u};};
-  auto smooth=[&](double t){double x=0,y=0,w=0;for(int d=-6;d<=6;d++){double q=t+d*.012,e=exp(-d*d/12.);std::pair<double,double> p;if(q<0){p=at(-q);p.first=-p.first;}else if(q>1){auto e1=at(1),e2=at(2-q);p={2*e1.first-e2.first,2*e1.second-e2.second};}else p=at(q);x+=p.first*e;y+=p.second*e;w+=e;}return std::pair<double,double>{x/w,y/w};};
+  auto smooth=[&](double t){double x=0,y=0,w=0;for(int d=-6;d<=6;d++){double q=t+d*.018,e=exp(-d*d/12.);std::pair<double,double> p;if(q<0){p=at(-q);p.first=-p.first;}else if(q>1){auto e1=at(1),e2=at(2-q);p={2*e1.first-e2.first,2*e1.second-e2.second};}else p=at(q);x+=p.first*e;y+=p.second*e;w+=e;}return std::pair<double,double>{x/w,y/w};};
   auto tab=[](std::vector<std::pair<double,double>> v,double y){if(y<=v[0].first)return v[0].second;for(size_t i=1;i<v.size();i++)if(y<v[i].first){double t=(y-v[i-1].first)/(v[i].first-v[i-1].first);t=t*t*(3-2*t)*.5+t*.5;return v[i-1].second+(v[i].second-v[i-1].second)*t;}return v.back().second;};
   struct St{P3 c,n,t;double r,w,sag;};std::vector<St> st;for(int i=0;i<=K;i++){double t=double(i)/K;auto p=smooth(t),q=smooth(t+.004),o=smooth(t-.004);double dx=q.first-o.first,dy=q.second-o.second,l=len(dx,dy);dx/=l;dy/=l;P3 in{dy,-dx,0};in={-(dy),dx,0};double y=p.second,r=tab({{50,4.8},{78,7.4}},y);St s;s.n={-in.x,in.y,0};s.t={-dx,dy,0};s.c={-p.first+s.n.x*r,p.second-140+s.n.y*r,0};s.r=r;s.w=tab({{46,25.5},{54,23},{62,18.5},{70,9.5},{80,0}},y);s.sag=tab({{5,20},{44,12},{61,6.5},{71,0}},y);st.push_back(s);}
   for(int o=0;o<5;o++){auto q=st;for(int i=1;i<K;i++){auto m=[&](double St::*f){return(q[i-1].*f+2*q[i].*f+q[i+1].*f)/4;};double r=m(&St::r);st[i].c.x+=st[i].n.x*(r-st[i].r);st[i].c.y+=st[i].n.y*(r-st[i].r);st[i].r=r;st[i].w=m(&St::w);st[i].sag=m(&St::sag);}}
@@ -99,7 +99,7 @@ int main(){std::vector<std::thread> jobs;
   // Seams along the edges.
   auto seam=[&](Mesh&q,std::function<double(P3)> g,double from,double wide){split(q,[&](P3 p){return g(p)-from-wide;},9,0);split(q,[&](P3 p){return g(p)-from;},0,9);for(auto&v:q.v)if(v.part==9)v.part=1;};
   // The back goes on into the flap without one.
-  seam(m,[&](P3 p){return K.rim(p.x,p.y,p.z)+(p.z<-44?std::max(100-std::fabs(p.x),0.):0);},5,1);seam(m,[&](P3 p){return p.y<102?99.:K.slot(p.x,p.y,p.z)+std::max(std::fabs(p.z+20)-35,0.)*.9;},3.5,1);
+  auto brim=K.edgeline();seam(m,[&](P3 p){if(K.rim(p.x,p.y,p.z)>20)return 99.;double d=1e9;for(auto&e:brim)d=std::min(d,len(len(p.x-e.x,p.y-e.y),p.z-e.z));return d+(p.z<-44?std::max(100-std::fabs(p.x),0.):0);},4.5,1);seam(m,[&](P3 p){return p.y<102?99.:K.slot(p.x,p.y,p.z)+std::max(std::fabs(p.z+20)-35,0.)*.9;},3.5,1);
   m.solid=m.i.size();
   // The line around the rib on the back, and the fold along its middle.
   patch(m,[&](double x,double y,double z){return f(x,y,-40-z);},[&](P3 p){return P3{0,0,1};},{0,65,0},{0,0,1},{1,0,0},{0,1,0},pill(1.6,76,.8,0,false),2,0,0);

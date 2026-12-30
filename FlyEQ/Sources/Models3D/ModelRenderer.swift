@@ -223,9 +223,10 @@ struct ModelCanvas {
     @MainActor final class Painter: NSObject, MTKViewDelegate {
         var canvas: ModelCanvas
         private var isDrawn = false
-        /// One drawing at a time. The page's blur keeps the graphics card busy, and asking for the next surface too early would
-        /// stop the whole app until one is free. What was left out is made up for afterwards.
-        private var waits = false
+        /// The drawings on their way to the screen, two at most: one is not enough, it takes longer than a frame to get there and every
+        /// other one would be left out. With more, all three surfaces could be taken while the page's blur keeps the graphics card busy,
+        /// and asking for the next one would stop the whole app. What was left out is made up for afterwards.
+        private var underway: Set<Int> = []
         private var missed = false
         private var count = 0
 
@@ -233,14 +234,17 @@ struct ModelCanvas {
         func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
         func draw(in view: MTKView) {
-            guard !waits else { return missed = true }
+            guard underway.count < 2 else { return missed = true }
             count += 1
             let mine = count
-            waits = ModelRenderer.shared?.draw(canvas.subject, line: canvas.line, in: view) { [weak self, weak view] in
+            let draws = ModelRenderer.shared?.draw(canvas.subject, line: canvas.line, in: view) { [weak self, weak view] in
                 Task { @MainActor in self?.free(mine, view) }
             } ?? false
-            // A window nobody sees may never report back.
-            if waits { Task { [weak self, weak view] in try? await Task.sleep(for: .milliseconds(150)); self?.free(mine, view) } }
+            if draws {
+                underway.insert(mine)
+                // A window nobody sees may never report back.
+                Task { [weak self, weak view] in try? await Task.sleep(for: .milliseconds(150)); self?.free(mine, view) }
+            }
             if !isDrawn {
                 isDrawn = true
                 Task { canvas.drawn() }
@@ -248,8 +252,7 @@ struct ModelCanvas {
         }
 
         private func free(_ drawing: Int, _ view: MTKView?) {
-            guard waits, drawing == count else { return }
-            waits = false
+            guard underway.remove(drawing) != nil else { return }
             if missed, let view {
                 missed = false
                 ModelCanvas.redraw(view)

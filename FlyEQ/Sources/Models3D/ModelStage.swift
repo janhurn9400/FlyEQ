@@ -13,6 +13,10 @@ final class ModelStage {
         var way = 0.0
         /// Pulled away from the middle by a finger, in points.
         var pulled = CGSize.zero
+    }
+
+    /// In degrees, on top of how the model rests. On its own, so that turning concerns the model alone and not the page behind it.
+    struct Turn: Equatable {
         var yaw = 0.0
         var pitch = 0.0
     }
@@ -21,12 +25,14 @@ final class ModelStage {
     /// Its place on the page, in window coordinates.
     var home = CGRect.zero
     private(set) var place = Place()
+    private(set) var turned = Turn()
     private(set) var closing = false
     /// The finger that took the model from the page is still down.
     var held = false
     var turning = false
     /// As drawn last: a spring that is caught midway goes on from there.
     @ObservationIgnored var drawn = Place()
+    @ObservationIgnored var drawnTurn = Turn()
     @ObservationIgnored var still = false
     #if DEBUG
     /// Debug launch argument `-showModel`: the headphones or the pair go to the middle by themselves.
@@ -53,7 +59,9 @@ final class ModelStage {
         self.model = model
         self.home = home
         place = Place()
+        turned = Turn()
         drawn = place
+        drawnTurn = turned
         closing = false
         released = nil
         standing = false
@@ -71,20 +79,19 @@ final class ModelStage {
     /// Two fingers, in points.
     func turn(_ by: CGSize) {
         guard !closing, model != nil else { return }
-        var p = place
-        p.yaw = drawn.yaw + by.width * Self.degrees
+        var t = drawnTurn
+        t.yaw += by.width * Self.degrees
         // Upwards and downwards it only tips, ever harder towards the end.
-        p.pitch = min(max(drawn.pitch - by.height * Self.degrees * max(0, 1 - abs(drawn.pitch) / Self.tip), -Self.tip), Self.tip)
-        drawn.yaw = p.yaw
-        drawn.pitch = p.pitch
-        set(p)
+        t.pitch = min(max(t.pitch - by.height * Self.degrees * max(0, 1 - abs(t.pitch) / Self.tip), -Self.tip), Self.tip)
+        drawnTurn = t
+        atOnce { turned = t }
     }
 
     /// It turns on for a while, `speed` in points per second.
     func spin(_ speed: CGFloat) {
         guard !closing, !still, model != nil, abs(speed) > 60 else { return }
         // The curve begins with exactly this speed: 6 times the way in 1.6 s.
-        withAnimation(.timingCurve(0.1, 0.6, 0.2, 1, duration: 1.6)) { place.yaw += speed * Self.degrees * 1.6 / 6 }
+        withAnimation(.timingCurve(0.1, 0.6, 0.2, 1, duration: 1.6)) { turned.yaw += speed * Self.degrees * 1.6 / 6 }
     }
 
     /// One finger, in points.
@@ -93,13 +100,13 @@ final class ModelStage {
         var p = place
         p.pulled = CGSize(width: drawn.pulled.width + by.width, height: drawn.pulled.height + by.height)
         drawn.pulled = p.pulled
-        set(p)
+        atOnce { place = p }
     }
 
-    private func set(_ p: Place) {
+    private func atOnce(_ change: () -> Void) {
         var t = Transaction()
         t.disablesAnimations = true
-        withTransaction(t) { place = p }
+        withTransaction(t, change)
     }
 
     func recentre() {
@@ -118,7 +125,8 @@ final class ModelStage {
         released = cover
         withAnimation(still ? nil : .spring(duration: 0.5, bounce: 0.12), completionCriteria: .removed) {
             closing = true
-            place = Place(yaw: (drawn.yaw / 360).rounded() * 360)
+            place = Place()
+            turned = Turn(yaw: (drawnTurn.yaw / 360).rounded() * 360)
         } completion: {
             // The still picture is there again, and the model fades out over it: no jump, however small.
             self.standing = false
@@ -128,6 +136,7 @@ final class ModelStage {
                 self.turning = false
                 self.released = nil
                 self.place = Place()
+                self.turned = Turn()
             }
         }
     }
@@ -311,12 +320,8 @@ private struct StagedModel: View {
             let _ = { stage.drawn.pulled = CGSize(width: pulled.first, height: pulled.second) }()
             Animated(animatableData: place.way) { way in
                 let size = max(home.height + (height - home.height) * way, 1)
-                Animated(animatableData: AnimatablePair(place.yaw, place.pitch)) { turn in
-                    let _ = { stage.drawn.yaw = turn.first; stage.drawn.pitch = turn.second }()
-                    ModelCanvas(subject: .model(model, ModelPose(yaw: model.rest + turn.first, pitch: turn.second)),
-                                // As wide on the screen at every size, else it jumps when the still picture takes over.
-                                line: ModelRenderer.line(model, height: size), drawn: stage.arrived)
-                }
+                // As wide a line on the screen at every size, else it jumps when the still picture takes over.
+                TurningModel(stage: stage, model: model, line: ModelRenderer.line(model, height: size))
                 .frame(width: side, height: side)
                 // By the system, not in the drawing: size and place have to change in the same frame.
                 .scaleEffect(size / height)
@@ -332,6 +337,20 @@ private struct StagedModel: View {
         #else
         "Turn it with two fingers. Pull it away with one to put it back."
         #endif
+    }
+}
+
+/// The only view that follows the turning.
+private struct TurningModel: View {
+    let stage: ModelStage
+    let model: BudsModel
+    let line: Float
+
+    var body: some View {
+        Animated(animatableData: AnimatablePair(stage.turned.yaw, stage.turned.pitch)) { turn in
+            let _ = { stage.drawnTurn = .init(yaw: turn.first, pitch: turn.second) }()
+            ModelCanvas(subject: .model(model, ModelPose(yaw: model.rest + turn.first, pitch: turn.second)), line: line, drawn: stage.arrived)
+        }
     }
 }
 

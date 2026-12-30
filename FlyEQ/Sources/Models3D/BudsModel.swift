@@ -62,16 +62,16 @@ extension HeadsetColor {
 
     fileprivate var tones: Tones {
         switch self {
-        case .spaceGray: Tones(cup: 0x565656, cushion: 0x272827, opening: 0x0E0E0E, band: 0x383838, net: 0x2F302D)
-        case .silver: Tones(cup: 0xD8DBDA, cushion: 0xA4A7A6, opening: 0x545756, band: 0xC7C8C3, net: 0xB9BAB4)
-        case .green: Tones(cup: 0xB5C7B1, cushion: 0x6F776A, opening: 0x1A2016, band: 0xCED4C9, net: 0xC8CEC1)
-        case .skyBlue: Tones(cup: 0xA9BAC9, cushion: 0x52616D, opening: 0x10212E, band: 0x2B495D, net: 0x2D4355)
-        case .pink: Tones(cup: 0xE5BFB3, cushion: 0xAD615A, opening: 0x571E19, band: 0xC23D32, net: 0x903733)
+        case .spaceGray: Tones(cup: 0x666467, cushion: 0x2F3031, opening: 0x0E0E0E, band: 0x484846, net: 0x3E3F3C)
+        case .silver: Tones(cup: 0xDEDFDF, cushion: 0xD2D3D3, opening: 0x7C7F7E, band: 0xEEEDEB, net: 0xDEDDDB)
+        case .green: Tones(cup: 0xBFD0BB, cushion: 0x8A9080, opening: 0x1F261B, band: 0xE3E9DF, net: 0xD9DFD3)
+        case .skyBlue: Tones(cup: 0xB0C1D3, cushion: 0x6A7A8E, opening: 0x12263A, band: 0x30506B, net: 0x36536C)
+        case .pink: Tones(cup: 0xE6C3BC, cushion: 0xCC736B, opening: 0x6A2520, band: 0xDA4E45, net: 0xAD443F)
         case .midnight: Tones(cup: 0x4C5258, cushion: 0x393B41, opening: 0x14161B, band: 0x37393D, net: 0x4F5053)
-        case .starlight: Tones(cup: 0xDCD3C9, cushion: 0xD0C3B4, opening: 0x766C64, band: 0xEFE8E0, net: 0xD6CCC0)
+        case .starlight: Tones(cup: 0xDCD3C9, cushion: 0xD8CCBF, opening: 0x766C64, band: 0xEFE8E0, net: 0xDED5CB)
         case .blue: Tones(cup: 0xB0C4CA, cushion: 0x5F757F, opening: 0x172129, band: 0x6E7E8A, net: 0x616D76)
         case .orange: Tones(cup: 0xE0B198, cushion: 0xF2B298, opening: 0x8D3B17, band: 0xFBC1A5, net: 0xE2AA91)
-        case .purple: Tones(cup: 0xCDC6D4, cushion: 0xA9A2BD, opening: 0x39354C, band: 0xDDD9E1, net: 0xD5CED7)
+        case .purple: Tones(cup: 0xCDC6D4, cushion: 0xB2ABC5, opening: 0x39354C, band: 0xDDD9E1, net: 0xD8D1DA)
         }
     }
 }

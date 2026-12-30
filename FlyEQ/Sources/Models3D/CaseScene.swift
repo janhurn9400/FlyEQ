@@ -42,7 +42,7 @@ struct CaseScene: Equatable {
     private static let hinge = SIMD3<Float>(-113, 17, 0)
     private static let lean: Float = 0.4962
     /// How the closed case is seen: degrees from the side and from above, how much larger it has become, and from where on the way it grows.
-    private static let ending = (side: Float(-5), above: Float(-15), grows: Float(1.16), from: 0.4)
+    private static let ending = (side: Float(0), above: Float(-9), grows: Float(1.2), from: 0.4)
     /// The base of the flap on the back of the case.
     private static let base = SIMD3<Float>(0, 21, -56.2)
     private static let center = SIMD3<Float>(0, 8, -14)
@@ -81,7 +81,7 @@ struct CaseScene: Equatable {
         // The ear cups turn all the way down, from when they appear, and lie flat when they slide in.
         let near = near, turned = Self.step(way, 0.12, 0.6), lean = 1 - Self.step(Double(near), 0.42, 0.883)
         let phones = BudsModel(part: .headphones, color: color), cover = BudsModel(part: .smartCase, color: color)
-        // One slow swing until it nearly faces the viewer, a little from above.
+        // One slow swing until it faces the viewer, a little from above.
         let rest = Float(pow(1 - way, 1.6)), view = Self.turn(Self.ending.above * Self.step(way, 0, 1), [1, 0, 0]) * Self.turn(26 + (Self.ending.side - 26) * (1 - rest), [0, 1, 0])
 
         /// A corner goes to `own * corner + place`, then `moved` places the whole thing.
