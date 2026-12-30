@@ -17,6 +17,10 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import io.github.janhurn9400.flyeq.race.DeviceName
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.SpatialAudio
@@ -332,6 +336,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 is Connection.Reconnecting -> c.name
                                 else -> null
                             })
+                            if (buds.isReady && !buds.isBES && buds.writeAccess != WriteAccess.READ_ONLY) DeviceNameRow(model)
                             // Not connected (or other earbuds are): what the profile remembers.
                             InfoRow(R.string.info_chip, buds.chip?.name ?: profile?.chip)
                             InfoRow(R.string.info_firmware, buds.chip?.firmware ?: profile?.firmware)
@@ -370,6 +375,39 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                 }
             }
         }
+    }
+}
+
+/** Settings › About: rename the earbuds themselves (the name they store, Flycc's rename; see DeviceName). */
+@Composable
+private fun DeviceNameRow(model: AppModel) {
+    var editing by remember { mutableStateOf(false) }
+    var current by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { current = model.session.readDeviceName() }
+    ListItem(
+        onClick = { editing = true },
+        leadingContent = { Icon(Icons.Rounded.Edit, null) },
+        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+        colors = transparentItem(),
+    ) { Text(stringResource(R.string.device_name)) }
+    if (editing) {
+        var name by remember { mutableStateOf(current ?: "") }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(stringResource(R.string.device_name)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.device_name_detail))
+                    OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.device_name)) })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { model.renameDevice(name); editing = false }, enabled = DeviceName.encode(name) != null) {
+                    Text(stringResource(R.string.profile_ok))
+                }
+            },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(android.R.string.cancel)) } },
+        )
     }
 }
 

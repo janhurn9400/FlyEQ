@@ -534,6 +534,52 @@ class BudsSession(
         }
     }
 
+    /** The name the connected bud holds (`0xF203`), or null when it stores none or does not answer. */
+    suspend fun readDeviceName(): String? {
+        if (bes != null) return null
+        return runCatching { DeviceName.decode(readNVKey(DeviceName.MAIN_KEY)) }.getOrNull()
+    }
+
+    /**
+     * Renames the earbuds the way Flycc does (approved + verified with the CLI 2026-12-17, docs/protocol.md):
+     * the name goes to every key that already holds one, on both buds, and every copy is read back. A copy
+     * that does not take the name gets its old value written back, like the CLI's `--restore`.
+     * On Apple devices the system renames the buds itself (the firmware's AACP path); what is written here
+     * is the name Android and Windows show.
+     */
+    suspend fun renameDevice(name: String) {
+        checkWritable()
+        val data = DeviceName.encode(name) ?: throw BudsError.Rejected
+        val partner = partnerAddress()
+        // Before: key -> (connected bud, partner bud); a key counts when a bud holds a name in it.
+        val before = DeviceName.KEYS.associateWith { key ->
+            readNVKey(key) to partner?.let { readNVKeyVia(key, it) }
+        }
+        val targets = DeviceName.KEYS.filter { key ->
+            val (agent, other) = before.getValue(key)
+            DeviceName.decode(agent) != null || other?.let { DeviceName.decode(it) } != null
+        }
+        if (targets.isEmpty()) throw BudsError.VerificationFailed("the earbuds store no name to change")
+        try {
+            for (key in targets) writeNVKey(key, data, partner)
+            for (key in targets) {
+                if (!readNVKey(key).contentEquals(data)) throw BudsError.VerificationFailed("device name not applied")
+                if (partner != null && !readNVKeyVia(key, partner).contentEquals(data)) {
+                    throw BudsError.VerificationFailed("device name not applied")
+                }
+            }
+        } catch (e: Exception) {
+            // Put back what each bud held, each write on its own, so one failure keeps no other from restoring.
+            // writeNVKey writes the partner first, then the connected bud, so one call restores both.
+            for (key in targets) {
+                val (agent, other) = before.getValue(key)
+                runCatching { writeNVKey(key, other ?: agent, partner) }
+                if (other != null && !other.contentEquals(agent)) runCatching { writeNVKey(key, agent, null) }
+            }
+            throw e
+        }
+    }
+
     /** Sends a custom EQ curve (`0x0E03`, RAM only, replaces the preset curve) and waits for status 00. */
     suspend fun setCustomEQ(bands: List<PEQBand>, masterGain: Double = 0.0) {
         checkWritable()

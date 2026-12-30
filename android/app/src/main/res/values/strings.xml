@@ -866,6 +866,8 @@
     <string name="profile_add">Add</string>
     <string name="profile_already_added">Already Added</string>
     <string name="profile_name">Name</string>
+    <string name="device_name">Device name</string>
+    <string name="device_name_detail">The name the earbuds store themselves, as in Flycc. Android and Windows show it; an iPhone or Mac names the earbuds itself. Up to 30 characters, written to both earbuds and read back.</string>
     <string name="profile_new_detail">They get a profile of their own: own EQs and Personal Tuning, also to edit when they are not connected.</string>
     <string name="profile_ask_detail">Same chip and model as this profile. If you paired them again (e.g. after forgetting them in the Bluetooth settings), they keep their EQs.</string>
     <string name="profile_connected_switch">%1$s is connected</string>

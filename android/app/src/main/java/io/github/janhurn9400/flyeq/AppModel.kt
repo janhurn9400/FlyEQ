@@ -1136,6 +1136,11 @@ class AppModel(private val app: Application) {
         setList(_customEQs.value.map { if (it.id == id) it.copy(name = trimmed) else it })
     }
 
+    /** Renames the connected earbuds themselves (the name they store, Flycc's rename); errors surface like other writes. */
+    fun renameDevice(name: String) {
+        viewModelScope.launch { runCatching { session.renameDevice(name) }.onFailure { report(it) } }
+    }
+
     // Shared presets (step 5): received by link, QR code or file, shown for confirmation before anything is stored.
 
     /** A preset waiting for confirmation (import sheet). */
