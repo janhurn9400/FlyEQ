@@ -112,14 +112,15 @@ import java.util.Locale
  * used. What the headphones hold (read when the page opens), its bytes before and after, the backup, the button that
  * writes (two taps), the log, then Clean Bass. Mirror of FlyEQ/Sources/BassFix/BassFixView.swift.
  */
-fun LazyListScope.bassFixPage(model: AppModel, fix: BassFix.State, ready: Boolean, onLog: () -> Unit, onRereadWarning: () -> Unit) {
+fun LazyListScope.bassFixPage(model: AppModel, fix: BassFix.State, ready: Boolean, onLog: () -> Unit, onRereadWarning: () -> Unit,
+                              onRestart: (Boolean) -> Unit) {
     val reading = fix.reading
-    item(key = "state") { StateSection(model, fix, ready) }
+    item(key = "state") { StateSection(model, fix, ready, onRestart) }
     if (ready && reading != null) {
         item(key = "data") { Section(stringResource(R.string.bf_holds)) { LimiterDataPanel(reading) } }
         if (fix.original != null || fix.cups == MusicLimiterFix.State.UNKNOWN) item(key = "backup") { BackupSection(fix, reading) }
     }
-    item(key = "flash") { FlashSection(model, fix, ready) }
+    item(key = "flash") { FlashSection(model, fix, ready, onRestart) }
     item(key = "log") { LogSection(model, fix, onLog) }
     item(key = "clean") { CleanBassSection(model) }
     item(key = "more") {
@@ -172,7 +173,7 @@ private fun status(model: AppModel, fix: BassFix.State, ready: Boolean): Status 
 }
 
 @Composable
-private fun StateSection(model: AppModel, fix: BassFix.State, ready: Boolean) {
+private fun StateSection(model: AppModel, fix: BassFix.State, ready: Boolean, onRestart: (Boolean) -> Unit) {
     val s = status(model, fix, ready)
     val scheme = MaterialTheme.motionScheme
     Section(null) {
@@ -188,11 +189,21 @@ private fun StateSection(model: AppModel, fix: BassFix.State, ready: Boolean) {
                 }
             }
             AnimatedVisibility(fix.needsRestart && fix.outcome == null, enter = expandIn(), exit = collapseOut()) {
-                NoteRow(Icons.Rounded.RestartAlt, stringResource(R.string.bf_restart))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NoteRow(Icons.Rounded.RestartAlt, stringResource(R.string.bf_restart))
+                    RestartButton(fix, onRestart)
+                }
             }
             if (fix.readFailed && ready) FilledTonalButton(onClick = model.bassFix::read) { Text(stringResource(R.string.bf_try_again)) }
         }
     }
+}
+
+/** The way through the restart opens by itself after a write; here it can be opened again. */
+@Composable
+private fun RestartButton(fix: BassFix.State, onRestart: (Boolean) -> Unit) {
+    if (fix.cups != MusicLimiterFix.State.FIXED && fix.cups != MusicLimiterFix.State.ORIGINAL) return
+    FilledTonalButton(onClick = { onRestart(fix.cups == MusicLimiterFix.State.FIXED) }) { Text(stringResource(R.string.rg_open)) }
 }
 
 @Composable
@@ -236,7 +247,7 @@ private fun BackupSection(fix: BassFix.State, reading: MusicLimiterReading) {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FlashSection(model: AppModel, fix: BassFix.State, ready: Boolean) {
+private fun FlashSection(model: AppModel, fix: BassFix.State, ready: Boolean, onRestart: (Boolean) -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var music by remember { mutableStateOf(false) }
@@ -267,6 +278,7 @@ private fun FlashSection(model: AppModel, fix: BassFix.State, ready: Boolean) {
                 if (done != null) {
                     ResultPoint(Icons.Rounded.CheckCircle, if (done.fixed) R.string.bf_done else R.string.bf_done_back, R.string.bf_done_d)
                     if (done.fixed) ResultPoint(Icons.AutoMirrored.Rounded.VolumeDown, R.string.bf_quiet, R.string.bf_quiet_d)
+                    RestartButton(fix, onRestart)
                 }
                 (fix.outcome as? BassFix.Outcome.Failed)?.let {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

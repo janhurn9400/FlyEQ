@@ -8,4 +8,9 @@ clang++ -O3 -ffast-math -std=c++17 -o /tmp/bake bake.cpp && mkdir -p assets && /
 ```
 
 File: three int32 (corners, indices, indices without the parts laid on), per corner 16 bytes (place × 64 and slope as int16, corner shade, part,
-way across the knit × 256), then uint16 indices. The look (light, gloss, outline, knit) is in the apps' shaders.
+way across the knit × 256), then uint16 indices.
+
+The soft case for the headphones is `smartcase.h`; its flap is a mesh of its own and lies flat, the shaders bend it. After a change to it, to
+the headphones or to the flap's way run `python3 flap.py`: it fails when the flap touches the headband, the ear cups or the case.
+
+The look (light, gloss, outline, knit) is in the apps' shaders.

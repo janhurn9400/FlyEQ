@@ -408,6 +408,9 @@ fun ExperimentalPageScreen(model: AppModel, page: String, onBack: () -> Unit, on
     val sessionLog by model.log.collectAsStateWithLifecycle()
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     var rereads by remember { mutableStateOf(false) }
+    // What was written last, while the way through the restart is shown for it.
+    var restart by remember { mutableStateOf<Boolean?>(null) }
+    if (page == "bassfix") LaunchedEffect(fix.outcome) { (fix.outcome as? BassFix.Outcome.Done)?.let { restart = it.fixed } }
     var everything by remember { mutableStateOf(false) }
     // While a write runs the page stays: it says when both ear cups are done.
     androidx.activity.compose.BackHandler(enabled = fix.isWriting) {}
@@ -433,10 +436,11 @@ fun ExperimentalPageScreen(model: AppModel, page: String, onBack: () -> Unit, on
             when (page) {
                 "headcolor" -> item { HeadphonesColorPage(model) }
                 "bassfix:log" -> limiterLogPage(BassFix.log(fix.steps, sessionLog, everything), everything) { everything = it }
-                else -> bassFixPage(model, fix, buds.isReady, onLog = { onOpen("bassfix:log") }, onRereadWarning = { rereads = true })
+                else -> bassFixPage(model, fix, buds.isReady, onLog = { onOpen("bassfix:log") }, onRereadWarning = { rereads = true }, onRestart = { restart = it })
             }
         }
     }
+    restart?.let { RestartGuideSheet(model, it) { restart = null } }
     if (rereads) BassFixWarning(onDismiss = { rereads = false }, onAccept = null)
 }
 

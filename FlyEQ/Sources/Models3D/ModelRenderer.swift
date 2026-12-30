@@ -24,6 +24,8 @@ final class ModelRenderer {
     private struct Mesh {
         let corners, indices: any MTLBuffer
         let count, solid: Int
+        /// The headphones' ear cups come first: so many indices.
+        let cups: Int
         let middle: SIMD3<Float>
     }
 
@@ -69,7 +71,13 @@ final class ModelRenderer {
             return (a, b)
         }
         guard let buffers else { return nil }
-        let mesh = Mesh(corners: buffers.0, indices: buffers.1, count: count, solid: head[2], middle: (low + high) / 2)
+        let cups = data.withUnsafeBytes { raw in
+            (0..<count).first { i in
+                let corner = Int(raw.loadUnaligned(fromByteOffset: 12 + corners * 16 + i * 2, as: UInt16.self))
+                return ![5, 6].contains(raw[12 + corner * 16 + 13])
+            }
+        }
+        let mesh = Mesh(corners: buffers.0, indices: buffers.1, count: count, solid: head[2], cups: cups ?? count, middle: (low + high) / 2)
         meshes[name] = mesh
         return mesh
     }
@@ -80,44 +88,71 @@ final class ModelRenderer {
 
     private func encode(_ model: BudsModel, _ pose: ModelPose, line: Float, _ encoder: any MTLRenderCommandEncoder) {
         guard let mesh = mesh(model.mesh) else { return }
+        let yaw = Float(pose.yaw * .pi / 180), pitch = Float(pose.pitch * .pi / 180)
+        let (cy, sy, cp, sp) = (cos(yaw), sin(yaw), cos(pitch), sin(pitch))
+        let turn = simd_float3x3([cy, sp * sy, -cp * sy], [0, cp, sp], [sy, -sp * cy, cp * cy])
+        encode(model.mirrors.flatMap { mirror in
+            [model.mesh, model.details(mirror: mirror)].compactMap(\.self).map {
+                ModelPiece(model: model, mesh: $0, mirror: mirror, turn: turn, middle: [0, mesh.middle.y, mesh.middle.z])
+            }
+        }, frame: Float(model.frame), line: line, encoder)
+    }
+
+    private func encode(_ pieces: [ModelPiece], frame: Float, line: Float, _ encoder: any MTLRenderCommandEncoder) {
         encoder.setRenderPipelineState(pipeline)
         encoder.setDepthStencilState(depth)
         encoder.setCullMode(.back)
+        for piece in pieces { encode(piece, frame: frame, line: line, encoder) }
+    }
+
+    private func encode(_ piece: ModelPiece, frame: Float, line: Float, _ encoder: any MTLRenderCommandEncoder) {
+        guard let mesh = mesh(piece.mesh) else { return }
+        let model = piece.model, turn = piece.turn.columns
         encoder.setVertexBuffer(mesh.corners, offset: 0, index: 0)
-        let yaw = Float(pose.yaw * .pi / 180), pitch = Float(pose.pitch * .pi / 180)
-        let (cy, sy, cp, sp) = (cos(yaw), sin(yaw), cos(pitch), sin(pitch))
         // Per part, see `BudsModel.colors`. The gloss of plastic is white and sharp; the ear cups are matt metal.
-        let gloss: [Float] = [1, 0.9, 0.05, 0.45, 0.2, 0, 0.04, 0.12, 0]
+        let gloss: [Float] = model.part == .smartCase ? Array(repeating: 0, count: 9) : [1, 0.9, 0.05, 0.45, 0.2, 0, 0.04, 0.12, 0]
         let soft: [Float] = [model.part == .case ? 7 : 16, 20, 16, 14, 10, 9, 26, 18, 30]
-        let metal: [Float] = [0, 0, 0, 0, 0, 1, 0.35, 0.5, 0.2]
-        for mirror in model.mirrors {
-            for outline in [true, false] {
-                // ModelLook in BudsModel.metal. A line of negative width is off.
-                var look: [SIMD4<Float>] = [
-                    [cy, sp * sy, -cp * sy, 0], [0, cp, sp, 0], [sy, -sp * cy, cp * cy, 0],
-                    [mirror, 1, 1, outline ? line : 0],
-                    [0, mesh.middle.y, mesh.middle.z, 2 / Float(model.frame)],
-                    [model.seam ?? 0, model.seam == nil ? -9 : 0.55, model.ring ?? 0, model.ring == nil ? -9 : 2],
-                    SIMD4(model.opening, 0),
-                ]
-                look += zip(model.colors, gloss).map { SIMD4($0, $1) }
-                look += zip(soft, metal).map { [$0, $1, 0, 0] }
-                let length = look.count * MemoryLayout<SIMD4<Float>>.stride
-                encoder.setVertexBytes(look, length: length, index: 1)
-                encoder.setFragmentBytes(look, length: length, index: 1)
-                // The outline is the far side, a little larger.
-                encoder.setFrontFacing((mirror > 0) == outline ? .counterClockwise : .clockwise)
-                encoder.drawIndexedPrimitives(type: .triangle, indexCount: outline ? mesh.solid : mesh.count, indexType: .uint16,
-                                              indexBuffer: mesh.indices, indexBufferOffset: 0)
-            }
+        let dull: Float = model.part == .smartCase ? 0.45 : 0
+        let metal: [Float] = [dull, dull, dull, dull, 0, 1, 0.35, 0.5, 0.2]
+        for outline in [true, false] {
+            // ModelLook in BudsModel.metal. A line of negative width is off.
+            var look: [SIMD4<Float>] = [
+                SIMD4(turn.0, 0), SIMD4(turn.1, 0), SIMD4(turn.2, 0),
+                [piece.mirror, 1, 1, outline ? line : 0],
+                SIMD4(piece.middle, 2 / frame),
+                [model.seam ?? 0, model.seam == nil ? -9 : 0.55, model.ring ?? 0, model.ring == nil ? -9 : 2],
+                SIMD4(model.opening, 0),
+            ]
+            look += zip(model.colors, gloss).map { SIMD4($0, $1) }
+            look += zip(soft, metal).map { [$0, $1, 0, 0] }
+            look.append(piece.bend)
+            let length = look.count * MemoryLayout<SIMD4<Float>>.stride
+            encoder.setVertexBytes(look, length: length, index: 1)
+            encoder.setFragmentBytes(look, length: length, index: 1)
+            // The outline is the far side, a little larger.
+            encoder.setFrontFacing((piece.mirror > 0) == outline ? .counterClockwise : .clockwise)
+            let all = outline ? mesh.solid : mesh.count
+            let (from, to) = switch piece.range { case .all: (0, all); case .cups: (0, mesh.cups); case .frame: (mesh.cups, all) }
+            encoder.drawIndexedPrimitives(type: .triangle, indexCount: to - from, indexType: .uint16,
+                                          indexBuffer: mesh.indices, indexBufferOffset: from * 2)
+        }
+    }
+
+    /// What a canvas shows.
+    enum Subject: Equatable { case model(BudsModel, ModelPose), scene(CaseScene) }
+
+    private func encode(_ subject: Subject, line: Float, _ encoder: any MTLRenderCommandEncoder) {
+        switch subject {
+        case .model(let model, let pose): encode(model, pose, line: line, encoder)
+        case .scene(let scene): encode(scene.pieces, frame: CaseScene.frame, line: line, encoder)
         }
     }
 
     /// `shown` is called once the drawing is on the screen; false: there is none.
-    func draw(_ model: BudsModel, _ pose: ModelPose, line: Float, in view: MTKView, shown: @escaping @Sendable () -> Void) -> Bool {
+    func draw(_ subject: Subject, line: Float, in view: MTKView, shown: @escaping @Sendable () -> Void) -> Bool {
         guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
               let commands = queue.makeCommandBuffer(), let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return false }
-        encode(model, pose, line: line, encoder)
+        encode(subject, line: line, encoder)
         encoder.endEncoding()
         drawable.addPresentedHandler { _ in shown() }
         commands.present(drawable)
@@ -129,6 +164,14 @@ final class ModelRenderer {
     func picture(_ model: BudsModel, pixels: Int, line: Float) async -> CGImage? {
         let key = Still(model: model, pixels: pixels, line: line)
         if let known = pictures[key] { return known }
+        guard let image = await picture(.model(model, ModelPose(yaw: model.rest)), pixels: pixels, line: line) else { return nil }
+        if pictures.count > 24 { pictures.removeAll() }
+        pictures[key] = image
+        return image
+    }
+
+    /// Anything as a picture, drawn anew every time.
+    func picture(_ subject: Subject, pixels: Int, line: Float) async -> CGImage? {
         func texture(_ format: MTLPixelFormat, samples: Int) -> (any MTLTexture)? {
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: pixels, height: pixels, mipmapped: false)
             d.storageMode = .private
@@ -149,7 +192,7 @@ final class ModelRenderer {
         pass.depthAttachment.texture = near
         pass.depthAttachment.clearDepth = 1
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return nil }
-        encode(model, ModelPose(yaw: model.rest), line: line, encoder)
+        encode(subject, line: line, encoder)
         encoder.endEncoding()
         guard let copy = commands.makeBlitCommandEncoder() else { return nil }
         copy.copy(from: flat, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(), sourceSize: MTLSize(width: pixels, height: pixels, depth: 1),
@@ -165,19 +208,16 @@ final class ModelRenderer {
               let image = CGImage(width: pixels, height: pixels, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row, space: space,
                                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
                                   provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }
-        if pictures.count > 24 { pictures.removeAll() }
-        pictures[key] = image
         return image
     }
 }
 
-/// The model in `pose`, drawn anew whenever that changes. It fills a square of the view's size.
+/// The model in its pose, or a scene, drawn anew whenever that changes. It fills a square of the view's size.
 struct ModelCanvas {
-    let model: BudsModel
-    let pose: ModelPose
+    let subject: ModelRenderer.Subject
     let line: Float
     /// After the first drawing.
-    let drawn: @MainActor () -> Void
+    var drawn: @MainActor () -> Void = {}
 
     @MainActor final class Painter: NSObject, MTKViewDelegate {
         var canvas: ModelCanvas
@@ -195,7 +235,7 @@ struct ModelCanvas {
             guard !waits else { return missed = true }
             count += 1
             let mine = count
-            waits = ModelRenderer.shared?.draw(canvas.model, canvas.pose, line: canvas.line, in: view) { [weak self, weak view] in
+            waits = ModelRenderer.shared?.draw(canvas.subject, line: canvas.line, in: view) { [weak self, weak view] in
                 Task { @MainActor in self?.free(mine, view) }
             } ?? false
             // A window nobody sees may never report back.
@@ -249,7 +289,7 @@ struct ModelCanvas {
     @MainActor private func update(_ view: MTKView, _ painter: Painter) {
         let old = painter.canvas
         painter.canvas = self
-        if old.model != model || old.pose != pose || old.line != line { Self.redraw(view) }
+        if old.subject != subject || old.line != line { Self.redraw(view) }
     }
 
     @MainActor private static func redraw(_ view: MTKView) {

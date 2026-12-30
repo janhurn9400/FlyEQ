@@ -18,9 +18,34 @@ The result is a drawing, not a replica:
 
 - a flat look with few tones and an outline instead of a photo-like picture;
 - the headphones' ear cups are lighter than measured, chosen by eye next to a real pair;
-- small parts are simplified or missing (the headphones have no crown and no button yet, there is no lettering and no logo).
+- small parts are simplified or missing (the headphones' antenna lines are left out, there is no lettering and no logo).
 
 FlyEQ is not connected with Apple.
+
+## The soft case and its guide
+
+After the Bass Fix the headphones have to restart, and FlyEQ shows how: they go into their soft case. The case is a solid of our own as
+well (`tools/buds-models/smartcase.h`): hollow, two pockets with a gap between them, oval openings at the sides, and at the bottom of each pocket
+a band with a slot in front of it and one behind it; the right band dips for the port. Its proportions come from photos and a video of a real case taken by the maintainer, checked against public
+product photos and the preview pictures of a 3D model on sale. A downloaded model of the headphones was used only to check the lean of the
+ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
+
+- **Hinge.** The ear cups are not scaled: they turn 90° around their own length axis, through the point where the metal rod ends in them.
+- **Laid over the photos.** A small program (not kept here) worked out from the outline where the phone stood for eight of the photos and
+  drew the model over them in the same perspective. Flap, rims, slots and rib were corrected until the outlines agreed, and the places of
+  crown, button, port and microphone slots were read off the same way. The outlines are about 1 to 2.5 mm off on average.
+- **Only on one side.** The headphones' mesh is one half and drawn twice. What only one ear cup has (left: a microphone slot; right:
+  button, crown, port, slots) is a small mesh of its own, `headphones_left` and `headphones_right`, and turns with its cup.
+- **Mesh.** Its wall is thin, so it is made with small triangles first, which are then joined wherever the surface is smooth (`thin`).
+- **Meeting.** One gesture: the headphones swing around once, the case comes up in the same swing and catches them, and the flap rolls over
+  as the turn runs out. Every part of it only ever goes one way (no tilting there and back, no camera moves), and one soft clock drives all
+  of them (`RestartGuideView`, `RestartGuideSheet`). The idea comes from watching how setup cards on phones turn a product steadily.
+  Only the case leans back a little at first, so that the ear cups slide in past the flap; they never go through its walls.
+- **Flap.** A flat sheet bent in the vertex shader (`roll`). It is stiff leather that wants to be round: it stands bent forward a little and
+  goes on bending in one sweep, over the ear cups and shut, without ever leaning back. `tools/buds-models/flap.py` checks that, and that it
+  touches neither headband, ear cups nor case.
+- **Drawn into pictures.** On the Mac nothing Metal draws straight to the screen appears inside a sheet (macOS 27.2), so the guide shows
+  pictures drawn one after another (`CasePicture`).
 
 ## How they are made
 
@@ -41,5 +66,6 @@ FlyEQ is not connected with Apple.
 | Shaders | `Models3D/BudsModel.metal` | `assets/models/model.vert`, `model.frag` |
 | Models and colors | `Models3D/BudsModel.swift` | `ui/model/BudsModel.kt` |
 | Long press, pull, turn | `Models3D/ModelStage.swift` | `ui/model/ModelStage.kt` |
+| Into the case | `Models3D/CaseScene.swift` | `ui/model/CaseScene.kt` |
 
 The two sides mirror each other: change a color, a lamp or a spring in both.

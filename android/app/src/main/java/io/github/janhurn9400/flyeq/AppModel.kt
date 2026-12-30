@@ -878,9 +878,10 @@ class AppModel(private val app: Application) {
         if (!bassFix.state.value.needsRestart) return
         DemoMax.keep(buds, app)
         viewModelScope.launch {
-            kotlinx.coroutines.delay(20_000)
+            // As if put into the case and taken out again, see [RestartGuide].
+            kotlinx.coroutines.delay(9_000)
             buds.disconnect()
-            kotlinx.coroutines.delay(2_500)
+            kotlinx.coroutines.delay(27_000)
             buds.reconnect()
         }
     }

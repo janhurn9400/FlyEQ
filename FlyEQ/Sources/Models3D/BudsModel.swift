@@ -5,7 +5,7 @@ import SwiftUI
 /// FlyEQ's own drawn 3D models of the earbuds, their case and the headphones (`docs/models.md`). The meshes lie in
 /// `shared/assets/models`. Units: the pair is about 280 wide. Mirror of Android's BudsModel.kt.
 struct BudsModel: Hashable {
-    enum Part: Hashable { case pair, `case`, headphones }
+    enum Part: Hashable { case pair, `case`, headphones, smartCase }
 
     let part: Part
     /// Earbuds without silicone tips.
@@ -17,17 +17,21 @@ struct BudsModel: Hashable {
         case .pair: open ? "earbud_open" : "earbud_tips"
         case .case: open ? "case_open" : "case_tips"
         case .headphones: "headphones"
+        case .smartCase: "smart_case"
         }
     }
+
+    /// What only one of the two halves has: button, crown, port and slots of the headphones.
+    func details(mirror: Float) -> String? { part == .headphones ? (mirror > 0 ? "headphones_left" : "headphones_right") : nil }
 
     /// Degrees. Earbuds with tips rest with their outer side to the viewer, the tips point to each other.
     var rest: Double { part == .pair && !open ? 180 : 0 }
     /// The mesh of a pair is one half.
-    var mirrors: [Float] { part == .case ? [1] : [1, -1] }
+    var mirrors: [Float] { part == .case || part == .smartCase ? [1] : [1, -1] }
     /// What fits into the height of the place it stands in.
-    var span: CGFloat { switch part { case .pair: 166; case .case: 202; case .headphones: 282 } }
+    var span: CGFloat { switch part { case .pair: 166; case .case: 202; case .headphones, .smartCase: 282 } }
     /// The square that is drawn: room for the model in every position.
-    var frame: CGFloat { switch part { case .pair: 292; case .case: 274; case .headphones: 304 } }
+    var frame: CGFloat { switch part { case .pair: 292; case .case: 274; case .headphones, .smartCase: 304 } }
 
     /// The line around the case where it opens, and the metal ring at the end of the stem.
     var seam: Float? { part == .case ? (open ? -34.4 : -33) : nil }
@@ -36,6 +40,8 @@ struct BudsModel: Hashable {
     /// By part of the mesh: body, silicone, sensors, metal, light, ear cup, cushion, headband, its net.
     var colors: [SIMD3<Float>] {
         let t = color.tones
+        // The soft case: outside, seams, lines, lining. It is as soft and dull as a cushion.
+        if part == .smartCase { return [rgb(t.band), rgb(t.band) * 0.84, rgb(t.opening)] + Array(repeating: rgb(t.net), count: 6) }
         return [0xEEF0F5, 0xEEF0F5, 0x3C3C3F, 0xB3B4B8, open ? 0x6ED985 : 0x1FDB3B, t.cup, t.cushion, t.band, t.net].map(rgb)
     }
     var opening: SIMD3<Float> { rgb(color.tones.opening) }

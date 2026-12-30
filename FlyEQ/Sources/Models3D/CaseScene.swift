@@ -1,0 +1,143 @@
+import RaceKit
+import simd
+import SwiftUI
+
+/// One mesh, or a part of it, at its place in a drawing.
+struct ModelPiece {
+    /// Of the headphones: the two ear cups come first in the mesh and can move on their own.
+    enum Range { case all, cups, frame }
+
+    let model: BudsModel
+    let mesh: String
+    var range = Range.all
+    var mirror: Float = 1
+    /// A corner's place is `turn * (corner - middle)`.
+    let turn: simd_float3x3
+    var middle: SIMD3<Float>
+    /// Folds the flap: angle at its base, its two folds, how far it curls all along. See `roll` in BudsModel.metal.
+    var bend = SIMD4<Float>()
+
+    /// Turned by `own` and shifted by `place` on top of where it is, then seen from `view`, which looks at `center`.
+    func moved(by view: simd_float3x3, _ own: simd_float3x3, _ place: SIMD3<Float>, _ center: SIMD3<Float>) -> ModelPiece {
+        let all = own * turn
+        return ModelPiece(model: model, mesh: mesh, range: range, mirror: mirror, turn: view * all, middle: middle + all.transpose * (center - place), bend: bend)
+    }
+}
+
+/// The headphones on their way into their soft case, all of it from one number: 0 as they are worn, 1 in the closed case.
+/// The ear cups turn flat on their hinges while the headphones swing around once, the case comes up in the same swing, catches them,
+/// and its flap rolls over as the turn runs out. It is one gesture: every part of it only ever goes one way, and the one clock is the
+/// animation of `way` itself, which starts softly and runs out for long.
+/// Nothing is scaled or hidden: the case is hollow and the ear cups fit into it. Mirror of Android's CaseScene.kt.
+struct CaseScene: Equatable {
+    var color: HeadsetColor
+    var way: Double
+    /// Degrees the viewer has walked around it, on top of what belongs to the way.
+    var yaw = 0.0
+
+    /// The square that is drawn, in the models' units.
+    static let frame: Float = 372
+    /// Where the left metal rod ends inside its ear cup. The cup turns there, around its own length, which leans inwards by
+    /// `lean` all the time: measured in the model, and how the real ones lie flat.
+    private static let hinge = SIMD3<Float>(-113, 17, 0)
+    private static let lean: Float = 0.4962
+    /// The base of the flap on the back of the case.
+    private static let base = SIMD3<Float>(0, 21, -56.2)
+    private static let center = SIMD3<Float>(0, 8, -14)
+
+    private static func step(_ way: Double, _ from: Double, _ to: Double) -> Float {
+        let t = Float(min(max((way - from) / (to - from), 0), 1))
+        return t * t * (3 - 2 * t)
+    }
+
+    /// Like `step`, softer at both ends.
+    private static func smoother(_ t: Float) -> Float { t * t * t * (10 - 15 * t + 6 * t * t) }
+
+    /// The flap is stiff leather that wants to be round: it stands there bent forward a little and goes on bending in one sweep, over
+    /// the ear cups and shut, without ever leaning back. A smooth curve through four poses (as `ModelPiece.bend`), found and checked by
+    /// tools/buds-models/flap.py: nothing touches.
+    private static let poses: [SIMD4<Float>] = [[-0.26, 0, 0.2, 0.42], [-0.01, 0.14, 1.14, 1.45], [-0.01, 1.06, 1.03, 0.16], [0, 1.309, 1.309, 0]]
+    private static func flap(_ way: Double) -> SIMD4<Float> {
+        let s = step(way, 0.55, 1), u = 1 - s
+        let open = poses[0] * (u * u * u) + poses[1] * (3 * u * u * s)
+        return open + poses[2] * (3 * u * s * s) + poses[3] * (s * s * s)
+    }
+
+    private static func turn(_ degrees: Float, _ axis: SIMD3<Float>) -> simd_float3x3 {
+        simd_float3x3(simd_quatf(angle: degrees * .pi / 180, axis: axis))
+    }
+
+    var pieces: [ModelPiece] {
+        let turned = Self.step(way, 0, 0.4), near = Self.smoother(Float(min(max((way - 0.1) / 0.7, 0), 1))), lean = 1 - Self.step(Double(near), 0, 0.7)
+        let phones = BudsModel(part: .headphones, color: color), cover = BudsModel(part: .smartCase, color: color)
+        // Once around, and it ends a little from above and from the side, so that one sees into the opening.
+        let rest = Float(pow(1 - way, 2.2)), view = Self.turn(-16 * Self.step(way, 0, 1), [1, 0, 0]) * Self.turn(Float(yaw) - 376 * (1 - rest), [0, 1, 0])
+
+        /// A corner goes to `own * corner + place`, then `moved` places the whole thing.
+        func piece(_ model: BudsModel, _ mesh: String, _ range: ModelPiece.Range, mirror: Float = 1,
+                   _ own: simd_float3x3 = matrix_identity_float3x3, _ place: SIMD3<Float> = .zero, bend: SIMD4<Float> = .zero) -> ModelPiece {
+            ModelPiece(model: model, mesh: mesh, range: range, mirror: mirror, turn: own, middle: -own.transpose * place, bend: bend)
+        }
+
+        var all: [ModelPiece] = []
+        let quarter = Self.turn(90 * turned, [sin(Self.lean), cos(Self.lean), 0])
+        for mirror: Float in [1, -1] {
+            let flip = simd_float3x3(diagonal: [mirror, 1, 1])
+            all.append(piece(phones, phones.mesh, .frame, mirror: mirror))
+            let place: SIMD3<Float> = Self.hinge - quarter * Self.hinge
+            all.append(piece(phones, phones.mesh, .cups, mirror: mirror, flip * quarter * flip, flip * place))
+            if let details = phones.details(mirror: mirror) { all.append(piece(phones, details, .all, mirror: mirror, flip * quarter * flip, flip * place)) }
+        }
+        all = all.map { $0.moved(by: view, matrix_identity_float3x3, [0, -26 * (1 - near), 0], Self.center) }
+        guard way > 0.1 else { return all }
+        // The case leans back at first, so that the ear cups slide in past its flap, and straightens up as it rises.
+        let own = Self.turn(14 * lean, [1, 0, 0]), pivot = SIMD3<Float>(0, 70, -20), place = pivot - own * pivot + [0, 7 + 339 * (1 - near), -8 * lean]
+        all += [piece(cover, cover.mesh, .all), piece(cover, "smart_case_flap", .all, matrix_identity_float3x3, Self.base, bend: Self.flap(way))]
+            .map { $0.moved(by: view, own, place, Self.center) }
+        return all
+    }
+}
+
+/// The way into the case, picture by picture. Not a `ModelCanvas`: on the Mac nothing drawn straight to the screen by Metal
+/// shows up inside a sheet (macOS 27.2; the pictures are dropped, `presentedTime` stays 0).
+struct CasePicture: View {
+    let scene: CaseScene
+    let side: CGFloat
+
+    @Environment(\.displayScale) private var scale
+    @State private var painter = Painter()
+
+    var body: some View {
+        ZStack {
+            if let image = painter.image { Image(decorative: image, scale: scale) }
+        }
+        .frame(width: side, height: side)
+        .onChange(of: scene, initial: true) { paint() }
+        .onChange(of: side) { paint() }
+    }
+
+    private func paint() {
+        painter.paint(scene, pixels: Int(side * scale), line: ModelRenderer.line(BudsModel(part: .headphones), height: side * 282 / CGFloat(CaseScene.frame)))
+    }
+
+    /// One picture at a time; what comes in meanwhile replaces what waits.
+    @MainActor @Observable final class Painter {
+        private(set) var image: CGImage?
+        @ObservationIgnored private var next: (scene: CaseScene, pixels: Int, line: Float)?
+        @ObservationIgnored private var paints = false
+
+        func paint(_ scene: CaseScene, pixels: Int, line: Float) {
+            guard pixels > 0 else { return }
+            next = (scene, pixels, line)
+            guard !paints else { return }
+            paints = true
+            Task {
+                while let now = next {
+                    next = nil
+                    if let new = await ModelRenderer.shared?.picture(.scene(now.scene), pixels: now.pixels, line: now.line) { image = new }
+                }
+                paints = false
+            }
+        }
+    }
+}

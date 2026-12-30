@@ -505,6 +505,9 @@ final class MenuPanel: NSPanel {
 final class MenuBarController: NSObject, NSWindowDelegate {
     static private(set) var shared: MenuBarController?
 
+    #if DEBUG
+    private var demoWindow: NSWindow?
+    #endif
     private let model: AppModel
     /// What the bubble shows, and what the window shows while the menu is detached.
     private let panelState = MenuPanelState()
@@ -683,6 +686,14 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                     }
                 }
             }
+        }
+        // `-showRestartGuide`: the way through the restart after the bass fix, without headphones.
+        if args.contains("-showRestartGuide") {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: RestartGuideDemo().frame(width: 440, height: 600)))
+            window.title = "Restart Guide"
+            window.level = .floating
+            window.makeKeyAndOrderFront(nil)
+            demoWindow = window
         }
         if args.contains("-showPopover") {
             Task { @MainActor [weak self] in

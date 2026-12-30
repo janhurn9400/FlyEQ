@@ -313,7 +313,7 @@ private struct StagedModel: View {
                 let size = max(home.height + (height - home.height) * way, 1)
                 Animated(animatableData: AnimatablePair(place.yaw, place.pitch)) { turn in
                     let _ = { stage.drawn.yaw = turn.first; stage.drawn.pitch = turn.second }()
-                    ModelCanvas(model: model, pose: ModelPose(yaw: model.rest + turn.first, pitch: turn.second),
+                    ModelCanvas(subject: .model(model, ModelPose(yaw: model.rest + turn.first, pitch: turn.second)),
                                 // As wide on the screen at every size, else it jumps when the still picture takes over.
                                 line: ModelRenderer.line(model, height: size), drawn: stage.arrived)
                 }
@@ -336,7 +336,7 @@ private struct StagedModel: View {
 }
 
 /// Its content at every step of an animation of `animatableData`, whatever else changes meanwhile without one.
-private struct Animated<Value: VectorArithmetic, Content: View>: View, @preconcurrency Animatable {
+struct Animated<Value: VectorArithmetic, Content: View>: View, @preconcurrency Animatable {
     var animatableData: Value
     @ViewBuilder let content: (Value) -> Content
 

@@ -16,6 +16,14 @@ struct BassFixView: View {
     /// The iPhone itself is nearly empty and not charging: only a warning, the write takes seconds.
     @State private var phoneLow = false
 
+    /// What was written last, while the way through the restart is shown for it.
+    @State private var restart: Restart?
+
+    private struct Restart: Identifiable {
+        let fixed: Bool
+        var id: Bool { fixed }
+    }
+
     private var fix: BassFix { model.bassFix }
 
     var body: some View {
@@ -46,6 +54,8 @@ struct BassFixView: View {
         .animation(.smooth, value: [model.isReady, fix.isRetrying, fix.readFailed, fix.needsRestart, musicPlays, phoneLow, batteryLow])
         .animation(.smooth, value: model.slotsWithOldTuning.count)
         .onAppear { fix.clearOutcome() }
+        .onChange(of: fix.outcome) { _, new in if case .done(let fixed) = new { restart = Restart(fixed: fixed) } }
+        .sheet(item: $restart) { RestartGuideSheet(fixed: $0.fixed, connected: model.isReady) }
         .task(id: model.isReady) { if fix.reading == nil { await fix.read(model) } }
         .fileExporter(isPresented: $exporting, document: backup, contentType: .plainText,
                       defaultFilename: "FlyEQ-Backup-0xE106") { _ in }
@@ -95,6 +105,7 @@ struct BassFixView: View {
                       systemImage: "arrow.clockwise")
                     .font(.app(.footnote))
                     .fixedSize(horizontal: false, vertical: true)
+                restartButton
             }
             if fix.readFailed, model.isReady {
                 Button("Try Again") { Task { await fix.read(model) } }
@@ -227,11 +238,19 @@ struct BassFixView: View {
             if fixed {
                 point("speaker.wave.1", "Start Quietly", "After the restart your EQs can play up to 5 dB louder than before.")
             }
+            restartButton
         case .failed(let why):
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill").font(.title3).foregroundStyle(AppColor.warn).frame(width: 30)
                 Text(why).font(.app(.subheadline)).fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    /// The way through the restart opens by itself after a write; here it can be opened again.
+    @ViewBuilder private var restartButton: some View {
+        if let state = fix.state, state == .fixed || state == .original {
+            Button("Restart Them Now …") { restart = Restart(fixed: state == .fixed) }
         }
     }
 

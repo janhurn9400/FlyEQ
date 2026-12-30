@@ -279,8 +279,10 @@ At init: CMD answer `0D 04 00`.
   the SDK: no `0xEF00` UI data (FlyEQ keeps the bands in the app; restoring the Max's default UI layout would need
   another guard exception) and no relay (headphones). Saving for users stayed locked until 2026-12-26.
 - **Slots in the app (approved and verified by the maintainer 2026-12-26, iOS/Mac):**
-  - **Two stores:** each cup keeps its own NVKEYs. The live curve `0x0E03` is mirrored by the firmware, slot writes are
-    not, so every write goes to the agent and through the `0x0D01` relay to the partner. Partner address = the bytes
+  - **Two stores:** each cup keeps its own NVKEYs. Slot writes reach only the connected cup, so every write goes to
+    the agent and through the `0x0D01` relay to the partner. The live curve `0x0E03` was believed to be mirrored by the
+    firmware; on 2026-12-30 the maintainer heard a live EQ on one side only, and the same EQ evenly once it was saved.
+    Whether a relayed `0x0E03` reaches the second cup is still to be tested (`tools/live_eq_test.py`). Partner address = the bytes
     `payload[-4:-2]` of the Targets answer (`00 00 05 07 03 05` → `05 07`).
   - **Prepare status 2:** the partner may answer NVKEY-prepare with status 2 instead of 1; both mean ready.
   - **EQ byte (index 10):** `0x30` with only factory tunings (the fourth factory group is hidden and not counted). With

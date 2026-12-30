@@ -30,35 +30,45 @@ import kotlinx.coroutines.flow.conflate
  * `assets/models`, the meshes in `shared/assets/models`, see `docs/models.md`. Units: the pair is about 280 wide.
  */
 data class BudsModel(val shape: Shape, val open: Boolean = false, val color: HeadsetColor = HeadsetColor.SILVER) {
-    enum class Shape { PAIR, LEFT, RIGHT, CASE, HEADPHONES }
+    enum class Shape { PAIR, LEFT, RIGHT, CASE, HEADPHONES, SMART_CASE }
 
     internal val mesh get() = when (shape) {
         Shape.CASE -> if (open) "case_open" else "case_tips"
         Shape.HEADPHONES -> "headphones"
+        Shape.SMART_CASE -> "smart_case"
         else -> if (open) "earbud_open" else "earbud_tips"
     }
     /** Earbuds with tips rest with their outer side to the viewer, the tips point to each other. */
     val rest get() = if (!open && shape in listOf(Shape.PAIR, Shape.LEFT, Shape.RIGHT)) 180f else 0f
+    /** What only one of the two halves has: button, crown, port and slots of the headphones. */
+    internal fun details(mirror: Float) = if (shape != Shape.HEADPHONES) null else if (mirror > 0) "headphones_left" else "headphones_right"
+
     /** The mesh is one half, which stands left before it is turned. */
     internal val mirrors get() = when (shape) {
-        Shape.CASE -> listOf(1f)
+        Shape.CASE, Shape.SMART_CASE -> listOf(1f)
         Shape.LEFT -> listOf(if (open) 1f else -1f)
         Shape.RIGHT -> listOf(if (open) -1f else 1f)
         else -> listOf(1f, -1f)
     }
     /** What fits into the height of the place it stands in. */
-    val span get() = when (shape) { Shape.LEFT, Shape.RIGHT, Shape.PAIR -> 166f; Shape.CASE -> 202f; Shape.HEADPHONES -> 282f }
+    val span get() = when (shape) { Shape.LEFT, Shape.RIGHT, Shape.PAIR -> 166f; Shape.CASE -> 202f; Shape.HEADPHONES, Shape.SMART_CASE -> 282f }
     /** The square that is drawn: room for the model in every position. */
-    val frame get() = when (shape) { Shape.LEFT, Shape.RIGHT -> 202f; Shape.PAIR -> 292f; Shape.CASE -> 274f; Shape.HEADPHONES -> 304f }
+    val frame get() = when (shape) { Shape.LEFT, Shape.RIGHT -> 202f; Shape.PAIR -> 292f; Shape.CASE -> 274f; Shape.HEADPHONES, Shape.SMART_CASE -> 304f }
 
     /** The line around the case where it opens, and the metal ring at the end of the stem. */
     internal val seam get() = if (shape != Shape.CASE) null else if (open) -34.4f else -33f
-    internal val ring get() = if (open || shape == Shape.CASE || shape == Shape.HEADPHONES) null else 73f
+    internal val ring get() = if (open || shape == Shape.CASE || shape == Shape.HEADPHONES || shape == Shape.SMART_CASE) null else 73f
     internal val soft get() = if (shape == Shape.CASE) ModelRenderer.SOFT.copyOf().also { it[0] = 7f } else ModelRenderer.SOFT
+    /** The gloss of plastic is white and sharp; the ear cups are matt metal, the soft case is dull. */
+    internal val gloss get() = if (shape == Shape.SMART_CASE) FloatArray(9) else ModelRenderer.GLOSS
+
+    internal val metal get() = if (shape == Shape.SMART_CASE) ModelRenderer.METAL.copyOf().also { it.fill(0.45f, 0, 4) } else ModelRenderer.METAL
 
     /** By part: body, silicone, sensors, metal, light, ear cup, cushion, headband, its net. */
     internal val colors get() = color.tones.let { t ->
-        listOf(WHITE, WHITE, 0x3C3C3F, 0xB3B4B8, if (open) 0x6ED985 else 0x1FDB3B, t.cup, t.cushion, t.band, t.net).flatMap(::rgb).toFloatArray()
+        // The soft case: outside, seams, lines, lining.
+        if (shape == Shape.SMART_CASE) (rgb(t.band) + rgb(t.band).map { it * 0.84f } + rgb(t.opening) + List(6) { t.net }.flatMap(::rgb)).toFloatArray()
+        else listOf(WHITE, WHITE, 0x3C3C3F, 0xB3B4B8, if (open) 0x6ED985 else 0x1FDB3B, t.cup, t.cushion, t.band, t.net).flatMap(::rgb).toFloatArray()
     }
     internal val deep get() = rgb(color.tones.opening).toFloatArray()
 }

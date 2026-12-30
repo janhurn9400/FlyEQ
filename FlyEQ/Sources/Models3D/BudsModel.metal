@@ -14,6 +14,7 @@ struct ModelLook {
     float4 opening;
     float4 color[9];    // w: gloss
     float4 surface[9];  // x: softness of the sheen, y: matt metal
+    float4 bend;        // the flap of the soft case: angle at its base, its two folds, how far it curls all along; all 0 = off
 };
 
 struct ModelPixel {
@@ -25,12 +26,35 @@ struct ModelPixel {
     uint part [[flat]];
 };
 
+/// Lengths along the flap: up the back, one round bend in three pieces, down the front (tools/buds-models/smartcase.h, LONG).
+constant float FLAP[5] = {8.0, 33.45, 40.2, 33.45, 44.0};
+
+/// The sheet stands on its base at the origin, its front to the viewer.
+static void roll(float4 bend, thread float3 &p, thread float3 &n) {
+    if (all(bend == 0.0)) return;
+    float s = -p.y, t = bend.x, up = 0.0, forward = 0.0, from = 0.0;
+    for (int i = 0; i < 5; i++) {
+        float k = max((i == 1 ? bend.y : i == 3 ? bend.z : i == 2 ? 0.2 * (bend.y + bend.z) : 0.0) / FLAP[i] + bend.w / 159.1, 1e-4);
+        float to = t + k * (i == 4 ? s - from : min(s - from, FLAP[i]));
+        up += (sin(to) - sin(t)) / k;
+        forward += (cos(t) - cos(to)) / k;
+        t = to;
+        from += FLAP[i];
+        if (s < from) break;
+    }
+    float3 along = float3(0, -cos(t), sin(t)), out = float3(0, sin(t), cos(t));
+    p = float3(p.x, -up, forward) + out * p.z;
+    n = float3(n.x, 0, 0) - along * n.y + out * n.z;
+}
+
 vertex ModelPixel modelVertex(uint id [[vertex_id]], constant ModelCorner *corners [[buffer(0)]], constant ModelLook &u [[buffer(1)]]) {
     ModelCorner c = corners[id];
     float3x3 turn = float3x3(u.turn[0].xyz, u.turn[1].xyz, u.turn[2].xyz);
-    float3 p = turn * (float3(short3(c.place)) / 64.0 * u.mirror.xyz - u.middle.xyz);
-    float3 n = turn * (float3(short3(c.slope)) / 32767.0 * u.mirror.xyz);
-    p.xy += n.xy / max(length(n.xy), 0.001) * u.mirror.w;
+    float3 p = float3(short3(c.place)) / 64.0 * u.mirror.xyz, n = float3(short3(c.slope)) / 32767.0 * u.mirror.xyz;
+    roll(u.bend, p, n);
+    p = turn * (p - u.middle.xyz);
+    n = turn * n;
+    p.xy += n.xy / max(length(n.xy), 0.3) * u.mirror.w;
     ModelPixel out;
     // y points down in the models.
     out.position = float4(p.x * u.middle.w, -p.y * u.middle.w, 0.5 - p.z / 800.0, 1.0);
@@ -75,6 +99,8 @@ static float knit(float2 g) {
 fragment float4 modelFragment(ModelPixel in [[stage_in]], constant ModelLook &u [[buffer(1)]]) {
     float3 base = u.color[int(in.part)].xyz;
     if (u.mirror.w > 0.0) {
+        // On thin edges a sliver of a triangle can face away although the surface there does not: no line inside the model.
+        if (normalize(in.normal).z > 0.12) discard_fragment();
         // Dark colours get a lighter outline, else they would melt into a dark page.
         float bright = dot(base, float3(0.3, 0.6, 0.1));
         return float4(mix(mix(base, float3(1.0), 0.22), base * float3(0.72, 0.735, 0.77), smoothstep(0.30, 0.42, bright)), 1.0);

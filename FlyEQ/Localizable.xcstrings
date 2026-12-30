@@ -10179,6 +10179,196 @@
         }
       }
     },
+    "Put Them in the Case": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ins Case damit"
+          }
+        }
+      }
+    },
+    "Leave Them in the Case": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Case lassen"
+          }
+        }
+      }
+    },
+    "Take Them Out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt herausnehmen"
+          }
+        }
+      }
+    },
+    "Bass Fix Is Active": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass-Fix ist aktiv"
+          }
+        }
+      }
+    },
+    "Factory Values Are Active": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkswerte sind aktiv"
+          }
+        }
+      }
+    },
+    "Something Is Different": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas stimmt nicht"
+          }
+        }
+      }
+    },
+    "Only One Ear Cup Is Done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur eine Hörmuschel ist fertig"
+          }
+        }
+      }
+    },
+    "That was a little too early. Put them back in and leave them there until the time is over.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das war etwas zu früh. Leg die Kopfhörer wieder hinein und lass sie drin, bis die Zeit um ist."
+          }
+        }
+      }
+    },
+    "FlyEQ still sees your headphones. Close the case all the way: its magnets switch them off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FlyEQ sieht deine Kopfhörer noch. Schließ das Case ganz: Seine Magnete schalten sie aus."
+          }
+        }
+      }
+    },
+    "Your headphones use the new values only after a restart. They restart in their case.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Kopfhörer nutzen die neuen Werte erst nach einem Neustart. Der passiert in ihrem Case."
+          }
+        }
+      }
+    },
+    "Your headphones are switching off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Kopfhörer schalten sich aus."
+          }
+        }
+      }
+    },
+    "FlyEQ checks both ear cups as soon as your headphones are connected again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobald deine Kopfhörer wieder verbunden sind, prüft FlyEQ beide Hörmuscheln."
+          }
+        }
+      }
+    },
+    "Your headphones restarted, and both ear cups hold the fix. Start quietly: your EQs can play up to 5 dB louder than before.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Kopfhörer haben neu gestartet und beide Hörmuscheln haben den Fix. Fang leise an: Deine EQs können bis zu 5 dB lauter spielen als vorher."
+          }
+        }
+      }
+    },
+    "Your headphones restarted, and both ear cups hold the factory values.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Kopfhörer haben neu gestartet und beide Hörmuscheln haben die Werkswerte."
+          }
+        }
+      }
+    },
+    "Your headphones restarted, but they do not hold what FlyEQ wrote. The Bass Fix page shows what they hold now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Kopfhörer haben neu gestartet, haben aber nicht das gespeichert, was FlyEQ geschrieben hat. Was jetzt drinsteht, zeigt die Seite „Bass-Fix“."
+          }
+        }
+      }
+    },
+    "Your headphones restarted, but the ear cups hold different values. You can finish it on the Bass Fix page.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Kopfhörer haben neu gestartet, aber die Hörmuscheln haben verschiedene Werte. Auf der Seite „Bass-Fix“ kannst du es abschließen."
+          }
+        }
+      }
+    },
+    "%lld seconds left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %lld Sekunden"
+          }
+        }
+      }
+    },
+    "Do It Later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später"
+          }
+        }
+      }
+    },
+    "Restart Them Now …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt neu starten …"
+          }
+        }
+      }
+    },
     "The second ear cup did not answer": {
       "localizations": {
         "de": {

@@ -57,6 +57,7 @@ struct FlyEQApp: App {
                 #if DEBUG
                 .overlay { if ProcessInfo.processInfo.arguments.contains("-showHearLens") { HearLensDemo() } }
                 .overlay { if ProcessInfo.processInfo.arguments.contains("-showLimiterData") { LimiterDataDemo() } }
+                .overlay { if ProcessInfo.processInfo.arguments.contains("-showRestartGuide") { RestartGuideDemo() } }
                 #endif
                 .environment(model)
                 .onOpenURL { model.open($0) }

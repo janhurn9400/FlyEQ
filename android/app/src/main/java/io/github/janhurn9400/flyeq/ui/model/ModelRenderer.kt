@@ -38,7 +38,13 @@ internal object ModelRenderer {
         still(model, px, line) ?: draw(context, model, ModelPose(model.rest), px, line, null)?.also { pictures.put(Triple(model, px, line), it) }
 
     /** Null when the device cannot draw it. [line]: width of the outline in the model's units. [into] is drawn over when it has the size. */
-    suspend fun draw(context: Context, model: BudsModel, pose: ModelPose, px: Int, line: Float, into: Bitmap?): Bitmap? = suspendCancellableCoroutine { done ->
+    suspend fun draw(context: Context, model: BudsModel, pose: ModelPose, px: Int, line: Float, into: Bitmap?): Bitmap? =
+        draw(context, px, into) { draw(model, pose, it, line) }
+
+    suspend fun draw(context: Context, scene: CaseScene, px: Int, line: Float, into: Bitmap?): Bitmap? =
+        draw(context, px, into) { draw(scene.pieces(), CaseScene.FRAME, it, line) }
+
+    private suspend fun draw(context: Context, px: Int, into: Bitmap?, paint: Gl.(Bitmap) -> Unit): Bitmap? = suspendCancellableCoroutine { done ->
         val app = context.applicationContext
         handler.post {
             handler.removeCallbacks(release)
@@ -48,10 +54,10 @@ internal object ModelRenderer {
             for (attempt in 0..1) {
                 if (broken || result != null) break
                 try {
-                    (gl ?: Gl(app).also { gl = it }).draw(model, pose, target, line)
+                    (gl ?: Gl(app).also { gl = it }).paint(target)
                     result = target
                 } catch (e: RuntimeException) {
-                    Log.w("ModelRenderer", "Could not draw ${model.mesh}", e)
+                    Log.w("ModelRenderer", "Could not draw", e)
                     runCatching { gl?.close() }
                     gl = null
                     if (attempt == 1) broken = true
@@ -62,7 +68,8 @@ internal object ModelRenderer {
         }
     }
 
-    private class Mesh(val array: Int, val count: Int, val solid: Int, val middle: FloatArray)
+    /** [cups]: the headphones' ear cups come first, so many indices. */
+    private class Mesh(val array: Int, val count: Int, val solid: Int, val cups: Int, val middle: FloatArray)
 
     private class Gl(private val context: Context) {
         private val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
@@ -140,7 +147,11 @@ internal object ModelRenderer {
             GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, stores[1])
             data.position(HEAD + corners * STRIDE)
             GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, count * 2, data, GLES30.GL_STATIC_DRAW)
-            Mesh(array[0], count, solid, middle)
+            val cups = (0 until count).firstOrNull { i ->
+                val corner = data.getShort(HEAD + corners * STRIDE + i * 2).toInt() and 0xFFFF
+                data.get(HEAD + corner * STRIDE + 13).toInt().let { it != 5 && it != 6 }
+            } ?: count
+            Mesh(array[0], count, solid, cups, middle)
         }
 
         /** One smoothed frame to draw in and a plain one to read from; they only ever grow. */
@@ -162,39 +173,30 @@ internal object ModelRenderer {
         }
 
         fun draw(model: BudsModel, pose: ModelPose, target: Bitmap, line: Float) {
-            val px = target.width
             val mesh = mesh(model.mesh)
+            val yaw = Math.toRadians(pose.yaw.toDouble())
+            val pitch = Math.toRadians(pose.pitch.toDouble())
+            val cy = cos(yaw).toFloat(); val sy = sin(yaw).toFloat(); val cp = cos(pitch).toFloat(); val sp = sin(pitch).toFloat()
+            val turn = floatArrayOf(cy, sp * sy, -cp * sy, 0f, cp, sp, sy, -sp * cy, cp * cy)
+            // One earbud alone turns around its own middle, a pair around the one between them.
+            val alone = model.mirrors.size == 1
+            draw(model.mirrors.flatMap { mirror ->
+                listOfNotNull(model.mesh, model.details(mirror)).map {
+                    ModelPiece(model, it, ModelPiece.Range.ALL, mirror, turn,
+                        floatArrayOf(if (alone) mesh.middle[0] * mirror else 0f, mesh.middle[1], mesh.middle[2]))
+                }
+            }, model.frame, target, line)
+        }
+
+        fun draw(pieces: List<ModelPiece>, frame: Float, target: Bitmap, line: Float) {
+            val px = target.width
             frame(px)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, frames[0])
             GLES30.glViewport(0, 0, px, px)
             GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
-            val yaw = Math.toRadians(pose.yaw.toDouble())
-            val pitch = Math.toRadians(pose.pitch.toDouble())
-            val cy = cos(yaw).toFloat(); val sy = sin(yaw).toFloat(); val cp = cos(pitch).toFloat(); val sp = sin(pitch).toFloat()
-            GLES30.glUniformMatrix3fv(at("uTurn"), 1, false, floatArrayOf(cy, sp * sy, -cp * sy, 0f, cp, sp, sy, -sp * cy, cp * cy), 0)
             // y points down in the models; the first row read back is the lowest one, so nothing has to be flipped.
-            GLES30.glUniform2f(at("uScale"), 2 / model.frame, 2 / model.frame)
-            model.colors.let { GLES30.glUniform3fv(at("uColor"), it.size / 3, it, 0) }
-            model.deep.let { GLES30.glUniform3fv(at("uDeep"), 1, it, 0) }
-            GLES30.glUniform1fv(at("uGloss"), GLOSS.size, GLOSS, 0)
-            GLES30.glUniform1fv(at("uSoft"), SOFT.size, model.soft, 0)
-            GLES30.glUniform1fv(at("uMetal"), METAL.size, METAL, 0)
-            // Off: a line of negative width.
-            GLES30.glUniform2f(at("uSeam"), model.seam ?: 0f, if (model.seam != null) 0.55f else -9f)
-            GLES30.glUniform2f(at("uRing"), model.ring ?: 0f, if (model.ring != null) 2f else -9f)
-            GLES30.glBindVertexArray(mesh.array)
-            for (mirror in model.mirrors) {
-                GLES30.glUniform3f(at("uMirror"), mirror, 1f, 1f)
-                // One earbud alone turns around its own middle, a pair around the one between them.
-                val alone = model.mirrors.size == 1
-                GLES30.glUniform3f(at("uMiddle"), if (alone) mesh.middle[0] * mirror else 0f, mesh.middle[1], mesh.middle[2])
-                for (outline in listOf(true, false)) {
-                    GLES30.glUniform1f(at("uLine"), if (outline) line else 0f)
-                    // The outline is the far side, a little larger.
-                    GLES30.glFrontFace(if ((mirror > 0) == outline) GLES30.GL_CW else GLES30.GL_CCW)
-                    GLES30.glDrawElements(GLES30.GL_TRIANGLES, if (outline) mesh.solid else mesh.count, GLES30.GL_UNSIGNED_SHORT, 0)
-                }
-            }
+            GLES30.glUniform2f(at("uScale"), 2 / frame, 2 / frame)
+            for (piece in pieces) draw(piece, line)
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, frames[0])
             GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, frames[1])
             // Same size and place on both sides, as smoothed frames require.
@@ -209,6 +211,33 @@ internal object ModelRenderer {
             target.copyPixelsFromBuffer(pixels)
         }
 
+        private fun draw(piece: ModelPiece, line: Float) {
+            val mesh = mesh(piece.mesh)
+            val model = piece.model
+            GLES30.glUniformMatrix3fv(at("uTurn"), 1, false, piece.turn, 0)
+            piece.bend.let { GLES30.glUniform4f(at("uBend"), it[0], it[1], it[2], it[3]) }
+            model.colors.let { GLES30.glUniform3fv(at("uColor"), it.size / 3, it, 0) }
+            model.deep.let { GLES30.glUniform3fv(at("uDeep"), 1, it, 0) }
+            GLES30.glUniform1fv(at("uGloss"), GLOSS.size, model.gloss, 0)
+            GLES30.glUniform1fv(at("uSoft"), SOFT.size, model.soft, 0)
+            GLES30.glUniform1fv(at("uMetal"), METAL.size, model.metal, 0)
+            // Off: a line of negative width.
+            GLES30.glUniform2f(at("uSeam"), model.seam ?: 0f, if (model.seam != null) 0.55f else -9f)
+            GLES30.glUniform2f(at("uRing"), model.ring ?: 0f, if (model.ring != null) 2f else -9f)
+            GLES30.glBindVertexArray(mesh.array)
+            GLES30.glUniform3f(at("uMirror"), piece.mirror, 1f, 1f)
+            GLES30.glUniform3f(at("uMiddle"), piece.middle[0], piece.middle[1], piece.middle[2])
+            for (outline in listOf(true, false)) {
+                GLES30.glUniform1f(at("uLine"), if (outline) line else 0f)
+                // The outline is the far side, a little larger.
+                GLES30.glFrontFace(if ((piece.mirror > 0) == outline) GLES30.GL_CW else GLES30.GL_CCW)
+                val all = if (outline) mesh.solid else mesh.count
+                val from = if (piece.range == ModelPiece.Range.FRAME) mesh.cups else 0
+                val to = if (piece.range == ModelPiece.Range.CUPS) mesh.cups else all
+                GLES30.glDrawElements(GLES30.GL_TRIANGLES, to - from, GLES30.GL_UNSIGNED_SHORT, from * 2)
+            }
+        }
+
         fun close() {
             EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
             EGL14.eglDestroySurface(display, surface)
@@ -219,8 +248,8 @@ internal object ModelRenderer {
     private const val HEAD = 12
     private const val STRIDE = 16
 
-    // Per part, see [BudsModel.colors]. The gloss of plastic is white and sharp; the ear cups are matt metal.
-    private val GLOSS = floatArrayOf(1f, 0.9f, 0.05f, 0.45f, 0.2f, 0f, 0.04f, 0.12f, 0f)
+    // Per part, see [BudsModel.colors].
+    internal val GLOSS = floatArrayOf(1f, 0.9f, 0.05f, 0.45f, 0.2f, 0f, 0.04f, 0.12f, 0f)
     internal val SOFT = floatArrayOf(16f, 20f, 16f, 14f, 10f, 9f, 26f, 18f, 30f)
-    private val METAL = floatArrayOf(0f, 0f, 0f, 0f, 0f, 1f, 0.35f, 0.5f, 0.2f)
+    internal val METAL = floatArrayOf(0f, 0f, 0f, 0f, 0f, 1f, 0.35f, 0.5f, 0.2f)
 }

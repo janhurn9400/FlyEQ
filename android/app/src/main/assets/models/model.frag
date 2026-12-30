@@ -46,6 +46,8 @@ float knit(vec2 g) {
 void main() {
     vec3 base = uColor[vPart];
     if (uLine > 0.0) {
+        // On thin edges a sliver of a triangle can face away although the surface there does not: no line inside the model.
+        if (normalize(vNormal).z > 0.12) discard;
         // Dark colours get a lighter outline, else they would melt into a dark page.
         float bright = dot(base, vec3(0.3, 0.6, 0.1));
         color = vec4(mix(mix(base, vec3(1.0), 0.22), base * vec3(0.72, 0.735, 0.77), smoothstep(0.30, 0.42, bright)), 1.0);
