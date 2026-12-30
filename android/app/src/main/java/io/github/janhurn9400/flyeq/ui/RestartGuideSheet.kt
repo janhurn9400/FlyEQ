@@ -147,8 +147,8 @@ private fun CaseShow(step: Step, color: HeadsetColor) {
     val still = reduceMotion()
     val inCase = step == Step.PutIn || step is Step.Waiting
     LaunchedEffect(inCase, still) {
-        // One clock for all of it: a soft start and a long run-out.
-        suspend fun Animatable<Float, *>.move(to: Float) { if (still) snapTo(to) else animateTo(to, tween(4500, easing = Swing)) }
+        // One clock for all of it: the parts start softly by themselves, all of it runs out together.
+        suspend fun Animatable<Float, *>.move(to: Float) { if (still) snapTo(to) else animateTo(to, tween(6000, easing = Swing)) }
         if (inCase) {
             way.move(1f)
             if (!still) sway.animateTo(36f, infiniteRepeatable(tween(3000, easing = EaseInOut), RepeatMode.Reverse))
@@ -196,4 +196,4 @@ private fun words(guide: RestartGuide, lingers: Boolean): Pair<Int, Int> = when 
     }
 }
 
-private val Swing = CubicBezierEasing(0.25f, 0f, 0.55f, 1f)
+private val Swing = CubicBezierEasing(0.3f, 0.25f, 0.65f, 1f)

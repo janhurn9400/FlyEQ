@@ -126,9 +126,9 @@ struct RestartGuideView: View {
     /// Shows once what to do and rests there: in the case with a slow sway, or taken out.
     private func play() async {
         if inCase {
-            // One clock for all of it: a soft start and a long run-out.
+            // One clock for all of it: the parts start softly by themselves, all of it runs out together.
             withAnimation(clock) { way = 1 }
-            try? await Task.sleep(for: .seconds(4.5))
+            try? await Task.sleep(for: .seconds(6))
             guard !Task.isCancelled, !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { sway = 36 }
         } else {
@@ -137,7 +137,7 @@ struct RestartGuideView: View {
         }
     }
 
-    private var clock: Animation? { reduceMotion ? nil : .timingCurve(0.25, 0, 0.55, 1, duration: 4.5) }
+    private var clock: Animation? { reduceMotion ? nil : .timingCurve(0.3, 0.25, 0.65, 1, duration: 6) }
 
     private var inCase: Bool {
         switch guide.step {

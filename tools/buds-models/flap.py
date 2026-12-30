@@ -73,18 +73,18 @@ def smoother(t, a, b):
 def meeting(way):
     """Where a point (y, z) of the headphones is for someone who sits in the case: `near`, `lean` in CaseScene."""
     near = smoother(way, 0, 0.8)
-    lean = 1 - step(near, 0.3, 0.86)
+    lean = 1 - step(near, 0.42, 0.883)
     a = math.radians(14 * lean)
 
     def place(y, z):
-        y, z = y - SEAT - 540 * (1 - near) - 70, z + 8 * lean + 20
+        y, z = y - SEAT - 650 * (1 - near) - 70, z + 8 * lean + 20
         return y * math.cos(a) + z * math.sin(a) + 70, z * math.cos(a) - y * math.sin(a) - 20
     return place
 
 
 def turned(points, way):
     """The ear cups on their hinges (`hinge` and `lean` in CaseScene), those behind or in front of the flap."""
-    s, c, a = math.sin(0.4962), math.cos(0.4962), math.radians(90 * step(smoother(way, 0, 0.8), 0.3, 0.86))
+    s, c, a = math.sin(0.4962), math.cos(0.4962), math.radians(90 * step(smoother(way, 0, 0.8), 0.42, 0.883))
     for x, y, z in points:
         along, across = (x + 113) * s + (y - 17) * c, (x + 113) * c - (y - 17) * s
         across, z = across * math.cos(a) + z * math.sin(a), z * math.cos(a) - across * math.sin(a)

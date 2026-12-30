@@ -38,7 +38,7 @@ struct CaseScene: Equatable {
     var alone = 0.0
 
     /// The square that is drawn, in the models' units.
-    static let frame: Float = 372
+    static let frame: Float = 396
     /// Where the left metal rod ends inside its ear cup. The cup turns there, around its own length, which leans inwards by
     /// `lean` all the time: measured in the model, and how the real ones lie flat.
     private static let hinge = SIMD3<Float>(-113, 17, 0)
@@ -75,7 +75,7 @@ struct CaseScene: Equatable {
     }
 
     var pieces: [ModelPiece] {
-        let near = near, turned = Self.step(Double(near), 0.3, 0.86), lean = 1 - turned
+        let near = near, turned = Self.step(Double(near), 0.42, 0.883), lean = 1 - turned
         let phones = BudsModel(part: .headphones, color: color), cover = BudsModel(part: .smartCase, color: color)
         // One slow swing from one side to the other, and it ends a little from above and from the side, so that one sees into the opening.
         let rest = Float(pow(1 - way, 1.6)), view = Self.turn(-16 * Self.step(way, 0, 1), [1, 0, 0]) * Self.turn(Float(yaw) + 26 - 42 * (1 - rest), [0, 1, 0])
@@ -95,12 +95,12 @@ struct CaseScene: Equatable {
             all.append(piece(phones, phones.mesh, .cups, mirror: mirror, flip * quarter * flip, flip * place))
             if let details = phones.details(mirror: mirror) { all.append(piece(phones, details, .all, mirror: mirror, flip * quarter * flip, flip * place)) }
         }
-        // Both have the same way to go; what the headphones do not go when they are alone, the case does.
-        let high = (14 * Float(alone) - 270 * Float(1 - alone)) * (1 - near), askew = 9 * (1 - Self.step(Double(near), 0, 0.55))
+        // The two have 650 to go between them; what the headphones do not go when they are alone, the case does.
+        let high = (14 * Float(alone) - 320 * Float(1 - alone)) * (1 - near), askew = 9 * (1 - Self.step(Double(near), 0, 0.55))
         all = all.map { $0.moved(by: view, Self.turn(-askew * Float(1 - alone), [0, 0, 1]), [0, high, 0], Self.center) }
         guard way > 0 else { return all }
         // The case leans back at first, so that the ear cups slide in past its flap, and straightens up as it rises.
-        let own = Self.turn(askew, [0, 0, 1]) * Self.turn(14 * lean, [1, 0, 0]), pivot = SIMD3<Float>(0, 70, -20), place = pivot - own * pivot + [0, 7 + high + 540 * (1 - near), -8 * lean]
+        let own = Self.turn(askew, [0, 0, 1]) * Self.turn(14 * lean, [1, 0, 0]), pivot = SIMD3<Float>(0, 70, -20), place = pivot - own * pivot + [0, 7 + high + 650 * (1 - near), -8 * lean]
         all += [piece(cover, cover.mesh, .all), piece(cover, "smart_case_flap", .all, matrix_identity_float3x3, Self.base, bend: Self.flap(way))]
             .map { $0.moved(by: view, own, place, Self.center) }
         return all

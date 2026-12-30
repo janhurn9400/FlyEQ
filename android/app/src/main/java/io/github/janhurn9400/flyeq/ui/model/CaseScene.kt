@@ -58,7 +58,7 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
 
     internal fun pieces(): List<ModelPiece> {
         val near = near
-        val turned = step(0.3f, 0.86f, near)
+        val turned = step(0.42f, 0.883f, near)
         val lean = 1 - turned
         val phones = BudsModel(BudsModel.Shape.HEADPHONES, color = color)
         val cover = BudsModel(BudsModel.Shape.SMART_CASE, color = color)
@@ -82,8 +82,8 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
                     FloatArray(3) { (HINGE[it] - moved[it]) * if (it == 0) mirror else 1f }, mirror)
             }
         }
-        // Both have the same way to go; what the headphones do not go when they are alone, the case does.
-        val high = (14 * alone - 270 * (1 - alone)) * (1 - near)
+        // The two have 650 to go between them; what the headphones do not go when they are alone, the case does.
+        val high = (14 * alone - 320 * (1 - alone)) * (1 - near)
         val askew = 9 * (1 - step(0f, 0.55f, near))
         val tilt = turn(-askew * (1 - alone), 0f, 0f, 1f)
         val phonesNow = all.map { it.moved(view, tilt, floatArrayOf(0f, high, 0f), CENTER) }
@@ -91,7 +91,7 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
         // The case leans back at first, so that the ear cups slide in past its flap, and straightens up as it rises.
         val own = times(turn(askew, 0f, 0f, 1f), turn(14 * lean, 1f, 0f, 0f))
         val at = apply(own, PIVOT)
-        val place = floatArrayOf(PIVOT[0] - at[0], PIVOT[1] - at[1] + 7 + high + 540 * (1 - near), PIVOT[2] - at[2] - 8 * lean)
+        val place = floatArrayOf(PIVOT[0] - at[0], PIVOT[1] - at[1] + 7 + high + 650 * (1 - near), PIVOT[2] - at[2] - 8 * lean)
         return phonesNow + listOf(piece(cover, cover.mesh, ModelPiece.Range.ALL), piece(cover, "smart_case_flap", ModelPiece.Range.ALL, place = BASE, bend = flap()))
             .map { it.moved(view, own, place, CENTER) }
     }
@@ -111,7 +111,7 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
 
     companion object {
         /** The square that is drawn, in the models' units. */
-        const val FRAME = 372f
+        const val FRAME = 396f
         /**
          * Where the left metal rod ends inside its ear cup. The cup turns there, around its own length, which leans inwards by
          * [LEAN] all the time: measured in the model, and how the real ones lie flat.
