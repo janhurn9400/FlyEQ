@@ -133,7 +133,7 @@ struct BatteryRow: View {
     var headphones = false
     /// BES2600 earbuds don't report whether the case is open.
     var showsLid = true
-    /// Headphones with a known colour: their picture stands next to the battery.
+    /// The headphones' colour. Unknown until they were connected once; their model is silver until then.
     var color: HeadsetColor?
     @Environment(AppModel.self) private var model
 
@@ -164,11 +164,11 @@ struct BatteryRow: View {
         HStack(spacing: 8) {
             if headphones {
                 HStack(alignment: .top, spacing: 24) {
-                    if let color {
-                        RestingModel(model: BudsModel(part: .headphones, color: color), name: "Headphones") { HeadphonesPicture(color: color) }
-                            .frame(width: 62, height: 62)   // as tall as the ring
-                            .transition(.blurReplace)
-                    }
+                    let shown = color ?? .silver
+                    RestingModel(model: BudsModel(part: .headphones, color: shown), name: "Headphones") { HeadphonesPicture(color: shown) }
+                        .frame(width: 62, height: 62)   // as tall as the ring
+                        .id(shown)
+                        .transition(.blurReplace)
                     BatteryGauge(label: String(localized: "Headphones"), symbol: "headphones", level: battery?.right)
                         .fixedSize(horizontal: true, vertical: false)
                 }

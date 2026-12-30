@@ -352,11 +352,10 @@ private fun BatteryRow(battery: Battery?, headphones: Boolean, showsLid: Boolean
         if (headphones) {
             // Over-ear headphones report their one battery in the right slot (Max V3 TB, checked against macOS).
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AnimatedVisibility(color != null, enter = popIn(), exit = popOut()) {
-                    // As tall as the ring next to it.
-                    if (color != null) RestingModel(BudsModel(BudsModel.Shape.HEADPHONES, color = color), stringResource(R.string.battery_headphones),
-                        Modifier.size(72.dp)) { HeadphonesPicture(color, Modifier.size(62.dp, 68.dp)) }
-                }
+                // As tall as the ring next to it. The colour is unknown until they were connected once; silver until then.
+                val shown = color ?: io.github.janhurn9400.flyeq.race.HeadsetColor.SILVER
+                RestingModel(BudsModel(BudsModel.Shape.HEADPHONES, color = shown), stringResource(R.string.battery_headphones),
+                    Modifier.size(72.dp)) { HeadphonesPicture(shown, Modifier.size(62.dp, 68.dp)) }
                 BatteryGauge(stringResource(R.string.battery_headphones), battery?.right, null)
             }
         } else {
