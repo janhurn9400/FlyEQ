@@ -14288,6 +14288,26 @@
           }
         }
       }
+    },
+    "This could fit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das könnte passen"
+          }
+        }
+      }
+    },
+    "Say it as you would tell a friend.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sag es so, wie du es Freunden erzählen würdest."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -8,64 +8,37 @@ struct HelpView: View {
     @Environment(\.openURL) private var openURL
     @State private var words = ""
     @State private var guide: HelpGuide?
+    @State private var searches = false
+    /// Chosen in the search; opens here once that has closed.
+    @State private var picked: HelpTopic?
+    @State private var topic: HelpTopic?
+    @AppStorage(AppStyle.themeKey) private var auraIndex = 0
+    @AppStorage(AppStyle.customKey) private var auraCustom = AuraColors.default
 
     /// Only where the tips were tried or reported: the models with the Max V3 TB's firmware.
     static func isShown(_ model: AppModel) -> Bool { model.hasBassLimiter }
 
     private var typed: String { words.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var found: [HelpTopic] { typed.count < 3 ? [] : HelpFinder.find(typed, limit: 3) }
+    private var theme: PresetTheme { AppStyle.auraTheme(index: auraIndex, custom: auraCustom) }
 
-    private static let examples: [LocalizedStringKey] = ["One side is quieter", "They won't connect to my iPhone", "The button does nothing"]
-    private static let exampleWords = [String(localized: "One side is quieter"), String(localized: "They won't connect to my iPhone"), String(localized: "The button does nothing")]
+    private static let examples = [String(localized: "One side is quieter"), String(localized: "They won't connect to my iPhone"), String(localized: "The button does nothing")]
 
     var body: some View {
         Form {
-            Section {
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("What is wrong?", text: $words, prompt: Text("Describe it in your own words"))
-                        .labelsHidden()
-                        #if os(iOS)
-                        .submitLabel(.done)
-                        #else
-                        .textFieldStyle(.plain)
-                        #endif
-                    if !words.isEmpty {
-                        Button { words = "" } label: { Image(systemName: "xmark.circle.fill") }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.tertiary)
-                            .accessibilityLabel("Clear")
-                            .transition(.blurReplace)
-                    }
-                }
-                if typed.isEmpty {
-                    ForEach(Self.exampleWords.indices, id: \.self) { i in
-                        Button { words = Self.exampleWords[i] } label: {
-                            Label { Text(Self.examples[i]) } icon: { Image(systemName: "quote.opening").foregroundStyle(.tertiary) }
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                ForEach(found, id: \.self) { TopicRow(topic: $0) }
-                if typed.count >= 3, found.isEmpty {
-                    Text("Nothing here fits that yet. Say what happens and when, or look through the list.")
-                        .font(.app(.subheadline))
-                        .foregroundStyle(.secondary)
-                }
-            } header: {
-                // The cards stand in the header: a section of their own would put a box around the boxes.
+            // The cards stand in the header: as rows they would be boxes in a box.
+            Section {} header: {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Step by Step")
                     cards
                     Text("What Is Wrong?").padding(.top, 14)
+                    Button { searches = true } label: { WrongCard(words: typed, examples: Self.examples, theme: theme) }
+                        .buttonStyle(.plain)
+                        .textCase(nil)
+                        .foregroundStyle(.primary)
                 }
             } footer: {
                 Text("These are tips, not a repair. Some things are a defect no app can fix.")
             }
-            .auraRows()
 
             ForEach(HelpGroup.allCases) { group in
                 Section(group.title) { ForEach(group.topics, id: \.self) { TopicRow(topic: $0) } }.auraRows()
@@ -86,9 +59,11 @@ struct HelpView: View {
         }
         .formStyle(.grouped)
         .auraPage()
-        .animation(.smooth, value: found)
-        .animation(.smooth, value: typed.isEmpty)
         .navigationTitle("Help")
+        .navigationDestination(item: $topic) { HelpTopicView(topic: $0) }
+        .sheet(isPresented: $searches, onDismiss: { topic = picked; picked = nil }) {
+            WrongView(words: $words, examples: Self.examples, theme: theme) { picked = $0; searches = false }
+        }
         .sheet(item: $guide) { HelpGuideView(guide: $0, color: model.budsColor ?? .silver) }
         #if DEBUG
         // Screenshot hook: `-showGuide reconnect`.
@@ -142,7 +117,13 @@ private struct GuideCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            still.frame(maxWidth: .infinity).frame(height: 128)
+            Color.clear
+                .frame(height: 132)
+                .overlay { still }
+                .clipped()
+                // Runs out softly above the text; at the other edges the card itself cuts it off.
+                .mask { LinearGradient(stops: [.init(color: .black, location: isClose ? 0.72 : 1), .init(color: isClose ? .clear : .black, location: 1)], startPoint: .top, endPoint: .bottom) }
+                .padding([.horizontal, .top], -14)
             Text(guide.title).font(.app(.headline)).lineLimit(2)
             Text(guide.purpose).font(.app(.footnote)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -151,18 +132,20 @@ private struct GuideCard: View {
         .multilineTextAlignment(.leading)
         .padding(14)
         .frame(width: 176, height: 246, alignment: .topLeading)
-        .background(AppColor.card, in: .rect(cornerRadius: 22))
+        .background(AppColor.card)
+        .clipShape(.rect(cornerRadius: 22))
         .contentShape(.rect(cornerRadius: 22))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
 
-    /// Larger than its place: around the model the square is empty.
-    private static let side: CGFloat = 188
+    /// Close up it fills the card and runs over its edges; whole it stays inside.
+    private var isClose: Bool { guide == .reset || guide == .pairing }
+    private static let side: CGFloat = 188, wholeSide: CGFloat = 138
 
     @ViewBuilder private var still: some View {
         switch guide {
-        case .restart: ScenePicture(.scene(CaseScene(color: color, way: 0.8, alone: 1)), side: Self.side)
+        case .restart: ScenePicture(.scene(CaseScene(color: color, way: 0.8, alone: 1)), side: Self.wholeSide)
         case .reset, .pairing:
             let scene = GuideScene(color: color, near: 1)
             ZStack {
@@ -173,14 +156,13 @@ private struct GuideCard: View {
                 }
             }
             .frame(width: Self.side, height: Self.side)
-            .mask { SoftEdges(height: 0.2) }
         case .reconnect:
             HStack(spacing: 10) {
                 Image(systemName: "laptopcomputer").font(.system(size: 34, weight: .light))
                 Image(systemName: "arrow.left.arrow.right").foregroundStyle(.tint)
                 Image(systemName: "iphone").font(.system(size: 34, weight: .light))
             }
-        case .fit: ScenePicture(.guide(GuideScene(color: color, slid: 1)), side: Self.side)
+        case .fit: ScenePicture(.guide(GuideScene(color: color, slid: 1)), side: Self.wholeSide)
         }
     }
 }

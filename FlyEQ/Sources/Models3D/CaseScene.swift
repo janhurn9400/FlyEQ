@@ -34,6 +34,8 @@ struct CaseScene: Equatable {
     var way: Double
     /// 1: the headphones do not come from above, they are in the middle of the picture on their own at the start of the way.
     var alone = 0.0
+    /// How much larger it starts; that is over halfway.
+    var closer: Float = 0
 
     /// The square that is drawn, in the models' units.
     static let frame: Float = 396
@@ -53,7 +55,7 @@ struct CaseScene: Equatable {
     var fade: Double { 0.08 + 0.3 * Double(1 - near) * (1 - alone) }
 
     /// It comes a little closer to the viewer while it closes.
-    var zoom: Float { 1 + (Self.ending.grows - 1) * Self.step(way, Self.ending.from, 1) }
+    var zoom: Float { (1 + (Self.ending.grows - 1) * Self.step(way, Self.ending.from, 1)) * (1 + closer * (1 - Self.step(way, 0, 0.5))) }
 
     private static func step(_ way: Double, _ from: Double, _ to: Double) -> Float {
         let t = Float(min(max((way - from) / (to - from), 0), 1))
@@ -124,11 +126,13 @@ struct ScenePicture: View {
 
     var body: some View {
         ZStack {
-            if let image = painter.image { Image(decorative: image, scale: scale) }
+            if let image = painter.image { Image(decorative: image, scale: scale).resizable() }
         }
         .frame(width: side, height: side)
         .onChange(of: subject, initial: true) { paint() }
         .onChange(of: side) { paint() }
+        // Known only once it is in a window.
+        .onChange(of: scale) { paint() }
     }
 
     private func paint() {

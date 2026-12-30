@@ -73,7 +73,7 @@ struct SidesView: View {
     private var picture: some View {
         GeometryReader { g in
             let side = min(g.size.width, g.size.height)
-            Animated(animatableData: asked == .turned ? 158.0 : -22.0) { swing in
+            Animated(animatableData: asked == .turned ? 154.0 : -26.0) { swing in
                 ScenePicture(.guide(GuideScene(color: model.budsColor ?? .silver, swing: swing)), side: side)
             }
             .animation(reduceMotion ? nil : .smooth(duration: 1.6), value: asked)

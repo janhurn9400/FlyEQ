@@ -16,6 +16,7 @@ struct WishField {
     /// The text with a line break wherever the field wraps.
     @Binding var wrapped: String
     @Binding var focused: Bool
+    var label = String(localized: "Your wish")
     static let lineSpacing: CGFloat = 6
 
     /// `string` with "\n" added at every wrap.
@@ -105,7 +106,7 @@ extension WishField: UIViewRepresentable {
         field.textContainerInset = .zero
         field.textContainer.lineFragmentPadding = 0
         field.typingAttributes = Self.attributes
-        field.accessibilityLabel = String(localized: "Your wish")
+        field.accessibilityLabel = label
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         field.delegate = context.coordinator
         field.onResize = { [weak field, coordinator = context.coordinator] in
@@ -210,7 +211,7 @@ extension WishField: NSViewRepresentable {
         box.widthTracksTextView = true
         field.typingAttributes = Self.attributes
         field.insertionPointColor = .controlAccentColor
-        field.setAccessibilityLabel(String(localized: "Your wish"))
+        field.setAccessibilityLabel(label)
         field.delegate = context.coordinator
         let coordinator = context.coordinator
         field.onResize = { [weak field] in

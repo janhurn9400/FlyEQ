@@ -128,7 +128,101 @@ struct HelpGuideView: View {
     }
 }
 
-/// The picture above a step. From one to the next everything moves there: the headphones turn, the camera comes closer.
+/// Everything that moves in a guide's picture, as numbers.
+struct GuidePose: Equatable {
+    /// See `GuideScene`.
+    var near = 0.0, slid = 0.0, pressed = 0.0
+    /// See `CaseScene.way`; the rest is 0 meanwhile.
+    var way = 0.0
+    /// The headphones step back between the Mac and the iPhone.
+    var devices = 0.0
+    /// The held controls light up.
+    var glow = 0.0
+
+    func toward(_ to: GuidePose, _ t: Double) -> GuidePose {
+        func at(_ a: Double, _ b: Double) -> Double { a + (b - a) * t }
+        return GuidePose(near: at(near, to.near), slid: at(slid, to.slid), pressed: at(pressed, to.pressed),
+                         way: at(way, to.way), devices: at(devices, to.devices), glow: at(glow, to.glow))
+    }
+}
+
+/// The way from any pose to a step's picture, one leg after the other. A function of time instead of SwiftUI animations: a step
+/// can be left halfway, and the next way has to start exactly there. (An interrupted timing curve goes on underneath the new one,
+/// and two views fading over each other showed the headphones twice.)
+struct GuidePath {
+    private struct Leg { let to: GuidePose, seconds: Double, runsOut: Bool }
+
+    private let from: GuidePose
+    private var legs: [Leg] = []
+    let start = Date.now
+
+    init(at pose: GuidePose) { from = pose }
+
+    init(from pose: GuidePose, to picture: HelpGuide.Step.Picture) {
+        from = pose
+        var now = pose
+        func go(_ seconds: Double, runsOut: Bool = false, _ set: (inout GuidePose) -> Void) -> Leg? {
+            let old = now
+            set(&now)
+            return old == now ? nil : Leg(to: now, seconds: seconds, runsOut: runsOut)
+        }
+        func rest(_ seconds: Double) -> Leg { Leg(to: now, seconds: seconds, runsOut: false) }
+        func add(_ leg: Leg?) { if let leg { legs.append(leg) } }
+
+        // The light first: it belongs to where they are now.
+        add(go(0.2) { $0.glow = 0 })
+        if picture == .intoCase || picture == .outOfCase {
+            add(go(1.1) { $0 = GuidePose(way: $0.way) })
+            if picture == .intoCase {
+                if now.way == 0 { add(rest(0.4)) }
+                add(go(max(1.5, 6 * (1 - now.way)), runsOut: true) { $0.way = 1 })
+            } else {
+                add(go(1 + 2.5 * now.way) { $0.way = 0 })
+            }
+            return
+        }
+        // Out of the case before anything else.
+        add(go(0.6 + 1.4 * now.way) { $0.way = 0 })
+        switch picture {
+        case .hold:
+            add(go(1.6) { $0 = GuidePose(near: 1) })
+            add(go(0.35) { $0.glow = 1 })
+        case .devices: add(go(1.2) { $0 = GuidePose(devices: 1) })
+        case .slideIn:
+            add(go(1.1) { $0 = GuidePose(slid: -1) })
+            add(rest(0.5))
+            add(go(1.4) { $0.slid = 1 })
+        case .pressOn:
+            add(go(1.1) { $0 = GuidePose(slid: 1) })
+            for _ in 0..<3 {
+                add(rest(0.7))
+                add(go(0.7) { $0.pressed = 1 })
+                add(rest(0.5))
+                add(go(0.7) { $0.pressed = 0 })
+            }
+        default: add(go(1.2) { $0 = GuidePose() })
+        }
+    }
+
+    var end: GuidePose { legs.last?.to ?? from }
+    var seconds: Double { legs.reduce(0) { $0 + $1.seconds } }
+
+    func pose(at date: Date) -> GuidePose {
+        var t = date.timeIntervalSince(start), pose = from
+        for leg in legs {
+            if t < leg.seconds {
+                let x = max(0, t / leg.seconds)
+                // Soft at both ends, or running out for long like the case closing.
+                return pose.toward(leg.to, leg.runsOut ? 1 - pow(1 - x, 2) * (1 - 0.35 * x * (1 - x)) : x * x * x * (10 - 15 * x + 6 * x * x))
+            }
+            t -= leg.seconds
+            pose = leg.to
+        }
+        return pose
+    }
+}
+
+/// The picture above a step. One pair of headphones for the whole guide: from step to step it moves on from wherever it is.
 struct GuidePicture: View {
     let picture: HelpGuide.Step.Picture
     let color: HeadsetColor
@@ -136,82 +230,61 @@ struct GuidePicture: View {
     var seconds: Int?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var near = 0.0
-    @State private var slid = 0.0
-    @State private var pressed = 0.0
-    @State private var way = 0.0
-    @State private var shown = false
-
-    private var usesCase: Bool { picture == .intoCase || picture == .outOfCase }
-    private var held: [GuideScene.Control] { if case .hold(let c) = picture { c } else { [] } }
+    @State private var path = GuidePath(at: GuidePose())
+    @State private var arrived = true
+    /// What was lit and shown last, while it fades away.
+    @State private var held: [GuideScene.Control] = []
+    @State private var devices: (mac: HelpGuide.Step.Device, phone: HelpGuide.Step.Device) = (.off, .waiting)
 
     var body: some View {
         GeometryReader { g in
             let side = min(g.size.width, g.size.height)
-            ZStack {
-                if case .devices(let mac, let phone) = picture {
-                    GuideDevices(mac: mac, phone: phone, color: color).transition(.blurReplace)
-                } else if usesCase {
-                    Animated(animatableData: way) { way in
-                        let scene = CaseScene(color: color, way: way, alone: 1)
-                        ScenePicture(.scene(scene), side: side).mask { SoftEdges(height: scene.fade) }
-                    }
-                    .animation(reduceMotion ? nil : .timingCurve(0.3, 0.25, 0.65, 1, duration: 6), value: way)
-                    .transition(.blurReplace)
-                } else {
-                    Animated(animatableData: AnimatablePair(near, AnimatablePair(slid, pressed))) { at in
-                        let scene = GuideScene(color: color, near: at.first, slid: at.second.first, pressed: at.second.second)
-                        ZStack {
-                            ScenePicture(.guide(scene), side: side)
-                            ForEach([GuideScene.Control.button, .crown], id: \.self) { control in
-                                let spot = scene.spot(control)
-                                HeldMark(control: control, side: side, since: since, seconds: seconds ?? 5)
-                                    .opacity(held.contains(control) && shown ? 1 : 0)
-                                    .position(x: spot.x * side, y: spot.y * side)
-                            }
-                        }
-                        .mask { SoftEdges(height: 0.12 * at.first) }
-                    }
-                    .animation(reduceMotion ? nil : .smooth(duration: 2.2), value: near)
-                    .animation(reduceMotion ? nil : .smooth(duration: 1.4), value: slid)
-                    .animation(reduceMotion ? nil : .smooth(duration: 0.8), value: pressed)
-                    .transition(.blurReplace)
-                }
+            TimelineView(.animation(paused: arrived)) { t in
+                drawing(arrived ? path.end : path.pose(at: t.date), side: side)
             }
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityHidden(true)
-        .task(id: picture) { await play() }
+        .onChange(of: picture, initial: true) { go() }
+        .task(id: path.start) {
+            try? await Task.sleep(for: .seconds(path.seconds + 0.05))
+            if !Task.isCancelled { arrived = true }
+        }
     }
 
-    private func play() async {
-        withAnimation(.smooth) { shown = false }
-        near = held.isEmpty ? 0 : 1
-        way = picture == .outOfCase ? 1 : 0
-        slid = picture == .pressOn ? 1 : 0
-        pressed = 0
-        do {
-            switch picture {
-            case .intoCase, .outOfCase:
-                try await Task.sleep(for: .milliseconds(500))
-                way = picture == .intoCase ? 1 : 0
-            case .hold:
-                try await Task.sleep(for: .milliseconds(reduceMotion ? 100 : 1700))
-                withAnimation(.smooth) { shown = true }
-            case .slideIn:
-                try await Task.sleep(for: .milliseconds(900))
-                slid = 1
-            case .pressOn:
-                for _ in 0..<3 {
-                    try await Task.sleep(for: .milliseconds(1000))
-                    pressed = 1
-                    try await Task.sleep(for: .milliseconds(1200))
-                    pressed = 0
+    private func go() {
+        let target = GuidePath(from: arrived ? path.end : path.pose(at: .now), to: picture)
+        path = reduceMotion ? GuidePath(at: target.end) : target
+        arrived = reduceMotion
+        if case .hold(let controls) = picture { held = controls }
+        if case .devices(let mac, let phone) = picture { withAnimation(.smooth) { devices = (mac, phone) } }
+    }
+
+    private func drawing(_ pose: GuidePose, side: CGFloat) -> some View {
+        let guide = GuideScene(color: color, near: pose.near, slid: pose.slid, pressed: pose.pressed)
+        let cased = CaseScene(color: color, way: pose.way, alone: 1, closer: CaseScene.frame / GuideScene.wholeFrame - 1)
+        return ZStack {
+            ZStack {
+                ScenePicture(pose.way > 0 ? .scene(cased) : .guide(guide), side: side)
+                if pose.glow > 0 {
+                    ForEach(held, id: \.self) { control in
+                        let spot = guide.spot(control)
+                        HeldMark(control: control, side: side, since: since, seconds: seconds ?? 5)
+                            .position(x: spot.x * side, y: spot.y * side)
+                    }
+                    .opacity(pose.glow)
                 }
-            case .whole, .devices: break
             }
-        } catch {}
+            .frame(width: side, height: side)
+            .mask { SoftEdges(height: max(0.12 * pose.near, cased.fade * min(1, pose.way * 5))) }
+            // On the way closer they are wider than the picture.
+            .mask { SoftEdges(height: min(0.14, 1.2 * pose.near * (1 - pose.near))).rotationEffect(.degrees(90)) }
+            .scaleEffect(1 - 0.56 * pose.devices)
+            if pose.devices > 0 {
+                GuideDevices(mac: devices.mac, phone: devices.phone, gap: side * 0.42).opacity(max(0, 3 * pose.devices - 2))
+            }
+        }
     }
 }
 
@@ -276,18 +349,18 @@ private struct HeldMark: View {
     }
 }
 
-/// Mac and iPhone with the headphones between them: what is on, what is connected.
+/// Mac and iPhone beside the headphones: what is on, what is connected.
 private struct GuideDevices: View {
     let mac: HelpGuide.Step.Device
     let phone: HelpGuide.Step.Device
-    let color: HeadsetColor
+    /// Room for the headphones.
+    let gap: CGFloat
 
     var body: some View {
         HStack(spacing: 6) {
             device("laptopcomputer", mac)
             wire(mac)
-            ModelPicture(model: BudsModel(part: .headphones, color: color)) { Image(systemName: "headphones").font(.system(size: 60)) }
-                .frame(width: 110, height: 110)
+            Color.clear.frame(width: gap, height: 1)
             wire(phone)
             device("iphone", phone)
         }

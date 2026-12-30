@@ -770,10 +770,11 @@ struct DescribeEQView: View {
 /// The immersive input (iPhone and Mac): the wish written huge across the window (no boxed field), each letter easing
 /// in as it's typed, like Apple Music lyrics. A text field with invisible letters behind it (`WishField`) does the
 /// typing, editing and the caret; the visible letters are drawn by us so we can animate them, with the field's lines.
-private struct LyricComposer: View {
+struct LyricComposer: View {
     @Binding var text: String
     @Binding var focused: Bool
     var font: Font
+    var label = String(localized: "Your wish")
     /// `text` with the field's own line breaks.
     @State private var wrapped = ""
     /// How many of the newest letters are still on their way in.
@@ -781,7 +782,7 @@ private struct LyricComposer: View {
     @State private var lastCount = 0
 
     var body: some View {
-        WishField(text: $text, wrapped: $wrapped, focused: $focused)
+        WishField(text: $text, wrapped: $wrapped, focused: $focused, label: label)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
@@ -876,31 +877,35 @@ private struct KaraokeReveal: TextRenderer, Animatable {
 // MARK: - Cycling examples (no pill, system blur replace)
 
 /// Example wishes that rotate one at a time with the system's blur replace — a hint, not a boxed list. Tap to use one.
-private struct ExampleCarousel: View {
+struct ExampleCarousel: View {
     let examples: [String]
-    let onPick: (String) -> Void
+    /// Nil: only the line, for a place that is a button itself.
+    var onPick: ((String) -> Void)?
     @State private var i = 0
     private let timer = Timer.publish(every: 3.4, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        Button { onPick(examples[i]) } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "sparkles").font(.body).foregroundStyle(.tertiary)
-                Text(examples.isEmpty ? "" : examples[i])
-                    .font(.app(.title3))
-                    .foregroundStyle(.secondary)
-                    .id(i)
-                    .transition(.blurReplace)
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
+        Group {
+            if let onPick { Button { onPick(examples[i]) } label: { line }.buttonStyle(.plain) } else { line }
         }
-        .buttonStyle(.plain)
         .onReceive(timer) { _ in
             guard examples.count > 1 else { return }
             withAnimation(.smooth(duration: 0.5)) { i = (i + 1) % examples.count }
         }
+    }
+
+    private var line: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "sparkles").font(.body).foregroundStyle(.tertiary)
+            Text(examples.isEmpty ? "" : examples[i])
+                .font(.app(.title3))
+                .foregroundStyle(.secondary)
+                .id(i)
+                .transition(.blurReplace)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
     }
 }
 
