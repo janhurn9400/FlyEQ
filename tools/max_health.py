@@ -56,6 +56,12 @@ AREAS = ((0xE010, 0xE017, "volume table"), (0xE020, 0xE027, "amplifier table"), 
          (0xF260, 0xF27F, "EQ"), (0xF200, 0xF2FF, "buttons, lights, power"), (0xF100, 0xF1FF, "buttons, lights, power"))
 
 
+# ANC and transparency filter sets: u32 gain at byte 4 (inferred: left and right are apart by exactly 2.00 or 3.00 dB).
+FILTER_SETS = (*range(0xE1C0, 0xE1C8), *range(0xE1D2, 0xE1D6))
+# Differ from the package and by about 1 % between the cups on healthy headphones: probably measured per unit (inferred).
+PER_UNIT = range(0x2000, 0x2100)
+
+
 def area(key: int) -> str:
     return next((n for a, b, n in AREAS if a <= key <= b), "general setting")
 
@@ -293,8 +299,13 @@ def check(report: dict, factory: dict[str, dict[int, bytes]], before: dict | Non
         add("BAD", f"The cups have different firmware: {who['main']} {text['main']}, {who['second']} {text['second']}.")
     elif versions["main"]:
         add("OK", f"Firmware {text['main']}" + (", the same on both cups." if both else "."))
-    fits = versions["main"] is not None and REFERENCE_FIRMWARE in text["main"]
-    if not fits:
+    else:
+        add("INFO", "The headphones do not name their firmware version.")
+    build = " ".join(bytes.fromhex(report.get("build") or "").replace(b"\0", b" ").decode("ascii", "replace").split())
+    if build:
+        add("INFO", f"Firmware build of the main cup: {build}.")
+    fits = bool(versions["main"]) and REFERENCE_FIRMWARE in text["main"]
+    if versions["main"] and not fits:
         add("LOOK", f"The factory settings used here belong to {REFERENCE_FIRMWARE}: differences from the factory may come from the version.")
 
     # Limiter / Bass Fix
@@ -359,7 +370,7 @@ def check(report: dict, factory: dict[str, dict[int, bytes]], before: dict | Non
 
     # Everything else, cup against cup and against the factory
     handled = {LIMITER, GROUPS, 0xFC06, *FACTORY_CURVES, *SLOTS}
-    fine = 0
+    fine, unit = 0, []
     for key in keys:
         v = {c: value(c, key) for c in raw}
         if None in v.values():
@@ -377,6 +388,17 @@ def check(report: dict, factory: dict[str, dict[int, bytes]], before: dict | Non
             continue
         if key in handled and not (key in FACTORY_CURVES and changed):
             continue
+        if key in PER_UNIT:
+            unit.append(key)
+            continue
+        if key in FILTER_SETS and apart and all(len(x) >= 8 for x in v.values()):
+            a, b = (struct.unpack_from("<I", v[c], 4)[0] for c in ("main", "second"))
+            if a and b and a != b:
+                db = 20 * math.log10(a / b)
+                rest = v["main"][:4] + v["main"][8:] == v["second"][:4] + v["second"][8:]
+                add("LOOK", f"{label(key)}: the {who['main' if db > 0 else 'second']} is set {abs(db):.2f} dB stronger"
+                    + (", everything else in it is the same." if rest else ", other values differ too."))
+                continue
         what = "; ".join(f"{who[c]} {v[c][:24].hex() or 'empty'}{'…' if len(v[c]) > 24 else ''}" for c in raw)
         if apart and not (by_design and not changed):
             add("INFO" if key in IN_USE or f["main"] is None and not is_sound(key) else "BAD" if is_sound(key) else "LOOK",
@@ -385,6 +407,8 @@ def check(report: dict, factory: dict[str, dict[int, bytes]], before: dict | Non
             add("INFO" if key in IN_USE else "BAD" if is_sound(key) and fits else "LOOK",
                 f"{label(key)} is not the factory value, on " + (" and ".join(who[c] for c in changed)) + f": {what}")
     add("OK", f"{fine} settings are exactly as from the factory" + (" on both cups." if both else "."))
+    if unit:
+        add("INFO", f"{len(unit)} settings (0x20xx) are the headphones' own, probably measured when they were made.")
     volume = [k for k in keys if 0xE010 <= k <= 0xE027 and k in factory["left"]]
     if both and volume and all(value("main", k) == value("second", k) for k in volume):
         add("OK", f"Volume and amplifier tables: {len(volume)}, identical on both cups.")

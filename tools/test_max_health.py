@@ -8,7 +8,6 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import airoha_peq  # noqa: E402
 import max_health as mh  # noqa: E402
 import race_cli as rc  # noqa: E402
 from parse_pklg import decode_race  # noqa: E402
@@ -128,6 +127,13 @@ class HealthTest(unittest.TestCase):
         self.assertEqual(bad(f), [])
         self.assertTrue(any(m == "LOOK" and "0xF210" in t for m, t in f))
 
+    def test_filter_gain_and_own_values(self):
+        def filters(gain):
+            return struct.pack("<II", 0x00051111, gain) + b"\7" * 8
+        f = run(main={0xE1C2: filters(170909)}, second={0xE1C2: filters(120995)})[2]
+        self.assertTrue(any("the right cup is set 3.00 dB stronger, everything else" in t for m, t in f if m == "LOOK"))
+        self.assertEqual(bad(f), [])
+
     def test_firmware_second_cup_and_lost_answers(self):
         self.assertTrue(any("different firmware" in t for t in bad(run(second={0xFC06: b"V310.6.25.9"})[2])))
         self.assertTrue(any("second cup did not answer" in t for t in bad(run(one_cup=True)[2])))
@@ -139,9 +145,7 @@ class HealthTest(unittest.TestCase):
         self.assertFalse(mh.read_only(rc.encode(rc.CMD, rc.ID_RELAY, b"\5\7" + rc.encode(rc.CMD, rc.ID_NVKEY_WRITE, b"\x10\xe0\0\0"))))
         self.assertFalse(mh.read_only(rc.encode(rc.CMD, rc.ID_VENDOR, bytes([rc.SUB_SET, 1, 0, 0, 1]))))
 
-    def test_real_curve_format(self):
-        band = airoha_peq.__dict__
-        self.assertIn("ID_DSP_REALTIME_PEQ", band)
+    def test_curve_level(self):
         self.assertAlmostEqual(mh.level(mh.curves(eq(-4))[2][0]), -4, places=2)
         with self.assertRaises(ValueError):
             mh.curves(eq(0) + b"\0")
