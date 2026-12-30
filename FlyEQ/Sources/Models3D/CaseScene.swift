@@ -75,7 +75,8 @@ struct CaseScene: Equatable {
     }
 
     var pieces: [ModelPiece] {
-        let near = near, turned = Self.step(Double(near), 0.42, 0.883), lean = 1 - turned
+        // The ear cups turn all the way down, from when they appear, and lie flat when they slide in.
+        let near = near, turned = Self.step(way, 0.12, 0.6), lean = 1 - Self.step(Double(near), 0.42, 0.883)
         let phones = BudsModel(part: .headphones, color: color), cover = BudsModel(part: .smartCase, color: color)
         // One slow swing from one side to the other, and it ends a little from above and from the side, so that one sees into the opening.
         let rest = Float(pow(1 - way, 1.6)), view = Self.turn(-16 * Self.step(way, 0, 1), [1, 0, 0]) * Self.turn(Float(yaw) + 26 - 42 * (1 - rest), [0, 1, 0])

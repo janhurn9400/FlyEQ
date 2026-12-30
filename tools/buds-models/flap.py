@@ -84,7 +84,7 @@ def meeting(way):
 
 def turned(points, way):
     """The ear cups on their hinges (`hinge` and `lean` in CaseScene), those behind or in front of the flap."""
-    s, c, a = math.sin(0.4962), math.cos(0.4962), math.radians(90 * step(smoother(way, 0, 0.8), 0.42, 0.883))
+    s, c, a = math.sin(0.4962), math.cos(0.4962), math.radians(90 * step(way, 0.12, 0.6))
     for x, y, z in points:
         along, across = (x + 113) * s + (y - 17) * c, (x + 113) * c - (y - 17) * s
         across, z = across * math.cos(a) + z * math.sin(a), z * math.cos(a) - across * math.sin(a)

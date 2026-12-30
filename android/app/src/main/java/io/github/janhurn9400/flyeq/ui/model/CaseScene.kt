@@ -58,8 +58,9 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val yaw: Float = 0
 
     internal fun pieces(): List<ModelPiece> {
         val near = near
-        val turned = step(0.42f, 0.883f, near)
-        val lean = 1 - turned
+        // The ear cups turn all the way down, from when they appear, and lie flat when they slide in.
+        val turned = step(0.12f, 0.6f)
+        val lean = 1 - step(0.42f, 0.883f, near)
         val phones = BudsModel(BudsModel.Shape.HEADPHONES, color = color)
         val cover = BudsModel(BudsModel.Shape.SMART_CASE, color = color)
         // One slow swing from one side to the other, and it ends a little from above and from the side, so that one sees into the opening.

@@ -38,7 +38,7 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
   button, crown, port, slots) is a small mesh of its own, `headphones_left` and `headphones_right`, and turns with its cup.
 - **Mesh.** Its wall is thin, so it is made with small triangles first, which are then joined wherever the surface is smooth (`thin`).
 - **Meeting.** The two find each other: the headphones float in from above, the case from below, both a little askew, and they straighten up
-  against each other. The ear cups turn on their hinges on the way and lie flat just as they slide in; the flap rolls over at the end. Every
+  against each other. The ear cups turn on their hinges all the way down and lie flat just as they slide in; the flap rolls over at the end. Every
   part only ever goes one way, and one soft clock drives all of them (`RestartGuideView`, `RestartGuideSheet`). It plays once, then they
   rest in the case with a slow sway. The picture has no hard edge: it fades out at the top and bottom, widely while something comes in
   there. The case leans back a little at first, so that the ear cups slide in past the flap; they never go through its walls. When they are
