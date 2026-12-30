@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only, each with its own icon in the launcher: the page that shows the pop-up signals of earbuds nearby, and the floating pop-up tester. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity
+            android:name=".signal.SignalScanActivity"
+            android:exported="true"
+            android:label="FlyEQ Signals"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.signals"
+            android:theme="@style/Theme.FlyEQ"
+            tools:ignore="HardcodedText">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".signal.PopupTesterActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="FlyEQ Pop-up Test"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.tester"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            tools:ignore="HardcodedText">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

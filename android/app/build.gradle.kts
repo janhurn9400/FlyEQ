@@ -68,6 +68,8 @@ android {
         buildConfig = true
     }
     // Debug builds only: the shared fixtures, for the demo headphones (`--ez demoMax true`).
+    // The 3D models, the same files as in the Apple app.
+    sourceSets.getByName("main").assets.directories.add("../../shared/assets")
     sourceSets.getByName("debug").assets.directories.add("../../shared/fixtures")
     androidResources {
         localeFilters += listOf("en", "de")

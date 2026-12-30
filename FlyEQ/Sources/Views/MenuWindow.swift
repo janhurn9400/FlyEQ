@@ -44,6 +44,7 @@ struct MenuWindowRoot: View {
             }
             .animation(MenuPanelState.morph, value: wide)
         }
+        .modelStage()
         .background { background.ignoresSafeArea() }
         .overlay { sharePopover.ignoresSafeArea() }
         .environment(\.isOnScreen, state.isOnScreen)

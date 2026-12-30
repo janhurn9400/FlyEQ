@@ -1,5 +1,8 @@
 package io.github.janhurn9400.flyeq
 
+import io.github.janhurn9400.flyeq.popup.BatteryPopups
+import io.github.janhurn9400.flyeq.popup.PopupEQ
+import io.github.janhurn9400.flyeq.ui.miniFreqs
 import io.github.janhurn9400.flyeq.race.ChipInfo
 import io.github.janhurn9400.flyeq.race.CloneModel
 import android.media.AudioPlaybackConfiguration
@@ -266,7 +269,7 @@ class AppModel(private val app: Application) {
     /** Sends the live curve that should play now again; nothing when a preset or a current slot plays as stored. */
     private fun resendLiveCurve() {
         val s = buds.value
-        if (!canWrite(s) || s.isBES || _pendingEQ.value != null || _pendingSlot.value != null) return
+        if (onlyReads || !canWrite(s) || s.isBES || _pendingEQ.value != null || _pendingSlot.value != null) return
         if (hearingSuspended) { hearingTestPreset?.let(::playForHearingTest); return }
         val active = if (keepActiveCustom()) activeCustomID.value?.let(::customEQ) else null
         val slot = activeSlot(s)
@@ -307,11 +310,12 @@ class AppModel(private val app: Application) {
                     readStockCurves()
                     // The buds keep a custom curve in RAM only: send the active one again.
                     // Reconnected during a test or comparison: that goes on, not the own EQ.
-                    if (hearingSuspended || preview != null) resendLiveCurve()
+                    if (onlyReads) Unit // [allowWrites] makes up for it
+                    else if (hearingSuspended || preview != null) resendLiveCurve()
                     else if (keepActiveCustom()) activeCustomID.value?.let(::customEQ)?.let { send(it) }
                     readSlots()
                     // Personal Tuning over a preset, or a slot that is outdated (then its EQ plays live).
-                    if (activeCustomID.value == null && preview == null) applyHearing()
+                    if (!onlyReads && activeCustomID.value == null && preview == null) applyHearing()
                     rememberCapabilities()
                 } finally { startupReads = false }
             }
@@ -330,8 +334,45 @@ class AppModel(private val app: Application) {
 
     fun start() {
         releaseJob?.cancel()
+        allowWrites()
         link?.start()
     }
+
+    /**
+     * Connected by the battery pop-up just to read what the earbuds play: nobody asked for a change, so nothing is
+     * written, not even what the app otherwise sets again after connecting (live EQ, Personal Tuning, transparency level).
+     */
+    private var onlyReads = false
+
+    /** For the battery pop-up. A connection that is there already, or a screen, stays as it is. */
+    fun startReading() {
+        val link = link ?: return
+        if (uiVisible || (link.isStarted && !onlyReads)) return start()
+        releaseJob?.cancel()
+        onlyReads = true
+        link.start()
+    }
+
+    /** The user opened the app or changes something: what was held back follows. */
+    private fun allowWrites() {
+        if (!onlyReads) return
+        onlyReads = false
+        if (!buds.value.isReady) return
+        viewModelScope.launch {
+            // The reads after connecting come first; they need nothing held back any more.
+            kotlinx.coroutines.withTimeoutOrNull(10_000) { while (startupReads) delay(100) }
+            resendLiveCurve()
+            keepTransparencyLevel()
+        }
+    }
+
+    /** What the earbuds play and are set to, read on this connection. Null: not all of it came. */
+    suspend fun readForPopup(): Boolean = kotlinx.coroutines.withTimeoutOrNull(8_000) {
+        buds.first { it.isReady && it.settingsCurrent }
+        while (startupReads) delay(100) // the slots, whose EQ may be the one playing
+        kotlinx.coroutines.withTimeoutOrNull(2_000) { buds.first { !it.supportsTransparencyGain || it.transparencyGain != null } }
+        buds.value.let { it.isReady && it.settingsCurrent }
+    } ?: false
 
     // ---- Widget and Quick Settings tile
     //
@@ -367,6 +408,23 @@ class AppModel(private val app: Application) {
                 }
         }
     }
+
+    init {
+        // The battery pop-up shows the last noise mode and EQ; the earbuds' signal does not carry them.
+        // Dispatched, not at once: the EQs below are not set up yet.
+        if (!isDemo) viewModelScope.launch(Dispatchers.Main) {
+            combine(_showsConnected, buds, _activeCustomID, _customEQs, _stockCurves) { shown, b, _, _, _ ->
+                currentProfile()?.takeIf { shown && b.isReady }?.let { it.id to popupStatus(b) }
+            }.distinctUntilChanged().collect { it?.let { (id, status) -> BatteryPopups.setStatus(app, id, status) } }
+        }
+    }
+
+    fun popupStatus(b: BudsState) = BatteryPopups.Status(b.noiseControl, when (val c = choice(b, live = !onlyReads)) {
+        is Choice.Preset -> PopupEQ(presetName(c.preset, b), _stockCurves.value[c.preset]?.responseDB(miniFreqs)?.toList(), centered = true)
+        is Choice.Custom -> customEQ(c.id)?.let { PopupEQ(it.name, AirohaPEQ.responseDB(it.bands, miniFreqs).toList(), centered = false) }
+        is Choice.Slot -> PopupEQ(app.getString(R.string.popup_slot, c.index), null, centered = false)
+        null -> null
+    }, transparencyLevel(b), if (b.chip != null && b.deviceInfo != null) b.supportsTransparencyGain else null)
     private var releaseJob: Job? = null
 
     /** Waits until the buds are connected and known (chip, and the slots on a tested chip); false on timeout. */
@@ -412,7 +470,10 @@ class AppModel(private val app: Application) {
         releaseJob = viewModelScope.launch {
             delay(delayMillis)
             awaitIdle()
-            if (!uiVisible && (_activeCustomID.value == null || session.state.value.isBES) && !session.state.value.exclusive) link?.stop()
+            if (!uiVisible && (onlyReads || _activeCustomID.value == null || session.state.value.isBES) && !session.state.value.exclusive) {
+                link?.stop()
+                onlyReads = false
+            }
         }
     }
 
@@ -1638,7 +1699,7 @@ class AppModel(private val app: Application) {
     /** Sends the newest curve; while one is in flight only the latest waiting curve is kept. */
     private fun send(curve: LiveCurve) {
         // re-sent on connect; chips whose EQ format is unknown (Max V3 TB) get presets only, like read-only ones.
-        if (!canWrite(buds.value) || !buds.value.allowsCustomEQ) return
+        if (onlyReads || !canWrite(buds.value) || !buds.value.allowsCustomEQ) return
         // Not between the steps of a slot write: sent right after it ([slotDone]).
         if (_pendingSlot.value != null) { resendAfterSlot = true; return }
         queuedCurve = curve
@@ -1787,9 +1848,10 @@ class AppModel(private val app: Application) {
         canWrite(s) && (s.chip?.isVerified == true || usesOldLayoutSlots(s)) && !s.customSlots.isNullOrEmpty() && _pendingSlot.value == null &&
             !hearingSuspended
 
-    fun choice(s: BudsState): Choice? {
+    /** [live] false: without the app's live EQ, which these earbuds were not sent since they connected. */
+    fun choice(s: BudsState, live: Boolean = true): Choice? {
         _pendingEQ.value?.let { return Choice.Preset(it) }
-        _activeCustomID.value?.let { return Choice.Custom(it) }
+        if (live) _activeCustomID.value?.let { return Choice.Custom(it) }
         activeSlot(s)?.let { slot -> return slotOwner(slot)?.let { Choice.Custom(it.id) } ?: Choice.Slot(slot.index) }
         return s.eqPreset?.let { Choice.Preset(it) }
     }
@@ -2260,7 +2322,7 @@ class AppModel(private val app: Application) {
      */
     private fun keepTransparencyLevel() {
         val s = buds.value
-        if (!canWrite(s) || !s.forgetsTransparencyGain || s.noiseControl != NoiseControl.TRANSPARENCY) return
+        if (onlyReads || !canWrite(s) || !s.forgetsTransparencyGain || s.noiseControl != NoiseControl.TRANSPARENCY) return
         if (_pendingTransparency.value != null || failedRestores >= 3) return
         val kept = store.transparencyLevel ?: return
         _pendingTransparency.value = kept
@@ -2321,6 +2383,29 @@ class AppModel(private val app: Application) {
         }
     }
 
+    /** For the battery pop-up: transparency on and its level read. False when the earbuds did not follow. */
+    suspend fun switchToTransparency(): Boolean {
+        setNoise(NoiseControl.TRANSPARENCY)
+        return kotlinx.coroutines.withTimeoutOrNull(8_000) {
+            awaitIdle()
+            buds.first { it.noiseControl == NoiseControl.TRANSPARENCY }
+            kotlinx.coroutines.withTimeoutOrNull(2_000) { buds.first { it.transparencyGain != null } }
+            _pendingTransparency.first { it == null }
+        } != null || buds.value.noiseControl == NoiseControl.TRANSPARENCY
+    }
+
+    /**
+     * For the battery pop-up. True without a change when another mode plays meanwhile (the card then shows that mode);
+     * false when the earbuds did not take the level.
+     */
+    suspend fun changeTransparencyLevel(centi: Int): Boolean {
+        kotlinx.coroutines.withTimeoutOrNull(2_000) { buds.first { it.transparencyGain != null } }
+        if (buds.value.noiseControl != NoiseControl.TRANSPARENCY) return true
+        setTransparencyGain(centi)
+        kotlinx.coroutines.withTimeoutOrNull(8_000) { _pendingTransparency.first { it == null } }
+        return buds.value.transparencyGain == centi || buds.value.noiseControl != NoiseControl.TRANSPARENCY
+    }
+
     private fun loadStock(): Map<EQPreset, StockCurve> {
         prefs.getString(BES_STOCK, null)?.let(::hexBytes)?.let(Bes::parseEq)?.let { return mapOf(EQPreset.SL_EQ to it.stockCurve) }
         return EQPreset.entries.mapNotNull { p ->
@@ -2376,7 +2461,7 @@ class AppModel(private val app: Application) {
 
     init {
         // Nothing is written unless the connected earbuds are recognised and shown (widget and tile included).
-        session.writesAllowed = { _showsConnected.value }
+        session.writesAllowed = { _showsConnected.value && !onlyReads }
         viewModelScope.launch {
             combine(connectedBuds, _connectedProfileID, _newEarbuds) { s, id, new -> Triple(s, id, new) }.collect { (s, id, new) ->
                 when {

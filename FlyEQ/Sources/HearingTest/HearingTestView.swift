@@ -315,6 +315,7 @@ struct HearingTestView: View {
                     Text("\(Int((test.strength * 100).rounded())) %").monospacedDigit().foregroundStyle(.secondary)
                 }
                 Slider(value: Binding(get: { test.strength }, set: { test.strength = $0 }), in: 0...1, step: 0.1)
+                    .dragFeedback(test.strength) { _, new in abs(new - HearingProfile.defaultStrength) < 0.01 }
                 Text("20 % is the starting point: a fixed EQ also lifts loud sounds, so it compensates less than a hearing aid.")
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }

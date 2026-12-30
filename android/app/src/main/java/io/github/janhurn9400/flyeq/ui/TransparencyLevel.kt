@@ -21,6 +21,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
@@ -55,7 +56,6 @@ private fun detail(db: Float): Int = when {
 @Composable
 fun TransparencyLevel(model: AppModel, buds: BudsState) {
     val pending by model.pendingTransparency.collectAsStateWithLifecycle()
-    val haptics = LocalHapticFeedback.current
     var dragging by remember { mutableStateOf<Float?>(null) }
     val stored = model.transparencyLevel(buds)?.let { it / 100f }
     val shown = dragging ?: pending?.let { it / 100f } ?: stored ?: 0f
@@ -72,35 +72,11 @@ fun TransparencyLevel(model: AppModel, buds: BudsState) {
                 Text(stringResource(R.string.transparency_standard))
             }
         }
-        ValueSlider(
-            value = shown,
-            onValueChange = { raw ->
-                val v = snapped(raw)
-                if (v != shown) {
-                    haptics.performHapticFeedback(if (v in DETENTS) HapticFeedbackType.SegmentTick else HapticFeedbackType.SegmentFrequentTick)
-                }
-                dragging = v
-            },
-            valueRange = RANGE,
-            steps = ((RANGE.endInclusive - RANGE.start).roundToInt() - 1),
-            enabled = enabled,
-            onValueChangeFinished = {
-                dragging?.let { model.setTransparencyGain((it * 100).roundToInt()) }
-                dragging = null
-            },
-        )
-        // Standard / Clearer / Clearest under their places on the track.
-        Box(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
-            DETENTS.forEach { db ->
-                val bias = (db - RANGE.start) / (RANGE.endInclusive - RANGE.start) * 2 - 1
-                Text(
-                    stringResource(detentTitle(db)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (abs(shown - db) < 0.01f) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(BiasAlignment(bias, 0f)),
-                )
-            }
-        }
+        TransparencySlider(shown, enabled, onChange = { dragging = it }, onDone = {
+            dragging?.let { model.setTransparencyGain((it * 100).roundToInt()) }
+            dragging = null
+        })
+        TransparencyStops(shown)
         AnimatedContent(if (active) detail(shown) else R.string.transparency_inactive, label = "detail") { res ->
             Text(stringResource(res), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
@@ -109,5 +85,42 @@ fun TransparencyLevel(model: AppModel, buds: BudsState) {
             Text(stringResource(R.string.transparency_forgets), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
+    }
+}
+
+/** The slider alone, in dB: also on the battery pop-up. Snaps with a firmer haptic at the three named levels. */
+@Composable
+internal fun TransparencySlider(shown: Float, enabled: Boolean, modifier: Modifier = Modifier, track: Dp = 24.dp, onChange: (Float) -> Unit, onDone: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    ValueSlider(
+        value = shown,
+        onValueChange = { raw ->
+            val v = snapped(raw)
+            if (v != shown) {
+                haptics.performHapticFeedback(if (v in DETENTS) HapticFeedbackType.SegmentTick else HapticFeedbackType.SegmentFrequentTick)
+            }
+            onChange(v)
+        },
+        modifier = modifier,
+        valueRange = RANGE,
+        steps = ((RANGE.endInclusive - RANGE.start).roundToInt() - 1),
+        enabled = enabled,
+        ticks = false,
+        track = track,
+        onValueChangeFinished = onDone,
+    )
+}
+
+/** Standard / Clearer / Clearest under their places on the track. */
+@Composable
+internal fun TransparencyStops(shown: Float) = Box(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+    DETENTS.forEach { db ->
+        val bias = (db - RANGE.start) / (RANGE.endInclusive - RANGE.start) * 2 - 1
+        Text(
+            stringResource(detentTitle(db)),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (abs(shown - db) < 0.01f) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(BiasAlignment(bias, 0f)),
+        )
     }
 }

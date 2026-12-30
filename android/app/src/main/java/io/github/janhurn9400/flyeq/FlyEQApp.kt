@@ -27,6 +27,7 @@ class FlyEQApp : Application() {
         super.onCreate()
         instance = this
         publishWidgetPreview()
+        io.github.janhurn9400.flyeq.popup.BatteryPopups.watch(this)
     }
 
     /** The widget picker shows a rendered preview from Android 15 on. Published once per app version (rate-limited). */

@@ -15,6 +15,9 @@ import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.MainActivity
 import io.github.janhurn9400.flyeq.R
 import io.github.janhurn9400.flyeq.flyEQ
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,6 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Runs one widget or tile action while no screen is open: connects to the buds (they must already be connected for
@@ -42,6 +46,7 @@ class BudsActionService : Service() {
             if (android.os.Build.VERSION.SDK_INT >= 34) {
                 ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE)
             }
+            answer(intent, false)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -50,8 +55,10 @@ class BudsActionService : Service() {
         running++
         scope.launch {
             try {
-                queue.withLock { perform(applicationContext, action, intent) }
+                val done = queue.withLock { perform(applicationContext, action, intent) }
+                answer(intent, done)
             } finally {
+                answer(intent, false) // cut off
                 if (--running == 0) stopSelf()
             }
         }
@@ -83,6 +90,14 @@ class BudsActionService : Service() {
         const val ACTION_EQ_STEP = "io.github.janhurn9400.flyeq.EQ_STEP"
         const val ACTION_EQ_SELECT = "io.github.janhurn9400.flyeq.EQ_SELECT"
         const val ACTION_REFRESH = "io.github.janhurn9400.flyeq.REFRESH"
+        /** From the battery pop-up: transparency on, and its level ([EXTRA_LEVEL]), for the earbuds of [EXTRA_PROFILE] only. */
+        const val ACTION_TRANSPARENCY = "io.github.janhurn9400.flyeq.TRANSPARENCY"
+        const val ACTION_LEVEL = "io.github.janhurn9400.flyeq.LEVEL"
+        /** From the battery pop-up: reads what the earbuds play, writes nothing. */
+        const val ACTION_READ = "io.github.janhurn9400.flyeq.READ"
+        const val EXTRA_PROFILE = "profile"
+        const val EXTRA_LEVEL = "level"
+        private const val EXTRA_TICKET = "ticket"
         const val EXTRA_OFFSET = "offset"
         const val EXTRA_ID = "id"
         private const val CHANNEL = "actions"
@@ -102,20 +117,44 @@ class BudsActionService : Service() {
                 context.startForegroundService(intent)
             } catch (_: IllegalStateException) { // ForegroundServiceStartNotAllowedException
                 val app = context.applicationContext
-                CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch { perform(app, intent.action, intent) }
+                CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch { answer(intent, perform(app, intent.action, intent)) }
             }
         }
 
-        /** The action itself, shared by the service and the fallback. */
-        suspend fun perform(context: Context, action: String?, intent: Intent?) {
+        private val waiting = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
+
+        private fun answer(intent: Intent?, done: Boolean) {
+            intent?.getStringExtra(EXTRA_TICKET)?.let(waiting::remove)?.complete(done)
+        }
+
+        /** Starts an action and waits for it. False: the earbuds were not reached, or did not take it. */
+        suspend fun await(context: Context, intent: Intent): Boolean {
+            val ticket = UUID.randomUUID().toString()
+            val result = CompletableDeferred<Boolean>()
+            waiting[ticket] = result
+            return try {
+                start(context, intent.putExtra(EXTRA_TICKET, ticket))
+                withTimeoutOrNull(CONNECT_TIMEOUT + 15_000) { result.await() } ?: false
+            } finally {
+                waiting.remove(ticket)
+            }
+        }
+
+        /** The action itself, shared by the service and the fallback. False when it could not be done. */
+        suspend fun perform(context: Context, action: String?, intent: Intent?): Boolean {
             val model = context.flyEQ
-            model.start()
+            val reads = action == ACTION_READ
+            if (reads) model.startReading() else model.start()
             if (!model.awaitReady(CONNECT_TIMEOUT)) {
                 model.releaseWhenIdle(0)
                 WidgetState.update(context)
-                return
+                return false
             }
+            var done = true
             when (action) {
+                ACTION_READ -> done = intent?.getStringExtra(EXTRA_PROFILE) == model.connectedProfileID.value && model.readForPopup()
+                ACTION_TRANSPARENCY, ACTION_LEVEL -> done = intent?.getStringExtra(EXTRA_PROFILE) == model.connectedProfileID.value &&
+                    if (action == ACTION_LEVEL) model.changeTransparencyLevel(intent?.getIntExtra(EXTRA_LEVEL, 0) ?: 0) else model.switchToTransparency()
                 ACTION_NOISE_NEXT -> model.setNoise(model.nextNoise(model.buds.value.noiseControl))
                 ACTION_EQ_STEP -> model.stepCustom(intent?.getIntExtra(EXTRA_OFFSET, 1) ?: 1)
                 ACTION_EQ_SELECT -> intent?.getStringExtra(EXTRA_ID)?.let(model::applyCustom)
@@ -123,7 +162,8 @@ class BudsActionService : Service() {
             }
             model.awaitIdle()
             WidgetState.update(context)
-            if (!model.uiVisible) model.releaseWhenIdle()
+            if (!model.uiVisible) model.releaseWhenIdle(if (reads) 3_000 else 15_000)
+            return done
         }
 
         private const val CONNECT_TIMEOUT = 15_000L

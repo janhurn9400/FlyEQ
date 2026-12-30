@@ -35,8 +35,10 @@ struct HeadphonesColorPage: View {
         Form {
             Section {
                 VStack(spacing: 18) {
-                    HeadphonesPicture(color: shown)
-                        .frame(height: 150)
+                    // Cups, cushions and headband in their own tones, to hold next to the real ones.
+                    ModelPicture(model: BudsModel(part: .headphones, color: shown)) { HeadphonesPicture(color: shown) }
+                        .frame(height: 160)
+                        .accessibilityHidden(true)
                     swatches
                     Text(shown.title)
                         .font(.app(.headline, weight: .demiBold))
@@ -174,7 +176,7 @@ private struct ColorSegments: UIViewRepresentable {
             let size = CGSize(width: 30, height: 30)
             let image = UIGraphicsImageRenderer(size: size).image { _ in
                 let circle = UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: 0.5, dy: 0.5))
-                UIColor(color.color(in: scheme)).setFill()
+                UIColor(color.cup).setFill()
                 circle.fill()
                 (scheme == .dark ? UIColor.white : .black).withAlphaComponent(0.15).setStroke()
                 circle.stroke()
@@ -198,7 +200,6 @@ private struct ColorSegments: UIViewRepresentable {
 #else
 /// The colours in a row with a glass bubble over the chosen one: press a colour, or drag the bubble along.
 private struct ColorPickerBar: View {
-    @Environment(\.colorScheme) private var scheme
     @Binding var selection: HeadsetColor
     /// While dragging: where the bubble started and how far the finger went. Resets by itself, also when cancelled.
     @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.35, dampingFraction: 0.8)))
@@ -224,7 +225,7 @@ private struct ColorPickerBar: View {
         HStack(spacing: 0) {
             ForEach(colors) { color in
                 Circle()
-                    .fill(color.color(in: scheme))
+                    .fill(color.cup)
                     .overlay { Circle().strokeBorder(.primary.opacity(0.15), lineWidth: 1) }
                     .frame(width: 32, height: 32)
                     .scaleEffect(color == selection ? 1.12 : 1)

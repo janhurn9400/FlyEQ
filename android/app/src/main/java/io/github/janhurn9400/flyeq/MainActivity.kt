@@ -22,6 +22,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import io.github.janhurn9400.flyeq.popup.BatteryPopups
 import io.github.janhurn9400.flyeq.ui.FlyEQTheme
 import io.github.janhurn9400.flyeq.ui.HomeScreen
 import io.github.janhurn9400.flyeq.ui.Setup
@@ -134,11 +135,14 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         model.uiVisible = true // also (re)connects
+        BatteryPopups.appVisible = true
     }
 
     override fun onStop() {
         super.onStop()
         model.uiVisible = false
+        BatteryPopups.appVisible = false
+        BatteryPopups.watch(this) // earbuds may have been added or removed
     }
 
     private fun hasPermission() =

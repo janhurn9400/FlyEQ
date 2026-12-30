@@ -146,7 +146,10 @@ fun BatteryRemainingRow(model: AppModel, onOpen: () -> Unit) {
         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
         colors = transparentItem(),
     ) {
-        Text(summary?.remaining?.let { stringResource(R.string.battery_about_left, batteryDuration(it)) }
+        // Across all modes it must not read like the time in this one: the two cannot be compared.
+        Text(summary?.remaining?.let {
+            stringResource(if (summary.modeSpecific) R.string.battery_about_left else R.string.battery_about_left_all, batteryDuration(it))
+        }
             ?: stringResource(R.string.battery_history))
     }
 }

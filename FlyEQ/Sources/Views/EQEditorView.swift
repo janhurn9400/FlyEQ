@@ -342,7 +342,7 @@ struct EQEditorView: View {
             }
             .labelsHidden()
             .tint(AppColor.accent)
-            .sensoryFeedback(.selection, trigger: gain)
+            .dragFeedback(gain, mark: reachesZero)
         }
         .help("\(ToneEQ.ranges[i]): \(ToneEQ.details[i])")
     }
@@ -616,6 +616,8 @@ struct EQGraph: View {
     var showsPoints = true
     var onChange: (Int, PEQBand) -> Void
     @State private var grab: Grab?
+    /// The gain of the point being dragged, for the haptics at 0 dB.
+    @State private var draggedGain: Double?
 
     private static let fMin = AirohaPEQ.frequencyRange.lowerBound, fMax = AirohaPEQ.frequencyRange.upperBound
     private static let gMax = AirohaPEQ.gainRange.upperBound
@@ -641,6 +643,14 @@ struct EQGraph: View {
         .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.2), value: response)
         // The spring is for the curve alone: when the page moves, grid and points stay on their card.
         .geometryGroup()
+        .dragFeedback(draggedGain, ticks: false) { old, new in
+            guard let old, let new else { return false }
+            return reachesZero(old, new)
+        }
+        #if os(iOS)
+        // A point was picked up.
+        .sensoryFeedback(.selection, trigger: grab?.touch) { $1 != nil }
+        #endif
         .accessibilityElement(children: .contain)
         .accessibilityLabel("EQ curve")
     }
@@ -720,8 +730,9 @@ struct EQGraph: View {
                         moved.frequency = snappedF
                         moved.gain = (g * 10).rounded() / 10
                         onChange(i, moved.clamped)
+                        draggedGain = moved.clamped.gain
                     }
-                    .onEnded { _ in grab = nil }
+                    .onEnded { _ in grab = nil; draggedGain = nil }
             )
             .accessibilityLabel("Band \(i + 1)")
             .accessibilityValue(band.enabled ? "\(band.frequencyText), \(band.gainText)" : String(localized: "Off"))
@@ -1139,7 +1150,7 @@ struct VerticalGainSlider: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
-        .sensoryFeedback(.selection, trigger: gain)
+        .dragFeedback(gain, mark: reachesZero)
     }
 }
 
@@ -1226,6 +1237,7 @@ struct MacVerticalSlider: NSViewRepresentable {
 struct BandControls: View {
     let band: PEQBand
     var onChange: (PEQBand) -> Void
+    @State private var sliding = false
 
     var body: some View {
         VStack(spacing: 12) {
@@ -1265,10 +1277,15 @@ struct BandControls: View {
                                        update { $0.gain = (v * 10).rounded() / 10 } }) {
                 // No ticks: iOS would snap to them, and the gain goes in 0.1 dB steps here.
                 DBSlider(value: Binding(get: { band.gain }, set: { v in update { $0.gain = (v * 10).rounded() / 10 } }),
-                         range: AirohaPEQ.gainRange) {
+                         range: AirohaPEQ.gainRange, onDrag: { sliding = $0 }) {
                     Text("Gain")
                 }
                 .labelsHidden()
+                // Not for the curve's points, which change the same gain and have their own.
+                .dragFeedback(sliding ? band.gain : nil, ticks: false) { old, new in
+                    guard let old, let new else { return false }
+                    return reachesZero(old, new)
+                }
             }
             row(String(localized: "Q"), band.qText,
                 field: NumberField(value: band.q, unit: "Q", fraction: 2,

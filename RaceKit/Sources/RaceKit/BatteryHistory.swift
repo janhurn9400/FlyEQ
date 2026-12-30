@@ -90,11 +90,12 @@ public struct BatterySample: Codable, Equatable, Sendable {
 /// The battery log and what it tells about the buds: how long a charge lasts in each noise mode, how much is left,
 /// whether the batteries hold less than they used to, and how many charge cycles they have done.
 ///
-/// Drain is measured between level *changes*, not between samples: from the moment a bud drops to one level until it
-/// drops to a later one, exactly that many percent were used. The time before the first and after the last change of a
-/// stretch is only part of a percent and is left out, so stretches of any length can be added up without bias.
-/// Above 95 % the buds report a quick sag right after charging (100 → 93 in three minutes in a capture), so changes
-/// count only from 95 % down.
+/// The reported level flickers by 1-2 % without any charging (46, 44, 46, 44 within minutes), so only a new *low* counts:
+/// from the moment a bud first drops to one level until it first drops to a later one, exactly that many percent were
+/// used. The time before the first and after the last low of a stretch is only part of a percent and is left out.
+/// The first minutes of a stretch are left out too: after the case or a change of the noise mode the level settles by
+/// several percent. Above 95 % the buds report a quick sag right after charging (100 → 93 in three minutes in a
+/// capture), so lows count only from 95 % down.
 public struct BatteryHistory: Equatable, Sendable {
     public enum Side: String, CaseIterable, Sendable { case left, right, `case` }
 
@@ -112,6 +113,12 @@ public struct BatteryHistory: Equatable, Sendable {
     public static let maxGap: Double = 15 * 60
     /// Changes above this level are the post-charge sag, not representative drain.
     public static let sagLevel = 95
+    /// A rise up to this many percent is flicker; more means the bud was charged unseen, and a new stretch begins.
+    public static let flicker = 3
+    /// The level settles this long after the case, a gap or a change of the noise mode.
+    public static let settle: Double = 5 * 60
+    /// Shorter stretches say more about the flicker than about the drain.
+    public static let minStretch: Double = 15 * 60
     /// Enough drain to trust a rate: about a fifth of a charge.
     public static let minPercent = 20
     /// A repeated reading is still stored after this long, so gaps stay visible as gaps.
@@ -147,34 +154,39 @@ public struct BatteryHistory: Equatable, Sendable {
     /// The listening stretches of one bud, oldest first.
     public func drains(_ side: Side) -> [Drain] {
         var result: [Drain] = []
-        // Current stretch: first and last level change seen so far.
+        // Current stretch: its begin, the lowest level so far, and the first and last new low once it has settled.
+        var begin = 0.0
+        var low: Int?
+        var noise: UInt8?
         var first: (time: Double, level: Int)?
         var last: (time: Double, level: Int)?
-        var level: Int?
-        var noise: UInt8?
         var previousTime: Double?
 
         func close() {
-            if let f = first, let l = last, l.level < f.level, l.time > f.time {
+            if let f = first, let l = last, l.time - f.time >= Self.minStretch {
                 result.append(Drain(start: f.time, end: l.time, percent: f.level - l.level, noise: noise))
             }
             first = nil
             last = nil
-            level = nil
+            low = nil
         }
 
         for s in samples {
             let gap = previousTime.map { s.time - $0 > Self.maxGap } ?? false
             previousTime = s.time
             guard let now = s.level(side), !s.charging(side) else { close(); continue }
-            if gap || s.noise != noise || (level.map { now > $0 } ?? false) {
+            guard let lowest = low, !gap, s.noise == noise, now <= lowest + Self.flicker else {
                 close()
+                begin = s.time
+                low = now
                 noise = s.noise
+                continue
             }
-            if let before = level, now < before, now <= Self.sagLevel {
+            guard now < lowest else { continue }
+            low = now
+            if s.time - begin >= Self.settle, now <= Self.sagLevel {
                 if first == nil { first = (s.time, now) } else { last = (s.time, now) }
             }
-            level = now
         }
         close()
         return result

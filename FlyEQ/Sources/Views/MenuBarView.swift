@@ -351,6 +351,7 @@ struct PanelRoot: View {
                     withAnimation(MenuPanelState.morph) { state.editing = id }
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .modelStage()
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.menuHeight = $0 }
                 .frame(width: MenuPanelState.menuWidth)
                 .transition(.opacity.animation(.easeOut(duration: 0.15 * MenuPanelState.slow)))

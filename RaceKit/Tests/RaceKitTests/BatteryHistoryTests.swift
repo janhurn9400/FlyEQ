@@ -16,6 +16,7 @@ struct BatteryHistoryTests {
         }
         struct Remaining: Decodable {
             var left: Int?, right: Int?, noise: UInt8?, seconds: Double?
+            var modeSpecific: Bool
         }
         struct Expect: Decodable {
             var drains: [String: [DrainRow]]
@@ -53,7 +54,7 @@ struct BatteryHistoryTests {
 
     @Test func matchesFixture() throws {
         let f = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: Self.url))
-        #expect(f.cases.count == 3)
+        #expect(f.cases.count == 6)
         for c in f.cases {
             let h = BatteryHistory(samples: c.samples)
             let e = c.expect
@@ -76,6 +77,7 @@ struct BatteryHistoryTests {
             }
             let r = e.remaining
             #expect(Self.close(h.remaining(left: r.left, right: r.right, noise: r.noise), r.seconds), "\(c.name) remaining")
+            #expect((h.rate(.left, noise: r.noise)?.modeSpecific ?? false) == r.modeSpecific, "\(c.name) own rate")
         }
     }
 

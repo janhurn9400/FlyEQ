@@ -918,6 +918,72 @@ Static analysis with jadx, nothing executed. Confirms OpenHuilian and adds:
 - **Another product line in the same SDK:** "BIU" frames with head `0A`, 16-byte header (sequence, command `0x800x`, split, length, offset, CRC8-Maxim) for `metabuds_tws`, `MS7369`, `MS7771`. Not Huilian, irrelevant for FlyEQ.
 - **Product types (`C0 08`):** standard TWS devices of the 2nd/3rd generation, "pro", custom shapes and `yp3`; chip names include `TWS200`, `TWS200G`, `TWS206`.
 
+## Pop-up signal over Bluetooth LE (2026-12-29)
+
+What makes the battery pop-up appear on an iPhone: a proximity pairing advertisement, manufacturer data of company
+`0x004C`, type `07`. The clones imitate it. FlyEQ only receives it (`ProximitySignal` in `android/race`, vectors
+`shared/fixtures/proximity-signals.json`); nothing is sent and no RACE command is involved. The field layout comes from
+[CAPod](https://github.com/d4rken-org/capod) (GPL-3.0). The Max V3 TB and Pro 2 lines below were heard on 2026-12-28 with
+`tools/popup_test.py signal` on the Mac, **not yet on an Android phone**.
+
+**Status form**, `07 19 01` (some clones `07 13 01`), offsets from the `07`:
+
+| Byte | Meaning |
+|---|---|
+| 3-4 | Model, high byte first: `14 20` Pro 2, `24 20` Pro 2 USB-C, `27 20` Pro 3, `0A 20` Max, `1F 20` Max USB-C |
+| 5 | Status. Bit 5: the left earbud is the main one, otherwise left and right are swapped. Bit 6: sent from inside the case. Bit 2: both in the case |
+| 6 | Battery in 10 % steps: low half left, high half right (`F` = not there). Headphones: low half |
+| 7 | High half: charging (bit 0 left, bit 1 right, bit 2 case). Low half: case in 10 % steps |
+| 8 | Lid: bit 3 set = closed. Only valid with status bit 6 or 2 |
+| 9 | Colour (not decoded) |
+| 11-26 | Encrypted on genuine devices. Clones send them open: 12 left, 13 right, 14 case in percent, bit 7 = charging |
+
+**What the clones do differently:**
+
+- **Max V3 TB:** byte 6 stays at `09` (90 %) whatever the battery is. Byte 12 changed between captures (43, 42, 53, 23 %).
+  In one capture bytes 11-26 turned into random-looking data after about 55 s; then the signal holds no usable battery.
+- **Pro 2 clone** (which one is not recorded): bytes 6 and 7 stayed at 100/100/70 % while bytes 12-14 changed and said
+  93 % for the case. Which of them is right is open, so the decoder returns both readings.
+
+**Short form**, `07 0F 00 <model> <address, 6 bytes> <6 bytes>`: names the sender's **own classic Bluetooth address**
+(checked: it equals the address the maintainer's Max is paired with on the Mac). A match with a paired device would
+therefore recognise one's own headphones without guessing by model or signal strength. Bytes 11-14 repeat bytes 11-13 of
+the status form for the Max (`02 17 17`, then `64`). The Max also sends the short form with `35 35 35 64` and the Pro 2's
+model; those look like defaults and are not read as a battery, and the model in the short form is not reliable.
+The address is personal: mask it on screen and in reports.
+
+**Capturing on Android:** the debug build has a second launcher icon "FlyEQ Signals" (`app/src/debug/…/signal/`, not part of
+releases). It lists the signals with time, count, strength and decoded values, takes marks ("Case opened", "Taken out" …) and
+shares everything as text with masked addresses.
+
+**Battery pop-up in the Android app** (Settings › App, off by default; `popup/` in the app, rules in `BatteryPopup`):
+
+- The Bluetooth chip watches in low power mode for the short form with the address of a profile (hardware filter, results
+  through a `PendingIntent`, so the app need not run). Other people's earbuds do not even wake it.
+- A profile's earbuds connecting counts as well, in case the short form does not come.
+- After either, the battery comes from the short form or from up to 7 s of listening for the status form: at least -65 dBm,
+  the right kind (over-ear or not, if known), and only if all senders agree. Otherwise nothing is shown.
+- Shown once until the earbuds were silent for 60 s, not while the app is open. As a card from below (`PopupWindow`, needs
+  "Display over other apps"; a touch next to it only closes it), otherwise, on the lock screen and if
+  the user prefers it, as a silent heads-up notification. Page with a preview: Settings › App › Battery Pop-up.
+- While the card is up, FlyEQ reads the noise mode, the transparency level and the EQ once (`BudsActionService.ACTION_READ`),
+  only from earbuds that already are the phone's headphones, and lets go of the channel. Not reached: the card shows the last
+  connection and says so. Reading writes nothing.
+- The transparency level (`TransparencyGain`) is the one control so far: greyed out in other modes, a second tap switches
+  transparency on. It goes through the usual checks with read-back. No new command.
+- MagicPods (named as a source of ideas) controls Airoha clones in its closed Windows app only; its open Linux core has no
+  Airoha code, so nothing was taken from it.
+- Tested 2026-12-29 on the emulator with simulated beacons (netsim): app closed, app updated, stranger's address, default
+  values first, switched off, and the card (app closed, touch beside it, pulled down, timed out, locked phone gets the
+  notification instead). A Bluetooth restart ends the search until the app opens or the earbuds connect. **Never tried with real earbuds on a real phone.**
+
+**Open, needs real earbuds and a real phone:**
+
+- Does an Android phone receive both forms, also with the hardware filter (`07` as the first byte) and with
+  `neverForLocation`, which makes Android leave out some beacons?
+- Do the clones still send while they are connected to the phone, and how soon after opening the case does the short form come?
+- Do bytes 12-14 match the battery over RACE (`0x2100/0D`)? Is `35` (53 %) in the status form a real value or a default?
+
 ## BES2600 earbuds (HBluetooth), no RACE (research 2026-12-20)
 
 Another family of AirPods clones uses a **Bestechnic BES2600** chip (issue #13, "CsPro2 Hyb" / "Pro 3 V6 TB" area) and the **HBluetooth** app (iOS, `com.hsc.hbluetooth`). These are **not Airoha** and speak no RACE. Everything here comes from **static analysis of the decrypted HBluetooth binary** (`bes-lab/bes-findings.md`). Control is still untested, but **all five getters have been answered by a real pair** (issue #13): the battery on 2026-12-22 (`A5 00 09 21 01 00 00 03 64 64 64 E7` = 100/100/100, which confirmed the CRC), the rest including the whole EQ on 2026-12-26 with FlyEQ 0.9.21 on an iPhone. Only facts taken over, no code.

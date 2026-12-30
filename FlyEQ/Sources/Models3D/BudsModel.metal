@@ -1,0 +1,115 @@
+#include <metal_stdlib>
+using namespace metal;
+
+// The drawn look of the 3D models: light, gloss, outline and knit. Port of Android's model.vert and model.frag; change both.
+
+struct ModelCorner { packed_short3 place; packed_short3 slope; uchar ao; uchar part; ushort across; };
+
+/// Filled by ModelRenderer.swift, float4 only so that both sides agree about the layout.
+struct ModelLook {
+    float4 turn[3];
+    float4 mirror;      // xyz, w: width of the outline, 0 for the model itself
+    float4 middle;      // xyz, w: scale
+    float4 lines;       // seam and ring: height and half width
+    float4 opening;
+    float4 color[9];    // w: gloss
+    float4 surface[9];  // x: softness of the sheen, y: matt metal
+};
+
+struct ModelPixel {
+    float4 position [[position]];
+    float3 normal;
+    float3 place;
+    float ao;
+    float across;
+    uint part [[flat]];
+};
+
+vertex ModelPixel modelVertex(uint id [[vertex_id]], constant ModelCorner *corners [[buffer(0)]], constant ModelLook &u [[buffer(1)]]) {
+    ModelCorner c = corners[id];
+    float3x3 turn = float3x3(u.turn[0].xyz, u.turn[1].xyz, u.turn[2].xyz);
+    float3 p = turn * (float3(short3(c.place)) / 64.0 * u.mirror.xyz - u.middle.xyz);
+    float3 n = turn * (float3(short3(c.slope)) / 32767.0 * u.mirror.xyz);
+    p.xy += n.xy / max(length(n.xy), 0.001) * u.mirror.w;
+    ModelPixel out;
+    // y points down in the models.
+    out.position = float4(p.x * u.middle.w, -p.y * u.middle.w, 0.5 - p.z / 800.0, 1.0);
+    out.normal = n;
+    out.place = float3(short3(c.place)) / 64.0;
+    out.ao = float(c.ao) / 255.0;
+    out.across = float(c.across) / 256.0;
+    out.part = c.part;
+    return out;
+}
+
+static float deg(float radians) { return radians * 57.29577951; }
+
+// Middle of the left ear cup, cosine and sine of its tilt (from the mesh generator).
+constant float4 CUP = float4(-77.8, 68.1, 0.8794, -0.4761);
+
+static float lamp(float az, float el, float a, float w, float e0, float e1, float s) {
+    return smoothstep(a - w - s, a - w + s, az) * (1.0 - smoothstep(a + w - s, a + w + s, az))
+        * smoothstep(e0 - s, e0 + s, el) * (1.0 - smoothstep(e1 - s, e1 + s, el));
+}
+
+// The lamps stand still in the room while the model turns: that is where the sheen comes from.
+static float room(float3 d, float soft) {
+    float az = deg(atan2(d.x, d.z));
+    float el = deg(asin(clamp(-d.y, -1.0, 1.0)));
+    return 0.28 + 0.30 * smoothstep(-30.0, 70.0, el)
+        + 4.2 * lamp(az, el, 56.0, 11.0, -34.0, 52.0, 6.0 + soft)
+        + 3.0 * lamp(az, el, -60.0, 9.0, -30.0, 46.0, 6.0 + soft)
+        + 2.2 * lamp(az, el, 103.0, 14.0, -60.0, 62.0, 10.0 + soft)
+        + 1.9 * lamp(az, el, -103.0, 14.0, -60.0, 62.0, 10.0 + soft)
+        + 3.4 * smoothstep(50.0 - soft, 66.0 + soft, el);
+}
+
+// The knit of cushions and headband: small dots in shifted rows, gone where they would be finer than the pixels.
+static float knit(float2 g) {
+    float2 w = fwidth(g);
+    g.x += 0.5 * fmod(floor(g.y), 2.0);
+    float hole = 1.0 - smoothstep(0.20, 0.36, length(fract(g) - 0.5));
+    return hole * (1.0 - smoothstep(0.22, 0.50, max(w.x, w.y)));
+}
+
+fragment float4 modelFragment(ModelPixel in [[stage_in]], constant ModelLook &u [[buffer(1)]]) {
+    float3 base = u.color[int(in.part)].xyz;
+    if (u.mirror.w > 0.0) {
+        // Dark colours get a lighter outline, else they would melt into a dark page.
+        float bright = dot(base, float3(0.3, 0.6, 0.1));
+        return float4(mix(mix(base, float3(1.0), 0.22), base * float3(0.72, 0.735, 0.77), smoothstep(0.30, 0.42, bright)), 1.0);
+    }
+    float3 n = normalize(in.normal);
+    float facing = max(n.z, 0.02);
+    float3 r = float3(2.0 * facing * n.xy, 2.0 * facing * n.z - 1.0);
+    float light = (0.815 - 0.085 * n.y + 0.05 * facing + 0.02 * n.x) * (0.35 + 0.65 * in.ao) * (0.86 + 0.14 * sqrt(facing));
+    light = (light - 0.56) / 0.36;
+    float lit = max(smoothstep(0.40, 0.60, light), 0.74 * (0.72 + 0.28 * smoothstep(0.0, 0.75, light)));
+    // Anodised metal is matt: one long soft gradient in its own colour, no hard white light.
+    float metal = u.surface[int(in.part)].y;
+    lit = mix(lit, smoothstep(-0.25, 1.05, light), metal);
+    float gloss = u.color[int(in.part)].w;
+    float3 c = base;
+    float sharp = fwidth(in.place.y);
+    if (int(in.part) == 0) {
+        c = mix(c, float3(0.70), clamp(0.5 + (u.lines.xy.y - abs(in.place.y - u.lines.xy.x)) / sharp, 0.0, 1.0));
+        float ring = clamp(0.5 + (u.lines.zw.y - abs(in.place.y - u.lines.zw.x)) / sharp, 0.0, 1.0);
+        c = mix(c, float3(0.69), ring);
+        gloss *= 1.0 - 0.7 * ring;
+    }
+    if (int(in.part) == 6) {
+        // Around the opening, in the cup's own tilted frame.
+        float2 l = in.place.xy - CUP.xy;
+        float a = atan2(dot(l, float2(-CUP.w, CUP.z)), in.place.z);
+        float deep = 1.0 - smoothstep(22.0, 33.0, in.across);
+        c = mix(c, u.opening.xyz, deep);
+        c *= 1.0 - 0.17 * knit(float2(a * 92.0 / 6.2831853, in.across / 3.0)) * (1.0 - deep);
+    } else if (int(in.part) == 8) {
+        c *= 1.0 - 0.15 * knit(float2(in.place.z, in.across) / 2.7);
+    }
+    c *= mix(float3(0.896, 0.906, 0.932), float3(1.0), lit);
+    float satin = smoothstep(0.45, 2.6, room(r, 34.0));
+    c = mix(c, mix(base, float3(1.0), 0.42), satin * satin * metal);
+    float sheen = smoothstep(1.6, 2.4, room(r, u.surface[int(in.part)].x) * (0.4 + 0.6 * in.ao));
+    return float4(mix(c, float3(1.0), sheen * gloss), 1.0);
+}

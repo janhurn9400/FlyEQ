@@ -3,8 +3,9 @@
 
 The expected values come from an independent Python version of the algorithm (below), so the Swift and Kotlin
 implementations are checked against it rather than against each other. Rules (see RaceKit/BatteryHistory.swift):
-drain counts between level changes, only from 95 % down; stretches break on charging, a missing level, a gap over
-15 minutes, a rising level or a noise mode change; a rate needs at least 20 % of drain.
+drain counts between new lows, only from 95 % down, because the reported level flickers by 1-2 %; the first 5 minutes of
+a stretch are left out (the level settles) and so are stretches under 15 minutes; stretches break on charging, a missing
+level, a gap over 15 minutes, a rise of more than 3 % or a noise mode change; a rate needs at least 20 % of drain.
 """
 import json
 from pathlib import Path
@@ -12,6 +13,9 @@ from pathlib import Path
 MAX_GAP = 15 * 60
 SAG = 95
 MIN_PERCENT = 20
+FLICKER = 3
+SETTLE = 5 * 60
+MIN_STRETCH = 15 * 60
 HEARTBEAT = 10 * 60
 WEEK = 7 * 24 * 3600
 T0 = 1_796_000_000  # a fixed start, Dec 2026
@@ -28,32 +32,30 @@ def chg(s, side):
 
 
 def drains(samples, side):
-    out = []
-    first = last = level = noise = prev_t = None
-
-    def close():
-        nonlocal first, last, level
-        if first and last and last[1] < first[1] and last[0] > first[0]:
-            out.append({"start": first[0], "end": last[0], "percent": first[1] - last[1], "noise": noise})
-        first = last = level = None
-
+    """Stretches first (one mode, no charging, no gap, no real rise), then the new lows after each one settled."""
+    stretches, current, low, prev_t = [], None, None, None
     for s in samples:
         gap = prev_t is not None and s["t"] - prev_t > MAX_GAP
         prev_t = s["t"]
         now = lvl(s, side)
         if now is None or chg(s, side):
-            close()
+            current = None
             continue
-        if gap or s.get("n") != noise or (level is not None and now > level):
-            close()
-            noise = s.get("n")
-        if level is not None and now < level and now <= SAG:
-            if first is None:
-                first = (s["t"], now)
-            else:
-                last = (s["t"], now)
-        level = now
-    close()
+        if current is None or gap or s.get("n") != current["noise"] or now > low + FLICKER:
+            current, low = {"noise": s.get("n"), "points": []}, now
+            stretches.append(current)
+        low = min(low, now)
+        current["points"].append((s["t"], now))
+
+    out = []
+    for st in stretches:
+        pts = st["points"]
+        lows = []
+        for i, (t, level) in enumerate(pts):
+            if t - pts[0][0] >= SETTLE and level <= SAG and all(level < p[1] for p in pts[:i]):
+                lows.append((t, level))
+        if len(lows) >= 2 and lows[-1][0] - lows[0][0] >= MIN_STRETCH:
+            out.append({"start": lows[0][0], "end": lows[-1][0], "percent": lows[0][1] - lows[-1][1], "noise": st["noise"]})
     return out
 
 
@@ -185,6 +187,34 @@ def aging():
     return out
 
 
+def flicker(t=T0, noise=ANC, pace=6, frm=80, to=50):
+    """A steady drain whose reading jumps up and down by 2 % all the time, as real earbuds do (46, 44, 46, 44)."""
+    s, end = listen(t, pace, pace, frm, to, noise)
+    for i, x in enumerate(s):
+        x["l"] += (0, 2, 0, 1, 2)[i % 5]
+        x["r"] += (1, 0, 2, 0)[i % 4]
+    return s, end
+
+
+def settling():
+    """Each time the earbuds are taken out the left level falls by 8 % within a minute, then drains steadily."""
+    out, t = [], T0
+    for level in (90, 75, 60):
+        for i, extra in enumerate((8, 5, 3, 0)):
+            out.append({"t": t + i * 20, "l": level + extra, "r": level, "c": 80, "n": ANC})
+        s, t = listen(t + 80, 6, 6, level, level - 12, ANC)
+        out += s
+        t += 3600
+    return out
+
+
+def thin():
+    """Plenty of transparency, too little without noise control: that mode has no rate of its own."""
+    a, t = listen(T0, 5, 5, 95, 60, TRANSPARENCY)
+    b, _ = listen(t, 8, 8, 60, 48, OFF)
+    return a + b
+
+
 def recorded():
     """What `record` keeps from a raw push stream: repeats within the heartbeat are dropped."""
     raw = [
@@ -224,7 +254,8 @@ def expect(samples, now):
         "weekly": {side: weekly(samples, side) for side in sides},
         "cycles": {side: cycles(samples, side) for side in sides},
         "remaining": {"left": now[0], "right": now[1], "noise": now[2],
-                      "seconds": remaining(samples, now[0], now[1], now[2])},
+                      "seconds": remaining(samples, now[0], now[1], now[2]),
+                      "modeSpecific": mpp(samples, "left", now[2]) is not None},
     }
 
 
@@ -234,8 +265,16 @@ def main():
         ("steady", steady(), (50, 40, ANC)),
         ("mixed", mixed(), (60, 60, TRANSPARENCY)),
         ("aging", aging(), (100, 100, ANC)),
+        ("flicker", flicker()[0], (50, 50, ANC)),
+        ("settling", settling(), (50, 50, ANC)),
+        ("thin", thin(), (50, 50, OFF)),
     ):
         cases.append({"name": name, "samples": samples, "expect": expect(samples, now)})
+    # The true pace of both is 6 minutes for one percent.
+    for case in cases:
+        if case["name"] in ("flicker", "settling"):
+            for side, value in case["expect"]["minutesPerPercent"].items():
+                assert abs(value - 6) < 0.35, (case["name"], side, value)
     raw, kept = recorded()
     out = {
         "_comment": "Generated by tools/make_battery_fixture.py; do not edit by hand.",

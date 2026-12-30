@@ -1,0 +1,31 @@
+{
+  "_comment": "Pop-up signals (Bluetooth LE manufacturer data of company 0x004C, type 07, without the company id). 'heard' = received on the maintainer's Mac 2026-12-28 with tools/popup_test.py signal, the address in the short form replaced by 02:00:00:AA:BB:CC. 'capod' = published test data of CAPod (GPL-3.0, github.com/d4rken-org/capod). 'made up' = written for the test. A level is [percent or null, charging]; standard = documented 10 % steps, open = the 1 % bytes clones send unencrypted.",
+  "signals": [
+    {"note": "Max V3 TB after leaving the case", "source": "heard", "hex": "0719011F2002098081134002171700E90000000000000047C78707",
+     "form": "STATUS", "model": 7968, "standard": {"headphones": [90, false]}, "open": {"headphones": [23, false]}},
+    {"note": "Same headphones on another day: the documented value stays at 90 %", "source": "heard", "hex": "0719011F20020980815440022B2B00E90000000000000047C78707",
+     "form": "STATUS", "model": 7968, "standard": {"headphones": [90, false]}, "open": {"headphones": [43, false]}},
+    {"note": "Max V3 TB with the last 16 bytes scrambled", "source": "made up", "hex": "0719011F200209808154401122334455667788A9BACBDCEDFE0F01",
+     "form": "STATUS", "model": 7968, "standard": {"headphones": [90, false]}},
+    {"note": "Max V3 TB, short form", "source": "heard", "hex": "070F000A20020000AABBCC02171764050F",
+     "form": "SHORT", "model": 2592, "address": "02:00:00:AA:BB:CC", "open": {"headphones": [23, false]}, "masked": "07 0F 00 0A 20 ·· ·· ·· ·· ·· ·· 02 17 17 64 05 0F"},
+    {"note": "Max V3 TB, short form with default values and another model", "source": "heard", "hex": "070F001420020000AABBCC353535643900",
+     "form": "SHORT", "model": 5152, "address": "02:00:00:AA:BB:CC"},
+    {"note": "Pro 2 clone in the open case, both charging", "source": "heard", "hex": "071901142075AAB731000400E4E45D000000000000000000000000",
+     "form": "STATUS", "model": 5152, "lid": "OPEN", "standard": {"left": [100, true], "right": [100, true], "case": [70, false]}, "open": {"left": [100, true], "right": [100, true], "case": [93, false]}},
+    {"note": "Pro 2 clone, left no longer charging in the open bytes only", "source": "heard", "hex": "071901142075AAB73100040064E45D000000000000000000000000",
+     "form": "STATUS", "model": 5152, "lid": "OPEN", "standard": {"left": [100, true], "right": [100, true], "case": [70, false]}, "open": {"left": [100, false], "right": [100, true], "case": [93, false]}},
+    {"note": "Pro 2 clone with the short length 13", "source": "capod", "hex": "071301142075AA723900006FE4E493300030303030",
+     "form": "STATUS", "model": 5152, "lid": "CLOSED", "standard": {"left": [100, true], "right": [100, true], "case": [20, true]}, "open": {"left": [100, true], "right": [100, true], "case": [19, true]}},
+    {"note": "Genuine Pro 2 in the case, last bytes encrypted", "source": "capod", "hex": "07190114205588F9510004205003CAD5C9AC0FFA8478945A4DDFF5",
+     "form": "STATUS", "model": 5152, "lid": "OPEN", "standard": {"left": [80, true], "right": [80, true], "case": [90, true]}},
+    {"note": "Genuine Pro 2 in the ears, case not there", "source": "capod", "hex": "07190114202B9A8F0100040F261AC42BFA2FB9B608CD60CBDF75AB",
+     "form": "STATUS", "model": 5152, "standard": {"left": [100, false], "right": [90, false], "case": [null, false]}},
+    {"note": "Right earbud is the main one: sides swapped", "source": "made up", "hex": "0719011420034A8F010004005A2800000000000000000000000000",
+     "form": "STATUS", "model": 5152, "standard": {"left": [40, false], "right": [100, false], "case": [null, false]}, "open": {"left": [40, false], "right": [90, false], "case": [0, false]}},
+    {"note": "Another message in front", "source": "made up", "hex": "100201020719011F2002098081134002171700E90000000000000047C78707",
+     "form": "STATUS", "model": 7968, "standard": {"headphones": [90, false]}, "open": {"headphones": [23, false]}},
+    {"note": "Unknown form", "source": "made up", "hex": "07110601020304050607080910111213141516", "form": "OTHER"}
+  ],
+  "ignored": ["", "07", "0719011F20", "0215000102030405060708090A0B0C0D0E0F1011121314", "0702011F", "10020102"]
+}

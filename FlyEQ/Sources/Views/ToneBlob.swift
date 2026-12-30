@@ -125,7 +125,7 @@ struct ToneBlob: View {
             )
             .animation(.spring(duration: 0.45, bounce: 0.35), value: tone)
             .animation(.smooth(duration: 0.2), value: drag?.index)
-            .sensoryFeedback(.selection, trigger: tone)
+            .dragFeedback((0..<3).map(gain)) { old, new in zip(old, new).contains { reachesZero($0, $1) } }
         }
         .aspectRatio(1.25, contentMode: .fit)
         // Room between the pane's edge and the labels.

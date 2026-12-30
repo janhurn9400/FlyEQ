@@ -72,7 +72,11 @@ struct BatteryRemainingLabel: View {
 
     var body: some View {
         let summary = BatterySummary(model.batteryLog.history, battery: model.battery, noise: model.noiseControl, headphones: model.isHeadphones)
-        let title = summary.remaining.map { String(localized: "About \(BatteryFormat.duration($0)) left") }
+        // Across all modes it must not read like the time in this one: the two cannot be compared.
+        let title = summary.remaining.map {
+            summary.modeSpecific ? String(localized: "About \(BatteryFormat.duration($0)) left")
+                : String(localized: "About \(BatteryFormat.duration($0)) left (all noise modes)")
+        }
             ?? String(localized: "Battery History")
         Label {
             // The letters roll over; the page's own animation cross-faded two times on top of each other.

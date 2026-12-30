@@ -90,15 +90,21 @@ class BatteryLog(context: Context, private val demo: Boolean, private val scope:
         file(name).delete()
     }
 
-    private fun file(name: String): File {
-        // The name may contain anything; a stable hash (FNV-1a, as on iOS) keeps the file name safe.
-        var hash = -0x340d631b7bdddcdbL
-        for (b in name.toByteArray()) hash = (hash xor (b.toLong() and 0xFF)) * 0x100000001b3L
-        return File(dir, "%016x.json".format(hash))
-    }
+    private fun file(name: String): File = file(dir, name)
 
-    private companion object {
-        const val SAVE_INTERVAL = 5 * 60 * 1000L
+    companion object {
+        private const val SAVE_INTERVAL = 5 * 60 * 1000L
+
+        /** What is stored for a profile, for the battery pop-up while the app is closed. */
+        fun stored(context: Context, name: String): BatteryHistory? = file(File(context.filesDir, "BatteryLog"), name).takeIf { it.exists() }
+            ?.let { runCatching { BatteryHistory.decode(it.readText()) }.getOrNull() }
+
+        private fun file(dir: File, name: String): File {
+            // The name may contain anything; a stable hash (FNV-1a, as on iOS) keeps the file name safe.
+            var hash = -0x340d631b7bdddcdbL
+            for (b in name.toByteArray()) hash = (hash xor (b.toLong() and 0xFF)) * 0x100000001b3L
+            return File(dir, "%016x.json".format(hash))
+        }
     }
 }
 

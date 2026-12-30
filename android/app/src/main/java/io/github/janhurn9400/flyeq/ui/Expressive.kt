@@ -1,29 +1,43 @@
 package io.github.janhurn9400.flyeq.ui
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 // MARK: Menus
 
@@ -99,9 +113,38 @@ fun ValueSlider(
     enabled: Boolean = true,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
+    /** A tick for every step; false where the caller has haptics of its own. */
+    ticks: Boolean = steps > 0,
+    /** How thick the bar is: 24 dp in lists, 40 dp where it stands alone. */
+    track: Dp = 24.dp,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
     val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
     state.value = value
-    Slider(state, onValueChange = onValueChange, modifier = modifier, enabled = enabled, onValueChangeFinished = onValueChangeFinished)
+    val haptics = LocalHapticFeedback.current
+    var felt by remember { mutableFloatStateOf(value) }
+    val change: (Float) -> Unit = { v ->
+        // Half a step apart: the caller may round the value it gets.
+        if (abs(v - felt) > (valueRange.endInclusive - valueRange.start) / (steps + 1) / 2) {
+            felt = v
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        }
+        onValueChange(v)
+    }
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val dragged by interactions.collectIsDraggedAsState()
+    val small = track < 24.dp
+    // The handle gets narrower under the finger (Material) and stretches a little.
+    val handle by animateDpAsState(track + if (pressed || dragged) (if (small) 14.dp else 20.dp) else if (small) 8.dp else 14.dp,
+        MaterialTheme.motionScheme.fastSpatialSpec(), label = "handle")
+    val corner = when { small -> 8.dp; track < 40.dp -> 8.dp; else -> 12.dp }
+    Slider(state, onValueChange = if (ticks) change else onValueChange, modifier = modifier.height(track + if (small) 14.dp else 20.dp), enabled = enabled,
+        onValueChangeFinished = onValueChangeFinished, interactionSource = interactions,
+        thumb = { SliderDefaults.Thumb(interactions, enabled = enabled, thumbSize = DpSize(4.dp, handle)) },
+        track = {
+            // Around zero the bar fills from the middle: more to the right, less to the left.
+            if (valueRange.start == -valueRange.endInclusive) SliderDefaults.CenteredTrack(it, Modifier.height(track), enabled = enabled, trackCornerSize = corner)
+            else SliderDefaults.Track(it, trackCornerSize = corner, modifier = Modifier.height(track), enabled = enabled)
+        })
 }

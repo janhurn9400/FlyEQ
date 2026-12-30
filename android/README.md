@@ -47,6 +47,22 @@ adb shell am start -n io.github.janhurn9400.flyeq.debug/io.github.janhurn9400.fl
 `--ez demoMax true` simulates Max V3 TB headphones (live EQ, saving to the headphones, Clean Bass, Bass Fix, colour).
 `--ez demoBES true` simulates BES2600 earbuds, `--ez demoBESForeign true` ones that hold an EQ from another app.
 
+"FlyEQ Pop-up Test" (debug build, emulator only) opens a floating button over all apps that sends made-up pop-up signals
+over the emulator's simulated Bluetooth: earbuds, low battery, headphones, and cases where nothing may come up. Everything
+after that is real, so the battery pop-up has to be switched on and FlyEQ itself must not be in front. The signals come from
+a helper on the computer:
+
+```bash
+python3 tools/popup_beacons.py
+```
+
+The debug build also installs a second icon, "FlyEQ Signals": it shows the pop-up signals earbuds nearby broadcast (receive
+only, `docs/protocol.md` → "Pop-up signal over Bluetooth LE"). With sample data:
+
+```bash
+adb shell am start -n io.github.janhurn9400.flyeq.debug/io.github.janhurn9400.flyeq.signal.SignalScanActivity --ez sample true
+```
+
 The debug build has the package ID `io.github.janhurn9400.flyeq.debug` and can be installed next to a release.
 The debug log (terminal icon at the top right) shows every frame sent and received.
 
@@ -108,3 +124,6 @@ sharing and the QR scanner take the whole window. Folding and unfolding keeps th
 
 Since 2026-12-29 EQs can also be saved on the Max V3 TB, and BES2600 earbuds can be controlled (battery, noise control,
 custom EQ), as on iOS and Mac. Both were only tested on simulated earbuds so far.
+
+3D models (`ui/model/`, meshes in `shared/assets/models/`): FlyEQ's own drawn earbuds, cases and headphones (`docs/models.md`). They turn once on the
+battery pop-up; on the overview a long press takes them to the middle of the screen where two fingers turn them and pulling them away with one puts them back.

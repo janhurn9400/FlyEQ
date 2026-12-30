@@ -159,12 +159,13 @@ struct DBSlider<Label: View>: View {
     let value: Binding<Double>
     let range: ClosedRange<Double>
     var ticks: [Double] = []
+    var onDrag: (Bool) -> Void = { _ in }
     @ViewBuilder var label: Label
 
     var body: some View {
         if #available(iOS 26, macOS 26, *) {
             if ticks.isEmpty {
-                Slider(value: value, in: range, neutralValue: 0) { label }
+                Slider(value: value, in: range, neutralValue: 0, label: { label }, onEditingChanged: onDrag)
             } else {
                 Slider(value: value, in: range, neutralValue: 0) { label } ticks: {
                     SliderTickContentForEach(ticks, id: \.self) { SliderTick($0) }
@@ -176,7 +177,7 @@ struct DBSlider<Label: View>: View {
             Group {
                 // Steps only while every tick is a whole dB: a typed 3.5 dB would jump to 4 on touch.
                 if ticks.isEmpty || ticks.contains(where: { $0 != $0.rounded() }) {
-                    Slider(value: value, in: range) { label }
+                    Slider(value: value, in: range, onEditingChanged: onDrag) { label }
                 } else {
                     Slider(value: value, in: range, step: 1) { label }
                 }
@@ -185,3 +186,24 @@ struct DBSlider<Label: View>: View {
         }
     }
 }
+
+// MARK: - Haptics
+
+extension View {
+    /// Haptics for a value the user drags. iPhone: a tick for every step, a firmer one at a `mark` (0 dB, a named level).
+    /// Mac: the trackpad's alignment click at a mark only, and only while the button is held, since a click on a button
+    /// is felt already. The Mac plays nothing but `.alignment` and `.levelChange`; `.selection` stays silent there.
+    /// `ticks` false: only the marks, for values without steps.
+    func dragFeedback<V: Equatable>(_ value: V, ticks: Bool = true, mark: @escaping (_ old: V, _ new: V) -> Bool) -> some View {
+        sensoryFeedback(trigger: value) { old, new in
+            #if os(macOS)
+            mark(old, new) && NSEvent.pressedMouseButtons != 0 ? .alignment : nil
+            #else
+            mark(old, new) ? .impact(weight: .medium) : ticks ? .selection : nil
+            #endif
+        }
+    }
+}
+
+/// A gain that reaches 0 dB or passes it.
+func reachesZero(_ old: Double, _ new: Double) -> Bool { old != 0 && (new == 0 || (old < 0) != (new < 0)) }

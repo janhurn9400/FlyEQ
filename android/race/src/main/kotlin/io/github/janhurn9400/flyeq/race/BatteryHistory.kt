@@ -79,7 +79,7 @@ data class BatterySample(
 /**
  * The battery log and what it tells about the buds: how long a charge lasts in each noise mode, how much is left,
  * whether the batteries hold less than they used to, and how many charge cycles they have done. Mirror of RaceKit's
- * `BatteryHistory`; see there for the reasoning (drain between level changes, from 95 % down).
+ * `BatteryHistory`; see there for the reasoning (drain between new lows, from 95 % down, once the level has settled).
  */
 class BatteryHistory(samples: List<BatterySample> = emptyList()) {
     enum class Side(val key: String) { LEFT("left"), RIGHT("right"), CASE("case") }
@@ -114,21 +114,22 @@ class BatteryHistory(samples: List<BatterySample> = emptyList()) {
     /** The listening stretches of one bud, oldest first. */
     fun drains(side: Side): List<Drain> {
         val result = mutableListOf<Drain>()
+        var begin = 0.0
+        var low: Int? = null
+        var noise: Int? = null
         var first: Pair<Double, Int>? = null
         var last: Pair<Double, Int>? = null
-        var level: Int? = null
-        var noise: Int? = null
         var previousTime: Double? = null
 
         fun close() {
             val f = first
             val l = last
-            if (f != null && l != null && l.second < f.second && l.first > f.first) {
+            if (f != null && l != null && l.first - f.first >= MIN_STRETCH) {
                 result.add(Drain(f.first, l.first, f.second - l.second, noise))
             }
             first = null
             last = null
-            level = null
+            low = null
         }
 
         for (s in list) {
@@ -136,15 +137,19 @@ class BatteryHistory(samples: List<BatterySample> = emptyList()) {
             previousTime = s.time
             val now = s.level(side)
             if (now == null || s.charging(side)) { close(); continue }
-            if (gap || s.noise != noise || (level?.let { now > it } ?: false)) {
+            val lowest = low
+            if (lowest == null || gap || s.noise != noise || now > lowest + FLICKER) {
                 close()
+                begin = s.time
+                low = now
                 noise = s.noise
+                continue
             }
-            val before = level
-            if (before != null && now < before && now <= SAG_LEVEL) {
+            if (now >= lowest) continue
+            low = now
+            if (s.time - begin >= SETTLE && now <= SAG_LEVEL) {
                 if (first == null) first = s.time to now else last = s.time to now
             }
-            level = now
         }
         close()
         return result
@@ -245,6 +250,11 @@ class BatteryHistory(samples: List<BatterySample> = emptyList()) {
 
         const val MAX_GAP = 15 * 60.0
         const val SAG_LEVEL = 95
+        /** A rise up to this many percent is flicker; more begins a new stretch. */
+        const val FLICKER = 3
+        /** The level settles this long after the case, a gap or a change of the noise mode. */
+        const val SETTLE = 5 * 60.0
+        const val MIN_STRETCH = 15 * 60.0
         const val MIN_PERCENT = 20
         const val HEARTBEAT = 10 * 60.0
         const val KEEP = 180 * 24 * 3600.0

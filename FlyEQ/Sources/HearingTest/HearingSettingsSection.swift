@@ -16,6 +16,7 @@ struct HearingSettingsSection: View {
                 LabeledContent {
                     Slider(value: Binding(get: { hearing.strength }, set: { model.hearing?.strength = $0 }),
                            in: 0...1, step: 0.1)
+                        .dragFeedback(hearing.strength) { _, new in abs(new - HearingProfile.defaultStrength) < 0.01 }
                         .frame(maxWidth: 200)
                 } label: {
                     Text("Strength \(Int((hearing.strength * 100).rounded())) %")

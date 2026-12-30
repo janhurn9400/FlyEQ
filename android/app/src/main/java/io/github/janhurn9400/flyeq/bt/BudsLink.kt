@@ -63,6 +63,7 @@ class BudsLink(
     }
 
     private var wanted = false
+    val isStarted: Boolean get() = wanted
 
     override fun attach(listener: RaceTransport.Listener) { this.listener = listener }
 

@@ -4,6 +4,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.foundation.selection.toggleable
 import io.github.janhurn9400.flyeq.race.CloneModels
+import io.github.janhurn9400.flyeq.ui.model.BudsModel
+import io.github.janhurn9400.flyeq.ui.model.RestingModel
 import io.github.janhurn9400.flyeq.flyEQUpdater
 import io.github.janhurn9400.flyeq.cloneModelKey
 import androidx.compose.animation.AnimatedVisibility
@@ -87,6 +89,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
@@ -160,7 +163,8 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                 if (noEarbuds) item { NoEarbudsCard() }
                 if (!otherShown && !noEarbuds) item {
                     Section(stringResource(R.string.section_battery)) {
-                        BatteryRow(buds.battery, model.isHeadphones(), !model.isBES(buds), rememberBudsColor(model))
+                        BatteryRow(buds.battery, model.isHeadphones(), !model.isBES(buds), rememberBudsColor(model),
+                            with(io.github.janhurn9400.flyeq.popup.BatteryPopups) { CloneModels.model(model.myModel()).isOpen })
                         BatteryRemainingRow(model, onBattery)
                     }
                 }
@@ -333,38 +337,49 @@ fun Section(title: String?, animated: Boolean = false, content: @Composable () -
 }
 
 @Composable
-private fun BatteryRow(battery: Battery?, headphones: Boolean, showsLid: Boolean, color: io.github.janhurn9400.flyeq.race.HeadsetColor?) {
+private fun BatteryRow(battery: Battery?, headphones: Boolean, showsLid: Boolean, color: io.github.janhurn9400.flyeq.race.HeadsetColor?, open: Boolean) {
+    Column {
+    // Long press: the model comes to the middle of the screen and can be turned.
+    if (!headphones) Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(2f), contentAlignment = Alignment.Center) {
+            RestingModel(BudsModel(BudsModel.Shape.PAIR, open), stringResource(R.string.earbuds), Modifier.size(150.dp, 88.dp))
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            RestingModel(BudsModel(BudsModel.Shape.CASE, open), stringResource(R.string.battery_case), Modifier.size(84.dp, 64.dp))
+        }
+    }
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         if (headphones) {
             // Over-ear headphones report their one battery in the right slot (Max V3 TB, checked against macOS).
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedVisibility(color != null, enter = popIn(), exit = popOut()) {
                     // As tall as the ring next to it.
-                    if (color != null) HeadphonesPicture(color, Modifier.size(62.dp, 68.dp))
+                    if (color != null) RestingModel(BudsModel(BudsModel.Shape.HEADPHONES, color = color), stringResource(R.string.battery_headphones),
+                        Modifier.size(72.dp)) { HeadphonesPicture(color, Modifier.size(62.dp, 68.dp)) }
                 }
                 BatteryGauge(stringResource(R.string.battery_headphones), battery?.right, null)
             }
         } else {
-            BatteryGauge(stringResource(R.string.battery_left), battery?.left, null)
-            BatteryGauge(stringResource(R.string.battery_right), battery?.right, null)
+            BatteryGauge(stringResource(R.string.battery_left), battery?.left, null, Modifier.weight(1f))
+            BatteryGauge(stringResource(R.string.battery_right), battery?.right, null, Modifier.weight(1f))
             BatteryGauge(stringResource(R.string.battery_case), battery?.case,
-                battery?.takeIf { showsLid }?.let { stringResource(if (it.lidOpen) R.string.lid_open else R.string.lid_closed) })
+                battery?.takeIf { showsLid }?.let { stringResource(if (it.lidOpen) R.string.lid_open else R.string.lid_closed) }, Modifier.weight(1f))
         }
-    }
+    }    }
 }
 
 /** Ring with the percentage inside; while charging it turns wavy (Material 3 Expressive) and shows a bolt. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun BatteryGauge(label: String, level: Level?, detail: String?) {
-    val progress by animateFloatAsState((level?.percent ?: 0) / 100f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "battery")
+internal fun BatteryGauge(label: String, level: Level?, detail: String?, modifier: Modifier = Modifier.width(96.dp), ring: Dp = 68.dp, filled: Boolean = true) {
+    val progress by animateFloatAsState(if (filled) (level?.percent ?: 0) / 100f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "battery")
     val charging = level?.charging == true
     val value = level?.let {
         stringResource(if (it.charging) R.string.battery_value_charging else R.string.battery_value, it.percent)
     } ?: stringResource(R.string.unknown)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(96.dp).semantics(mergeDescendants = true) {
+        modifier = modifier.semantics(mergeDescendants = true) {
             contentDescription = label
             stateDescription = value
         },
@@ -372,7 +387,7 @@ private fun BatteryGauge(label: String, level: Level?, detail: String?) {
         Box(contentAlignment = Alignment.Center) {
             CircularWavyProgressIndicator(
                 progress = { progress },
-                modifier = Modifier.size(68.dp),
+                modifier = Modifier.size(ring),
                 color = level?.let { AppColor.battery(it.percent) } ?: MaterialTheme.colorScheme.outline,
                 // The wave means "charging" (and travels); otherwise a smooth ring at any level. The default
                 // flattens only below 10 % / above 95 %, which looked random after switching tabs.

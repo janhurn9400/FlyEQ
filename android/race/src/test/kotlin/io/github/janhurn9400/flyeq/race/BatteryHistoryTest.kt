@@ -30,7 +30,7 @@ class BatteryHistoryTest {
 
     @Test fun matchesFixture() {
         val cases = fixture["cases"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(3, cases.size)
+        assertEquals(6, cases.size)
         for (c in cases) {
             val name = c["name"]!!.jsonPrimitive.content
             val h = BatteryHistory(BatterySample.listFromJson(c["samples"]!!.jsonArray))
@@ -60,6 +60,8 @@ class BatteryHistoryTest {
             val r = e["remaining"]!!.jsonObject
             close("$name remaining", r.num("seconds"),
                 h.remaining(r.num("left")?.toInt(), r.num("right")?.toInt(), r.num("noise")?.toInt()))
+            assertEquals("$name own rate", r["modeSpecific"]!!.jsonPrimitive.content.toBoolean(),
+                h.rate(BatteryHistory.Side.LEFT, r.num("noise")?.toInt())?.modeSpecific ?: false)
         }
     }
 

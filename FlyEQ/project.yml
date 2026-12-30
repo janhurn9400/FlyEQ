@@ -35,6 +35,10 @@ targets:
         type: file
       - path: Localizable.xcstrings
       - path: InfoPlist.xcstrings
+      # The 3D models, the same files as in the Android app.
+      - path: ../shared/assets/models
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: RaceKit
         product: RaceKit

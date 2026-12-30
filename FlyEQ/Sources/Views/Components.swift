@@ -135,14 +135,38 @@ struct BatteryRow: View {
     var showsLid = true
     /// Headphones with a known colour: their picture stands next to the battery.
     var color: HeadsetColor?
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        VStack(spacing: 12) {
+            // A long press takes a model to the middle of the page, where it can be turned.
+            if !headphones {
+                let open = CloneModels.model(id: model.myModel)?.name.first?.isNumber == true
+                // Over their rings: the pair over left and right, the case over its own.
+                Grid(horizontalSpacing: 8) {
+                    GridRow {
+                        RestingModel(model: BudsModel(part: .pair, open: open), name: "Earbuds") { EmptyView() }
+                            .frame(width: 128, height: 76)
+                            .frame(maxWidth: .infinity)
+                            .gridCellColumns(2)
+                        RestingModel(model: BudsModel(part: .case, open: open), name: "Case") { EmptyView() }
+                            .frame(width: 72, height: 55)
+                            .frame(maxWidth: .infinity)
+                    }
+                    GridRow { ForEach(0..<3) { _ in Color.clear.frame(height: 0).frame(maxWidth: .infinity) } }
+                }
+            }
+            gauges
+        }
+    }
+
+    private var gauges: some View {
         HStack(spacing: 8) {
             if headphones {
                 HStack(alignment: .top, spacing: 24) {
                     if let color {
-                        HeadphonesPicture(color: color)
-                            .frame(width: 53, height: 58)   // as tall as the ring
+                        RestingModel(model: BudsModel(part: .headphones, color: color), name: "Headphones") { HeadphonesPicture(color: color) }
+                            .frame(width: 62, height: 62)   // as tall as the ring
                             .transition(.blurReplace)
                     }
                     BatteryGauge(label: String(localized: "Headphones"), symbol: "headphones", level: battery?.right)

@@ -92,6 +92,9 @@ struct PressSensitivitySlider: View {
 
     private var stored: Double? { model.settings?.value(option).map(Double.init) }
 
+    private static let standard = Double(BudsOption.pressSensitivityDefault)
+    private var shown: Double { dragging ?? stored ?? Self.standard }
+
     var body: some View {
         if model.optionShown(option) { row }
     }
@@ -110,7 +113,7 @@ struct PressSensitivitySlider: View {
                     .buttonStyle(.borderless)
                     .disabled(!model.optionWritable(option) || stored == Double(BudsOption.pressSensitivityDefault))
             }
-            Slider(value: Binding(get: { dragging ?? stored ?? Double(BudsOption.pressSensitivityDefault) },
+            Slider(value: Binding(get: { shown },
                                   set: { dragging = $0 }),
                    in: Double(BudsOption.pressSensitivityRange.lowerBound)...Double(BudsOption.pressSensitivityRange.upperBound),
                    step: 5) { editing in
@@ -119,6 +122,7 @@ struct PressSensitivitySlider: View {
                 dragging = nil
             }
             .disabled(!model.optionWritable(option) || stored == nil)
+            .dragFeedback(shown) { _, new in new == Self.standard }
         }
         .help(L(option.detail))
     }
@@ -652,9 +656,7 @@ struct TransparencyLevelSlider: View {
             }
         }
         .animation(.smooth, value: shown)
-        .sensoryFeedback(trigger: shown) { _, new in
-            Self.detents.contains(new) ? .impact(weight: .medium) : .selection
-        }
+        .dragFeedback(shown) { _, new in Self.detents.contains(new) }
         .disabled(stored == nil || !active)
     }
 

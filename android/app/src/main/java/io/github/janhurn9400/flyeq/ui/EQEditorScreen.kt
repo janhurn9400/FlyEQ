@@ -2,6 +2,8 @@ package io.github.janhurn9400.flyeq.ui
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -424,6 +426,7 @@ private fun AppModel.updateBand(eq: CustomEQ, i: Int, b: PEQBand) {
 
 @Composable
 private fun ParametricEditor(model: AppModel, eq: CustomEQ, band: Int, onSelect: (Int) -> Unit) {
+    val haptics = LocalHapticFeedback.current
     val selected = band.coerceIn(0, eq.bands.lastIndex.coerceAtLeast(0))
     fun update(i: Int, b: PEQBand) = model.updateBand(eq, i, b)
 
@@ -486,7 +489,9 @@ private fun ParametricEditor(model: AppModel, eq: CustomEQ, band: Int, onSelect:
                     }
                     LabeledSlider(stringResource(R.string.gain), BandText.gain(band.gain), band.gain.toFloat(),
                         AirohaPEQ.GAIN_MIN.toFloat()..AirohaPEQ.GAIN_MAX.toFloat()) { v ->
-                        update(selected, band.copy(gain = (v * 10).roundToInt() / 10.0))
+                        val g = (v * 10).roundToInt() / 10.0
+                        if (reachesZero(band.gain, g)) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        update(selected, band.copy(gain = g))
                     }
                     LabeledSlider(stringResource(R.string.q_width), "Q %.2f".format(band.q), log10(band.q).toFloat(),
                         log10(AirohaPEQ.Q_MIN).toFloat()..log10(AirohaPEQ.Q_MAX).toFloat()) { v ->

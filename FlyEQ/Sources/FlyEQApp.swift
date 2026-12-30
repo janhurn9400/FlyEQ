@@ -53,6 +53,7 @@ struct FlyEQApp: App {
         #else
         WindowGroup {
             HomeView()
+                .modelStage()
                 #if DEBUG
                 .overlay { if ProcessInfo.processInfo.arguments.contains("-showHearLens") { HearLensDemo() } }
                 .overlay { if ProcessInfo.processInfo.arguments.contains("-showLimiterData") { LimiterDataDemo() } }

@@ -87,6 +87,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.ui.model.LocalModelStage
+import io.github.janhurn9400.flyeq.ui.model.StagedModel
+import io.github.janhurn9400.flyeq.ui.model.behind
+import io.github.janhurn9400.flyeq.ui.model.rememberModelStage
 
 private enum class Tab(val title: Int) { OVERVIEW(R.string.tab_overview), EQUALIZER(R.string.tab_equalizer), SETTINGS(R.string.tab_settings) }
 
@@ -182,14 +186,16 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     val info = currentWindowAdaptiveInfoV2()
     val density = LocalDensity.current
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val stage = rememberModelStage()
+    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().behind(stage)) {
         // States: open pages are kept as they were made, so what they read must reach them later too (look changed in
         // the settings, device folded or unfolded).
         val look by rememberUpdatedState(LocalAppLook.current)
         val window by rememberUpdatedState(DpSize(maxWidth, maxHeight))
         val fold by rememberUpdatedState(foldLayout(info, maxWidth, maxHeight, density))
         val wide = fold.twoPanes
-        CompositionLocalProvider(LocalFoldLayout provides fold) {
+        CompositionLocalProvider(LocalFoldLayout provides fold, LocalModelStage provides stage) {
         ListDetailPaneScaffold(
             directive = fold.directive(info),
             value = fold.panes,
@@ -281,6 +287,11 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
             SnackbarHost(snackbar)
         }
         }
+    }
+    // A model taken from the overview, over the blurred page.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalFoldLayout provides foldLayout(info, maxWidth, maxHeight, density)) { StagedModel(stage) }
+    }
     }
 }
 

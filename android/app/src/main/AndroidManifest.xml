@@ -3,8 +3,13 @@
 
     <!-- RACE runs over RFCOMM (Classic) to buds that are already paired: no scanning, no location. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <!-- Only for BES2600 earbuds: their control channel is a second, advertising device. Same "Nearby devices" question. -->
+    <!-- BES2600 earbuds (their control channel is a second, advertising device) and the battery pop-up. Same "Nearby devices" question. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <!-- Battery pop-up (off by default): asked when it is switched on; goes on after the phone restarted. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The pop-up as a card from below. The user allows it in the system settings; without it the pop-up is a notification. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Widget and tile taps: a few seconds in the foreground to connect, switch and read back. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
@@ -119,5 +124,18 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
         <receiver android:name=".update.UpdateReceiver" android:exported="false" />
+        <!-- Battery pop-up: both are switched on together with its setting. -->
+        <receiver android:name=".popup.PopupSignalReceiver" android:enabled="false" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Exported because the Bluetooth app sends it; only the system may send this action. -->
+        <receiver android:name=".popup.PopupConnectionReceiver" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

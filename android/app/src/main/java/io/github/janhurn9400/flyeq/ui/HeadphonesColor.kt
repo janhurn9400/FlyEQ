@@ -45,6 +45,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.janhurn9400.flyeq.ui.model.BudsModel
+import io.github.janhurn9400.flyeq.ui.model.ModelPicture
+import io.github.janhurn9400.flyeq.ui.model.cup
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
 import io.github.janhurn9400.flyeq.race.DeviceProfile
@@ -120,7 +123,7 @@ internal fun HeadphonesColorDialog(profile: DeviceProfile, onPick: (HeadsetColor
 private fun ColorRow(color: HeadsetColor?, selected: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (color != null) HeadphonesPicture(color, Modifier.size(28.dp)) else Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(28.dp).padding(2.dp))
+        if (color != null) ModelPicture(BudsModel(BudsModel.Shape.HEADPHONES, color = color), Modifier.size(32.dp)) { HeadphonesPicture(color, Modifier.size(28.dp)) } else Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(28.dp).padding(2.dp))
         Text(stringResource(color?.title() ?: R.string.color_automatic), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface)
         RadioButton(selected, onClick = null)
@@ -150,7 +153,8 @@ fun HeadphonesColorPage(model: AppModel) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Section(null) {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                HeadphonesPicture(shown, Modifier.size(150.dp))
+                // Cups, cushions and headband in their own tones, to hold next to the real ones.
+                ModelPicture(BudsModel(BudsModel.Shape.HEADPHONES, color = shown), Modifier.size(160.dp)) { HeadphonesPicture(shown, Modifier.size(150.dp)) }
                 // Loose swatches, not a switch with fixed places: Material's standard group, where the neighbours give way.
                 ButtonGroup(overflowIndicator = {}, modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth()) {
                     HeadsetColor.usbC.forEach { c ->
@@ -168,7 +172,7 @@ fun HeadphonesColorPage(model: AppModel) {
                                 interactionSource = presses,
                                 modifier = Modifier.weight(1f).animateWidth(presses).height(52.dp).semantics { contentDescription = name },
                             ) {
-                                Box(Modifier.size(28.dp).background(c.color(isAppDark()), CircleShape)
+                                Box(Modifier.size(28.dp).background(c.cup, CircleShape)
                                     .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), CircleShape))
                             }
                         }, menuContent = {})

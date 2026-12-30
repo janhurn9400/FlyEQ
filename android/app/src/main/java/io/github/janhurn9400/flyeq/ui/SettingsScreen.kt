@@ -1,5 +1,8 @@
 package io.github.janhurn9400.flyeq.ui
 
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import io.github.janhurn9400.flyeq.BassFix
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -111,6 +114,7 @@ enum class SettingsPage(val title: Int, val icon: ImageVector) {
     /** The history and intro of "Describe your sound". Opened from the Sound section. */
     DESCRIBE(R.string.ds_history, Icons.Rounded.History),
     APPEARANCE(R.string.appearance, Icons.Rounded.Palette),
+    POPUP(R.string.popup_title, Icons.Rounded.BatteryChargingFull),
     TRANSFER(R.string.transfer_title, Icons.Rounded.SwapHoriz),
     UPDATES(R.string.section_updates, Icons.Rounded.SystemUpdate),
     /** Only for the Max V3 TB: headphone colour and bass fix (with Clean Bass), same place as on the iPhone. */
@@ -171,6 +175,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             item(key = "app") {
                 Section(stringResource(R.string.section_app)) {
                     PageRow(SettingsPage.APPEARANCE, onOpen)
+                    PageRow(SettingsPage.POPUP, onOpen)
                     PageRow(SettingsPage.TRANSFER, onOpen)
                     // Per-app language is a system page from Android 13 on; Android 12 follows the system language.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ListItem(
@@ -307,6 +312,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                 }
                 SettingsPage.DESCRIBE -> item { DescribeSettingsSection() }
                 SettingsPage.APPEARANCE -> item { AppearanceSection(title = false) }
+                SettingsPage.POPUP -> popupPage(model)
                 SettingsPage.TRANSFER -> {
                     item { TransferSection(model, onScanTransfer) }
                     item { Footer(stringResource(R.string.transfer_footer)) }
