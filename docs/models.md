@@ -61,7 +61,8 @@ base and a lid of its own (`tools/buds-models/opencase.h`), with the same outsid
 - **Measured** on 3D models of the originals that the maintainer supplied. They were only a measure, like the videos: outlines, depths and
   places were read off and our formulas adjusted until both lay on each other. Half of the outside is within 0.1 units
   (0.02 mm). No triangle of them is in the repo.
-- **Way.** Every part is a soft spring of its own and starts while the one before it still runs out. The lid swings open, the case leans towards
+- **Way.** Every part is a soft spring of its own and starts while the one before it still runs out. The case flies in with its back to
+  the viewer and turns around, the lid swings open while it still turns, the case leans towards
   the viewer and sinks out of the picture, the earbuds slide out along their leaning wells, find their way to the middle one a touch after the
   other, turn to the viewer and become a drawing again. Only this scene has a real perspective (`closeness`): what comes closer gets larger.
 

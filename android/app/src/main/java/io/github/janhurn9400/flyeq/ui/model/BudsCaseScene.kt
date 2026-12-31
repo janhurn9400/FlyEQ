@@ -6,28 +6,34 @@ import kotlin.math.cos
 import kotlin.math.exp
 
 /**
- * Earbuds coming out of their case, all of it from one number: 0 the closed case, 1 both on their own in the middle. [way] runs evenly,
+ * Earbuds coming out of their case, all of it from one number: 0 the closed case far away, 1 both on their own in the middle. [way] runs evenly,
  * the softness is in here: every part is a spring of its own ([soft]) and starts while the one before it still runs out, so nothing
- * ever stands still and waits. The lid swings open, the case leans towards the viewer, who looks into its wells, and sinks out of the
+ * ever stands still and waits. The case flies in from the back of the room, its back to the viewer, and turns around; the lid swings
+ * open while it still turns, the case leans towards the viewer, who looks into its wells, and sinks out of the
  * picture; the earbuds slide out along their leaning wells and, once clear, find their own way to the middle, one a touch after the other.
  * Nothing is hidden: the case is hollow and the earbuds sit in it at their true size; that nothing touches on the way was checked
  * with the meshes. [light]: 0 drawn, 1 lit.
  */
 internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, override val light: Float = 1f) : Scene {
-    override val frame get() = 350f
+    /** How far the case has flown in and turned around. */
+    private val come get() = soft(way * SECONDS, 1.7f)
+    override val frame get() = 350 * (1 + 0.6f * (1 - come))
+    /** It appears out of nothing. */
+    val shown get() = soft(way * SECONDS, 7f)
     override val closeness get() = 1 / 700f
 
     override fun pieces(): List<ModelPiece> {
         val s = seat(buds)
         val case = BudsModel(BudsModel.Shape.CASE, buds)
-        val now = way * SECONDS
+        val now = way * SECONDS - OPENS
+        val round = 180 * (1 - come)
         val view = turn(-10 * (1 - soft(now - 0.5f, 1.5f)), 1f, 0f, 0f)
 
         val nod = -26 * soft(now - 0.25f, 1.6f)
-        val tip = -9 * soft(now - 1.5f, 1.7f)
+        val tip = -9 * soft(now - 1.5f, 1.7f) + 12 * (1 - come)
         val sunk = 440 * soft(now - 0.75f, 1.55f)
         val fall = floatArrayOf(0f, sunk, -0.12f * sunk)
-        val own = times(turn(tip, 0f, 0f, 1f), turn(nod, 1f, 0f, 0f))
+        val own = times(times(turn(tip, 0f, 0f, 1f), turn(nod, 1f, 0f, 0f)), turn(round, 0f, 1f, 0f))
         val lid = turn(118 * soft(now, 2.7f), 1f, 0f, 0f)
         val at = apply(lid, s.hinge)
         val hung = apply(own, FloatArray(3) { s.hinge[it] - at[it] })
@@ -41,7 +47,8 @@ internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, overrid
             val free = soft(now - 1.35f - late, 2f)
             val held = 1 - free
             val yaw = s.yaw - (s.yaw + 12) * soft(now - 1.55f - late, 1.75f)
-            val turned = listOf(turn(tip * held, 0f, 0f, 1f), turn((nod + s.pitch) * held, 1f, 0f, 0f), turn(s.roll * side * held, 0f, 0f, 1f), turn(yaw * side, 0f, 1f, 0f))
+            val turned = listOf(turn(tip * held, 0f, 0f, 1f), turn(nod * held, 1f, 0f, 0f), turn(round * held, 0f, 1f, 0f),
+                turn(s.pitch * held, 1f, 0f, 0f), turn(s.roll * side * held, 0f, 0f, 1f), turn(yaw * side, 0f, 1f, 0f))
                 .reduce(::times)
             val size = s.size * (1 + 0.3f * free)
             val seat = apply(own, floatArrayOf(s.at[0] * side, s.at[1] - up, s.at[2]))
@@ -69,7 +76,9 @@ internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, overrid
 
     companion object {
         /** How long the whole of it takes. */
-        const val SECONDS = 6.5f
+        const val SECONDS = 7.4f
+        /** When the lid begins to open, in seconds. */
+        private const val OPENS = 1.6f
         /** The height the picture looks at; the closed case stands a little below it, the earbuds end there. */
         private const val MIDDLE = -34f
         private val PRO_2 = Seat(41f, 29.1f, -3.7f, 0.8202f, floatArrayOf(-65.25f, -0.89f, 42.04f), floatArrayOf(-64.2f, -14.2f, 8.8f), floatArrayOf(0f, -44.3f, -43.61f))

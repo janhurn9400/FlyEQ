@@ -90,9 +90,9 @@ private fun Welcome(model: AppModel, n: AppModel.NewEarbuds, name: String, onNam
     val way = remember { Animatable(if (still) 1f else 0f) }
     val text = remember { Animatable(if (still) 1f else 0f) }
     if (!still) {
-        LaunchedEffect(Unit) { delay(if (headphones) 900 else 600); way.animateTo(1f, if (headphones) tween(6500, easing = CubicBezierEasing(0.3f, 0.25f, 0.65f, 1f)) else tween((BudsCaseScene.SECONDS * 1000).toInt(), easing = LinearEasing)) }
+        LaunchedEffect(Unit) { delay(if (headphones) 900 else 300); way.animateTo(1f, if (headphones) tween(6500, easing = CubicBezierEasing(0.3f, 0.25f, 0.65f, 1f)) else tween((BudsCaseScene.SECONDS * 1000).toInt(), easing = LinearEasing)) }
         // The name comes once there is something to see.
-        LaunchedEffect(Unit) { delay(3000); text.animateTo(1f, tween(700)) }
+        LaunchedEffect(Unit) { delay(if (headphones) 3000 else 3800); text.animateTo(1f, tween(700)) }
     }
     val low = currentWindowDpSize().height < 640.dp
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 24.dp).padding(bottom = 16.dp),
@@ -113,7 +113,8 @@ private fun Welcome(model: AppModel, n: AppModel.NewEarbuds, name: String, onNam
             ScenePicture(place.aspectRatio(1f).fadesAtEdges { scene().fade }) { scene() }
         } else {
             val shape = EarbudShape.of(n.model)
-            ScenePicture(place.aspectRatio(1f).fadesAtEdges { 0.12f }) { BudsCaseScene(shape, way.value, light()) }
+            fun scene() = BudsCaseScene(shape, way.value, light())
+            ScenePicture(place.aspectRatio(1f).graphicsLayer { alpha = scene().shown }.fadesAtEdges { 0.12f }) { scene() }
         }
         Text(stringResource(R.string.profile_new_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp).padding(bottom = 8.dp))
