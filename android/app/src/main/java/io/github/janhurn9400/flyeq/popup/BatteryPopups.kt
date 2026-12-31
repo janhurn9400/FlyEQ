@@ -34,6 +34,7 @@ import io.github.janhurn9400.flyeq.race.CloneModel
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.race.DeviceProfile
 import io.github.janhurn9400.flyeq.race.HeadsetColor
+import io.github.janhurn9400.flyeq.race.Introduction
 import io.github.janhurn9400.flyeq.race.Level
 import io.github.janhurn9400.flyeq.race.NoiseControl
 import io.github.janhurn9400.flyeq.race.PopupLayout
@@ -104,7 +105,7 @@ object BatteryPopups {
         look(context).value = look
     }
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, 0)
+    internal fun prefs(context: Context) = context.getSharedPreferences(PREFS, 0)
 
     @Synchronized
     fun enabled(context: Context): MutableStateFlow<Boolean> =
@@ -140,17 +141,24 @@ object BatteryPopups {
         it == Manifest.permission.POST_NOTIFICATIONS || ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     } && (notifies(context) || (look(context).value.card && PopupWindow.allowed(context)))
 
-    private fun notifies(context: Context) = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    internal fun notifies(context: Context) = NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     fun setEnabled(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_ON, on).apply()
         enabled(context).value = on
-        setReceivers(context, on)
-        if (on) watch(context, force = true) else unwatch(context)
+        switched(context)
+        if (!on) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    }
+
+    /** After either switch, this one or that of [NearbyEarbuds]: both share the receivers and the search. */
+    internal fun switched(context: Context) {
+        val any = enabled(context).value || NearbyEarbuds.enabled(context).value
+        setReceivers(context, any)
+        if (any) watch(context, force = true) else unwatch(context)
     }
 
     private fun setReceivers(context: Context, on: Boolean) {
-        // While it is off nothing of FlyEQ is woken up, not even by a connection or a restart of the phone.
+        // While both are off nothing of FlyEQ is woken up, not even by a connection or a restart of the phone.
         for (receiver in listOf(PopupSignalReceiver::class.java, PopupConnectionReceiver::class.java)) {
             context.packageManager.setComponentEnabledSetting(ComponentName(context, receiver),
                 if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
@@ -158,7 +166,7 @@ object BatteryPopups {
         }
     }
 
-    private fun scanner(context: Context): BluetoothLeScanner? =
+    internal fun scanner(context: Context): BluetoothLeScanner? =
         context.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner
 
     // Mutable: the system adds the results. [search]: Android tells searches apart by this number.
@@ -166,7 +174,7 @@ object BatteryPopups {
         Intent(context, PopupSignalReceiver::class.java).setAction(PopupSignalReceiver.ACTION),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
 
-    private fun profiles(context: Context) = ProfileStore(context, demo = false).load() +
+    internal fun profiles(context: Context) = ProfileStore(context, demo = false).load() +
         if (BuildConfig.DEBUG) DeviceProfile.listFromJson(prefs(context).getString(KEY_TESTER, null)) else emptyList()
 
     /** Debug build: the floating tester's made-up earbuds, which count as the user's own while it is open. */
@@ -187,23 +195,27 @@ object BatteryPopups {
      */
     @Synchronized
     fun watch(context: Context, force: Boolean = false) {
-        if (!enabled(context).value || !allowed(context)) return
+        val own = enabled(context).value
+        val new = NearbyEarbuds.enabled(context).value
+        if (!own && !new || !allowed(context)) return
         // Settings that came from a backup do not bring this along.
         if (askedAt == 0L) setReceivers(context, true)
         val prefs = prefs(context)
-        val addresses = BatteryPopup.addresses(profiles(context)).sorted().joinToString(",")
+        val addresses = if (own) BatteryPopup.addresses(profiles(context)).sorted().joinToString(",") else ""
+        val wanted = if (new) "$addresses|new" else addresses
         val old = prefs.getInt(KEY_SEARCH, 0)
-        val same = addresses == prefs.getString(KEY_WATCHED, null)
+        val same = wanted == prefs.getString(KEY_WATCHED, null)
         val now = SystemClock.elapsedRealtime()
         if (same && !force && askedAt != 0L && now - askedAt < 60_000) return
         val scanner = scanner(context) ?: return
         val search = if (same) old else old + 1
-        val filters = addresses.split(',').mapNotNull(BatteryPopup::ownFilter).map(::scanFilter)
+        // Any short signal takes in those of the user's own earbuds.
+        val filters = (if (new) listOf(Introduction.filter) else addresses.split(',').mapNotNull(BatteryPopup::ownFilter)).map(::scanFilter)
         runCatching {
             if (filters.isNotEmpty()) scanner.startScan(filters,
                 ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_POWER).build(), signalIntent(context, search))
             if (!same) scanner.stopScan(signalIntent(context, old))
-            prefs.edit().putInt(KEY_SEARCH, search).putString(KEY_WATCHED, addresses).apply()
+            prefs.edit().putInt(KEY_SEARCH, search).putString(KEY_WATCHED, wanted).apply()
             askedAt = now
         }.onFailure { Log.w(TAG, "The search did not start", it) }
     }
@@ -215,10 +227,9 @@ object BatteryPopups {
         // The number stays, so the next search gets a new one.
         prefs.edit().remove(KEY_WATCHED).apply()
         askedAt = 0
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 
-    private fun scanFilter(f: BatteryPopup.Filter) =
+    internal fun scanFilter(f: BatteryPopup.Filter) =
         ScanFilter.Builder().setManufacturerData(ProximitySignal.COMPANY, f.data, f.mask).build()
 
     fun signal(result: ScanResult): ProximitySignal? =
@@ -227,10 +238,12 @@ object BatteryPopups {
     private val busy = Mutex()
 
     /** What came of noticed earbuds. */
-    enum class Outcome { SHOWN, APP_OPEN, NO_BATTERY, SEEN_BEFORE, REFUSED }
+    enum class Outcome { SHOWN, APP_OPEN, NO_BATTERY, SEEN_BEFORE, REFUSED, NOT_CLEAR }
 
     /** The debug build's floating tester listens here. */
     @Volatile internal var onOutcome: ((Outcome) -> Unit)? = null
+
+    fun isOwn(context: Context, address: String?) = BatteryPopup.owner(address, profiles(context)) != null
 
     /** The earbuds with this [address] were noticed, by their short signal ([short]) or because they connected. */
     suspend fun noticed(context: Context, address: String?, short: ProximitySignal? = null) {

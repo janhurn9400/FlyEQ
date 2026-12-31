@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -71,8 +73,21 @@ class PopupWindow private constructor(private val context: Context) : LifecycleO
     private var root: FrameLayout? = null
 
     private fun open(content: PopupContent, layout: PopupLayout, visibleMs: Long, buds: PopupBuds?): Boolean {
-        val look = BatteryPopups.look(context).value
         val controls = buds?.let { PopupControls(content.noise, content.level, content.eq, it, scope) }
+        // At least until the picture has arrived and could be looked at.
+        val stays = if (layout.item(PopupLayout.Widget.PICTURE) == null) visibleMs else maxOf(visibleMs, layout.entrance.millis + 1500)
+        return open(stays, { controls?.busy == true }, {
+            if (layout.items.any { it.widget in LIVE }) {
+                delay(600) // Android lets the app connect only once the card is on screen
+                controls?.read()
+            }
+        }, { width, height -> popupScale(layout, width, height) }) { shown, close, gone, modifier ->
+            PopupCard(content, layout, shown, onClose = close, modifier, controls = controls, onGone = gone)
+        }
+    }
+
+    private fun open(stays: Long, busy: () -> Boolean, begin: suspend () -> Unit, scaled: (Dp, Dp) -> Float, body: PopupBody): Boolean {
+        val look = BatteryPopups.look(context).value
         saved.performRestore(null)
         registry.currentState = Lifecycle.State.RESUMED
         val view = @SuppressLint("ViewConstructor") object : FrameLayout(context) {
@@ -95,26 +110,21 @@ class PopupWindow private constructor(private val context: Context) : LifecycleO
                         shown = true
                         performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                     }
-                    LaunchedEffect(Unit) {
-                        if (layout.items.none { it.widget in LIVE }) return@LaunchedEffect
-                        delay(600) // Android lets the app connect only once the card is on screen
-                        controls?.read()
-                    }
+                    LaunchedEffect(Unit) { begin() }
                     // The time starts anew after every touch and does not run while something is being changed.
-                    val waits = touched || controls?.busy == true
+                    val waits = touched || busy()
                     LaunchedEffect(waits) {
                         if (waits) return@LaunchedEffect
-                        // At least until the picture has arrived and could be looked at.
-                        delay(if (layout.item(PopupLayout.Widget.PICTURE) == null) visibleMs else maxOf(visibleMs, layout.entrance.millis + 1500))
+                        delay(stays)
                         shown = false
                     }
                     // The same edge all around. Only navigation buttons keep their place, the gesture bar lies over the card's own margin.
                     BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.tappableElement.only(WindowInsetsSides.Bottom)).padding(6.dp).padding(top = POPUP_HEADROOM - 6.dp), contentAlignment = Alignment.BottomCenter) {
                         // A tall card on a low screen (phone on its side) gets smaller as a whole.
                         val full = LocalDensity.current
-                        val scale = popupScale(layout, maxWidth, maxHeight)
+                        val scale = scaled(maxWidth, maxHeight)
                         CompositionLocalProvider(LocalDensity provides Density(full.density * scale, full.fontScale)) {
-                            PopupCard(content, layout, shown, onClose = { shown = false }, Modifier.onGloballyPositioned { card = it.boundsInRoot() }, controls = controls, onGone = ::close)
+                            body(shown, { shown = false }, ::close, Modifier.onGloballyPositioned { card = it.boundsInRoot() })
                         }
                     }
                 }
@@ -169,19 +179,29 @@ class PopupWindow private constructor(private val context: Context) : LifecycleO
             !context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
         /** False when Android refuses the window. */
-        fun show(context: Context, content: PopupContent, layout: PopupLayout, visibleMs: Long, buds: PopupBuds? = null): Boolean {
+        fun show(context: Context, content: PopupContent, layout: PopupLayout, visibleMs: Long, buds: PopupBuds? = null): Boolean =
+            show(context, visibleMs) { open(content, layout, it, buds) }
+
+        /** Another card than the battery's, such as the one for new earbuds. [scaled]: how much smaller it is drawn where it does not fit. */
+        internal fun show(context: Context, visibleMs: Long, scaled: (Dp, Dp) -> Float, body: PopupBody): Boolean =
+            show(context, visibleMs) { open(it, { false }, {}, scaled, body) }
+
+        private fun show(context: Context, visibleMs: Long, open: PopupWindow.(Long) -> Boolean): Boolean {
             current?.close()
             val app = context.applicationContext
             // Longer for people who set "Time to take action" in the accessibility settings.
             val ms = app.getSystemService(AccessibilityManager::class.java)
                 .getRecommendedTimeoutMillis(visibleMs.toInt(), AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS)
             val window = PopupWindow(app.inAppLanguage())
-            return window.open(content, layout, ms.toLong(), buds).also { if (it) current = window }
+            return window.open(ms.toLong()).also { if (it) current = window }
         }
 
         fun dismiss() { current?.shown = false }
     }
 }
+
+/** Shown or on its way out; closes it; to be called once it is out of sight; where the card is, for touches next to it. */
+internal typealias PopupBody = @Composable (shown: Boolean, close: () -> Unit, gone: () -> Unit, modifier: Modifier) -> Unit
 
 /**
  * With the language chosen for FlyEQ in the system settings. Android applies it to screens only: a process started by a

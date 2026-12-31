@@ -1009,9 +1009,22 @@ shares everything as text with masked addresses.
 
 **Is the short form the pairing signal?** Probably, not proven. In the captures of 2026-12-28 it came once for 12 s in a row (49 times),
 which fits holding the noise button for pairing mode, and otherwise as single signals. If it comes in pairing mode only, the pop-up can
-never recognise a pair by opening the case and has to wait for the connection; the signal check will show that. It would also allow a
-card for earbuds nobody added yet ("new earbuds nearby, connect?"), since it names their address. It cannot say whether FlyEQ supports
-them: the model is the imitated one, the same on every chip, so the chip has to be read after connecting.
+never recognise a pair by opening the case and has to wait for the connection; the signal check will show that.
+
+**New earbuds nearby** (Settings › Battery Pop-up, off by default, 2026-12-31; rules `Introduction` in `android/race`, app
+`popup/NearbyEarbuds.kt`): a card for earbuds in pairing mode that the phone does not know yet, also with the app closed.
+
+- Same signal, same format as above, but the address is not known beforehand, so the Bluetooth chip lets every short form through and
+  FlyEQ sorts out: at least -55 dBm, at least 3 signals within a 4 s closer look, not paired, no profile, not offered in the last 24 h
+  (only a short code of the address is kept for that, at most 20). The numbers are guesses until tried with real earbuds.
+- The signal names the imitated model, the same on every chip, so the card promises nothing. "Connect" starts Android's own pairing
+  (`createBond`), Android asks the user. Once they are connected for audio, FlyEQ opens the usual control channel, reads the chip and
+  settings and lets go; **nothing is written** and there is no new command. The answer is a notification: works, can only be read, not
+  supported (connected for audio but no answer for 20 s), paired but not connected, not paired. Its tap opens the app, where the sheet for new
+  earbuds follows, or the Bluetooth settings.
+- Without "Display over other apps", and on the lock screen, the offer is a notification with "Connect".
+- Tested on the emulator with made-up signals; there pairing and reading were pretended, only a pairing that fails was real. **Open:** whether the
+  phone connects the audio by itself after such a pairing, and whether the signal really comes in pairing mode only.
 
 **Open, needs real earbuds and a real phone:**
 

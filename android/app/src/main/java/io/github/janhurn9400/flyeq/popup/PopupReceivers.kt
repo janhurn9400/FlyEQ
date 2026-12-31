@@ -16,14 +16,16 @@ private fun BroadcastReceiver.work(block: suspend () -> Unit) {
     CoroutineScope(Dispatchers.Default).launch { try { block() } finally { pending.finish() } }
 }
 
-/** The Bluetooth chip heard the user's own earbuds, or the phone or FlyEQ was restarted. Enabled with [BatteryPopups]. */
+/** The Bluetooth chip heard the user's own earbuds, or ones in pairing mode ([NearbyEarbuds]), or the phone or FlyEQ was restarted. Enabled with [BatteryPopups]. */
 class PopupSignalReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION -> {
                 val results = IntentCompat.getParcelableArrayListExtra(intent, BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT, ScanResult::class.java)
-                val signal = results?.lastOrNull()?.let(BatteryPopups::signal) ?: return
-                work { BatteryPopups.noticed(context, signal.address, signal) }
+                val signals = results?.mapNotNull(BatteryPopups::signal).orEmpty()
+                val own = signals.lastOrNull { BatteryPopups.isOwn(context, it.address) }
+                if (own != null) work { BatteryPopups.noticed(context, own.address, own) }
+                else if (signals.isNotEmpty()) work { NearbyEarbuds.heard(context, results.orEmpty()) }
             }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> BatteryPopups.watch(context, force = true)
         }

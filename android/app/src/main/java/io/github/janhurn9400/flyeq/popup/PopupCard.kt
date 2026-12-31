@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -97,6 +98,18 @@ data class PopupContent(
 fun PopupCard(
     content: PopupContent, layout: PopupLayout, shown: Boolean, onClose: () -> Unit, modifier: Modifier = Modifier, pulls: Boolean = true,
     editing: PopupEditing? = null, controls: PopupControls? = null, onGone: () -> Unit = {},
+) = PopupSheet(shown, popupWidth(layout), onClose, modifier, pulls, onGone, bar = if (editing == null) null else ({ HeightBar(layout, editing) })) {
+    PopupGrid(layout, content, shown, editing, controls)
+    Spacer(Modifier.height(16.dp))
+    FilledTonalButton(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) { ButtonLabel(stringResource(R.string.done)) }
+}
+
+/** The card itself: how it comes, goes and is pulled down, whatever it shows. [bar] stands in for the one on top. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun PopupSheet(
+    shown: Boolean, width: Dp, onClose: () -> Unit, modifier: Modifier = Modifier, pulls: Boolean = true, onGone: () -> Unit = {},
+    bar: (@Composable () -> Unit)? = null, title: String = stringResource(R.string.popup_title), content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     val still = animationsOff()
@@ -110,26 +123,23 @@ fun PopupCard(
         if (!shown) onGone()
     }
     val pull = rememberDraggableState { dy -> scope.launch { below.snapTo((below.value + dy / height).coerceAtLeast(-0.04f)) } }
-    val pane = stringResource(R.string.popup_title)
     Surface(
         color = LocalPageColor.current,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(32.dp),
         modifier = modifier
-            .widthIn(max = popupWidth(layout)).fillMaxWidth()
+            .widthIn(max = width).fillMaxWidth()
             .onSizeChanged { height = it.height.coerceAtLeast(1) }
             .graphicsLayer { translationY = below.value * size.height }
             .draggable(pull, Orientation.Vertical, enabled = pulls, onDragStopped = { velocity ->
                 if (below.value > 0.25f || velocity > 1200f) onClose() else below.animateTo(0f, if (still) snap() else BOUNCE)
             })
-            .semantics { paneTitle = pane },
+            .semantics { paneTitle = title },
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (editing != null) HeightBar(layout, editing)
+            if (bar != null) bar()
             else Box(Modifier.padding(top = 12.dp, bottom = 12.dp).size(32.dp, 4.dp).background(MaterialTheme.colorScheme.outlineVariant, CircleShape))
-            PopupGrid(layout, content, shown, editing, controls)
-            Spacer(Modifier.height(16.dp))
-            FilledTonalButton(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) { ButtonLabel(stringResource(R.string.done)) }
+            content()
         }
     }
 }

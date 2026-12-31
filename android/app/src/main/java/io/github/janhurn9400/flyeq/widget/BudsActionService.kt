@@ -15,6 +15,7 @@ import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.MainActivity
 import io.github.janhurn9400.flyeq.R
 import io.github.janhurn9400.flyeq.flyEQ
+import io.github.janhurn9400.flyeq.popup.NearbyEarbuds
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
@@ -55,7 +56,8 @@ class BudsActionService : Service() {
         running++
         scope.launch {
             try {
-                val done = queue.withLock { perform(applicationContext, action, intent) }
+                // Pairing waits for the user's answer; a widget tap meanwhile must not wait with it.
+                val done = if (action == ACTION_PAIR) perform(applicationContext, action, intent) else queue.withLock { perform(applicationContext, action, intent) }
                 answer(intent, done)
             } finally {
                 answer(intent, false) // cut off
@@ -95,6 +97,9 @@ class BudsActionService : Service() {
         const val ACTION_LEVEL = "io.github.janhurn9400.flyeq.LEVEL"
         /** From the battery pop-up: reads what the earbuds play, writes nothing. */
         const val ACTION_READ = "io.github.janhurn9400.flyeq.READ"
+        /** From the card for new earbuds nearby: pairs [EXTRA_ADDRESS], then looks whether FlyEQ supports them. Writes nothing. */
+        const val ACTION_PAIR = "io.github.janhurn9400.flyeq.PAIR"
+        const val EXTRA_ADDRESS = "address"
         const val EXTRA_PROFILE = "profile"
         const val EXTRA_LEVEL = "level"
         private const val EXTRA_TICKET = "ticket"
@@ -142,6 +147,10 @@ class BudsActionService : Service() {
 
         /** The action itself, shared by the service and the fallback. False when it could not be done. */
         suspend fun perform(context: Context, action: String?, intent: Intent?): Boolean {
+            if (action == ACTION_PAIR) {
+                intent?.getStringExtra(EXTRA_ADDRESS)?.let { NearbyEarbuds.pair(context, it) }
+                return true
+            }
             val model = context.flyEQ
             val reads = action == ACTION_READ
             if (reads) model.startReading() else model.start()

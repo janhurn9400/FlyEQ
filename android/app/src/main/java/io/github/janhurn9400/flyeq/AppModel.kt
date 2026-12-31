@@ -439,6 +439,40 @@ class AppModel(private val app: Application) {
         true
     } ?: false
 
+    /** What FlyEQ can do with earbuds that were just paired. */
+    enum class Support { YES, READS_ONLY, NO, NOT_CONNECTED, OTHERS_CONNECTED }
+
+    /**
+     * Connects to the earbuds with this [address], which nobody has added yet, just to read what they are; nothing is
+     * written. The name is their model's, if known. NO only once they are connected for audio and still gave no answer.
+     */
+    suspend fun checkSupport(address: String, timeoutMillis: Long): Pair<Support, String?> {
+        val link = link ?: return Support.NOT_CONNECTED to null
+        startReading()
+        var audioSince = 0L
+        val end = android.os.SystemClock.elapsedRealtime() + timeoutMillis
+        try {
+            while (android.os.SystemClock.elapsedRealtime() < end) {
+                val new = _newEarbuds.value
+                val b = connectedBuds.value
+                if (link.connectedAddress.equals(address, ignoreCase = true) && b.isReady && (b.chip != null || b.chipUnknown) && new != null) {
+                    // Whether another chip takes settings shows in the settings themselves.
+                    kotlinx.coroutines.withTimeoutOrNull(6_000) { connectedBuds.first { it.settingsCurrent || !it.isReady } }
+                    val writes = connectedBuds.value.let { !it.chipUnknown && it.writeAccess != io.github.janhurn9400.flyeq.race.WriteAccess.READ_ONLY }
+                    return (if (writes) Support.YES else Support.READS_ONLY) to (new.model?.name ?: new.bluetoothName)
+                }
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (link.race.connectedAudio().none { it.address.equals(address, ignoreCase = true) }) audioSince = 0
+                else if (audioSince == 0L) audioSince = now
+                else if (now - audioSince > 20_000) return if (link.connectedAddress != null && !link.connectedAddress.equals(address, ignoreCase = true)) Support.OTHERS_CONNECTED to null else Support.NO to null
+                delay(250)
+            }
+            return Support.NOT_CONNECTED to null
+        } finally {
+            if (!uiVisible) releaseWhenIdle(3_000)
+        }
+    }
+
     /** Waits until no write of the app is in flight. */
     suspend fun awaitIdle(timeoutMillis: Long = 10_000) {
         kotlinx.coroutines.withTimeoutOrNull(timeoutMillis) {

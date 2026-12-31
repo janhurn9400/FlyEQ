@@ -124,7 +124,7 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
         <receiver android:name=".update.UpdateReceiver" android:exported="false" />
-        <!-- Battery pop-up: both are switched on together with its setting. -->
+        <!-- Battery pop-up: both are switched on together with its setting, or that for new earbuds nearby. -->
         <receiver android:name=".popup.PopupSignalReceiver" android:enabled="false" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
