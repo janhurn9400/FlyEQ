@@ -8,6 +8,8 @@ uniform vec3 uMirror;
 uniform vec3 uMiddle;
 uniform vec2 uScale;
 uniform float uLine;
+// 1 / the distance of the eye; 0 = from very far away, nothing gets larger as it comes closer.
+uniform float uCloseness;
 // The flap of the soft case: angle at its base, its two folds, how far it curls all along; all 0 = off.
 uniform vec4 uBend;
 // The headphones on a head: how far the hinge moves out, how far the ear cup leans, how flat its cushion is; the last one 1 = ear cup. All 0 = off.
@@ -86,5 +88,6 @@ void main() {
     vPart = int(aInfo.y + 0.5);
     vPos = aPos / 64.0;
     vAcross = aAcross / 256.0;
-    gl_Position = vec4(p.xy * uScale, -p.z / 400.0, 1.0);
+    float w = 1.0 - p.z * uCloseness;
+    gl_Position = vec4(p.xy * uScale, -p.z / 400.0 * w, w);
 }

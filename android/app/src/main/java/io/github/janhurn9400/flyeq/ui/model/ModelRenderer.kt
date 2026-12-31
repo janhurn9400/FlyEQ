@@ -42,7 +42,7 @@ internal object ModelRenderer {
         draw(context, px, into) { draw(model, pose, it, line) }
 
     suspend fun draw(context: Context, scene: Scene, px: Int, line: Float, into: Bitmap?): Bitmap? =
-        draw(context, px, into) { draw(scene.pieces(), scene.frame, it, line * scene.frame / CaseScene.FRAME, scene.light) }
+        draw(context, px, into) { draw(scene.pieces(), scene.frame, it, line * scene.frame / CaseScene.FRAME, scene.light, scene.closeness) }
 
     private suspend fun draw(context: Context, px: Int, into: Bitmap?, paint: Gl.(Bitmap) -> Unit): Bitmap? = suspendCancellableCoroutine { done ->
         val app = context.applicationContext
@@ -191,8 +191,8 @@ internal object ModelRenderer {
             }, model.frame, target, line, pose.light)
         }
 
-        /** [light]: 0 drawn, 1 lit. */
-        fun draw(pieces: List<ModelPiece>, frame: Float, target: Bitmap, line: Float, light: Float) {
+        /** [light]: 0 drawn, 1 lit. [closeness]: see [Scene]. */
+        fun draw(pieces: List<ModelPiece>, frame: Float, target: Bitmap, line: Float, light: Float, closeness: Float = 0f) {
             val px = target.width
             frame(px)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, frames[0])
@@ -201,6 +201,7 @@ internal object ModelRenderer {
             // y points down in the models; the first row read back is the lowest one, so nothing has to be flipped.
             GLES30.glUniform2f(at("uScale"), 2 / frame, 2 / frame)
             GLES30.glUniform1f(at("uLight"), light)
+            GLES30.glUniform1f(at("uCloseness"), closeness)
             // The lit one needs less of an outline.
             for (piece in pieces) draw(piece, line * (1 - 0.4f * light))
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, frames[0])

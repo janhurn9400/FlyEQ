@@ -48,10 +48,14 @@ internal class ModelPiece(val model: BudsModel, val mesh: String, val range: Ran
     }
 }
 
-/** What [ScenePicture] draws. [frame]: the square of it that is drawn, in the models' units. [light]: 0 drawn, 1 lit. */
+/**
+ * What [ScenePicture] draws. [frame]: the square of it that is drawn, in the models' units. [light]: 0 drawn, 1 lit.
+ * [closeness]: 1 / the distance of the eye, what is closer is larger; 0 from very far away.
+ */
 internal interface Scene {
     val frame: Float
     val light: Float get() = 1f
+    val closeness: Float get() = 0f
     fun pieces(): List<ModelPiece>
 }
 

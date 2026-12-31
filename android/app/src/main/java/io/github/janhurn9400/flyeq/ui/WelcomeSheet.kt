@@ -3,6 +3,7 @@ package io.github.janhurn9400.flyeq.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,7 +90,7 @@ private fun Welcome(model: AppModel, n: AppModel.NewEarbuds, name: String, onNam
     val way = remember { Animatable(if (still) 1f else 0f) }
     val text = remember { Animatable(if (still) 1f else 0f) }
     if (!still) {
-        LaunchedEffect(Unit) { delay(900); way.animateTo(1f, tween(6500, easing = CubicBezierEasing(0.3f, 0.25f, 0.65f, 1f))) }
+        LaunchedEffect(Unit) { delay(if (headphones) 900 else 600); way.animateTo(1f, if (headphones) tween(6500, easing = CubicBezierEasing(0.3f, 0.25f, 0.65f, 1f)) else tween((BudsCaseScene.SECONDS * 1000).toInt(), easing = LinearEasing)) }
         // The name comes once there is something to see.
         LaunchedEffect(Unit) { delay(3000); text.animateTo(1f, tween(700)) }
     }
@@ -112,7 +113,7 @@ private fun Welcome(model: AppModel, n: AppModel.NewEarbuds, name: String, onNam
             ScenePicture(place.aspectRatio(1f).fadesAtEdges { scene().fade }) { scene() }
         } else {
             val shape = EarbudShape.of(n.model)
-            ScenePicture(place.aspectRatio(1f).fadesAtEdges { 0.08f }) { BudsCaseScene(shape, way.value, light()) }
+            ScenePicture(place.aspectRatio(1f).fadesAtEdges { 0.12f }) { BudsCaseScene(shape, way.value, light()) }
         }
         Text(stringResource(R.string.profile_new_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp).padding(bottom = 8.dp))
