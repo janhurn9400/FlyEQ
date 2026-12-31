@@ -1,5 +1,11 @@
 package io.github.janhurn9400.flyeq.ui
 
+import io.github.janhurn9400.flyeq.popup.popupWidth
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.core.animateFloatAsState
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -106,7 +112,7 @@ private enum class PopupStep { OFFER, OVERLAY, PUT_IN, OPEN, DONE }
 private const val LISTEN_MS = 20_000L
 
 /**
- * The battery pop-up, shown once after earbuds were added: "Do you like this pop-up?". Turning it on asks Android for what it
+ * The battery pop-up, shown once after earbuds were added: "Use FlyEQ without opening it?". Turning it on asks Android for what it
  * needs and then learns, by listening only, what these earbuds' signals are good for ([SignalCheck]).
  * [onCustomize] leads to the card's editor.
  */
@@ -202,7 +208,11 @@ private fun PopupSteps(model: AppModel, first: PopupStep, onCustomize: () -> Uni
             color = MaterialTheme.colorScheme.onSurface)
         val battery = finding?.battery?.takeIf { step == PopupStep.DONE }?.let { batteryText(it) }
         val text = stringResource(if (refused) R.string.popup_refused else detail) + (battery?.let { "\n\n" + stringResource(R.string.pc_heard, it) } ?: "")
-        SwapText(text, text, Modifier.widthIn(max = 460.dp), style = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.Center))
+        SwapText(text, text, Modifier.widthIn(max = 520.dp), style = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.Center))
+        AnimatedVisibility(step == PopupStep.OFFER && !refused) {
+            Text(stringResource(R.string.po_small), Modifier.widthIn(max = 460.dp), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
         AnimatedContent(step, Modifier.fillMaxWidth(), transitionSpec = { fadeThrough(motion) }, label = "actions", contentAlignment = Alignment.Center) { s ->
             Column(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
                 Actions(s, finding, failed, refused, onCustomize = { offered(); BatteryPopups.editFirst = true; onCustomize() },
@@ -280,7 +290,7 @@ private fun BudsState.known(headphones: Boolean): ProximitySignal.Batteries? {
     else ProximitySignal.Batteries(left = level(b.left), right = level(b.right), case = level(b.case))
 }
 
-/** The real card as it is set now, coming up from below. */
+/** A small phone on its home screen, and the real card as it is set now coming up on it: this happens outside the app. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun CardPreview(model: AppModel, buds: BudsState) {
@@ -293,25 +303,47 @@ private fun CardPreview(model: AppModel, buds: BudsState) {
     val content = if (real == null) sample else sample.copy(battery = real)
     val layout = remember(current) { BatteryPopups.usable(context, current, BatteryPopups.layout(context, current)) }
     var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(350); shown = true }
-    // The question and its three answers stay in sight below it.
-    val tallest = (currentWindowDpSize().height - 450.dp).coerceIn(170.dp, 400.dp)
+    // The home screen is seen first.
+    LaunchedEffect(Unit) { delay(900); shown = true }
+    // The question and its answers stay in sight below it.
+    val tallest = (currentWindowDpSize().height - 560.dp).coerceIn(124.dp, 340.dp)
+    val scrim by animateFloatAsState(if (shown) 0.32f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "scrim")
     Column(Modifier.widthIn(max = 460.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-        BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(36.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(top = 16.dp, bottom = 10.dp),
+        BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(36.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(bottom = 14.dp),
             contentAlignment = Alignment.BottomCenter) {
-            val room = maxWidth - 32.dp
-            val fits = minOf(0.8f, popupScale(layout, room, tallest))
+            val fits = minOf(0.8f, popupScale(layout, maxWidth - 56.dp, tallest))
             val density = LocalDensity.current
-            PopupTheme(look) {
-                Box(Modifier.width(room).height((POPUP_FRAME + POPUP_ROW * layout.rows) * fits), contentAlignment = Alignment.BottomCenter) {
+            val card = popupWidth(layout) * fits
+            // Its upper end is cut off by the picture.
+            Box(Modifier.width(minOf(card + 20.dp, maxWidth - 32.dp)).height((POPUP_FRAME + POPUP_ROW * layout.rows) * fits + 44.dp)
+                .background(Color(0xFF17171B), RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)).padding(start = 5.dp, end = 5.dp, bottom = 5.dp)
+                .clip(RoundedCornerShape(bottomStart = 25.dp, bottomEnd = 25.dp))
+                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.primary))),
+                contentAlignment = Alignment.BottomCenter) {
+                HomeIcons(Modifier.align(Alignment.TopCenter))
+                Box(Modifier.matchParentSize().graphicsLayer { alpha = scrim }.background(Color.Black))
+                PopupTheme(look) {
                     CompositionLocalProvider(LocalDensity provides Density(density.density * fits, density.fontScale)) {
-                        PopupCard(content, layout, shown, onClose = {}, pulls = false)
+                        PopupCard(content, layout, shown, onClose = {}, Modifier.padding(12.dp), pulls = false)
                     }
                 }
             }
         }
-        Text(stringResource(if (real == null) R.string.po_example else R.string.po_real), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (real == null) Text(stringResource(R.string.po_example), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Apps on the small phone: plain shapes, nobody's icons. */
+@Composable
+private fun HomeIcons(modifier: Modifier) {
+    val c = MaterialTheme.colorScheme
+    val colors = listOf(c.surface, c.primaryContainer, c.secondaryContainer, c.tertiary)
+    Column(modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(14.dp)) {
+        repeat(6) { row ->
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                repeat(4) { Box(Modifier.size(28.dp).background(colors[(it + row * 3) % 4].copy(alpha = 0.85f), RoundedCornerShape(9.dp))) }
+            }
+        }
     }
 }
 

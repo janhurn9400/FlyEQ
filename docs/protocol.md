@@ -1012,9 +1012,9 @@ which fits holding the noise button for pairing mode, and otherwise as single si
 never recognise a pair by opening the case and has to wait for the connection; the signal check will show that.
 
 **New earbuds nearby** (2026-12-31; rules `Introduction` in `android/race`, app `popup/NearbyEarbuds.kt`): offers to connect earbuds in
-pairing mode that the phone does not know yet. No switch of its own: the setup and the overview listen while they are open and nothing
-is connected ("Nearby devices" permission, which the setup asks for anyway), and while the battery pop-up is on, a card also comes over
-other apps, with the app closed.
+pairing mode that the phone does not know yet. No switch of its own. While FlyEQ is open it listens as long as nothing is connected
+("Nearby devices" permission, which the setup asks for anyway) and shows them on the setup's page or the overview (a dot on its tab),
+never as a card over the app. While the battery pop-up is on, a card comes over other apps, with the app closed.
 
 - Same signal, same format as above, but the address is not known beforehand, so the Bluetooth chip lets every short form through (for
   the battery pop-up as well, so FlyEQ wakes up more often) and FlyEQ sorts out: at least -55 dBm, at least 3 signals within a 4 s closer look, not paired, no profile, not offered in the last 24 h

@@ -39,6 +39,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
@@ -118,6 +122,8 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     val error by model.error.collectAsStateWithLifecycle()
     val undo by model.undoOffer.collectAsStateWithLifecycle()
     val undoLabel = stringResource(R.string.undo)
+    val connection by model.connection.collectAsStateWithLifecycle()
+    ListenForNewEarbuds(connection)
 
     LaunchedEffect(error) {
         val message = error ?: return@LaunchedEffect
@@ -324,6 +330,8 @@ private fun Page(
         }
         else -> {
         // Side by side the overview is always there, so its tab goes (and comes back when folded).
+        val nearby = nearbyEarbuds()
+        val nearbyTitle = stringResource(R.string.ne_title)
         val shown = if (wide && tab == Tab.OVERVIEW.ordinal) Tab.EQUALIZER.ordinal else tab
         Scaffold(
             bottomBar = {
@@ -333,14 +341,17 @@ private fun Page(
                             selected = shown == i,
                             onClick = { onTab(i) },
                             icon = {
-                                Icon(
-                                    when (t) {
-                                        Tab.OVERVIEW -> budsIcon(model)
-                                        Tab.EQUALIZER -> Icons.Rounded.Equalizer
-                                        Tab.SETTINGS -> Icons.Rounded.Settings
-                                    },
-                                    contentDescription = null,
-                                )
+                                // New earbuds nearby are offered on the overview; nothing comes up over another tab.
+                                BadgedBox({ if (t == Tab.OVERVIEW && shown != i && nearby != null) Badge(Modifier.semantics { contentDescription = nearbyTitle }) }) {
+                                    Icon(
+                                        when (t) {
+                                            Tab.OVERVIEW -> budsIcon(model)
+                                            Tab.EQUALIZER -> Icons.Rounded.Equalizer
+                                            Tab.SETTINGS -> Icons.Rounded.Settings
+                                        },
+                                        contentDescription = null,
+                                    )
+                                }
                             },
                             label = { Text(stringResource(t.title)) },
                         )

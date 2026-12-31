@@ -46,9 +46,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * New earbuds nearby: in pairing mode, next to the phone, and it does not know them yet. The setup and the overview listen
- * for them while nothing is connected ([search]); while the battery pop-up is on, a card also comes over other apps
- * ([heard]). After "Connect" Android itself asks whether to pair; then FlyEQ reads what they are, writes nothing, and says whether it supports them. The rules are in [Introduction].
+ * New earbuds nearby: in pairing mode, next to the phone, and it does not know them yet. The open app listens for them while
+ * nothing is connected ([search]) and shows them on its pages, never as a card over them; outside the app a card comes
+ * while the battery pop-up is on ([heard]). After "Connect" Android itself asks whether to pair; then FlyEQ reads what they are, writes nothing, and says whether it supports them. The rules are in [Introduction].
  */
 @SuppressLint("MissingPermission") // Every way in checks [BatteryPopups.allowed] or [canSearch] first.
 object NearbyEarbuds {
@@ -68,14 +68,14 @@ object NearbyEarbuds {
     /** Goes with [BatteryPopups]. */
     internal fun cancel(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
 
-    // ---- On the open app's own pages, while nothing is connected: needs no switch, only the "Nearby devices" permission
+    // ---- On the open app's own pages: needs no switch, only the "Nearby devices" permission
 
     enum class Stage { FOUND, CONNECTING, RESULT }
     data class InApp(val found: Introduction.Found, val stage: Stage = Stage.FOUND, val support: AppModel.Support? = null, val name: String? = null)
 
     private val _inApp = MutableStateFlow<InApp?>(null)
     val inApp: StateFlow<InApp?> = _inApp.asStateFlow()
-    /** A page listens by itself: no card over it. */
+    /** The open app listens by itself. */
     @Volatile private var searches = false
     private val declined = mutableSetOf<String>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -94,7 +94,7 @@ object NearbyEarbuds {
             searches = true
             scanner.startScan(listOf(BatteryPopups.scanFilter(Introduction.filter)),
                 ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build(), callback)
-            var last = 0L
+            var last = SystemClock.elapsedRealtime()
             while (true) {
                 delay(300)
                 val now = SystemClock.elapsedRealtime()
@@ -117,6 +117,14 @@ object NearbyEarbuds {
             // A pairing under way goes on without the page.
             if (_inApp.value?.stage != Stage.CONNECTING) _inApp.value = null
         }
+    }
+
+    /** Heard by the background search while the app is open (other earbuds are connected, or its first page is showing). */
+    private fun present(found: Introduction.Found) {
+        if (_inApp.value.let { it != null && it.stage != Stage.FOUND }) return
+        val shown = InApp(found)
+        _inApp.value = shown
+        scope.launch { delay(VISIBLE_MS); if (_inApp.value === shown) _inApp.value = null }
     }
 
     fun connect(context: Context) {
@@ -166,7 +174,12 @@ object NearbyEarbuds {
             if (SystemClock.elapsedRealtime() - listenedAt < PAUSE_MS && listenedAt != 0L) return
             listenedAt = SystemClock.elapsedRealtime()
             val found = listen(context, early)
-            BatteryPopups.onOutcome?.invoke(if (found == null) BatteryPopups.Outcome.NOT_CLEAR else if (offer(context, found)) BatteryPopups.Outcome.SHOWN else BatteryPopups.Outcome.REFUSED)
+            BatteryPopups.onOutcome?.invoke(when {
+                found == null -> BatteryPopups.Outcome.NOT_CLEAR
+                BatteryPopups.appVisible -> { present(found); BatteryPopups.Outcome.SHOWN }
+                offer(context, found) -> BatteryPopups.Outcome.SHOWN
+                else -> BatteryPopups.Outcome.REFUSED
+            })
         } finally {
             busy.unlock()
         }

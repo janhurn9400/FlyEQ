@@ -1127,13 +1127,13 @@
     <string name="model_look">Look at It in 3D</string>
     <string name="model_hint">Turn it with two fingers. Pull it away with one to put it back.</string>
     <string name="model_close">Put Back</string>
-    <string name="po_title">Do you like this pop-up?</string>
-    <string name="po_detail">It shows your battery when you open the case. It also comes when new earbuds are nearby. Android asks for permission to find nearby devices and to send notifications. It does not work with every model.</string>
-    <string name="po_detail_max">It shows your battery when you take the headphones out of the case. It also comes when new earbuds are nearby. Android asks for permission to find nearby devices and to send notifications. It does not work with every model.</string>
+    <string name="po_title">Use FlyEQ without opening it?</string>
+    <string name="po_detail">Open the case and this card comes up, whatever app you are in. You choose what is on it: battery, noise mode, EQ and more.\n\nGot a new clone? Open it next to the phone, then connect it right there and try it with FlyEQ.</string>
+    <string name="po_detail_max">Take the headphones out of the case and this card comes up, whatever app you are in. You choose what is on it: battery, noise mode, EQ and more.\n\nGot a new clone? Open it next to the phone, then connect it right there and try it with FlyEQ.</string>
+    <string name="po_small">Android asks for a few permissions. It does not work with every model.</string>
     <string name="po_on">Turn On</string>
     <string name="po_customize">Customize</string>
     <string name="po_example">Example values</string>
-    <string name="po_real">With your battery level</string>
     <string name="po_overlay_detail">Android asks for this on a page of its own. Without it, the battery comes as a notification.</string>
     <string name="pc_row">Check Signals</string>
     <string name="pc_row_detail">Find out whether the pop-up comes when you open the case. Takes about 20 seconds.</string>
@@ -1164,8 +1164,8 @@
     <string name="pc_log_detail">Only signals of this kind of earbuds nearby. Addresses are masked, also when you share.</string>
     <string name="ne_title">New Earbuds Nearby</string>
     <string name="ne_title_max">New Headphones Nearby</string>
-    <string name="ne_detail">They introduce themselves as %1$s. Once they are connected, FlyEQ checks whether it supports them.</string>
-    <string name="ne_detail_unknown">Once they are connected, FlyEQ checks whether it supports them.</string>
+    <string name="ne_detail">They introduce themselves as %1$s. Connect them and try them with FlyEQ?</string>
+    <string name="ne_detail_unknown">Connect them and try them with FlyEQ?</string>
     <string name="setup_connect_detail">Put them in pairing mode next to the phone and FlyEQ finds them. Or connect them in the Bluetooth settings. The Flycc app must not be open at the same time.</string>
     <string name="ne_connecting">Connecting …</string>
     <string name="ne_connecting_detail">Android may ask whether to pair them. Then FlyEQ checks whether it supports them.</string>
@@ -1185,7 +1185,7 @@
     <string name="ne_failed">Not paired</string>
     <string name="ne_failed_detail">Are they still in pairing mode? Tap to try it in the Bluetooth settings.</string>
     <string name="popup_title">Battery Pop-up</string>
-    <string name="popup_detail">Shows the battery when you open the case of your earbuds, or take your headphones out of theirs, and offers to connect new ones in pairing mode next to the phone. FlyEQ listens in the background and changes nothing on your earbuds unless you do it on the card. Once connected, the card briefly reads their noise mode and EQ.</string>
+    <string name="popup_detail">Shows the battery when you open the case of your earbuds, or take your headphones out of theirs, and offers to connect new clones in pairing mode next to the phone. FlyEQ listens in the background and changes nothing on your earbuds unless you do it on the card. Once connected, the card briefly reads their noise mode and EQ.</string>
     <string name="popup_refused">Allow nearby devices and notifications for FlyEQ, then switch it on again.</string>
     <string name="popup_level">%1$d %%</string>
     <string name="popup_level_charging">%1$d %%, charging</string>

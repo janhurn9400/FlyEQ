@@ -36,18 +36,19 @@ import io.github.janhurn9400.flyeq.popup.NearbyEarbuds
 import io.github.janhurn9400.flyeq.popup.NearbyEarbuds.Stage
 import io.github.janhurn9400.flyeq.popup.NearbyPicture
 
-/** Listens for earbuds in pairing mode next to the phone while this is on screen and nothing is connected. */
+/** Listens for earbuds in pairing mode next to the phone while this is on screen and nothing is connected ([nearbyEarbuds]). */
 @Composable
-fun rememberNearbyEarbuds(c: Connection): NearbyEarbuds.InApp? {
+fun ListenForNewEarbuds(c: Connection) {
     val context = LocalContext.current.applicationContext
     val owner = LocalLifecycleOwner.current
     val waits = c is Connection.Searching || c is Connection.Reconnecting
     LaunchedEffect(waits, owner) {
         if (waits) owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { NearbyEarbuds.search(context) }
     }
-    val found by NearbyEarbuds.inApp.collectAsStateWithLifecycle()
-    return found.takeIf { c !is Connection.Ready }
 }
+
+@Composable
+fun nearbyEarbuds(): NearbyEarbuds.InApp? = NearbyEarbuds.inApp.collectAsStateWithLifecycle().value
 
 /** They were found, are being connected, or what came of it. Earbuds FlyEQ can work with go on to [WelcomeSheet]. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

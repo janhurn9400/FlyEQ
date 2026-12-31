@@ -119,7 +119,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
     val profiles by model.profiles.collectAsStateWithLifecycle()
     val noEarbuds = profiles.isEmpty() && newEarbuds == null && connection !is Connection.Ready
     val suggestsFix = suggestsBassFix(model)
-    val nearby = rememberNearbyEarbuds(connection)
+    val nearby = nearbyEarbuds()
     val updater = androidx.compose.ui.platform.LocalContext.current.flyEQUpdater
     val update by updater.state.collectAsStateWithLifecycle()
     val skipped by updater.dismissed.collectAsStateWithLifecycle()

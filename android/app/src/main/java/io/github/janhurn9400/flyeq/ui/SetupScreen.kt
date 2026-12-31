@@ -229,7 +229,8 @@ private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPe
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 460.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Title(stringResource(R.string.setup_earbuds), stringResource(R.string.setup_earbuds_detail))
-        val nearby = rememberNearbyEarbuds(c)
+        ListenForNewEarbuds(c)
+        val nearby = nearbyEarbuds().takeIf { !ready }
         val motion = MaterialTheme.motionScheme
         // Found nearby: the card says it all, and its button has to be in sight.
         AnimatedVisibility(nearby == null) { StatusPane(model, c, buds) }
