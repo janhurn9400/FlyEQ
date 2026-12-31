@@ -141,15 +141,15 @@ struct BatteryRow: View {
         VStack(spacing: 12) {
             // A long press takes a model to the middle of the page, where it can be turned.
             if !headphones {
-                let open = CloneModels.model(id: model.myModel)?.name.first?.isNumber == true
+                let buds = EarbudShape(CloneModels.model(id: model.myModel))
                 // Over their rings: the pair over left and right, the case over its own.
                 Grid(horizontalSpacing: 8) {
                     GridRow {
-                        RestingModel(model: BudsModel(part: .pair, open: open), name: "Earbuds") { EmptyView() }
+                        RestingModel(model: BudsModel(part: .pair, buds: buds), name: "Earbuds") { EmptyView() }
                             .frame(width: 128, height: 76)
                             .frame(maxWidth: .infinity)
                             .gridCellColumns(2)
-                        RestingModel(model: BudsModel(part: .case, open: open), name: "Case") { EmptyView() }
+                        RestingModel(model: BudsModel(part: .case, buds: buds), name: "Case") { EmptyView() }
                             .frame(width: 72, height: 55)
                             .frame(maxWidth: .infinity)
                     }

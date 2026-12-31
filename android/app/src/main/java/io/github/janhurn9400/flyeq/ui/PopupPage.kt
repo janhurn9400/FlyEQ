@@ -107,6 +107,7 @@ import io.github.janhurn9400.flyeq.popup.icon
 import io.github.janhurn9400.flyeq.popup.popupScale
 import io.github.janhurn9400.flyeq.popup.popupWidth
 import io.github.janhurn9400.flyeq.popup.title
+import io.github.janhurn9400.flyeq.race.EarbudShape
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.race.NoiseControl
 import io.github.janhurn9400.flyeq.race.PopupEntrance
@@ -283,7 +284,7 @@ private fun sampleContent(model: AppModel): PopupContent {
     return PopupContent(name, if (model.isHeadphones()) ProximitySignal.Batteries(headphones = Level(78, false))
         else ProximitySignal.Batteries(left = Level(82, false), right = Level(78, false), case = Level(62, false)), color,
         status?.noise ?: NoiseControl.ANC, status?.eq ?: eq, 4.25 * 3600, level = status?.level,
-        open = with(BatteryPopups) { CloneModels.model(model.myModel()).isOpen })
+        shape = EarbudShape.of(CloneModels.model(model.myModel())))
 }
 
 private const val SCALE = 0.8f

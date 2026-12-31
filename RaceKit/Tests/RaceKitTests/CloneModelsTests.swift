@@ -9,6 +9,7 @@ import Testing
             let id, name, builder, app: String
             let chips, features: [String]
             let guess: String?
+            let shape: String?
             let headphones: Bool?
             let presetNames: [String]?
             let options: [String]?
@@ -27,6 +28,7 @@ import Testing
         let f = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: root.appending(path: "shared/fixtures/clone-models.json")))
         #expect(f.models.count == CloneModels.all.count)
         for (j, m) in zip(f.models, CloneModels.all) {
+            #expect(m.headphones || j.shape == EarbudShape(m).rawValue)
             #expect(j.id == m.id && j.name == m.name && j.builder == m.builder && j.app == m.app)
             #expect(j.chips == m.chips && j.guess == m.guess && (j.headphones ?? false) == m.headphones && j.presetNames == m.presetNames)
             #expect(j.options == m.options?.map { "\($0)" })

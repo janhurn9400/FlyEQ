@@ -26,6 +26,7 @@ import io.github.janhurn9400.flyeq.BuildConfig
 import io.github.janhurn9400.flyeq.MainActivity
 import io.github.janhurn9400.flyeq.ProfileStore
 import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.race.EarbudShape
 import io.github.janhurn9400.flyeq.race.Battery
 import io.github.janhurn9400.flyeq.race.BatteryPopup
 import io.github.janhurn9400.flyeq.race.CloneModel
@@ -243,7 +244,7 @@ object BatteryPopups {
         val reading = Battery(level(b.left), level(b.right ?: b.headphones), level(b.case), false)
         val time = BatteryLog.stored(context, "profile:${profile.id}")?.let { BatterySummary(it, reading, status?.noise, headphones) }
         return PopupContent(text(context, profile.id) ?: profile.name, b, HeadsetColor.of(profile.color ?: profile.reportedColor), status?.noise, status?.eq,
-            time?.remaining, time?.modeSpecific ?: true, status?.level, model(context, profile).isOpen)
+            time?.remaining, time?.modeSpecific ?: true, status?.level, EarbudShape.of(model(context, profile)))
     }
 
     /** Noise mode, EQ and transparency [level] at the last connection. [hasLevel]: these earbuds can change it; null: not known yet. */
@@ -318,9 +319,6 @@ object BatteryPopups {
             .firstOrNull { it.key.startsWith("cloneModel.") && it.key.endsWith("@${p.id}") }?.value as? String
         return CloneModels.model(picked) ?: CloneModels.model(p.detectedModel)
     }
-
-    /** Without silicone tips: the models named by a bare number ("4 V3 TB"), unlike "Pro …" and "Max …". */
-    val CloneModel?.isOpen get() = this != null && name.first().isDigit()
 
     /** Listens a few seconds for the signal with the battery. */
     private suspend fun listen(context: Context, headphones: Boolean?): ProximitySignal.Batteries? {

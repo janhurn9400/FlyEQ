@@ -8,18 +8,21 @@ struct BudsModel: Hashable {
     enum Part: Hashable { case pair, `case`, headphones, smartCase }
 
     let part: Part
-    /// Earbuds without silicone tips.
-    var open = false
+    var buds = EarbudShape.pro2
     var color = HeadsetColor.silver
 
     var mesh: String {
         switch part {
-        case .pair: open ? "earbud_open" : "earbud_tips"
-        case .case: open ? "case_open" : "case_tips"
+        case .pair: "earbud_\(file)"
+        case .case: "case_\(file)"
         case .headphones: "headphones"
         case .smartCase: "smart_case"
         }
     }
+
+    /// How the files of these earbuds end.
+    private var file: String { switch buds { case .pro2: "tips"; case .pro3: "pro3"; case .open: "open" } }
+    private var open: Bool { buds == .open }
 
     /// What only one of the two halves has: button, crown, port and slots of the headphones.
     func details(mirror: Float) -> String? { part == .headphones ? (mirror > 0 ? "headphones_left" : "headphones_right") : nil }

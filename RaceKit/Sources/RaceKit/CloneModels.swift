@@ -1,5 +1,19 @@
 import Foundation
 
+/// The earbuds and case a clone looks like, which picks its 3D model (docs/models.md). Raw values as in the fixture.
+public enum EarbudShape: String, CaseIterable, Sendable {
+    /// The "Pro 1" and "Pro 2" replicas, and earbuds whose model is not known.
+    case pro2
+    case pro3
+    /// Without silicone tips: the models named by a bare number ("4 V3 TB").
+    case open
+
+    public init(_ model: CloneModel?) {
+        guard let name = model?.name else { self = .pro2; return }
+        self = name.first?.isNumber == true ? .open : name.hasPrefix("Pro 3") ? .pro3 : .pro2
+    }
+}
+
 /// Clone models as the AirReps community lists them (airpodsreplicas.com, docs/protocol.md → "Chip landscape of the
 /// clones"): which model versions use which chip and which features the community reports for them. Shown so the user
 /// can name their model in the diagnostics report; the expected features say what the function test should find.

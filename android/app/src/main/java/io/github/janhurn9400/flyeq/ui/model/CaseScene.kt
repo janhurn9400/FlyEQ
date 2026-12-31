@@ -135,10 +135,10 @@ internal data class CaseScene(val color: HeadsetColor, val way: Float, val alone
     }
 }
 
-private val SAME = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+internal val SAME = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
 
 /** A corner goes to `own * corner + place`, then [ModelPiece.moved] places the whole thing. */
-private fun piece(model: BudsModel, mesh: String, range: ModelPiece.Range, own: FloatArray = SAME, place: FloatArray = FloatArray(3),
+internal fun piece(model: BudsModel, mesh: String, range: ModelPiece.Range, own: FloatArray = SAME, place: FloatArray = FloatArray(3),
                   mirror: Float = 1f, bend: FloatArray = FloatArray(4)) =
     ModelPiece(model, mesh, range, mirror, own, apply(turnedOver(own), FloatArray(3) { -place[it] }), bend)
 
@@ -157,12 +157,12 @@ internal fun headphones(color: HeadsetColor, folded: Float): List<ModelPiece> {
     }
 }
 
-private fun times(a: FloatArray, b: FloatArray) = FloatArray(9) { i -> a[i % 3] * b[i / 3 * 3] + a[3 + i % 3] * b[i / 3 * 3 + 1] + a[6 + i % 3] * b[i / 3 * 3 + 2] }
+internal fun times(a: FloatArray, b: FloatArray) = FloatArray(9) { i -> a[i % 3] * b[i / 3 * 3] + a[3 + i % 3] * b[i / 3 * 3 + 1] + a[6 + i % 3] * b[i / 3 * 3 + 2] }
 internal fun apply(a: FloatArray, v: FloatArray) = FloatArray(3) { i -> a[i] * v[0] + a[3 + i] * v[1] + a[6 + i] * v[2] }
-private fun turnedOver(a: FloatArray) = FloatArray(9) { a[it % 3 * 3 + it / 3] }
+internal fun turnedOver(a: FloatArray) = FloatArray(9) { a[it % 3 * 3 + it / 3] }
 
 /** Around an axis of length 1. */
-private fun turn(degrees: Float, u: Float, v: Float, w: Float): FloatArray {
+internal fun turn(degrees: Float, u: Float, v: Float, w: Float): FloatArray {
     val a = degrees * PI.toFloat() / 180
     val c = cos(a); val s = sin(a); val k = 1 - c
     return floatArrayOf(c + u * u * k, v * u * k + w * s, w * u * k - v * s, u * v * k - w * s, c + v * v * k, w * v * k + u * s,

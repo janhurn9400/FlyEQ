@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.race.EarbudShape
 import io.github.janhurn9400.flyeq.race.HeadsetColor
 import io.github.janhurn9400.flyeq.race.NoiseControl
 import io.github.janhurn9400.flyeq.race.PopupLayout
@@ -77,8 +78,8 @@ data class PopupContent(
     val name: String, val battery: ProximitySignal.Batteries, val color: HeadsetColor? = null,
     val noise: NoiseControl? = null, val eq: PopupEQ? = null, val remaining: Double? = null, val modeSpecific: Boolean = true,
     val level: Int? = null,
-    /** Earbuds without silicone tips, which the card draws differently. */
-    val open: Boolean = false,
+    /** Which earbuds the card draws. */
+    val shape: EarbudShape = EarbudShape.PRO_2,
 ) {
     val headphones get() = battery.headphones != null
 }

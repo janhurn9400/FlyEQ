@@ -26,6 +26,7 @@ class CloneModelsTest {
             assertEquals(o["features"]!!.jsonArray.map { it.jsonPrimitive.content }, m.features)
             assertEquals(o["guess"]?.jsonPrimitive?.content, m.guess)
             assertEquals(o["headphones"]?.jsonPrimitive?.content == "true", m.headphones)
+            if (!m.headphones) assertEquals(o["shape"]!!.jsonPrimitive.content, EarbudShape.of(m).key)
             assertEquals(o["presetNames"]?.jsonArray?.map { it.jsonPrimitive.content }, m.presetNames)
             assertEquals(o["options"]?.jsonArray?.map { it.jsonPrimitive.content }, m.options?.map { it.key })
             assertEquals(o["noiseModes"]?.jsonArray?.map { it.jsonPrimitive.content }, m.noiseModes?.map { it.name.lowercase() })
@@ -35,6 +36,7 @@ class CloneModelsTest {
             assertEquals(o["firmwareMajor"]?.jsonPrimitive?.content?.toInt(), m.firmwareMajor)
             assertEquals(o["bluetoothNames"]?.jsonArray?.map { it.jsonPrimitive.content } ?: listOf<String>(), m.bluetoothNames)
         }
+        assertEquals(EarbudShape.PRO_2, EarbudShape.of(null))
         assertEquals(CloneModels.all.size, CloneModels.all.map { it.id }.toSet().size)
     }
 

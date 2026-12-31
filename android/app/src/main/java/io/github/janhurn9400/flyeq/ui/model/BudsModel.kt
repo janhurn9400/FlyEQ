@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import io.github.janhurn9400.flyeq.race.EarbudShape
 import io.github.janhurn9400.flyeq.race.HeadsetColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.conflate
@@ -29,15 +30,18 @@ import kotlinx.coroutines.flow.conflate
  * FlyEQ's own drawn 3D models of the earbuds, their case and the headphones. The shaders lie in
  * `assets/models`, the meshes in `shared/assets/models`, see `docs/models.md`. Units: the pair is about 280 wide.
  */
-data class BudsModel(val shape: Shape, val open: Boolean = false, val color: HeadsetColor = HeadsetColor.SILVER) {
+data class BudsModel(val shape: Shape, val buds: EarbudShape = EarbudShape.PRO_2, val color: HeadsetColor = HeadsetColor.SILVER) {
     enum class Shape { PAIR, LEFT, RIGHT, CASE, HEADPHONES, SMART_CASE }
 
     internal val mesh get() = when (shape) {
-        Shape.CASE -> if (open) "case_open" else "case_tips"
+        Shape.CASE -> "case_$file"
         Shape.HEADPHONES -> "headphones"
         Shape.SMART_CASE -> "smart_case"
-        else -> if (open) "earbud_open" else "earbud_tips"
+        else -> "earbud_$file"
     }
+    /** How the files of these earbuds end. */
+    internal val file get() = when (buds) { EarbudShape.PRO_2 -> "tips"; EarbudShape.PRO_3 -> "pro3"; EarbudShape.OPEN -> "open" }
+    private val open get() = buds == EarbudShape.OPEN
     /** Earbuds with tips rest with their outer side to the viewer, the tips point to each other. */
     val rest get() = if (!open && shape in listOf(Shape.PAIR, Shape.LEFT, Shape.RIGHT)) 180f else 0f
     /** What only one of the two halves has: button, crown, port and slots of the headphones. */

@@ -24,25 +24,45 @@ Every model has two looks from the same mesh:
   cloth, close to the real thing. The light goes on while it rises (`light` in `ModelPose`).
 
 Both are our own work, but the lit look is meant to be recognised: these are models of the replicas, which look like the originals.
-Small parts are simplified or missing (the headphones' antenna lines are left out, there is no lettering and no logo).
+Small parts are simplified or missing (the headphones' antenna lines are left out, there is no logo). The only lettering is our own, on the back of the cases: "FlyEQ designed by
+janhurn9400 / Assembled in Austria", set in Inter (SIL Open Font License), in a quiet light gray.
 
 FlyEQ is not connected with Apple.
 
 ## The earbuds and their cases
 
-The two kinds of earbuds and their cases have a file of their own, `tools/buds-models/buds.h`, with the small parts as real shapes instead of patches:
+The three kinds of earbuds and their cases have a file of their own, `tools/buds-models/buds.h`, with the small parts as real shapes instead of patches:
 
 - **Body.** The sensors, the outer grille and the vent on top are cut into the mesh, the grilles show fine dots. The stem has its flat press
   area, the metal strips and slot at its end, and there are thin lines where the shells meet.
 - **Without tips.** The grille towards the ear lies at the bottom of a shallow oval bowl; two contacts and the microphone's slot sit at the lower edge.
 - **Tip.** Turned like on a lathe from one outline, so its rim is a clean circle: hollow at the back with a dark gap to the body, and an
   opening in front with the grille at its bottom.
-- **Cases.** One function builds both, `closedcase`: the notch for the finger in front, the hinge with its slits on the back, light and port, and for
+- **Which clone gets which model.** `EarbudShape` (RaceKit and `android/race`): "Pro 3 …" gets the Pro 3 shape, a name that starts with a number
+  ("4 V3 TB") the earbuds without tips, everything else and unknown earbuds the Pro 2 shape. The fixture `shared/fixtures/clone-models.json` has
+  the answer for every model (`shape`), both apps are tested against it.
+- **Cases.** One function builds all three, `closedcase`: the notch for the finger in front, the hinge with its slits on the back, light and port, and for
   the earbuds with tips also the round button, the loop's plate at the side and the speaker holes. Between lid and base there is a real gap:
-  a strip is cut out of the mesh and its edges go inwards, slightly rounded (`gap`). The lid does not open and there is no inside.
+  a strip is cut out of the mesh and its edges go inwards, slightly rounded (`gap`). These cases are shut; the open ones follow below.
 - **Measured** in frames of Apple's turning clips: where each part sits was read off in the same coordinates, then our picture and the
   frame were laid next to each other at 0°, 45° and 180°. For the earbuds without tips eight
   sides were compared; width and height of the outlines agree within 2 %.
+
+## Out of the case
+
+On Android, new earbuds come out of their case in the sheet for new earbuds (`ui/model/BudsCaseScene.kt`). For that every case also exists as a
+base and a lid of its own (`tools/buds-models/opencase.h`), with the same outside:
+
+- **Hollows.** The wells for the earbuds and the bowls in the lid are smooth holes given by their outline at several depths
+  (`w_*_base.txt`, `w_*_lid.txt`), rounded at the rim and the floor.
+- **Hinge.** A metal piece in the middle of the back, in slots in both halves; the lid turns 112° around its axis.
+- **Seat.** The earbuds stand with the foot of the stem at the bottom of its hole. The room they need on the way up, and the room the lid
+  needs on its arc, are cut out of the halves, so nothing goes through anything: at least 0.26 units (0.06 mm) stay free all the way.
+- **Measured** on 3D models of the originals that the maintainer supplied. They were only a measure, like the videos: outlines, depths and
+  places were read off and our formulas adjusted until both lay on each other. Half of the outside is within 0.1 units
+  (0.02 mm). No triangle of them is in the repo.
+- **Way.** Like the headphones out of their soft case: the lid opens, the case sinks out of the picture, the earbuds stay in the middle, turn to
+  the viewer and become a drawing again.
 
 ## The soft case and its guide
 
@@ -79,7 +99,7 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 
 1. **Solids** (`tools/buds-models/model.h`, `max.h`). Each part is a smooth solid described by a distance function: ellipsoids, a tapered
    stem, a rounded box for the case, blended into each other. The numbers are in `t3.txt` and `o3.txt` (earbud with and without silicone
-   tips), `ct.txt` and `co.txt` (their cases) and `m.txt` (headphones).
+   tips), `p3.txt` (Pro 3), `ct.txt`, `co.txt` and `c3.txt` (their cases) and `m.txt` (headphones).
 2. **Fitting.** The numbers were adjusted against outlines seen from many sides, one side after the other while the model turns.
 3. **Meshes** (`bake.cpp`). The solids become triangles, each corner is pulled exactly onto the surface and gets its slope and a corner
    shade. Light, port and a few small holes are thin patches laid onto the surface. The meshes are in `shared/assets/models`; both
@@ -97,6 +117,7 @@ ear cups (29.5° there, 28.4° in ours). Nothing of either is contained here.
 | Models and colors | `Models3D/BudsModel.swift` | `ui/model/BudsModel.kt` |
 | Long press, pull, turn | `Models3D/ModelStage.swift` | `ui/model/ModelStage.kt` |
 | Into the case | `Models3D/CaseScene.swift` | `ui/model/CaseScene.kt` |
+| Out of the case | – | `ui/model/BudsCaseScene.kt` |
 | Close to the button and the crown, for the guides | `Help/GuideScene.swift` | `ui/model/GuideScene.kt` |
 | On a head: the headband bends, the ear cups turn, the cushions get flat (`wearing` in the shader) | `Help/GuideScene.swift` | `ui/model/GuideScene.kt` |
 

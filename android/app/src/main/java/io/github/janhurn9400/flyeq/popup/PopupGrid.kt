@@ -489,7 +489,7 @@ private fun Pictures(content: PopupContent, size: PopupLayout.Size) = BoxWithCon
 
     @Composable
     fun Picture(name: Int, case: Boolean, scale: Float, modifier: Modifier = Modifier) = Box(modifier, contentAlignment = Alignment.Center) {
-        val model = BudsModel(if (case) BudsModel.Shape.CASE else if (name == R.string.battery_right) BudsModel.Shape.RIGHT else BudsModel.Shape.LEFT, content.open)
+        val model = BudsModel(if (case) BudsModel.Shape.CASE else if (name == R.string.battery_right) BudsModel.Shape.RIGHT else BudsModel.Shape.LEFT, content.shape)
         val way = rememberArrival(model.rest, model.shape)
         ModelPicture(model, (if (case) Modifier.requiredSize(100.dp * scale, 75.dp * scale) else Modifier.requiredSize(70.dp * scale, 96.dp * scale)).then(way.modifier), way.pose, way.scale)
     }

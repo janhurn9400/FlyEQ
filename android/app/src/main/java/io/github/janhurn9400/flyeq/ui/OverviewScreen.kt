@@ -3,6 +3,7 @@ package io.github.janhurn9400.flyeq.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.foundation.selection.toggleable
+import io.github.janhurn9400.flyeq.race.EarbudShape
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.ui.model.BudsModel
 import io.github.janhurn9400.flyeq.ui.model.RestingModel
@@ -163,7 +164,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                 if (!otherShown && !noEarbuds) item {
                     Section(stringResource(R.string.section_battery)) {
                         BatteryRow(buds.battery, model.isHeadphones(), !model.isBES(buds), rememberBudsColor(model),
-                            with(io.github.janhurn9400.flyeq.popup.BatteryPopups) { CloneModels.model(model.myModel()).isOpen })
+                            EarbudShape.of(CloneModels.model(model.myModel())))
                         BatteryRemainingRow(model, onBattery)
                     }
                 }
@@ -336,15 +337,15 @@ fun Section(title: String?, animated: Boolean = false, content: @Composable () -
 }
 
 @Composable
-private fun BatteryRow(battery: Battery?, headphones: Boolean, showsLid: Boolean, color: io.github.janhurn9400.flyeq.race.HeadsetColor?, open: Boolean) {
+private fun BatteryRow(battery: Battery?, headphones: Boolean, showsLid: Boolean, color: io.github.janhurn9400.flyeq.race.HeadsetColor?, shape: EarbudShape) {
     Column {
     // Long press: the model comes to the middle of the screen and can be turned.
     if (!headphones) Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(2f), contentAlignment = Alignment.Center) {
-            RestingModel(BudsModel(BudsModel.Shape.PAIR, open), stringResource(R.string.earbuds), Modifier.size(150.dp, 88.dp))
+            RestingModel(BudsModel(BudsModel.Shape.PAIR, shape), stringResource(R.string.earbuds), Modifier.size(150.dp, 88.dp))
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            RestingModel(BudsModel(BudsModel.Shape.CASE, open), stringResource(R.string.battery_case), Modifier.size(84.dp, 64.dp))
+            RestingModel(BudsModel(BudsModel.Shape.CASE, shape), stringResource(R.string.battery_case), Modifier.size(84.dp, 64.dp))
         }
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {

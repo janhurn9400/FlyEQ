@@ -59,6 +59,24 @@ data class CloneModel(
     val bluetoothNames: List<String> = listOf(),
 )
 
+/** The earbuds and case a clone looks like, which picks its 3D model (docs/models.md). [key] as in the fixture. */
+enum class EarbudShape(val key: String) {
+    /** The "Pro 1" and "Pro 2" replicas, and earbuds whose model is not known. */
+    PRO_2("pro2"),
+    PRO_3("pro3"),
+    /** Without silicone tips: the models named by a bare number ("4 V3 TB"). */
+    OPEN("open");
+
+    companion object {
+        fun of(model: CloneModel?) = when {
+            model == null -> PRO_2
+            model.name.first().isDigit() -> OPEN
+            model.name.startsWith("Pro 3") -> PRO_3
+            else -> PRO_2
+        }
+    }
+}
+
 object CloneModels {
     /** Report value when the user does not know their model. */
     const val UNKNOWN = "unknown"

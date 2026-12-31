@@ -54,7 +54,8 @@ static void thin(Mesh&m,double error,double longest,const std::function<bool(P3)
   for(int i=0;i<10;i++)q[b][i]+=q[a][i];age[b]++;std::vector<int> ring;for(int k:at[b])for(int c:t[k])if(c!=b)ring.push_back(c);std::sort(ring.begin(),ring.end());ring.erase(std::unique(ring.begin(),ring.end()),ring.end());for(int c:ring){push(b,c);push(c,b);}}
  std::vector<int> to(n,-1);std::vector<Vtx> v;m.i.clear();for(auto&f:t)if(f[0]>=0)for(int c:f){if(to[c]<0){to[c]=v.size();v.push_back(m.v[c]);}m.i.push_back(to[c]);}m.v=v;}
 #include "buds.h"
-int main(){std::vector<std::thread> jobs;jobs.emplace_back(pro2);jobs.emplace_back(pro2case);jobs.emplace_back(opencase);jobs.emplace_back(openbud);
+#include "opencase.h"
+int main(){std::vector<std::thread> jobs;jobs.emplace_back(pro2);jobs.emplace_back(pro2case);jobs.emplace_back(opencase);jobs.emplace_back(openbud);jobs.emplace_back(pro3);jobs.emplace_back(pro3case);jobs.emplace_back(opentips,false);jobs.emplace_back(opentips,true);jobs.emplace_back(openopen);
  jobs.emplace_back([]{Max M(load("m.txt"));Mesh m;P3 a{-140,-22,-66},b{4,142,66};F sh=[&](double x,double y,double z){return M.shell(x,y,z);},pd=[&](double x,double y,double z){return M.pad(x,y,z);},rd=[&](double x,double y,double z){return M.rod(x,y,z);},all=[&](double x,double y,double z){return std::min(M.shell(x,y,z),M.pad(x,y,z));};
   nets(m,sh,all,[&](P3 p){return grad(sh,p,2);},a,b,2.7,5);nets(m,pd,all,[&](P3 p){return grad(pd,p,1.5);},a,b,2.7,6);// Across the cushion from the opening (0) over the face to the outer side: the knit follows it.
   for(auto&v:m.v)if(v.part==6){P3 l=M.loc(v.p.x,v.p.y,v.p.z);l.x-=M.p[14];l.y-=M.p[19];double t=atan2(l.y,l.z),c=fabs(cos(t)),s=fabs(sin(t)),o=1/pow(pow(c/M.p[15],2.6)+pow(s/M.p[16],2.6),1/2.6),i=1/len(c/(M.p[15]-25),s/(M.p[16]-26));double phi=atan2(l.x,len(l.y,l.z)-(o+i)/2);if(phi<-M_PI/2)phi+=2*M_PI;v.v=std::clamp((M_PI*1.5-phi)*14,0.,100.);}
