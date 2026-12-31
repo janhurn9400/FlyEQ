@@ -1,6 +1,5 @@
 package io.github.janhurn9400.flyeq.ui.share
 
-import io.github.janhurn9400.flyeq.ui.fadesUnderBar
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextField
 import io.github.janhurn9400.flyeq.ui.cardShape
@@ -216,7 +215,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
                     contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize().fadesUnderBar(scroll),
+                    modifier = Modifier.fillMaxSize(),
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         // Material's search field: a filled pill.
@@ -271,7 +270,7 @@ fun GalleryScreen(model: AppModel, onBack: () -> Unit, onFindSound: () -> Unit) 
 private fun GalleryTile(entry: PresetGallery.Entry, matches: Boolean, mine: Boolean, enabled: Boolean = true, modifier: Modifier, onClick: () -> Unit) {
     val preset = entry.preset
     val db = remember(preset) { AirohaPEQ.responseDB(preset.displayBands, miniFreqs).toList() }
-    val dark = io.github.janhurn9400.flyeq.ui.LocalAppLook.current.dark
+    val dark = io.github.janhurn9400.flyeq.ui.isAppDark()
     // Same light as the simple EQ's blob: a soft cyan–violet–pink glow, turned a little differently per tile.
     val turn = remember(entry.id) { (entry.id.fold(0) { h, c -> (h * 31 + c.code) and 0xFFFF } % 360).toFloat() }
     Card(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),

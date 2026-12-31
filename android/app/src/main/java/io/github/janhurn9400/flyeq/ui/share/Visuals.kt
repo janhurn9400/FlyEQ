@@ -74,12 +74,6 @@ class PresetTheme(val name: Int, val colors: List<Color>, val ink: Color, val pl
             SharedPreset.PLAIN_DARK_THEME -> plainDark
             else -> all[i.coerceIn(0, all.lastIndex)]
         }
-
-        /** A theme from the user's aura colours. The blobs use the even slots, so these cycle through the colours. */
-        fun custom(c: io.github.janhurn9400.flyeq.ui.AuraColors): PresetTheme {
-            val colors = c.entries.map { it.color }
-            return PresetTheme(io.github.janhurn9400.flyeq.R.string.aura_custom, List(9) { colors[(it / 2 + it % 2) % colors.size] }, Color.Black)
-        }
     }
 }
 

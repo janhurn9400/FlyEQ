@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import io.github.janhurn9400.flyeq.ui.FlyEQTheme
 import io.github.janhurn9400.flyeq.ui.LocalPageColor
 import io.github.janhurn9400.flyeq.ui.animationsOff
-import io.github.janhurn9400.flyeq.ui.rememberAppLook
+import io.github.janhurn9400.flyeq.ui.rememberAppDark
 
 /** Whether every widget stands on a surface of its own. */
 internal val LocalTiles = staticCompositionLocalOf { true }
@@ -20,9 +20,9 @@ internal val LocalTiles = staticCompositionLocalOf { true }
 /** The card's own look, the same over other apps and in its editor: light, dark or like the app, with tiles or without. */
 @Composable
 fun PopupTheme(look: BatteryPopups.Look, content: @Composable () -> Unit) {
-    val app = rememberAppLook()
-    val dark = look.dark ?: app.dark
-    FlyEQTheme(app.copy(dark = dark)) {
+    val app = rememberAppDark()
+    val dark = look.dark ?: app
+    FlyEQTheme(dark) {
         // In the dark a little lighter than a page, like Material's sheets: its edge would be lost on a black background.
         val page = fading(if (dark) MaterialTheme.colorScheme.surfaceContainerLow else LocalPageColor.current)
         MaterialTheme(colorScheme = MaterialTheme.colorScheme.fading()) {

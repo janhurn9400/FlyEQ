@@ -14,12 +14,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModel
 import androidx.activity.compose.LocalActivity
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.AudioDeviceInfo
-import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.AudioTrack
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -104,14 +99,9 @@ import kotlinx.coroutines.ensureActive
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.HearingCompensation
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
  * Runs the hearing test (mirror of the Apple `HearingTest`): right ear, then left, eight frequencies each, one
@@ -158,15 +148,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     private val volumeOK: Boolean get() = audio.getStreamVolume(AudioManager.STREAM_MUSIC) == targetVolume
 
     /** Media goes to Bluetooth headphones (the demo has none). */
-    val bluetoothOutput: Boolean
-        get() {
-            if (model.isDemo) return true
-            val types = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER)
-            val devices = if (Build.VERSION.SDK_INT >= 33) {
-                audio.getAudioDevicesForAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
-            } else audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
-            return devices.any { it.type in types }
-        }
+    val bluetoothOutput: Boolean get() = model.isDemo || playsToBluetooth(audio)
 
     fun start() {
         if (phase != Phase.INTRO || model.isBusyWithEarbuds()) return
@@ -206,7 +188,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
         if (phase == Phase.RUNNING) {
             restoreSurroundings()
             stopCarrierAfterRestore()
-        } else stopCarrier()
+        } else carrier.stop()
         if (ownsProfile && model.hearing.value != previousHearing) model.setHearing(previousHearing)
     }
 
@@ -260,7 +242,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
      */
     private suspend fun prepare() = try {
         preparing = Prep.AUDIO
-        startCarrier()
+        carrier.start()
         delay(1500)
         preparing = Prep.TUNING
         model.playForHearingTest(base)
@@ -288,34 +270,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
         }
     }
 
-    /** Silence on a loop: keeps the Bluetooth audio stream open between the tones (and the buds' DSP running). */
-    private var carrier: AudioTrack? = null
-
-    private fun startCarrier() {
-        if (carrier != null) return
-        val rate = 48000
-        val frames = rate / 2
-        carrier = runCatching {
-            AudioTrack.Builder()
-                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                .setBufferSizeInBytes(frames * 2 * 4)
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .build()
-                .apply {
-                    write(FloatArray(frames * 2), 0, frames * 2, AudioTrack.WRITE_BLOCKING)
-                    setLoopPoints(0, frames, -1)
-                    play()
-                }
-        }.getOrNull()
-    }
-
-    private fun stopCarrier() {
-        carrier?.let { runCatching { it.stop() }; it.release() }
-        carrier = null
-    }
+    private val carrier = SilentCarrier()
 
     /** Closes the audio stream only once the EQ is back, so the restore lands while the stream still runs. */
     private fun stopCarrierAfterRestore() {
@@ -323,7 +278,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
             delay(300)
             waitForCommands()
             delay(1000)
-            stopCarrier()
+            carrier.stop()
         }
     }
 
@@ -336,7 +291,7 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
             currentCoroutineContext().ensureActive()
             tapped = false
             val level = search.currentLevel
-            if (!playTone(HearingProfile.frequencies[index], level, e)) {
+            if (!playEarTone(audio, HearingProfile.frequencies[index], level, e)) {
                 // No sound came out (a call, the output changed): never count that as "not heard".
                 if (hold == Hold.NONE) hold = Hold.USER
                 continue
@@ -421,49 +376,6 @@ class HearingTestRunner(private val model: AppModel, context: Context, private v
     private fun flashFalseTap() {
         falseTap = true
         scope.launch { delay(2500); falseTap = false }
-    }
-
-    /** Plays one step; false when nothing could be heard. [level] null = silence of the same length. */
-    private suspend fun playTone(frequency: Double, level: Double?, ear: Ear): Boolean = withContext(Dispatchers.Default) {
-        if (audio.mode != AudioManager.MODE_NORMAL) return@withContext false // ringing or in a call
-        val rate = 48000
-        val pulse = 0.225; val gap = 0.15; val ramp = 0.025
-        val duration = 3 * pulse + 2 * gap
-        val frames = (duration * rate).toInt()
-        val data = FloatArray(frames * 2)
-        if (level != null) {
-            val amplitude = 10.0.pow(level / 20)
-            val channel = if (ear == Ear.LEFT) 0 else 1
-            for (i in 0 until frames) {
-                val t = i.toDouble() / rate
-                val inPulse = t % (pulse + gap)
-                if (inPulse >= pulse) continue
-                val edge = min(inPulse, pulse - inPulse)
-                val env = if (edge < ramp) 0.5 - 0.5 * cos(PI * edge / ramp) else 1.0
-                data[i * 2 + channel] = (amplitude * env * sin(2 * PI * frequency * t)).toFloat()
-            }
-        }
-        val track = runCatching { AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate)
-                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-            .setBufferSizeInBytes(data.size * 4)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build() }.getOrNull() ?: return@withContext false
-        try {
-            if (track.write(data, 0, data.size, AudioTrack.WRITE_BLOCKING) != data.size) return@withContext false
-            track.play()
-            delay((duration * 1000).toLong() + 80)
-            // A stream the system took away stands still.
-            val played = track.playbackHeadPosition >= frames / 2
-            track.stop()
-            played && audio.mode == AudioManager.MODE_NORMAL
-        } catch (_: IllegalStateException) {
-            false
-        } finally {
-            track.release()
-        }
     }
 
     /** Debug, for screenshots: straight to the result, with thresholds that reproduce the maintainer's own test

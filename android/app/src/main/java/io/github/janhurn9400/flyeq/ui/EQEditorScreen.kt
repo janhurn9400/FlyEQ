@@ -138,7 +138,6 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
         modifier = if (fold.tabletop) Modifier else Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                colors = barColors(),
                 scrollBehavior = scroll,
                 title = {
                     Row(Modifier.clickable(enabled = eq != null) { renaming = true }, verticalAlignment = Alignment.CenterVertically) {
@@ -179,7 +178,7 @@ fun EQEditorScreen(model: AppModel, id: String, onBack: () -> Unit, onShare: (St
             Spacer(Modifier.height(fold.hinge))
         }
         Column(
-            Modifier.fillMaxSize().fadesUnderBar(scroll).verticalScroll(rememberScrollState()).padding(16.dp, if (fold.tabletop) 16.dp else 4.dp, 16.dp, 32.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, if (fold.tabletop) 16.dp else 4.dp, 16.dp, 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val found = eq.found

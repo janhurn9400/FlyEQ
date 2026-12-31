@@ -57,6 +57,7 @@ import io.github.janhurn9400.flyeq.race.PresetError
 import io.github.janhurn9400.flyeq.race.PresetLibrary
 import io.github.janhurn9400.flyeq.race.SoundMatch
 import io.github.janhurn9400.flyeq.race.SharedPreset
+import io.github.janhurn9400.flyeq.race.SidesReport
 import io.github.janhurn9400.flyeq.race.EQTextImport
 import io.github.janhurn9400.flyeq.race.from
 import io.github.janhurn9400.flyeq.race.shared
@@ -1228,7 +1229,7 @@ class AppModel(private val app: Application) {
     }
 
     /** The chip of the earbuds shown, not of other ones connected meanwhile. */
-    private fun shownChipName(): String? = buds.value.chip?.name ?: currentProfile()?.chip
+    fun shownChipName(): String? = buds.value.chip?.name ?: currentProfile()?.chip
 
     fun presetOrigin(base: EQPreset?): SharedPreset.Origin? {
         val m = CloneModels.model(myModel())
@@ -1531,6 +1532,12 @@ class AppModel(private val app: Application) {
     /** An EQ command is on its way (preset, live curve, slot or noise control). */
     fun isSendingCommands(): Boolean = _pendingEQ.value != null || _pendingNoise.value != null ||
         _pendingSlot.value != null || _isSendingCustom.value
+
+    /** Compares what both ear cups have stored (read only), after whatever else is being sent. */
+    suspend fun compareSides(onFound: (SidesReport) -> Unit): SidesReport {
+        repeat(150) { if (buds.value.isReady && isSendingCommands()) delay(100) }
+        return session.compareSides(onFound = onFound)
+    }
 
     /** Plays [choice] again (after the hearing test, or when it was cancelled or its result discarded). */
     fun restore(choice: Choice?) {

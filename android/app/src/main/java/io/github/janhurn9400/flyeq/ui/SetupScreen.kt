@@ -28,8 +28,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,32 +64,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -105,16 +92,15 @@ import io.github.janhurn9400.flyeq.race.BudsState
 import io.github.janhurn9400.flyeq.race.BesControl
 import io.github.janhurn9400.flyeq.race.ChipInfo
 import io.github.janhurn9400.flyeq.race.WriteAccess
-import io.github.janhurn9400.flyeq.ui.share.PresetTheme
 
-/** First launch, as on iOS (SetupView): welcome, look (Standard or Aura), then connect the earbuds and show what works. */
+/** First launch, as on iOS (SetupView): welcome, then connect the earbuds and show what works. */
 object Setup {
     private const val KEY = "setup.done"
     fun isDone(context: Context) = context.getSharedPreferences("ui", 0).getBoolean(KEY, false)
     fun finish(context: Context) = context.getSharedPreferences("ui", 0).edit().putBoolean(KEY, true).apply()
 }
 
-private enum class Step { WELCOME, LOOK, EARBUDS, PERSONALIZE }
+private enum class Step { WELCOME, EARBUDS, PERSONALIZE }
 
 private const val ISSUE_URL = "$REPO_URL/issues/new"
 private const val GUIDE_URL = "$REPO_URL/blob/main/CONTRIBUTING.md"
@@ -131,7 +117,7 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
     val step = stack.last()
     val scheme = MaterialTheme.motionScheme
     val distance = sharedAxisDistance()
-    val look = LocalAppLook.current
+    val dark = isAppDark()
     val connection by model.connection.collectAsStateWithLifecycle()
     val buds by model.buds.collectAsStateWithLifecycle()
     val connected by model.connectedBuds.collectAsStateWithLifecycle()
@@ -152,7 +138,7 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
     val haptic: (Int) -> Unit = { view.performHapticFeedback(it) }
 
     Box(Modifier.fillMaxSize().waveIntroGesture(intro, haptic)) {
-    WaveIntroLayers(intro, dark = look.dark, onHaptic = haptic) {
+    WaveIntroLayers(intro, dark = dark, onHaptic = haptic) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 24.dp)) {
             AppMark(Modifier.size(96.dp))
             Spacer(Modifier.height(16.dp))
@@ -161,7 +147,6 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
         }
     }
     Box(Modifier.fillMaxSize().waveReveal(intro).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
             // Steps follow each other on the shared X axis; the back gesture previews the previous step.
@@ -177,7 +162,6 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                             when (s) {
                                 Step.WELCOME -> Welcome(introPlayed)
-                                Step.LOOK -> Look()
                                 Step.EARBUDS -> Earbuds(model, connection, connected, onRequestPermission)
                                 Step.PERSONALIZE -> Personalize(onDone)
                             }
@@ -236,30 +220,6 @@ private fun Welcome(introPlayed: Boolean) {
             Point(Icons.Rounded.Bluetooth, stringResource(R.string.setup_point_channel))
         }
     }
-}
-
-@Composable
-private fun Look() {
-    val style by Appearance.style.collectAsState()
-    val mode by Appearance.mode.collectAsState()
-    val theme by Appearance.theme.collectAsState()
-    val custom by Appearance.custom.collectAsState()
-    var editing by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 460.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Title(stringResource(R.string.appearance), stringResource(R.string.setup_look_detail))
-        // Same height for both cards, whichever description needs more lines.
-        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StyleCard(AppStyle.STANDARD, style, Appearance.auraTheme(theme, custom), Modifier.weight(1f).fillMaxHeight())
-            StyleCard(AppStyle.AURA, style, Appearance.auraTheme(theme, custom), Modifier.weight(1f).fillMaxHeight())
-        }
-        AnimatedVisibility(style == AppStyle.AURA, enter = fadeIn(), exit = fadeOut()) {
-            AuraThemePicker(theme, custom) { editing = true }
-        }
-        Choice(listOf(AppearanceMode.SYSTEM to R.string.mode_system, AppearanceMode.DARK to R.string.mode_dark,
-            AppearanceMode.LIGHT to R.string.mode_light), mode, Appearance::setMode)
-    }
-    if (editing) AuraColorEditor(custom, Appearance::setCustom) { editing = false }
 }
 
 @Composable
@@ -466,7 +426,6 @@ private fun Footer(step: Step, steps: List<Step>, ready: Boolean, personalize: B
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             val label = stringResource(when (step) {
                 Step.WELCOME -> R.string.setup_start
-                Step.LOOK -> R.string.setup_continue
                 Step.EARBUDS -> if (personalize || waits) R.string.setup_continue else if (ready) R.string.done else R.string.setup_later
                 Step.PERSONALIZE -> R.string.setup_personalize_later
             })
@@ -508,80 +467,5 @@ private fun AppMark(modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(Modifier.size(200.dp).background(Brush.radialGradient(listOf(Color(0xFF6673FF).copy(alpha = 0.45f), Color.Transparent))))
         bitmap?.let { Image(it, null, Modifier.fillMaxSize()) }
-    }
-}
-
-/** One of the two looks with a small mock of the app in it. */
-@Composable
-private fun StyleCard(style: AppStyle, selected: AppStyle, aura: PresetTheme, modifier: Modifier) {
-    val isSelected = style == selected
-    val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(24.dp)
-    val border by animateColorAsState(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "border")
-    // Until Aura is picked, a ring in its colours slowly circles the Aura card: an invitation, not a default.
-    val invite = style == AppStyle.AURA && !isSelected
-    Box(modifier) {
-    Column(
-        Modifier.fillMaxSize().then(if (invite) Modifier.inviteRing(aura, shape) else Modifier).clip(shape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSelected) 0.08f else 0.03f))
-            .border(if (isSelected) 2.dp else 1.dp, border, shape)
-            .clickable { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); Appearance.setStyle(style) }
-            .semantics { role = Role.RadioButton; this.selected = isSelected }
-            .padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        StylePreview(style, aura, Modifier.fillMaxWidth().height(140.dp))
-        Text(stringResource(if (style == AppStyle.AURA) R.string.style_aura else R.string.style_standard),
-            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(if (style == AppStyle.AURA) R.string.setup_aura_detail else R.string.setup_standard_detail),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    }
-    // The selection reads from the radio, not only the border: the Aura card's ring is colourful too.
-    androidx.compose.material3.RadioButton(selected = isSelected, onClick = null, modifier = Modifier.align(Alignment.TopEnd).padding(14.dp))
-    }
-}
-
-/** A turning ring in the aura's colours just outside the card (static when animations are off). */
-@Composable
-private fun Modifier.inviteRing(aura: PresetTheme, shape: RoundedCornerShape): Modifier {
-    val still = reduceMotion()
-    val spin = rememberInfiniteTransition(label = "ring")
-    val angle by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(5_000, easing = LinearEasing)), label = "ringAngle")
-    val colors = remember(aura) { (listOf(0, 2, 4, 8).map { aura.colors[it] } + aura.colors[0]).map { it.toArgb() }.toIntArray() }
-    val matrix = remember { android.graphics.Matrix() }
-    return drawWithContent {
-        drawContent()
-        val shader = android.graphics.SweepGradient(size.width / 2, size.height / 2, colors, null)
-        matrix.setRotate(if (still) 0f else angle, size.width / 2, size.height / 2)
-        shader.setLocalMatrix(matrix)
-        val stroke = 1.5.dp.toPx()
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val r = (outline as? androidx.compose.ui.graphics.Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
-        drawRoundRect(androidx.compose.ui.graphics.ShaderBrush(shader), topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),
-            size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r - stroke / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
-    }
-}
-
-@Composable
-private fun StylePreview(style: AppStyle, aura: PresetTheme, modifier: Modifier) {
-    val dark = isAppDark()
-    val shape = RoundedCornerShape(16.dp)
-    val ink = if (dark) Color.White else Color.Black
-    Box(modifier.clip(shape).border(1.dp, ink.copy(alpha = 0.12f), shape)) {
-        if (style == AppStyle.AURA) AppAuraBackground(aura, dark, Appearance.DEFAULT_GLOW)
-        else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            if (dark) listOf(Color(0xFF333333), Color(0xFF1F1F1F)) else listOf(Color(0xFFF5F5F5), Color(0xFFE0E0E0)))))
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                repeat(3) { Box(Modifier.weight(1f).height(16.dp).clip(CircleShape).background(ink.copy(alpha = 0.22f))) }
-            }
-            repeat(3) { i ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(9.dp).clip(CircleShape).background(ink.copy(alpha = if (i == 0) 0.85f else 0.3f)))
-                    Box(Modifier.height(7.dp).fillMaxWidth(0.75f - i * 0.12f).clip(CircleShape).background(ink.copy(alpha = 0.45f)))
-                }
-            }
-        }
     }
 }

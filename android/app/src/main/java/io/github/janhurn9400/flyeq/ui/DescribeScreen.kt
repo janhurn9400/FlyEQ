@@ -446,7 +446,7 @@ private fun ComposeArea(
             },
         )
         AnimatedVisibility(!hasWish, enter = fadeIn(), exit = fadeOut()) {
-            ExampleCarousel(startedFlat) { field = TextFieldValue(it, TextRange(it.length)); onText(it) }
+            ExampleCarousel(wishes(startedFlat)) { field = TextFieldValue(it, TextRange(it.length)); onText(it) }
         }
         AnimatedVisibility(hasWish, enter = fadeIn(), exit = fadeOut()) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -473,7 +473,7 @@ private fun ComposeArea(
  * Letters ease in as they are typed: fade, rise and grow into place (iOS: LiveType). Drawn from the field's own layout,
  * so lines and caret always fit.
  */
-private class LiveType(private val scope: CoroutineScope, private val animates: Boolean) {
+internal class LiveType(private val scope: CoroutineScope, private val animates: Boolean) {
     var layout by mutableStateOf<TextLayoutResult?>(null)
     /** Letters still on their way in, by their place in the text. */
     private var arriving by mutableStateOf<Map<Int, Animatable<Float, AnimationVector1D>>>(emptyMap())
@@ -514,24 +514,26 @@ private class LiveType(private val scope: CoroutineScope, private val animates: 
 }
 
 @Composable
-private fun rememberLiveType(): LiveType {
+internal fun rememberLiveType(): LiveType {
     val scope = rememberCoroutineScope()
     val still = reduceMotion()
     return remember(still) { LiveType(scope, !still) }
 }
 
-/** Example wishes, one at a time; a tap takes it (iOS: ExampleCarousel, same wishes). */
+/** Example wishes (iOS: the same). */
+private fun wishes(startedFlat: Boolean) = if (startedFlat) listOf(
+    "warm and punchy, but keep the vocals clear", "mehr Bass, aber die Stimmen sollen klar bleiben",
+    "crisp and detailed without harsh highs", "fuller low end, softer treble",
+) else listOf(
+    "die Vocals sind mir zu schrill, vor allem das S", "etwas mehr Bass", "klingt zu dumpf", "mehr Details in den Höhen",
+)
+
+/** [examples], one at a time; a tap takes it (iOS: ExampleCarousel). Without [onPick] they are only shown. */
 @Composable
-private fun ExampleCarousel(startedFlat: Boolean, onPick: (String) -> Unit) {
-    val examples = if (startedFlat) listOf(
-        "warm and punchy, but keep the vocals clear", "mehr Bass, aber die Stimmen sollen klar bleiben",
-        "crisp and detailed without harsh highs", "fuller low end, softer treble",
-    ) else listOf(
-        "die Vocals sind mir zu schrill, vor allem das S", "etwas mehr Bass", "klingt zu dumpf", "mehr Details in den Höhen",
-    )
+internal fun ExampleCarousel(examples: List<String>, onPick: ((String) -> Unit)?) {
     var i by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(3400); i = (i + 1) % examples.size } }
-    Row(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) { onPick(examples[i]) },
+    Row(if (onPick == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) { onPick(examples[i]) },
         verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
         SwapText(examples[i], i, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleLarge,
@@ -549,7 +551,6 @@ private fun ResultCard(
     previewing: Boolean = false, canPreview: Boolean = false, onPreview: () -> Unit = {},
     strength: Double = 1.0, onNudge: (Double) -> Unit = {}, base: BaseCopy? = null, fills: Boolean = false,
 ) {
-    // `surface` is transparent in the Aura look, so stand the glass card on the opaque page colour instead.
     val glass = LocalPageColor.current.let { if (it == Color.Unspecified) MaterialTheme.colorScheme.surfaceContainerHigh else it }
     Surface(
         color = glass.copy(alpha = 0.72f),

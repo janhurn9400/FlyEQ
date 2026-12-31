@@ -34,12 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -56,8 +50,9 @@ import io.github.janhurn9400.flyeq.race.HeadsetColor
 import io.github.janhurn9400.flyeq.race.RestartGuide
 import io.github.janhurn9400.flyeq.race.RestartGuide.Result
 import io.github.janhurn9400.flyeq.race.RestartGuide.Step
-import io.github.janhurn9400.flyeq.ui.model.CasePicture
+import io.github.janhurn9400.flyeq.ui.model.ScenePicture
 import io.github.janhurn9400.flyeq.ui.model.CaseScene
+import io.github.janhurn9400.flyeq.ui.model.fadesAtEdges
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -151,17 +146,10 @@ private fun CaseShow(step: Step, color: HeadsetColor) {
             way.move(0f)
         }
     }
-    // What comes from above and below appears out of nothing instead of being cut off at the edge.
     fun scene() = CaseScene(color, way.value, alone.value)
-    val soft = List(7) { val t = it / 6f; t to Color.Black.copy(alpha = t * t * (3 - 2 * t)) }
     // Smaller on a low screen, so that the button below stays in sight.
     val room = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } - 470.dp
-    CasePicture(Modifier.size(room.coerceIn(180.dp, 300.dp)).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-        drawContent()
-        val height = scene().fade
-        val stops = soft.map { (t, c) -> t * height to c } + soft.reversed().map { (t, c) -> 1 - t * height to c }
-        drawRect(Brush.verticalGradient(*stops.toTypedArray()), blendMode = BlendMode.DstIn)
-    }) { scene() }
+    ScenePicture(Modifier.size(room.coerceIn(180.dp, 300.dp)).fadesAtEdges { scene().fade }) { scene() }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

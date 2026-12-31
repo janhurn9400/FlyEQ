@@ -71,6 +71,15 @@ data class IssueLink(val url: String, val title: String, val body: String, val s
             return link(count)
         }
 
+        /** "Report a problem" on the help page. [words]: what was typed there, in a code block so nothing in it acts as Markdown. */
+        fun problem(words: String, earbuds: String, firmware: String?, app: String): IssueLink {
+            val said = words.replace('`', '\'').trim().take(1_000)
+            val title = "Problem with $earbuds"
+            val body = "**Earbuds:** $earbuds\n**Firmware:** ${firmware ?: "–"}\n**App:** FlyEQ $app\n\n" +
+                "What happens, and with which device (iPhone, Mac, Android)?\n\n```text\n$said\n```\n\nWhat did you try already?\n"
+            return IssueLink(makeUrl(title, body), title, body, false)
+        }
+
         fun makeUrl(title: String, body: String) = "$NEW_ISSUE?title=${encode(title)}&body=${encode(body)}"
 
         /** Percent-encodes everything but the unreserved characters (RFC 3986), as UTF-8. */

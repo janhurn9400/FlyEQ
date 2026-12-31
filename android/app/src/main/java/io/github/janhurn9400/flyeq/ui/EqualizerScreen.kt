@@ -149,7 +149,6 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
 
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
-            colors = barColors(),
             title = { Text(stringResource(R.string.tab_equalizer)) },
             actions = { AddEQButton(model, onScan, onGallery, onFindSound) { makeRoom { model.newCustom()?.let(onNew) } } },
             scrollBehavior = scroll,
@@ -159,7 +158,7 @@ fun EqualizerScreen(model: AppModel, padding: PaddingValues, onEdit: (String) ->
                 state = list,
                 contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize().fadesUnderBar(scroll),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 item {
                     Section(stringResource(R.string.section_stock_eq)) {
@@ -365,8 +364,7 @@ private fun CustomRow(
             }
         },
     ) {
-        // In the Aura look the row is see-through (the card behind is the pane), so the swipe colours only show while swiping.
-        Box(Modifier.background(if (LocalAppLook.current.aura != null) Color.Transparent else chosen)) {
+        Box(Modifier.background(chosen)) {
             PresetRow(
                 title = eq.name,
                 icon = if (eq.found != null) Icons.Rounded.LibraryMusic else if (eq.described) Icons.Rounded.AutoAwesome else Icons.Rounded.GraphicEq,

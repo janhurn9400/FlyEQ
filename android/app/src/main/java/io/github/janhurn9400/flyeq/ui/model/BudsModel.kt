@@ -144,5 +144,5 @@ fun ModelPicture(model: BudsModel, modifier: Modifier = Modifier, pose: (() -> M
 }
 
 /** Degrees: [yaw] to the right around the upright axis ([BudsModel.rest] is the front), [pitch] tips the lower side forward.
- *  [light]: 0 drawn, as it rests on the page, 1 lit like the real thing. */
-data class ModelPose(val yaw: Float, val pitch: Float = 0f, val light: Float = 0f)
+ *  [light]: 0 drawn, as it rests on the page, 1 lit like the real thing. [folded]: the headphones' ear cups, 1 lying flat. */
+data class ModelPose(val yaw: Float, val pitch: Float = 0f, val light: Float = 0f, val folded: Float = 0f)

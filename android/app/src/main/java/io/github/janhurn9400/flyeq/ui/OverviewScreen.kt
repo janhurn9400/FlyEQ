@@ -133,7 +133,6 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
 
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
-            colors = barColors(),
             title = { Text(stringResource(R.string.app_name)) },
             actions = {
                 if (model.isDemo && !io.github.janhurn9400.flyeq.DemoMode.screenshots) {
@@ -152,7 +151,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
             LazyColumn(
                 contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp + bottomInset),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize().fadesUnderBar(scroll),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 if (showsUpdate(update, skipped, includeDismissed = false)) item { UpdateCard(updater) }
                 item { StatusCard(model, connection, buds, onRequestPermission) }

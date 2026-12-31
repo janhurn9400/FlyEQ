@@ -61,19 +61,19 @@ class MainActivity : ComponentActivity() {
         val showSetup = !Setup.isDone(this) || (BuildConfig.DEBUG && intent.getBooleanExtra("showSetup", false))
         enableEdgeToEdge()
         setContent {
-            val look = io.github.janhurn9400.flyeq.ui.rememberAppLook()
+            val dark = io.github.janhurn9400.flyeq.ui.rememberAppDark()
             // Status and navigation bar icons follow the app's light or dark mode, not only the system's.
-            androidx.compose.runtime.LaunchedEffect(look.dark) {
-                val style = if (look.dark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            androidx.compose.runtime.LaunchedEffect(dark) {
+                val style = if (dark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
             var setup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(showSetup) }
             // What the setup's last step chose to open next (the hearing test or Find my sound).
-            // Debug: `--es task sound` or `--es task hearing:sample` opens that sheet right away, for screenshots.
+            // Debug: `--es task sound` or `--es task hearing:sample` opens that sheet right away, `--es task page:help` that page, for screenshots.
             val debugTask = if (BuildConfig.DEBUG) intent.getStringExtra("task") else null
             var afterSetup by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(debugTask) }
-            FlyEQTheme(look) {
+            FlyEQTheme(dark) {
                 androidx.compose.runtime.CompositionLocalProvider(io.github.janhurn9400.flyeq.ui.LocalShowSetup provides { setup = true }) {
                 androidx.compose.animation.Crossfade(setup,
                     androidx.compose.ui.Modifier.fillMaxSize().background(io.github.janhurn9400.flyeq.ui.LocalPageColor.current),

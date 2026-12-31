@@ -1,8 +1,5 @@
 package io.github.janhurn9400.flyeq.ui
 
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -139,8 +136,8 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     // Updates from the GitHub releases: at most once a day, while the automatic check is on.
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { if (!model.isDemo) context.flyEQUpdater.checkIfDue() }
-    // The pages over the tabs, as a back stack: "home", "log", "eq:<id>" (the editor), "share:<id>", "settings:<SettingsPage>", "hearing", "hearing:adjust", "sound", "scan", "scan:transfer", "headcolor", "bassfix", "bassfix:log".
-    val stack = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf(HOME) }
+    // The pages over the tabs, as a back stack: "home", "log", "eq:<id>" (the editor), "share:<id>", "settings:<SettingsPage>", "hearing", "hearing:adjust", "sound", "scan", "scan:transfer", "headcolor", "bassfix", "bassfix:log", "help", "help:<HelpTopic>".
+    val stack = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf(HOME).apply { if (initialTask?.startsWith("page:") == true) add(initialTask.removePrefix("page:")) } }
     // Pages turn into cards only along the back gesture (as the system does between screens), not when a button
     // opens or closes them.
     var backGesture by remember { mutableStateOf(false) }
@@ -162,7 +159,7 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     // The tabs keep their scroll position (and that of each tab when switching) while a page is open over them.
     val saved = rememberSaveableStateHolder()
     // The hearing test and Find my sound open as a sheet over the app: "hearing", "hearing:adjust" or "sound".
-    var task by rememberSaveable { mutableStateOf(initialTask.takeIf { it != DESCRIBE }) }
+    var task by rememberSaveable { mutableStateOf(initialTask.takeIf { it != DESCRIBE && it?.startsWith("page:") != true }) }
     // From the setup: a new EQ on the tuning that plays now, with "Describe your sound" open over its editor.
     var describes by rememberSaveable { mutableStateOf(initialTask == DESCRIBE) }
     LaunchedEffect(Unit) {
@@ -189,10 +186,8 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
     val stage = rememberModelStage()
     Box(Modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.fillMaxSize().behind(stage)) {
-        // States: open pages are kept as they were made, so what they read must reach them later too (look changed in
-        // the settings, device folded or unfolded).
-        val look by rememberUpdatedState(LocalAppLook.current)
-        val window by rememberUpdatedState(DpSize(maxWidth, maxHeight))
+        // States: open pages are kept as they were made, so what they read must reach them later too (device folded
+        // or unfolded).
         val fold by rememberUpdatedState(foldLayout(info, maxWidth, maxHeight, density))
         val wide = fold.twoPanes
         CompositionLocalProvider(LocalFoldLayout provides fold, LocalModelStage provides stage) {
@@ -203,7 +198,6 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
                 AnimatedPane(Modifier.preferredWidth(0.5f)) {
                     Box(Modifier.fillMaxSize().background(LocalPageColor.current)
                         .consumeWindowInsets(WindowInsets.safeDrawing.only(if (fold.tabletop) WindowInsetsSides.Bottom else WindowInsetsSides.End))) {
-                        look.aura?.let { PaneAura(it, look, window, Alignment.TopStart) }
                         // There is no Scaffold around it that would set the text colour.
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
                             saved.SaveableStateProvider("wide-overview") {
@@ -243,10 +237,9 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
                         NavEntry(page, metadata = metadata) {
                             CompositionLocalProvider(LocalPageAnimation provides androidx.navigation3.ui.LocalNavAnimatedContentScope.current,
                                 LocalBackGesture provides backGesture) {
-                            // Every page stands on its own background (in the Aura look its own aura), so it moves as a
+                            // Every page stands on its own background, so it moves as a
                             // whole in transitions and along the back gesture.
                             Box(Modifier.fillMaxSize().backGestureCard().background(LocalPageColor.current)) {
-                                look.aura?.let { PaneAura(it, look, window, Alignment.BottomEnd) }
                                 Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, { task = it }, wide)
                             }
                             }
@@ -264,7 +257,6 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
             if (page == null) Box(Modifier.fillMaxSize())
             // pointerInput: nothing under the page can be tapped through it.
             else Box(Modifier.fillMaxSize().background(LocalPageColor.current).pointerInput(Unit) {}) {
-                look.aura?.let { AppAuraBackground(it, look.dark, look.glow) }
                 BackHandler(enabled = page == cover) { close() }
                 Page(page, model, onRequestPermission, saved, tab, { tab = it }, ::open, ::close, { task = it }, wide)
             }
@@ -298,14 +290,6 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
 private const val HOME = "home"
 private const val DESCRIBE = "describe"
 
-/** The part of one window-wide aura that lies behind a pane, so both panes show a single picture. */
-@Composable
-private fun PaneAura(theme: io.github.janhurn9400.flyeq.ui.share.PresetTheme, look: AppLook, window: DpSize, side: Alignment) {
-    Box(Modifier.fillMaxSize().clipToBounds()) {
-        AppAuraBackground(theme, look.dark, look.glow, Modifier.wrapContentSize(side, unbounded = true).requiredSize(window))
-    }
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Page(
@@ -314,9 +298,13 @@ private fun Page(
 ) {
     when {
         page == "log" -> LogScreen(model, onBack = close)
+        page == "help" -> HelpScreen(model, onBack = close, onOpen = open)
+        page.startsWith("help:") -> HelpTopicScreen(model, io.github.janhurn9400.flyeq.race.HelpTopic.valueOf(page.removePrefix("help:")), onBack = close, onOpen = open)
         page == "battery" -> BatteryScreen(model, onBack = close)
         page == "gallery" -> io.github.janhurn9400.flyeq.ui.share.GalleryScreen(model, onBack = close, onFindSound = { openTask("sound") })
-        page.startsWith("settings:") -> SettingsPageScreen(model, SettingsPage.valueOf(page.removePrefix("settings:")), onBack = close,
+        page.startsWith("settings:") -> SettingsPageScreen(model,
+            // A page an older version left open may be gone.
+            SettingsPage.entries.firstOrNull { it.name == page.removePrefix("settings:") } ?: SettingsPage.ABOUT, onBack = close,
             onScanTransfer = { open("scan:transfer") }, onOpen = open)
         page == "headcolor" || page.startsWith("bassfix") -> ExperimentalPageScreen(model, page, onBack = close, onOpen = open)
         page.startsWith("describe:") -> DescribeScreen(model, page.split(':')[1], onBack = close,
@@ -369,7 +357,7 @@ private fun Page(
                     Tab.EQUALIZER -> EqualizerScreen(model, padding, onEdit = { open("eq:$it") },
                         onNew = { open("eq:$it") }, onShare = { open("share:$it") }, onScan = { open("scan") },
                         onFindSound = { openTask("sound") }, onGallery = { open("gallery") })
-                    Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = { open("log") }, onOpen = { open("settings:${it.name}") },
+                    Tab.SETTINGS -> SettingsScreen(model, padding, onShowLog = { open("log") }, onHelp = { open("help") }, onOpen = { open("settings:${it.name}") },
                         onHearing = { openTask(if (it) "hearing:adjust" else "hearing") }, onFindSound = { openTask("sound") })
                 } }
             }
@@ -383,7 +371,6 @@ private fun Page(
 fun BackTopBar(title: String, onBack: () -> Unit, scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? = null,
                actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
     TopAppBar(
-        colors = barColors(),
         scrollBehavior = scrollBehavior,
         title = { Text(title) },
         actions = actions,

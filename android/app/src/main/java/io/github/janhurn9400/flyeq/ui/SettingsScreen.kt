@@ -14,6 +14,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -113,7 +114,6 @@ enum class SettingsPage(val title: Int, val icon: ImageVector) {
     MORE(R.string.extra_page, Icons.AutoMirrored.Rounded.List),
     /** The history and intro of "Describe your sound". Opened from the Sound section. */
     DESCRIBE(R.string.ds_history, Icons.Rounded.History),
-    APPEARANCE(R.string.appearance, Icons.Rounded.Palette),
     POPUP(R.string.popup_title, Icons.Rounded.BatteryChargingFull),
     TRANSFER(R.string.transfer_title, Icons.Rounded.SwapHoriz),
     UPDATES(R.string.section_updates, Icons.Rounded.SystemUpdate),
@@ -137,7 +137,7 @@ enum class SettingsPage(val title: Int, val icon: ImageVector) {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onOpen: (SettingsPage) -> Unit,
+fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Unit, onHelp: () -> Unit, onOpen: (SettingsPage) -> Unit,
                    onHearing: (adjust: Boolean) -> Unit, onFindSound: () -> Unit) {
     val buds by model.buds.collectAsStateWithLifecycle()
     val connectedID by model.connectedProfileID.collectAsStateWithLifecycle()
@@ -150,14 +150,13 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
 
     Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).nestedScroll(scroll.nestedScrollConnection)) {
         MediumFlexibleTopAppBar(
-            colors = barColors(),
             title = { Text(stringResource(R.string.tab_settings)) },
             scrollBehavior = scroll,
         )
         LazyColumn(
             contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize().fadesUnderBar(scroll),
+            modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "sound") { HearingSection(model, buds, onHearing, onFindSound) { onOpen(SettingsPage.DESCRIBE) } }
             item(key = "buds") {
@@ -166,6 +165,8 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
                     Section(stringResource(R.string.section_earbuds)) {
                         if (!otherShown) listOf(SettingsPage.NOISE, SettingsPage.PLAYBACK, SettingsPage.CONTROLS, SettingsPage.MORE)
                             .filter { it.shows(buds, model) }.forEach { PageRow(it, onOpen) }
+                        // Where the tips were tried or reported: the models with the Max V3 TB's firmware.
+                        if (experimental) PageRow(R.string.hp_help, Icons.AutoMirrored.Rounded.HelpOutline, onHelp)
                         PageRow(SettingsPage.ABOUT, onOpen)
                     }
                     if (!buds.isReady && !otherShown) Footer(stringResource(R.string.not_connected_footer))
@@ -174,7 +175,7 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
             }
             item(key = "app") {
                 Section(stringResource(R.string.section_app)) {
-                    PageRow(SettingsPage.APPEARANCE, onOpen)
+                    AppearanceRow()
                     PageRow(SettingsPage.POPUP, onOpen)
                     PageRow(SettingsPage.TRANSFER, onOpen)
                     // Per-app language is a system page from Android 13 on; Android 12 follows the system language.
@@ -218,13 +219,16 @@ fun SettingsScreen(model: AppModel, padding: PaddingValues, onShowLog: () -> Uni
 
 /** A row that opens a settings page: icon, title, chevron (Material 3 list). */
 @Composable
-private fun PageRow(page: SettingsPage, onOpen: (SettingsPage) -> Unit) {
+private fun PageRow(page: SettingsPage, onOpen: (SettingsPage) -> Unit) = PageRow(page.title, page.icon) { onOpen(page) }
+
+@Composable
+private fun PageRow(title: Int, icon: ImageVector, onClick: () -> Unit) {
     ListItem(
-        onClick = { onOpen(page) },
-        leadingContent = { Icon(page.icon, null) },
+        onClick = onClick,
+        leadingContent = { Icon(icon, null) },
         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
         colors = transparentItem(),
-    ) { Text(stringResource(page.title)) }
+    ) { Text(stringResource(title)) }
 }
 
 /** One settings page over the tabs, with the lifting top bar of the other pages. */
@@ -239,7 +243,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
         LazyColumn(
             contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize().fadesUnderBar(scroll, padding.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize(),
         ) {
             if (!buds.isReady && page.ordinal <= SettingsPage.MORE.ordinal) item { Footer(stringResource(R.string.not_connected_footer)) }
             when (page) {
@@ -311,7 +315,6 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                     item { Footer(stringResource(R.string.extra_footer)) }
                 }
                 SettingsPage.DESCRIBE -> item { DescribeSettingsSection() }
-                SettingsPage.APPEARANCE -> item { AppearanceSection(title = false) }
                 SettingsPage.POPUP -> popupPage(model)
                 SettingsPage.TRANSFER -> {
                     item { TransferSection(model, onScanTransfer) }
@@ -431,7 +434,7 @@ fun ExperimentalPageScreen(model: AppModel, page: String, onBack: () -> Unit, on
             state = list,
             contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize().fadesUnderBar(scroll, padding.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize(),
         ) {
             when (page) {
                 "headcolor" -> item { HeadphonesColorPage(model) }

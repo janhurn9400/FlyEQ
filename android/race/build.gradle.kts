@@ -15,6 +15,9 @@ dependencies {
     testImplementation(libs.kotlinx.serialization.json)
 }
 
+// The example sentences of the help search, the same file RaceKit is generated from.
+tasks.processResources { from(rootProject.file("../shared/help-examples.json")) }
+
 tasks.test {
     // Shared test vectors with the Python CLI and RaceKit.
     systemProperty("fixtures", rootProject.file("../shared/fixtures").absolutePath)

@@ -47,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -154,8 +153,7 @@ private fun ChangeRow(change: EQChange, closing: Boolean, onEdit: (EQChange) -> 
             }
         },
     ) {
-        // See-through in the Aura look, like the rows of the EQ list.
-        Column(Modifier.background(if (LocalAppLook.current.aura != null) Color.Transparent else scheme.surfaceContainer)
+        Column(Modifier.background(scheme.surfaceContainer)
             .padding(16.dp, 12.dp, 16.dp, 4.dp)) {
             Row(
                 Modifier.fillMaxWidth().toggleable(change.isOn, role = Role.Switch) { onEdit(change.copy(isOn = it)) },

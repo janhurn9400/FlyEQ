@@ -54,7 +54,7 @@ fun LogScreen(model: AppModel, onBack: () -> Unit) {
             return@Scaffold
         }
         SelectionContainer {
-            LazyColumn(state = list, contentPadding = padding, modifier = Modifier.fillMaxSize().fadesUnderBar(scroll, padding.calculateTopPadding()),
+            LazyColumn(state = list, contentPadding = padding, modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 itemsIndexed(log.asReversed(), key = { _, e -> e.id }) { i, e ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(ListItemDefaults.segmentedShapes(i, log.size).shape)

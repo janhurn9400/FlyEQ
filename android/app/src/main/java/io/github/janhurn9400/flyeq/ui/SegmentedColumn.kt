@@ -23,7 +23,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.ParentDataModifier
@@ -104,12 +103,12 @@ fun Modifier.segment(selected: Boolean): Modifier {
     return then(SegmentData(color, roundness))
 }
 
-/** The surface of a row, chosen or not. In the Aura look the glow keeps shining through. */
+/** The surface of a row, chosen or not. */
 @Composable
 fun segmentColor(selected: Boolean): Color {
     val pane = paneColor()
     val scheme = MaterialTheme.colorScheme
-    val chosen = if (LocalAppLook.current.aura != null) scheme.primary.copy(alpha = 0.16f).compositeOver(pane) else scheme.secondaryContainer
+    val chosen = scheme.secondaryContainer
     val color by animateColorAsState(if (selected) chosen else pane, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "segment")
     return color
 }

@@ -99,7 +99,7 @@ Every EQ becomes a card with its curve and a QR code: share it as an **image**, 
 
 ### Make it yours
 
-Two looks, **Standard** and **Aura** (frosted glass over a slow colour glow), each in light, dark or system. English and German.
+On iPhone and Mac there are two looks, **Standard** and **Aura** (frosted glass over a slow colour glow), each in light, dark or system. Android follows your wallpaper colours, in light, dark or system. English and German.
 
 <p align="center">
   <img src="docs/images/ios-aura-light.png" alt="Aura, light" width="30%">

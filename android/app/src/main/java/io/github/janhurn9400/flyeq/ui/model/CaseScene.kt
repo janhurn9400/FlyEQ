@@ -13,7 +13,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -27,9 +33,10 @@ import kotlinx.coroutines.flow.conflate
 /**
  * One mesh, or a part of it, at its place in a drawing. A corner's place is `turn * (corner - middle)`; [turn] column by column.
  * [bend] folds the flap: angle at its base, its two folds, how far it curls all along. See `roll` in model.vert.
+ * [wear]: the headphones on a head, see `wearing` there.
  */
 internal class ModelPiece(val model: BudsModel, val mesh: String, val range: Range, val mirror: Float, val turn: FloatArray, val middle: FloatArray,
-                          val bend: FloatArray = FloatArray(4)) {
+                          val bend: FloatArray = FloatArray(4), val wear: FloatArray = FloatArray(4)) {
     /** Of the headphones: the two ear cups come first in the mesh and can move on their own. */
     enum class Range { ALL, CUPS, FRAME }
 
@@ -37,8 +44,15 @@ internal class ModelPiece(val model: BudsModel, val mesh: String, val range: Ran
     fun moved(view: FloatArray, own: FloatArray, place: FloatArray, center: FloatArray): ModelPiece {
         val all = times(own, turn)
         val back = apply(turnedOver(all), FloatArray(3) { center[it] - place[it] })
-        return ModelPiece(model, mesh, range, mirror, times(view, all), FloatArray(3) { middle[it] + back[it] }, bend)
+        return ModelPiece(model, mesh, range, mirror, times(view, all), FloatArray(3) { middle[it] + back[it] }, bend, wear)
     }
+}
+
+/** What [ScenePicture] draws. [frame]: the square of it that is drawn, in the models' units. [light]: 0 drawn, 1 lit. */
+internal interface Scene {
+    val frame: Float
+    val light: Float get() = 1f
+    fun pieces(): List<ModelPiece>
 }
 
 /**
@@ -48,43 +62,30 @@ internal class ModelPiece(val model: BudsModel, val mesh: String, val range: Ran
  * animation of [way] itself, which starts softly and runs out for long.
  * Nothing is scaled or hidden: the case is hollow and the ear cups fit into it. Mirror of CaseScene.swift.
  * [alone]: 1, the headphones do not come from above, they are in the middle of the picture on their own at the start of the way.
+ * [light]: 0 drawn, 1 lit. [front]: 1, there they face the viewer instead of standing a little askew. [closer]: how much larger it starts; that is over halfway.
  */
-data class CaseScene(val color: HeadsetColor, val way: Float, val alone: Float = 0f) {
+internal data class CaseScene(val color: HeadsetColor, val way: Float, val alone: Float = 0f, override val light: Float = 1f, val front: Float = 0f, val closer: Float = 0f) : Scene {
     /** How near the two are, 0 to 1: it gathers pace and settles softly. */
     private val near get() = (way / 0.8f).coerceIn(0f, 1f).let { it * it * it * (10 - 15 * it + 6 * it * it) }
     /** How much of the picture fades out at its top and bottom edge: wide while something comes in there, hardly any in the end. */
     val fade get() = 0.08f + 0.3f * (1 - near) * (1 - alone)
 
     /** It comes a little closer to the viewer while it closes. */
-    internal val zoom get() = 1 + (GROWS - 1) * step(GROWS_FROM, 1f)
+    private val zoom get() = (1 + (GROWS - 1) * step(GROWS_FROM, 1f)) * (1 + closer * (1 - step(0f, 0.5f)))
 
-    internal fun pieces(): List<ModelPiece> {
+    override val frame get() = FRAME / zoom
+
+    override fun pieces(): List<ModelPiece> {
         val near = near
         // The ear cups turn all the way down, from when they appear, and lie flat when they slide in.
         val turned = step(0.12f, 0.6f)
         val lean = 1 - step(0.42f, 0.883f, near)
-        val phones = BudsModel(BudsModel.Shape.HEADPHONES, color = color)
         val cover = BudsModel(BudsModel.Shape.SMART_CASE, color = color)
         // One slow swing until it faces the viewer, a little from above.
         val rest = (1 - way).coerceAtLeast(0f).pow(1.6f)
-        val view = times(turn(ABOVE * step(0f, 1f), 1f, 0f, 0f), turn(26 + (SIDE - 26) * (1 - rest), 0f, 1f, 0f))
+        val view = times(turn(ABOVE * step(0f, 1f), 1f, 0f, 0f), turn(26 * (1 - front) + (SIDE - 26 * (1 - front)) * (1 - rest), 0f, 1f, 0f))
 
-        /** A corner goes to `own * corner + place`, then [ModelPiece.moved] places the whole thing. */
-        fun piece(model: BudsModel, mesh: String, range: ModelPiece.Range, own: FloatArray = SAME, place: FloatArray = FloatArray(3),
-                  mirror: Float = 1f, bend: FloatArray = FloatArray(4)) =
-            ModelPiece(model, mesh, range, mirror, own, apply(turnedOver(own), FloatArray(3) { -place[it] }), bend)
-
-        val all = mutableListOf<ModelPiece>()
-        val quarter = turn(90 * turned, sin(LEAN), cos(LEAN), 0f)
-        val moved = apply(quarter, HINGE)
-        for (mirror in listOf(1f, -1f)) {
-            val flip = floatArrayOf(mirror, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
-            all += piece(phones, phones.mesh, ModelPiece.Range.FRAME, mirror = mirror)
-            for ((mesh, range) in listOf(phones.mesh to ModelPiece.Range.CUPS, phones.details(mirror) to ModelPiece.Range.ALL)) {
-                if (mesh != null) all += piece(phones, mesh, range, times(times(flip, quarter), flip),
-                    FloatArray(3) { (HINGE[it] - moved[it]) * if (it == 0) mirror else 1f }, mirror)
-            }
-        }
+        val all = headphones(color, turned)
         // The two have 650 to go between them; what the headphones do not go when they are alone, the case does.
         val high = (14 * alone - 320 * (1 - alone)) * (1 - near)
         val askew = 9 * (1 - step(0f, 0.55f, near))
@@ -119,8 +120,8 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val alone: Float =
          * Where the left metal rod ends inside its ear cup. The cup turns there, around its own length, which leans inwards by
          * [LEAN] all the time: measured in the model, and how the real ones lie flat.
          */
-        private val HINGE = floatArrayOf(-113f, 17f, 0f)
-        private const val LEAN = 0.4962f
+        internal val HINGE = floatArrayOf(-113f, 17f, 0f)
+        internal const val LEAN = 0.4962f
         /** How the closed case is seen: degrees from the side and from above, how much larger it has become, and from where on the way it grows. */
         private const val SIDE = 0f
         private const val ABOVE = -9f
@@ -131,12 +132,33 @@ data class CaseScene(val color: HeadsetColor, val way: Float, val alone: Float =
         private val POSES = listOf(floatArrayOf(-0.26f, 0f, 0.2f, 0.42f), floatArrayOf(-0.01f, 0.14f, 1.14f, 1.45f), floatArrayOf(-0.01f, 1.06f, 1.03f, 0.16f), floatArrayOf(0f, 1.309f, 1.309f, 0f))
         private val PIVOT = floatArrayOf(0f, 70f, -20f)
         private val CENTER = floatArrayOf(0f, 8f, -14f)
-        private val SAME = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+    }
+}
+
+private val SAME = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+
+/** A corner goes to `own * corner + place`, then [ModelPiece.moved] places the whole thing. */
+private fun piece(model: BudsModel, mesh: String, range: ModelPiece.Range, own: FloatArray = SAME, place: FloatArray = FloatArray(3),
+                  mirror: Float = 1f, bend: FloatArray = FloatArray(4)) =
+    ModelPiece(model, mesh, range, mirror, own, apply(turnedOver(own), FloatArray(3) { -place[it] }), bend)
+
+/** The headphones where the mesh has them, the ear cups [folded] on their hinges: 0 as they are worn, 1 flat, as they lie in the case. */
+internal fun headphones(color: HeadsetColor, folded: Float): List<ModelPiece> {
+    val phones = BudsModel(BudsModel.Shape.HEADPHONES, color = color)
+    val quarter = turn(90 * folded, sin(CaseScene.LEAN), cos(CaseScene.LEAN), 0f)
+    val moved = apply(quarter, CaseScene.HINGE)
+    return listOf(1f, -1f).flatMap { mirror ->
+        val flip = floatArrayOf(mirror, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+        listOf(piece(phones, phones.mesh, ModelPiece.Range.FRAME, mirror = mirror)) +
+            listOf(phones.mesh to ModelPiece.Range.CUPS, phones.details(mirror) to ModelPiece.Range.ALL).mapNotNull { (mesh, range) ->
+                mesh?.let { piece(phones, it, range, times(times(flip, quarter), flip),
+                    FloatArray(3) { i -> (CaseScene.HINGE[i] - moved[i]) * if (i == 0) mirror else 1f }, mirror) }
+            }
     }
 }
 
 private fun times(a: FloatArray, b: FloatArray) = FloatArray(9) { i -> a[i % 3] * b[i / 3 * 3] + a[3 + i % 3] * b[i / 3 * 3 + 1] + a[6 + i % 3] * b[i / 3 * 3 + 2] }
-private fun apply(a: FloatArray, v: FloatArray) = FloatArray(3) { i -> a[i] * v[0] + a[3 + i] * v[1] + a[6 + i] * v[2] }
+internal fun apply(a: FloatArray, v: FloatArray) = FloatArray(3) { i -> a[i] * v[0] + a[3 + i] * v[1] + a[6 + i] * v[2] }
 private fun turnedOver(a: FloatArray) = FloatArray(9) { a[it % 3 * 3 + it / 3] }
 
 /** Around an axis of length 1. */
@@ -147,9 +169,24 @@ private fun turn(degrees: Float, u: Float, v: Float, w: Float): FloatArray {
         u * w * k + v * s, v * w * k - u * s, c + w * w * k)
 }
 
+private val SOFT = List(7) { val t = it / 6f; t to Color.Black.copy(alpha = t * t * (3 - 2 * t)) }
+
+/**
+ * What comes in at an edge appears out of nothing instead of being cut off there. [part]: so much of the height at the top and
+ * bottom, see [CaseScene.fade]; [sides]: so much of the width at the sides.
+ */
+fun Modifier.fadesAtEdges(sides: () -> Float = { 0f }, part: () -> Float): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    fun stops(wide: Float) = (SOFT.map { (t, c) -> t * wide to c } + SOFT.reversed().map { (t, c) -> 1 - t * wide to c }).toTypedArray()
+    val high = part()
+    val wide = sides()
+    if (high > 0) drawRect(Brush.verticalGradient(*stops(high)), blendMode = BlendMode.DstIn)
+    if (wide > 0) drawRect(Brush.horizontalGradient(*stops(wide)), blendMode = BlendMode.DstIn)
+}
+
 /** [scene] is read outside composition, so it may be animated. */
 @Composable
-fun CasePicture(modifier: Modifier = Modifier, scene: () -> CaseScene) {
+internal fun ScenePicture(modifier: Modifier = Modifier, scene: () -> Scene) {
     val context = LocalContext.current
     val shows by rememberUpdatedState(scene)
     val density = LocalDensity.current.density

@@ -127,7 +127,7 @@ class DemoBuds(
             }
             RaceID.PEQ_GROUP_APPLY -> p.id to bytesOf(0)
             RaceID.NVKEY_READ -> {
-                val value = stored[bud][d.u16(0)] ?: nvkeys[d.u16(0)] ?: bytesOf(0)
+                val value = stored[bud][d.u16(0)] ?: nvkeys[d.u16(0)] ?: if (d.u16(0) == ChipInfo.FIRMWARE_KEY) firmware.toByteArray() else bytesOf(0)
                 val answer = le16(value.size) + value
                 if (d.u16(0) == MusicLimiter.NVKEY) {
                     if (losesLimiter[1] > 0) { losesLimiter[1] -= 1; return null }

@@ -10,6 +10,8 @@ uniform vec2 uScale;
 uniform float uLine;
 // The flap of the soft case: angle at its base, its two folds, how far it curls all along; all 0 = off.
 uniform vec4 uBend;
+// The headphones on a head: how far the hinge moves out, how far the ear cup leans, how flat its cushion is; the last one 1 = ear cup. All 0 = off.
+uniform vec4 uWear;
 out vec3 vNormal;
 out float vAo;
 out vec3 vPos;
@@ -35,9 +37,45 @@ void roll(inout vec3 p, inout vec3 n) {
     p = vec3(p.x, -up, forward) + away * p.z;
     n = vec3(n.x, 0.0, 0.0) - along * n.y + away * n.z;
 }
+// Worn: the headband opens up like a spring, the ear cups lean on their hinges and their cushions get flat on the head side.
+const vec4 CUP = vec4(-77.8, 68.1, 0.8794, -0.4761); // a point on the cushion's plane and the way to the head
+const vec2 HINGE = vec2(-113.0, 17.0);
+const float TOP = -134.0;
+void wearing(inout vec3 p, inout vec3 n) {
+    vec4 wear = uWear;
+    if (wear.xyz == vec3(0.0)) return;
+    if (wear.w < 0.5) {
+        const float K = 1.6;
+        // Straight on below the hinge. The middle stays where it is: there the two halves meet.
+        float t = max((p.y - TOP) / (HINGE.y - TOP), 0.0);
+        float far = t < 1.0 ? pow(t, K) : 1.0 + K * (t - 1.0);
+        float slope = K * pow(min(t, 1.0), K - 1.0) / (HINGE.y - TOP);
+        p.x -= wear.x * far * smoothstep(0.0, 24.0, -p.x);
+        p.y += 0.22 * wear.x * (1.0 - min(t, 1.0));
+        n = normalize(vec3(n.x, n.y + wear.x * slope * n.x, n.z));
+        return;
+    }
+    if (int(aInfo.y + 0.5) == 6) {
+        // Across the ear cup, towards the head; the cushion begins at 12 and is 30 thick.
+        vec3 across = vec3(CUP.zw, 0.0), from = vec3(CUP.xy, 0.0);
+        float s = dot(p - from, across), a = max(s - 12.0, 0.0), thin = 1.0 - wear.z;
+        vec3 side = p - from - across * s;
+        // What it loses in height goes to the sides, and it sinks into the ear cup a little.
+        p = from + side * (1.0 + 0.14 * wear.z * sin(min(a / 30.0, 1.0) * 3.14159)) + across * (s - (a + 9.0) * wear.z);
+        float up = dot(n, across);
+        n = normalize(n - across * up + across * up / thin);
+    }
+    float c = cos(wear.y), k = sin(wear.y);
+    mat2 lean = mat2(c, k, -k, c);
+    p.xy = HINGE + lean * (p.xy - HINGE) - vec2(wear.x, 0.0);
+    n.xy = lean * n.xy;
+}
 void main() {
-    vec3 p = aPos / 64.0 * uMirror;
-    vec3 n = aNormal * uMirror;
+    vec3 p = aPos / 64.0;
+    vec3 n = aNormal;
+    wearing(p, n);
+    p *= uMirror;
+    n *= uMirror;
     roll(p, n);
     p = uTurn * (p - uMiddle);
     n = uTurn * n;

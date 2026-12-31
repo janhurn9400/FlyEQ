@@ -45,7 +45,6 @@ import io.github.janhurn9400.flyeq.ui.LocalPageColor
 import io.github.janhurn9400.flyeq.ui.Section
 import io.github.janhurn9400.flyeq.ui.Switch
 import io.github.janhurn9400.flyeq.ui.cardShape
-import io.github.janhurn9400.flyeq.ui.fadesUnderBar
 import io.github.janhurn9400.flyeq.ui.paneColor
 import io.github.janhurn9400.flyeq.ui.share.shareFile
 import org.json.JSONObject
@@ -98,7 +97,7 @@ private fun SignalScanScreen(scan: SignalScan, onBack: () -> Unit, onStart: () -
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(Modifier.background(LocalPageColor.current).nestedScroll(scroll.nestedScrollConnection),
         topBar = { BackTopBar("Pop-up Signals", onBack, scroll) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().fadesUnderBar(scroll, padding.calculateTopPadding()),
+        LazyColumn(Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 8.dp, 16.dp, padding.calculateBottomPadding() + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item(key = "intro") {

@@ -127,9 +127,8 @@ fun blobTime(): Double = produceState(android.os.SystemClock.uptimeMillis() / 10
 fun ShareScreen(model: AppModel, id: String, onBack: () -> Unit) {
     val list by model.customEQs.collectAsStateWithLifecycle()
     val plain = PresetTheme.at(list.firstOrNull { it.id == id }?.effectiveTheme ?: 0).plainDark
-    val look = io.github.janhurn9400.flyeq.ui.LocalAppLook.current
     // A plain light or dark card turns the whole screen (bars, buttons, status bar) to that mode, like the image.
-    val dark = plain ?: look.dark
+    val dark = plain ?: io.github.janhurn9400.flyeq.ui.isAppDark()
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(dark) {
         val window = (view.context as? android.app.Activity)?.window
@@ -138,7 +137,7 @@ fun ShareScreen(model: AppModel, id: String, onBack: () -> Unit) {
         bars?.isAppearanceLightStatusBars = !dark
         onDispose { before?.let { bars.isAppearanceLightStatusBars = it } }
     }
-    io.github.janhurn9400.flyeq.ui.FlyEQTheme(look.copy(dark = dark, aura = null)) { ShareContent(model, id, onBack) }
+    io.github.janhurn9400.flyeq.ui.FlyEQTheme(dark) { ShareContent(model, id, onBack) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

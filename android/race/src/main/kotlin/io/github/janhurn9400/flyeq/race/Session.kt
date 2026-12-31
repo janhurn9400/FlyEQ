@@ -1056,6 +1056,58 @@ class BudsSession(
     }
 
     /**
+     * Compares the two cups, part by part (read only, the reads the slots and the Bass Fix use anyway). [onFound] runs
+     * after each part.
+     */
+    suspend fun compareSides(pauseMillis: Long = 2_000, onFound: (SidesReport) -> Unit = {}): SidesReport {
+        val link = linkCount
+        fun sameLink() = link == linkCount && _state.value.isReady
+        if (!sameLink()) throw BudsError.NotConnected
+        var report = SidesReport()
+        fun found(part: SidesReport.Part, finding: SidesReport.Finding) {
+            report = report.with(part, finding)
+            onFound(report)
+        }
+        val partner = oldLayoutPartner() ?: run { found(SidesReport.Part.REACHABLE, SidesReport.Finding.UNREAD); return report }
+
+        // An answer does not name its key: after a missing one a late answer is waited out before anything else is asked.
+        suspend fun read(key: Int, far: Boolean): ByteArray? {
+            for (attempt in 0..1) {
+                if (!sameLink()) throw BudsError.NotConnected
+                try {
+                    return if (far) readNVKeyVia(key, partner, LIMITER_TIMEOUT_MILLIS) else readNVKey(key, 8_000)
+                } catch (_: BudsError.Timeout) {
+                    if (attempt == 0 || !far) delay(pauseMillis)
+                }
+            }
+            return null
+        }
+        // Different counts only when a second look says the same.
+        suspend fun compare(key: Int): Pair<SidesReport.Finding, ByteArray> {
+            val nothing = SidesReport.Finding.UNREAD to ByteArray(0)
+            for (attempt in 0..1) {
+                val near = read(key, false) ?: return nothing
+                val other = read(key, true) ?: return nothing
+                if (near.contentEquals(other)) return (if (near.isEmpty()) SidesReport.Finding.UNREAD else SidesReport.Finding.SAME) to near
+                // Cut short on the way, not a difference.
+                if (near.isEmpty() || other.isEmpty()) { if (attempt == 0) continue else return nothing }
+                if (attempt == 0) delay(pauseMillis)
+            }
+            return SidesReport.Finding.DIFFERENT to ByteArray(0)
+        }
+
+        val (list, groups) = compare(OldLayoutSlots.GROUP_LIST)
+        found(SidesReport.Part.REACHABLE, if (list == SidesReport.Finding.UNREAD) list else SidesReport.Finding.SAME)
+        if (list == SidesReport.Finding.UNREAD) return report
+        found(SidesReport.Part.FIRMWARE, compare(ChipInfo.FIRMWARE_KEY).first)
+        var equalizers = list
+        for (entry in PEQSlots.parseGroupList(groups).orEmpty().flatten()) if (equalizers == SidesReport.Finding.SAME) equalizers = compare(entry.key).first
+        found(SidesReport.Part.EQUALIZERS, equalizers)
+        found(SidesReport.Part.BASS_FIX, compare(MusicLimiter.NVKEY).first)
+        return report
+    }
+
+    /**
      * The second cup, for writes: headphones always have both, so a missing one is an error. Writing to one cup alone
      * would leave them playing different EQs.
      */

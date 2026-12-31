@@ -37,12 +37,12 @@ internal object ModelRenderer {
     suspend fun drawStill(context: Context, model: BudsModel, px: Int, line: Float): Bitmap? =
         still(model, px, line) ?: draw(context, model, ModelPose(model.rest), px, line, null)?.also { pictures.put(Triple(model, px, line), it) }
 
-    /** Null when the device cannot draw it. [line]: width of the outline in the model's units. [into] is drawn over when it has the size. */
+    /** Null when the device cannot draw it. [line]: width of the outline in the model's units, of a scene at [CaseScene.FRAME]. [into] is drawn over when it has the size. */
     suspend fun draw(context: Context, model: BudsModel, pose: ModelPose, px: Int, line: Float, into: Bitmap?): Bitmap? =
         draw(context, px, into) { draw(model, pose, it, line) }
 
-    suspend fun draw(context: Context, scene: CaseScene, px: Int, line: Float, into: Bitmap?): Bitmap? =
-        draw(context, px, into) { draw(scene.pieces(), CaseScene.FRAME / scene.zoom, it, line / scene.zoom, 1f) }
+    suspend fun draw(context: Context, scene: Scene, px: Int, line: Float, into: Bitmap?): Bitmap? =
+        draw(context, px, into) { draw(scene.pieces(), scene.frame, it, line * scene.frame / CaseScene.FRAME, scene.light) }
 
     private suspend fun draw(context: Context, px: Int, into: Bitmap?, paint: Gl.(Bitmap) -> Unit): Bitmap? = suspendCancellableCoroutine { done ->
         val app = context.applicationContext
@@ -178,6 +178,9 @@ internal object ModelRenderer {
             val pitch = Math.toRadians(pose.pitch.toDouble())
             val cy = cos(yaw).toFloat(); val sy = sin(yaw).toFloat(); val cp = cos(pitch).toFloat(); val sp = sin(pitch).toFloat()
             val turn = floatArrayOf(cy, sp * sy, -cp * sy, 0f, cp, sp, sy, -sp * cy, cp * cy)
+            if (pose.folded > 0 && model.shape == BudsModel.Shape.HEADPHONES)
+                return draw(headphones(model.color, pose.folded).map { it.moved(turn, FloatArray(9) { i -> if (i % 4 == 0) 1f else 0f }, FloatArray(3),
+                    floatArrayOf(0f, mesh.middle[1], mesh.middle[2])) }, model.frame, target, line, pose.light)
             // One earbud alone turns around its own middle, a pair around the one between them.
             val alone = model.mirrors.size == 1
             draw(model.mirrors.flatMap { mirror ->
@@ -219,6 +222,7 @@ internal object ModelRenderer {
             val model = piece.model
             GLES30.glUniformMatrix3fv(at("uTurn"), 1, false, piece.turn, 0)
             piece.bend.let { GLES30.glUniform4f(at("uBend"), it[0], it[1], it[2], it[3]) }
+            piece.wear.let { GLES30.glUniform4f(at("uWear"), it[0], it[1], it[2], it[3]) }
             model.colors.let { GLES30.glUniform3fv(at("uColor"), it.size / 3, it, 0) }
             model.deep.let { GLES30.glUniform3fv(at("uDeep"), 1, it, 0) }
             GLES30.glUniform1fv(at("uGloss"), GLOSS.size, GLOSS, 0)
