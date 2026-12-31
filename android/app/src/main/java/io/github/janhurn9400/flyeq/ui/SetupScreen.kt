@@ -224,6 +224,7 @@ private fun Welcome(introPlayed: Boolean) {
 
 @Composable
 private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPermission: () -> Unit) {
+    WelcomeSheet(model)
     val ready = c is Connection.Ready
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 460.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {

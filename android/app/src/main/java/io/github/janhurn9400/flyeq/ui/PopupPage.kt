@@ -57,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -108,6 +109,7 @@ import io.github.janhurn9400.flyeq.popup.popupWidth
 import io.github.janhurn9400.flyeq.popup.title
 import io.github.janhurn9400.flyeq.race.CloneModels
 import io.github.janhurn9400.flyeq.race.NoiseControl
+import io.github.janhurn9400.flyeq.race.PopupEntrance
 import io.github.janhurn9400.flyeq.race.PopupLayout
 import io.github.janhurn9400.flyeq.race.PopupLayout.Widget
 import io.github.janhurn9400.flyeq.race.ProximitySignal
@@ -300,7 +302,10 @@ private fun CardEditor(content: PopupContent, profile: String?, look: BatteryPop
     var edit by rememberSaveable { mutableStateOf(false) }
     // Comes up like the real one, once the page itself has arrived.
     var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(350); shown = true }
+    // Comes up again with the new way in once that was changed.
+    var arrives by remember { mutableIntStateOf(0) }
+    LaunchedEffect(arrives) { shown = false; delay(350); shown = true }
+    var entrance by rememberSaveable { mutableStateOf(false) }
     val motion = MaterialTheme.motionScheme
     BackHandler(edit) { edit = false }
     fun end() {
@@ -312,6 +317,10 @@ private fun CardEditor(content: PopupContent, profile: String?, look: BatteryPop
         if (next == null) return haptics.performHapticFeedback(HapticFeedbackType.Reject)
         begin(); layout = next; end()
         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
+    if (entrance) EntranceSheet(layout.entrance, content, look) { new ->
+        entrance = false
+        if (new != layout.entrance) { change(layout.copy(entrance = new)); arrives++ }
     }
     // A tile on its way to the card: where the finger is, in this page and, once over it, on the card's grid.
     var page by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -365,7 +374,7 @@ private fun CardEditor(content: PopupContent, profile: String?, look: BatteryPop
             val room = maxWidth - 32.dp
             val fits by animateFloatAsState(minOf(SCALE, popupScale(layout, room, full)), MaterialTheme.motionScheme.fastSpatialSpec(), label = "scale")
             SideEffect { scale = fits }
-            val editing = PopupEditing(::begin, { layout = it }, ::end, onText, pulled?.let { p -> p.onGrid?.let { p.widget to it } }, { grid = it }, edit)
+            val editing = PopupEditing(::begin, { layout = it }, ::end, onText, { entrance = true }, pulled?.let { p -> p.onGrid?.let { p.widget to it } }, { grid = it }, edit)
             PopupTheme(look) {
                 Box(Modifier.width(room), contentAlignment = Alignment.BottomCenter) {
                     CompositionLocalProvider(LocalDensity provides Density(density.density * fits, density.fontScale)) {
@@ -403,7 +412,7 @@ private fun CardEditor(content: PopupContent, profile: String?, look: BatteryPop
                     }
                 }
                 ConnectedChoice(listOf(R.string.popup_template_standard, R.string.popup_template_compact, R.string.popup_template_everything).map { stringResource(it) },
-                    PopupLayout.TEMPLATES.indexOf(layout), Modifier.fillMaxWidth()) { change(PopupLayout.TEMPLATES[it]) }
+                    PopupLayout.TEMPLATES.indexOf(layout.copy(entrance = PopupEntrance.STANDARD)), Modifier.fillMaxWidth()) { change(PopupLayout.TEMPLATES[it].copy(entrance = layout.entrance)) }
             }
         }
         }

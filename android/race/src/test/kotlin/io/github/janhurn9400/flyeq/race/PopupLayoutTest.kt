@@ -50,6 +50,20 @@ class PopupLayoutTest {
         }
     }
 
+    @Test fun theWayInIsKept() {
+        for (e in PopupEntrance.Preset.entries.map { it.entrance } + PopupEntrance(-90, 15, true, PopupEntrance.From.SIDE, 45, 80, 12)) {
+            assertEquals(e, e.checked)
+            val l = PopupLayout.STANDARD.copy(entrance = e)
+            check(l)
+            assertEquals(e, l.move(Widget.PICTURE, 0, 3)!!.withColumns(6).withRows(7).without(Widget.NAME).entrance)
+        }
+        assertEquals("the standard one is not written", PopupLayout.STANDARD.encode(), PopupLayout.STANDARD.copy(entrance = PopupEntrance.STANDARD).encode())
+        assertEquals("presets differ", PopupEntrance.Preset.entries.size, PopupEntrance.Preset.entries.map { it.entrance }.distinct().size)
+        fun read(part: String) = PopupLayout.decode("1;2;name,0,0,4,1;$part")!!.also { assertEquals(1, it.items.size) }.entrance
+        assertEquals(PopupEntrance(360, 0, false, PopupEntrance.From.TOP, 30, 0, 70), read("in,9999,0,0,0,1,-5,900"))
+        for (broken in listOf("in", "in,1,2", "in,1,2,0,9,100,0,30", "in,a,2,0,1,100,0,30", "in,1,2,0,1,100,0,30,4")) assertEquals(broken, PopupEntrance.STANDARD, read(broken))
+    }
+
     @Test fun twoOfASizeSwap() {
         val l = PopupLayout.STANDARD.move(Widget.PICTURE, 0, 3)!!
         assertEquals(3, l.item(Widget.PICTURE)!!.y)

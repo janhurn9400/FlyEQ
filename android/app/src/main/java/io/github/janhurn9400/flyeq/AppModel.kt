@@ -2571,6 +2571,10 @@ class AppModel(private val app: Application) {
         return (2..99).map { "$base ($it)" }.firstOrNull { it !in taken } ?: base
     }
 
+    /** Whether the sheet for new earbuds was closed before: "Not Now" is not asked again at every connection. */
+    fun wasWelcomed(new: NewEarbuds): Boolean = new.linkID in ui.getStringSet("welcomed", emptySet()).orEmpty()
+    fun setWelcomed(new: NewEarbuds) = ui.edit().putStringSet("welcomed", ui.getStringSet("welcomed", emptySet()).orEmpty() + new.linkID).apply()
+
     fun addNewEarbuds(name: String) {
         val new = _newEarbuds.value ?: return
         val trimmed = name.trim().take(40)

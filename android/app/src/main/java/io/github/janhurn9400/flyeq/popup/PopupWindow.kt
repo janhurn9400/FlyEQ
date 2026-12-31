@@ -104,7 +104,8 @@ class PopupWindow private constructor(private val context: Context) : LifecycleO
                     val waits = touched || controls?.busy == true
                     LaunchedEffect(waits) {
                         if (waits) return@LaunchedEffect
-                        delay(visibleMs)
+                        // At least until the picture has arrived and could be looked at.
+                        delay(if (layout.item(PopupLayout.Widget.PICTURE) == null) visibleMs else maxOf(visibleMs, layout.entrance.millis + 1500))
                         shown = false
                     }
                     // The same edge all around. Only navigation buttons keep their place, the gesture bar lies over the card's own margin.

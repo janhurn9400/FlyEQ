@@ -272,6 +272,8 @@ fun HomeScreen(model: AppModel, onRequestPermission: () -> Unit, initialTask: St
             }
         }
         IncomingSheets(model)
+        // Not over the hearing test or Find my sound.
+        if (task == null) WelcomeSheet(model)
         Column(
             Modifier.align(Alignment.BottomEnd).width(if (fold.kind == FoldLayout.Kind.COLUMNS) fold.second else maxWidth).navigationBarsPadding().padding(bottom = if (stack.size == 1) 72.dp else 8.dp),
         ) {

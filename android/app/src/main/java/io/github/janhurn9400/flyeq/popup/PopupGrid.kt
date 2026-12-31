@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
@@ -113,7 +112,6 @@ import io.github.janhurn9400.flyeq.ui.MiniCurve
 import io.github.janhurn9400.flyeq.ui.animationsOff
 import io.github.janhurn9400.flyeq.ui.model.BudsModel
 import io.github.janhurn9400.flyeq.ui.model.ModelPicture
-import io.github.janhurn9400.flyeq.ui.model.ModelPose
 import io.github.janhurn9400.flyeq.ui.batteryDuration
 import io.github.janhurn9400.flyeq.ui.icon
 import io.github.janhurn9400.flyeq.ui.title
@@ -126,12 +124,12 @@ val POPUP_ROW = 64.dp
 /**
  * What the editor hears from the grid. [onBegin] and [onEnd] frame one drag, which is one step to undo. [carried]: a new
  * widget on its way in, held at this place of its upper left corner. Places under a finger are measured on the card as
- * it was when the drag began: the card's lower edge stays where it is when it grows. [onText]: the name was tapped.
+ * it was when the drag began: the card's lower edge stays where it is when it grows. [onText]: the name was tapped, [onEntrance]: the picture.
  * Without [on] it is only a preview: the same card with nothing to hold on to, which turns into the editor in place.
  */
 class PopupEditing(
     val onBegin: () -> Unit, val onChange: (PopupLayout) -> Unit, val onEnd: () -> Unit,
-    val onText: (() -> Unit)? = null, val carried: Pair<Widget, Offset>? = null, val onPlaced: (LayoutCoordinates) -> Unit = {},
+    val onText: (() -> Unit)? = null, val onEntrance: (() -> Unit)? = null, val carried: Pair<Widget, Offset>? = null, val onPlaced: (LayoutCoordinates) -> Unit = {},
     val on: Boolean = true,
 )
 
@@ -161,7 +159,7 @@ fun Widget.icon(): ImageVector = when (this) {
  */
 @Composable
 fun PopupGrid(layout: PopupLayout, content: PopupContent, shown: Boolean, editing: PopupEditing? = null, controls: PopupControls? = null) =
-    CompositionLocalProvider(LocalFilled provides shown) {
+    CompositionLocalProvider(LocalFilled provides shown, LocalEntrance provides layout.entrance) {
         if (editing != null) EditGrid(layout, content, shown, editing) else Grid(layout, content, shown, controls)
     }
 
@@ -309,6 +307,9 @@ private fun EditItem(
     } + widget.sizes.filter { it != item.size }.map { size ->
         CustomAccessibilityAction(stringResource(R.string.popup_size, size.w, size.h)) { edit(now.resize(widget, size)) }
     }
+    // What the pencil opens, on the widgets that have one.
+    val opens = when (widget) { Widget.NAME -> editing.onText; Widget.PICTURE -> editing.onEntrance; else -> null }
+    val opensName = stringResource(if (widget == Widget.PICTURE) R.string.popup_entrance else R.string.popup_text_title)
     val active = held != null || sizing != null
     val shape = RoundedCornerShape(16.dp)
     // Without tiles a thin line shows how far a widget reaches, only here in the editor.
@@ -328,9 +329,8 @@ private fun EditItem(
                 .pointerInput(widget) {
                     detectDragGesturesAfterLongPress({ begin(Hold.WIDGET) }, ::drop, ::drop) { change, by -> change.consume(); drag(by) }
                 })
-                // The whole name, not only its small pencil.
-                .then(if (widget != Widget.NAME || editing.onText == null) Modifier else Modifier.clickable(
-                    onClickLabel = stringResource(R.string.popup_text_title), role = Role.Button, onClick = editing.onText))) { WidgetView(item, content, shown) }
+                // The whole widget, not only its small pencil.
+                .then(if (opens == null) Modifier else Modifier.clickable(onClickLabel = opensName, role = Role.Button, onClick = opens))) { WidgetView(item, content, shown) }
         val there by remember { derivedStateOf { tools() > 0f } }
         if (!there && !editing.on) return@Box
         val growing = Modifier.graphicsLayer { val t = tools(); scaleX = t; scaleY = t; alpha = t.coerceIn(0f, 1f) }
@@ -341,12 +341,10 @@ private fun EditItem(
             Icon(Icons.Rounded.Remove, null, Modifier.size(22.dp).background(scheme.surface, CircleShape).padding(2.dp)
                 .background(scheme.onSurfaceVariant, CircleShape).padding(1.dp), tint = scheme.surface)
         }
-        val write = editing.onText
-        if (widget == Widget.NAME && write != null) {
-            val edits = stringResource(R.string.popup_text_title)
+        if (opens != null) {
             Box(Modifier.align(Alignment.TopEnd).size(36.dp).offset(3.dp, (-3).dp).then(growing)
-                .clickable(remember { MutableInteractionSource() }, indication = null, enabled = editing.on, onClickLabel = edits, role = Role.Button, onClick = write)
-                .semantics { contentDescription = edits }, contentAlignment = Alignment.TopEnd) {
+                .clickable(remember { MutableInteractionSource() }, indication = null, enabled = editing.on, onClickLabel = opensName, role = Role.Button, onClick = opens)
+                .semantics { contentDescription = opensName }, contentAlignment = Alignment.TopEnd) {
                 Icon(Icons.Rounded.Edit, null, Modifier.size(22.dp).background(scheme.surface, CircleShape).padding(2.dp)
                     .background(scheme.primary, CircleShape).padding(3.dp), tint = scheme.onPrimary)
             }
@@ -473,7 +471,8 @@ private fun Pictures(content: PopupContent, size: PopupLayout.Size) = BoxWithCon
     if (content.headphones) {
         val scale = minOf(maxWidth / 108.dp, maxHeight / 120.dp)
         val color = content.color ?: HeadsetColor.SILVER
-        return@BoxWithConstraints ModelPicture(BudsModel(BudsModel.Shape.HEADPHONES, color = color), Modifier.size(108.dp * scale, 120.dp * scale), rememberTurn(0f)) {
+        val way = rememberArrival(0f)
+        return@BoxWithConstraints ModelPicture(BudsModel(BudsModel.Shape.HEADPHONES, color = color), Modifier.size(108.dp * scale, 120.dp * scale).then(way.modifier), way.pose, way.scale) {
             HeadphonesPicture(color, Modifier.fillMaxSize())
         }
     }
@@ -491,7 +490,8 @@ private fun Pictures(content: PopupContent, size: PopupLayout.Size) = BoxWithCon
     @Composable
     fun Picture(name: Int, case: Boolean, scale: Float, modifier: Modifier = Modifier) = Box(modifier, contentAlignment = Alignment.Center) {
         val model = BudsModel(if (case) BudsModel.Shape.CASE else if (name == R.string.battery_right) BudsModel.Shape.RIGHT else BudsModel.Shape.LEFT, content.open)
-        ModelPicture(model, if (case) Modifier.requiredSize(100.dp * scale, 75.dp * scale) else Modifier.requiredSize(70.dp * scale, 96.dp * scale), rememberTurn(model.rest))
+        val way = rememberArrival(model.rest, model.shape)
+        ModelPicture(model, (if (case) Modifier.requiredSize(100.dp * scale, 75.dp * scale) else Modifier.requiredSize(70.dp * scale, 96.dp * scale)).then(way.modifier), way.pose, way.scale)
     }
     // Together they look better than in a row, so they may be a little smaller for it.
     if (group >= row * 0.8f) Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -502,25 +502,11 @@ private fun Pictures(content: PopupContent, size: PopupLayout.Size) = BoxWithCon
     }
 }
 
-/** One turn to [rest] as the card arrives, null while standing still. */
-@Composable
-private fun rememberTurn(rest: Float): () -> ModelPose? {
-    val arrived = LocalFilled.current
-    val still = animationsOff()
-    val left = remember { Animatable(if (arrived) 0f else 360f) }
-    LaunchedEffect(arrived) {
-        if (!arrived) left.snapTo(360f)
-        else if (still) left.snapTo(0f)
-        else { delay(260); left.animateTo(0f, tween(1900, easing = CubicBezierEasing(0.3f, 0f, 0.1f, 1f))) }
-    }
-    return { left.value.takeIf { it != 0f && it != 360f }?.let { ModelPose(rest - it) } }
-}
-
 /** The pictures' largest scale: on a big widget they keep some air around them. */
 private const val MOST = 1.6f
 
 /** Whether the rings are filled: they fill up as the card arrives. */
-private val LocalFilled = compositionLocalOf { true }
+internal val LocalFilled = compositionLocalOf { true }
 
 @Composable
 private fun Batteries(content: PopupContent, size: PopupLayout.Size) = BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

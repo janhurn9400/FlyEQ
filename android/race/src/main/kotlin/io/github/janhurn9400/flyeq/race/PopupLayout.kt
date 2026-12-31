@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
  * change gives a valid layout back (nothing overlaps, nothing outside) or null when it does not fit. Unknown widgets of
  * a newer version are left out when reading.
  */
-data class PopupLayout(val rows: Int, val items: List<Item>, val columns: Int = MIN_COLUMNS) {
+data class PopupLayout(val rows: Int, val items: List<Item>, val columns: Int = MIN_COLUMNS, val entrance: PopupEntrance = PopupEntrance.STANDARD) {
     data class Size(val w: Int, val h: Int)
 
     /**
@@ -147,7 +147,9 @@ data class PopupLayout(val rows: Int, val items: List<Item>, val columns: Int = 
         return placed
     }
 
-    fun encode(): String = (listOf("$VERSION", if (columns == MIN_COLUMNS) "$rows" else "${rows}x$columns") + items.map { "${it.widget.key},${it.x},${it.y},${it.size.w},${it.size.h}" }).joinToString(";")
+    fun encode(): String = (listOf("$VERSION", if (columns == MIN_COLUMNS) "$rows" else "${rows}x$columns") + items.map { "${it.widget.key},${it.x},${it.y},${it.size.w},${it.size.h}" } +
+        // Older versions skip a part they do not know.
+        listOfNotNull(entrance.takeIf { it != PopupEntrance.STANDARD }?.encode())).joinToString(";")
 
     companion object {
         const val MIN_COLUMNS = 4
@@ -196,7 +198,7 @@ data class PopupLayout(val rows: Int, val items: List<Item>, val columns: Int = 
                 val inside = i.size in widget.sizes && i.x >= 0 && i.y >= 0 && i.right <= columns && i.bottom <= MAX_ROWS
                 if (inside && items.none { it.widget == widget || it.overlaps(i) }) items += i
             }
-            return PopupLayout(maxOf(rows, items.maxOfOrNull { it.bottom } ?: 0), items, columns)
+            return PopupLayout(maxOf(rows, items.maxOfOrNull { it.bottom } ?: 0), items, columns, parts.firstNotNullOfOrNull(PopupEntrance::decode) ?: PopupEntrance.STANDARD)
         }
     }
 }
