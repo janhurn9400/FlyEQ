@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
         ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     private fun requestPermission() {
-        // One question ("Nearby devices"). The search is only used for BES2600 earbuds (`BesLink`).
+        // One question ("Nearby devices"). The search is for BES2600 earbuds (`BesLink`) and new earbuds nearby (`NearbyEarbuds`).
         askPermission.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN))
     }
 }

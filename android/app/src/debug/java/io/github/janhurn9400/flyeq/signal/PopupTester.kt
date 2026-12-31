@@ -98,8 +98,8 @@ import org.json.JSONObject
  * the Bluetooth chip, the switch in the settings, the rules and the card. Emulator only.
  */
 object PopupSimulator {
-    /** [address]: the pair named in the short signal. [status]: the signals with the battery. [again]: as if just seen. */
-    class Case(val title: String, val address: String, val status: List<ByteArray>, val again: Boolean = false, val support: Pair<AppModel.Support, String?>? = null)
+    /** [address]: the pair named in the short signal, if there is one ([names]). [status]: the signals with the battery. [again]: as if just seen. */
+    class Case(val title: String, val address: String, val status: List<ByteArray>, val again: Boolean = false, val names: Boolean = true, val support: Pair<AppModel.Support, String?>? = null)
 
     private const val EARBUDS = "02:00:00:00:00:01"
     private const val HEADPHONES = "02:00:00:00:00:02"
@@ -140,7 +140,7 @@ object PopupSimulator {
         listOf(Case("Headphones", HEADPHONES, listOf(headphones(81))),
             Case("… Charging", HEADPHONES, listOf(headphones(charging(23))))),
     )
-    /** For the switch "New Earbuds Nearby". */
+    /** In pairing mode, nobody's yet. On the overview or in the setup they appear on the page itself. */
     val new = listOf(
         listOf(Case("New, Works", NEW, listOf(earbuds(90, 90, 90)), support = AppModel.Support.YES to "Pro 2 V5.3 TB"),
             Case("New, Does Not", NEW_UNSUPPORTED, listOf(status(0x2720, 80, 80, 80)), support = AppModel.Support.NO to null)),
@@ -149,7 +149,7 @@ object PopupSimulator {
     )
     /** Nothing may come up for these. */
     val quiet = listOf(
-        listOf(Case("Someone Else's", STRANGER, listOf(earbuds(90, 90, 90))),
+        listOf(Case("Someone Else's", STRANGER, listOf(earbuds(90, 90, 90)), names = false),
             Case("Two Pairs", EARBUDS, listOf(earbuds(70, 70, 70), earbuds(20, 25, 30)))),
         listOf(Case("Same Pair Again", EARBUDS, listOf(earbuds(77, 73, 60)), again = true)),
     )
@@ -182,8 +182,8 @@ object PopupSimulator {
         val outcome = CompletableDeferred<BatteryPopups.Outcome>()
         BatteryPopups.onOutcome = { outcome.complete(it) }
         try {
-            transmit(if (isNew) listOf(short) else listOf(short) + case.status)?.let { return Result(it, false) }
-            val on = (if (isNew) NearbyEarbuds.enabled(context) else BatteryPopups.enabled(context)).value
+            transmit(if (isNew) listOf(short) else (if (case.names) listOf(short) else emptyList()) + case.status)?.let { return Result(it, false) }
+            val on = BatteryPopups.enabled(context).value
             return when (withTimeoutOrNull(WAIT_MS) { outcome.await() }) {
                 BatteryPopups.Outcome.SHOWN -> Result("Shown: ${case.title}", true)
                 BatteryPopups.Outcome.APP_OPEN -> Result("Heard, but FlyEQ itself is open, so no card. Leave the app first.", false)
@@ -192,7 +192,7 @@ object PopupSimulator {
                     else "Heard, but no battery. Android allows about 5 searches in 30 s: wait a little.", false)
                 BatteryPopups.Outcome.NOT_CLEAR -> Result("Heard, but too weak or too rarely for new earbuds.", false)
                 BatteryPopups.Outcome.REFUSED -> Result("Heard, but Android does not let FlyEQ show it.", false)
-                null -> Result(if (!on) "Signal sent, nothing happened: ${if (isNew) "New Earbuds Nearby" else "Battery Pop-up"} is off."
+                null -> Result(if (!on) "Signal sent, nothing happened: Battery Pop-up is off."
                     else if (!BatteryPopups.allowed(context)) "Signal sent, nothing happened: a permission is missing."
                     else "Signal sent, FlyEQ did not react.", false)
             }
@@ -394,7 +394,7 @@ class PopupTester private constructor(private val context: Context) : LifecycleO
                 Cases(PopupSimulator.looks)
                 Text("New earbuds nearby", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 Cases(PopupSimulator.new)
-                Text("Nothing may come up (with \"New Earbuds Nearby\" off)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                Text("Nothing may come up", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 Cases(PopupSimulator.quiet)
             }
         }

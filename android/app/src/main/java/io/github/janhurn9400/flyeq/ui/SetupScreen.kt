@@ -229,7 +229,10 @@ private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPe
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 460.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Title(stringResource(R.string.setup_earbuds), stringResource(R.string.setup_earbuds_detail))
-        StatusPane(model, c, buds)
+        val nearby = rememberNearbyEarbuds(c)
+        val motion = MaterialTheme.motionScheme
+        // Found nearby: the card says it all, and its button has to be in sight.
+        AnimatedVisibility(nearby == null) { StatusPane(model, c, buds) }
         val chip = buds.chip
         val newEarbuds by model.newEarbuds.collectAsStateWithLifecycle()
         val offersUnknown by model.offersUnknownReport.collectAsStateWithLifecycle()
@@ -244,10 +247,16 @@ private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPe
             }
             c == Connection.BluetoothOff -> Hint(stringResource(R.string.hint_bluetooth_off))
             c == Connection.Unsupported -> Unit
-            !ready -> Hint(stringResource(R.string.hint_searching))
+            !ready -> AnimatedContent(nearby, transitionSpec = { fadeThrough(motion) }, contentKey = { it != null }, label = "nearby", contentAlignment = Alignment.TopCenter) { n ->
+                if (n != null) NearbyEarbudsCard(n, Modifier.widthIn(max = 460.dp))
+                else Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+                    Hint(stringResource(R.string.setup_connect_detail))
+                    BluetoothSettingsButton()
+                }
+            }
         }
         // Earbuds without RACE never connect: the way to help is the report (the setup waits for earbuds).
-        if (offersUnknown && !ready) UnknownDevicesOffer(model)
+        if (offersUnknown && !ready && nearby == null) UnknownDevicesOffer(model)
     }
 }
 

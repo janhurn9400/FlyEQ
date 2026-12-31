@@ -1011,15 +1011,17 @@ shares everything as text with masked addresses.
 which fits holding the noise button for pairing mode, and otherwise as single signals. If it comes in pairing mode only, the pop-up can
 never recognise a pair by opening the case and has to wait for the connection; the signal check will show that.
 
-**New earbuds nearby** (Settings › Battery Pop-up, off by default, 2026-12-31; rules `Introduction` in `android/race`, app
-`popup/NearbyEarbuds.kt`): a card for earbuds in pairing mode that the phone does not know yet, also with the app closed.
+**New earbuds nearby** (2026-12-31; rules `Introduction` in `android/race`, app `popup/NearbyEarbuds.kt`): offers to connect earbuds in
+pairing mode that the phone does not know yet. No switch of its own: the setup and the overview listen while they are open and nothing
+is connected ("Nearby devices" permission, which the setup asks for anyway), and while the battery pop-up is on, a card also comes over
+other apps, with the app closed.
 
-- Same signal, same format as above, but the address is not known beforehand, so the Bluetooth chip lets every short form through and
-  FlyEQ sorts out: at least -55 dBm, at least 3 signals within a 4 s closer look, not paired, no profile, not offered in the last 24 h
+- Same signal, same format as above, but the address is not known beforehand, so the Bluetooth chip lets every short form through (for
+  the battery pop-up as well, so FlyEQ wakes up more often) and FlyEQ sorts out: at least -55 dBm, at least 3 signals within a 4 s closer look, not paired, no profile, not offered in the last 24 h
   (only a short code of the address is kept for that, at most 20). The numbers are guesses until tried with real earbuds.
 - The signal names the imitated model, the same on every chip, so the card promises nothing. "Connect" starts Android's own pairing
   (`createBond`), Android asks the user. Once they are connected for audio, FlyEQ opens the usual control channel, reads the chip and
-  settings and lets go; **nothing is written** and there is no new command. The answer is a notification: works, can only be read, not
+  settings and lets go; **nothing is written** and there is no new command. The answer is on the page, or a notification: works, can only be read, not
   supported (connected for audio but no answer for 20 s), paired but not connected, not paired. Its tap opens the app, where the sheet for new
   earbuds follows, or the Bluetooth settings.
 - Without "Display over other apps", and on the lock screen, the offer is a notification with "Connect".

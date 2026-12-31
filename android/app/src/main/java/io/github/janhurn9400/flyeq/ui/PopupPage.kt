@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.BluetoothSearching
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -98,7 +97,6 @@ import io.github.janhurn9400.flyeq.R
 import io.github.janhurn9400.flyeq.popup.BatteryPopups
 import io.github.janhurn9400.flyeq.popup.ConnectedBuds
 import io.github.janhurn9400.flyeq.popup.POPUP_FRAME
-import io.github.janhurn9400.flyeq.popup.NearbyEarbuds
 import io.github.janhurn9400.flyeq.popup.POPUP_ROW
 import io.github.janhurn9400.flyeq.popup.PopupCard
 import io.github.janhurn9400.flyeq.popup.PopupContent
@@ -138,9 +136,6 @@ private fun PopupPage(model: AppModel) {
     var allowed by remember { mutableStateOf(BatteryPopups.allowed(context)) }
     var overlay by remember { mutableStateOf(PopupWindow.allowed(context)) }
     var refused by remember { mutableStateOf(false) }
-    val nearby by NearbyEarbuds.enabled(context).collectAsStateWithLifecycle()
-    // Which of the two switches asked.
-    var asksNearby by rememberSaveable { mutableStateOf(false) }
     // Both may have changed in the system settings.
     LifecycleResumeEffect(Unit) {
         allowed = BatteryPopups.allowed(context)
@@ -151,7 +146,7 @@ private fun PopupPage(model: AppModel) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         allowed = BatteryPopups.allowed(context)
         refused = !allowed
-        if (allowed) { if (asksNearby) NearbyEarbuds.setEnabled(context, true) else BatteryPopups.setEnabled(context, true) }
+        if (allowed) BatteryPopups.setEnabled(context, true)
     }
     val current by model.currentProfileID.collectAsStateWithLifecycle()
     val inApp = sampleContent(model)
@@ -202,7 +197,7 @@ private fun PopupPage(model: AppModel) {
                     Switch(on && allowed, { wanted ->
                         if (!wanted) { refused = false; BatteryPopups.setEnabled(context, false) }
                         else if (allowed) BatteryPopups.setEnabled(context, true)
-                        else { asksNearby = false; ask.launch(BatteryPopups.permissions) }
+                        else ask.launch(BatteryPopups.permissions)
                     })
                 },
                 colors = transparentItem(),
@@ -295,19 +290,6 @@ private fun PopupPage(model: AppModel) {
                     }
                 }
             }
-        }
-        Section(null) {
-            ListItem(
-                leadingContent = { Icon(Icons.AutoMirrored.Rounded.BluetoothSearching, null) },
-                supportingContent = { Text(stringResource(R.string.ne_switch_detail)) },
-                trailingContent = {
-                    Switch(nearby && allowed, { wanted ->
-                        if (!wanted || allowed) NearbyEarbuds.setEnabled(context, wanted)
-                        else { asksNearby = true; ask.launch(BatteryPopups.permissions) }
-                    })
-                },
-                colors = transparentItem(),
-            ) { Text(stringResource(R.string.ne_switch)) }
         }
     }
 }

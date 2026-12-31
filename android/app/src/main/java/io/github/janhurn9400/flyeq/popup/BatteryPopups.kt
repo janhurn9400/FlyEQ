@@ -52,7 +52,7 @@ import org.json.JSONObject
 
 /**
  * The battery pop-up when the user's own earbuds leave their case (Settings, off by default). The phone's Bluetooth
- * chip listens for the signal that names one of the profiles' addresses and wakes the app only then; a profile's
+ * chip listens for the signal that names its sender's address and wakes the app, which sorts out whose it is; a profile's
  * earbuds connecting does the same ([PopupConnectionReceiver]). Receives only: nothing is sent to the earbuds and no
  * control connection is opened, unless the user changes something on the card ([PopupControls]). The rules are in [BatteryPopup].
  *
@@ -66,6 +66,8 @@ object BatteryPopups {
     private const val KEY_ON = "on"
     private const val KEY_SEARCH = "search"
     private const val KEY_WATCHED = "watched"
+    /** What the search is for: every short signal. Earlier versions listed the addresses of the user's own earbuds here. */
+    private const val SEARCH = "short"
     private const val KEY_TESTER = "tester"
     private const val KEY_LAYOUT = "layout"
     private const val CHANNEL = "battery"
@@ -146,19 +148,12 @@ object BatteryPopups {
     fun setEnabled(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_ON, on).apply()
         enabled(context).value = on
-        switched(context)
-        if (!on) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
-    }
-
-    /** After either switch, this one or that of [NearbyEarbuds]: both share the receivers and the search. */
-    internal fun switched(context: Context) {
-        val any = enabled(context).value || NearbyEarbuds.enabled(context).value
-        setReceivers(context, any)
-        if (any) watch(context, force = true) else unwatch(context)
+        setReceivers(context, on)
+        if (on) watch(context, force = true) else unwatch(context)
     }
 
     private fun setReceivers(context: Context, on: Boolean) {
-        // While both are off nothing of FlyEQ is woken up, not even by a connection or a restart of the phone.
+        // While it is off nothing of FlyEQ is woken up, not even by a connection or a restart of the phone.
         for (receiver in listOf(PopupSignalReceiver::class.java, PopupConnectionReceiver::class.java)) {
             context.packageManager.setComponentEnabledSetting(ComponentName(context, receiver),
                 if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
@@ -186,36 +181,30 @@ object BatteryPopups {
     private var askedAt = 0L
 
     /**
-     * Asks the Bluetooth chip to watch for the profiles' earbuds. It goes on without the app running, but ends when
-     * Bluetooth is switched off or the phone restarts, so it is asked for again now and then; Android ignores that
-     * while the same search is still running.
+     * Asks the Bluetooth chip to watch for the short signal, which names whose it is: the user's own earbuds ([noticed]) or
+     * new ones ([NearbyEarbuds]). It goes on without the app running, but ends when Bluetooth is switched off or the phone
+     * restarts, so it is asked for again now and then; Android ignores that while the same search is still running.
      *
      * A search is never stopped and started again under the same number, so a stop that Android carries out late cannot
-     * hit the new one. Other earbuds get a new number, then the old search ends.
+     * hit the new one. A search for something else gets a new number, then the old one ends.
      */
     @Synchronized
     fun watch(context: Context, force: Boolean = false) {
-        val own = enabled(context).value
-        val new = NearbyEarbuds.enabled(context).value
-        if (!own && !new || !allowed(context)) return
+        if (!enabled(context).value || !allowed(context)) return
         // Settings that came from a backup do not bring this along.
         if (askedAt == 0L) setReceivers(context, true)
         val prefs = prefs(context)
-        val addresses = if (own) BatteryPopup.addresses(profiles(context)).sorted().joinToString(",") else ""
-        val wanted = if (new) "$addresses|new" else addresses
         val old = prefs.getInt(KEY_SEARCH, 0)
-        val same = wanted == prefs.getString(KEY_WATCHED, null)
+        val same = SEARCH == prefs.getString(KEY_WATCHED, null)
         val now = SystemClock.elapsedRealtime()
         if (same && !force && askedAt != 0L && now - askedAt < 60_000) return
         val scanner = scanner(context) ?: return
         val search = if (same) old else old + 1
-        // Any short signal takes in those of the user's own earbuds.
-        val filters = (if (new) listOf(Introduction.filter) else addresses.split(',').mapNotNull(BatteryPopup::ownFilter)).map(::scanFilter)
         runCatching {
-            if (filters.isNotEmpty()) scanner.startScan(filters,
+            scanner.startScan(listOf(scanFilter(Introduction.filter)),
                 ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_POWER).build(), signalIntent(context, search))
             if (!same) scanner.stopScan(signalIntent(context, old))
-            prefs.edit().putInt(KEY_SEARCH, search).putString(KEY_WATCHED, wanted).apply()
+            prefs.edit().putInt(KEY_SEARCH, search).putString(KEY_WATCHED, SEARCH).apply()
             askedAt = now
         }.onFailure { Log.w(TAG, "The search did not start", it) }
     }
@@ -227,6 +216,8 @@ object BatteryPopups {
         // The number stays, so the next search gets a new one.
         prefs.edit().remove(KEY_WATCHED).apply()
         askedAt = 0
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        NearbyEarbuds.cancel(context)
     }
 
     internal fun scanFilter(f: BatteryPopup.Filter) =

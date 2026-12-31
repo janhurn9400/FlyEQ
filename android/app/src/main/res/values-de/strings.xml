@@ -1106,7 +1106,7 @@
     <string name="bf_suggest_d">Der Max V3 TB bremst lauten Bass und zieht dabei den ganzen Song mit herunter. FlyEQ hat dafür einen Fix. Er ist experimentell und riskanter als andere Einstellungen, weil er den Kopfhörer selbst verändert.</string>
     <string name="not_now">Nicht jetzt</string>
     <string name="show_settings">Einstellungen zeigen</string>
-    <string name="no_earbuds_detail">Nimm sie aus dem Case und verbinde sie in den Bluetooth-Einstellungen. FlyEQ erkennt sie von selbst.</string>
+    <string name="no_earbuds_detail">Leg sie im Kopplungsmodus neben das Handy oder verbinde sie in den Bluetooth-Einstellungen. FlyEQ erkennt sie von selbst.</string>
     <string name="all_0db">Alles auf 0 dB</string>
     <string name="gallery_all">Alle Earbuds</string>
     <string name="gallery_filter">Filter</string>
@@ -1126,8 +1126,8 @@
     <string name="model_hint">Mit zwei Fingern drehen. Mit einem wegziehen legt es zurück.</string>
     <string name="model_close">Zurücklegen</string>
     <string name="po_title">Gefällt dir dieses Pop-up?</string>
-    <string name="po_detail">Es zeigt dir den Akku, wenn du das Case öffnest. Android fragt dafür nach Geräten in der Nähe und Mitteilungen. Es klappt nicht mit jedem Modell.</string>
-    <string name="po_detail_max">Es zeigt dir den Akku, wenn du die Kopfhörer aus dem Case nimmst. Android fragt dafür nach Geräten in der Nähe und Mitteilungen. Es klappt nicht mit jedem Modell.</string>
+    <string name="po_detail">Es zeigt dir den Akku, wenn du das Case öffnest. Es meldet sich auch, wenn neue Kopfhörer in der Nähe sind. Android fragt dafür nach Geräten in der Nähe und Mitteilungen. Es klappt nicht mit jedem Modell.</string>
+    <string name="po_detail_max">Es zeigt dir den Akku, wenn du die Kopfhörer aus dem Case nimmst. Es meldet sich auch, wenn neue Kopfhörer in der Nähe sind. Android fragt dafür nach Geräten in der Nähe und Mitteilungen. Es klappt nicht mit jedem Modell.</string>
     <string name="po_on">Aktivieren</string>
     <string name="po_customize">Anpassen</string>
     <string name="po_example">Beispielwerte</string>
@@ -1160,12 +1160,13 @@
     <string name="pc_log">Signale anzeigen</string>
     <string name="pc_log_hide">Signale ausblenden</string>
     <string name="pc_log_detail">Nur Signale solcher Earbuds in der Nähe. Adressen sind verdeckt, auch beim Teilen.</string>
-    <string name="ne_switch">Neue Kopfhörer in der Nähe</string>
-    <string name="ne_switch_detail">Liegen Kopfhörer im Kopplungsmodus direkt neben dem Handy, bietet eine Karte an, sie zu verbinden. Danach prüft FlyEQ, ob es sie unterstützt. Das klappt auch bei geschlossener App und ohne sie vorher hinzuzufügen.</string>
     <string name="ne_title">Neue Earbuds in der Nähe</string>
     <string name="ne_title_max">Neue Kopfhörer in der Nähe</string>
     <string name="ne_detail">Sie stellen sich als %1$s vor. Sobald sie verbunden sind, prüft FlyEQ, ob es sie unterstützt.</string>
     <string name="ne_detail_unknown">Sobald sie verbunden sind, prüft FlyEQ, ob es sie unterstützt.</string>
+    <string name="setup_connect_detail">Leg sie im Kopplungsmodus neben das Handy, dann findet FlyEQ sie. Oder verbinde sie in den Bluetooth-Einstellungen. Die Flycc-App darf nicht gleichzeitig offen sein.</string>
+    <string name="ne_connecting">Verbinden …</string>
+    <string name="ne_connecting_detail">Vielleicht fragt Android, ob du sie koppeln willst. Danach prüft FlyEQ, ob es sie unterstützt.</string>
     <string name="ne_connect">Verbinden</string>
     <string name="ne_open">FlyEQ öffnen</string>
     <string name="ne_bluetooth">Bluetooth öffnen</string>
@@ -1182,7 +1183,7 @@
     <string name="ne_failed">Nicht gekoppelt</string>
     <string name="ne_failed_detail">Sind sie noch im Kopplungsmodus? Tippe, um es in den Bluetooth-Einstellungen zu versuchen.</string>
     <string name="popup_title">Akku-Pop-up</string>
-    <string name="popup_detail">Zeigt den Akkustand, wenn du das Case deiner Earbuds öffnest oder deine Kopfhörer aus ihrem Case nimmst. FlyEQ hört dafür im Hintergrund auf die Earbuds, die du hinzugefügt hast, und ändert nichts an ihnen, außer du tust es auf der Karte. Sind sie verbunden, liest die Karte kurz Geräuschmodus und EQ aus.</string>
+    <string name="popup_detail">Zeigt den Akkustand, wenn du das Case deiner Earbuds öffnest oder deine Kopfhörer aus ihrem Case nimmst, und bietet an, neue im Kopplungsmodus direkt neben dem Handy zu verbinden. FlyEQ hört dafür im Hintergrund mit und ändert nichts an deinen Earbuds, außer du tust es auf der Karte. Sind sie verbunden, liest die Karte kurz Geräuschmodus und EQ aus.</string>
     <string name="popup_refused">Erlaube FlyEQ Geräte in der Nähe und Mitteilungen und schalte es dann wieder ein.</string>
     <string name="popup_level">%1$d %%</string>
     <string name="popup_level_charging">%1$d %%, lädt</string>

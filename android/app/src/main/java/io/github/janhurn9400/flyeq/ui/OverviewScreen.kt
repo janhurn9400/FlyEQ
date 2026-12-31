@@ -119,6 +119,7 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
     val profiles by model.profiles.collectAsStateWithLifecycle()
     val noEarbuds = profiles.isEmpty() && newEarbuds == null && connection !is Connection.Ready
     val suggestsFix = suggestsBassFix(model)
+    val nearby = rememberNearbyEarbuds(connection)
     val updater = androidx.compose.ui.platform.LocalContext.current.flyEQUpdater
     val update by updater.state.collectAsStateWithLifecycle()
     val skipped by updater.dismissed.collectAsStateWithLifecycle()
@@ -155,12 +156,14 @@ fun OverviewScreen(model: AppModel, padding: PaddingValues, onRequestPermission:
                 modifier = Modifier.fillMaxSize(),
             ) {
                 if (showsUpdate(update, skipped, includeDismissed = false)) item { UpdateCard(updater) }
+                // On top: the button has to be in sight.
+                if (newEarbuds == null) nearby?.let { n -> item(key = "nearby") { NearbyEarbudsCard(n, Modifier.animateItem()) } }
                 item { StatusCard(model, connection, buds, onRequestPermission) }
                 if (newEarbuds != null) item { NewEarbudsCard(model) }
                 if (otherShown && newEarbuds == null) item { OtherProfileCard(model) }
                 if (suggestsFix) item(key = "bass-fix") { BassFixSuggestion(model, onExperimental, Modifier.animateItem()) }
                 // No profile and no earbuds yet: what to do, instead of empty controls.
-                if (noEarbuds) item { NoEarbudsCard() }
+                if (noEarbuds && nearby == null) item { NoEarbudsCard() }
                 if (!otherShown && !noEarbuds) item {
                     Section(stringResource(R.string.section_battery)) {
                         BatteryRow(buds.battery, model.isHeadphones(), !model.isBES(buds), rememberBudsColor(model),
@@ -206,6 +209,7 @@ private fun NoEarbudsCard() {
             Text(stringResource(R.string.setup_earbuds), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(stringResource(R.string.no_earbuds_detail), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            BluetoothSettingsButton()
         }
     }
 }

@@ -48,7 +48,7 @@ internal fun NearbyCard(title: String, detail: String, shape: EarbudShape?, pict
                         onConfirm: () -> Unit, close: () -> Unit, gone: () -> Unit, modifier: Modifier) {
     PopupSheet(shown, NearbyCardSize.width, close, modifier, onGone = gone, title = title) {
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        if (picture) Picture(shape)
+        if (picture) NearbyPicture(shape, Modifier.widthIn(max = 250.dp).fillMaxWidth())
         Text(detail, Modifier.widthIn(max = 320.dp).padding(top = if (picture) 0.dp else 12.dp), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
@@ -57,8 +57,9 @@ internal fun NearbyCard(title: String, detail: String, shape: EarbudShape?, pict
     }
 }
 
+/** [shape] null: over-ear headphones. */
 @Composable
-private fun Picture(shape: EarbudShape?) {
+internal fun NearbyPicture(shape: EarbudShape?, modifier: Modifier) {
     // The earbuds stay in the case, as in front of the user: in pairing mode they lie in it, the lid open.
     val end = if (shape == null) 1f else BudsCaseScene.LID_OPEN
     val still = animationsOff()
@@ -67,7 +68,7 @@ private fun Picture(shape: EarbudShape?) {
         delay(250)
         way.animateTo(end, if (shape == null) tween(6500, easing = CubicBezierEasing(0.3f, 0.25f, 0.65f, 1f)) else tween((BudsCaseScene.SECONDS * 1000 * end).toInt(), easing = LinearEasing))
     }
-    val place = Modifier.widthIn(max = 250.dp).fillMaxWidth().aspectRatio(1f)
+    val place = modifier.aspectRatio(1f)
     if (shape == null) {
         fun scene() = CaseScene(HeadsetColor.SILVER, 1 - way.value, 1f, 1f, 1f, 0.2f)
         ScenePicture(place.fadesAtEdges { scene().fade }) { scene() }

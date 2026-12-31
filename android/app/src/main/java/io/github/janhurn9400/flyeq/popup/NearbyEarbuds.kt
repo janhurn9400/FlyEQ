@@ -1,5 +1,6 @@
 package io.github.janhurn9400.flyeq.popup
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -13,6 +14,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -29,23 +31,28 @@ import io.github.janhurn9400.flyeq.race.EarbudShape
 import io.github.janhurn9400.flyeq.race.Introduction
 import io.github.janhurn9400.flyeq.widget.BudsActionService
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * "New earbuds nearby" (Settings › Battery Pop-up, off by default): earbuds in pairing mode next to the phone that it does
- * not know yet. A card offers to connect them. After "Connect" Android itself asks whether to pair; then FlyEQ
- * reads what they are, writes nothing, and says whether it supports them. The rules are in [Introduction].
+ * New earbuds nearby: in pairing mode, next to the phone, and it does not know them yet. The setup and the overview listen
+ * for them while nothing is connected ([search]); while the battery pop-up is on, a card also comes over other apps
+ * ([heard]). After "Connect" Android itself asks whether to pair; then FlyEQ reads what they are, writes nothing, and says whether it supports them. The rules are in [Introduction].
  */
-@SuppressLint("MissingPermission") // Every way in checks [BatteryPopups.allowed] first.
+@SuppressLint("MissingPermission") // Every way in checks [BatteryPopups.allowed] or [canSearch] first.
 object NearbyEarbuds {
     private const val TAG = "NearbyEarbuds"
-    private const val KEY_ON = "nearby"
     private const val KEY_OFFERED = "nearbyOffered"
     private const val CHANNEL = "nearby"
     private const val NOTIFICATION_ID = 9
@@ -54,19 +61,93 @@ object NearbyEarbuds {
     /** Android allows five searches in 30 s, and the battery pop-up needs some of them. */
     private const val PAUSE_MS = 10_000L
     private const val VISIBLE_MS = 30_000L
+    /** On a page of the app: how far back signals count together, and how long earbuds may be silent before the offer goes. */
+    private const val WINDOW_MS = 5_000L
+    private const val GONE_MS = 20_000L
 
-    private var state: MutableStateFlow<Boolean>? = null
+    /** Goes with [BatteryPopups]. */
+    internal fun cancel(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
 
-    @Synchronized
-    fun enabled(context: Context): MutableStateFlow<Boolean> =
-        state ?: MutableStateFlow(BatteryPopups.prefs(context).getBoolean(KEY_ON, false)).also { state = it }
+    // ---- On the open app's own pages, while nothing is connected: needs no switch, only the "Nearby devices" permission
 
-    fun setEnabled(context: Context, on: Boolean) {
-        BatteryPopups.prefs(context).edit().putBoolean(KEY_ON, on).apply()
-        enabled(context).value = on
-        BatteryPopups.switched(context)
-        if (!on) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    enum class Stage { FOUND, CONNECTING, RESULT }
+    data class InApp(val found: Introduction.Found, val stage: Stage = Stage.FOUND, val support: AppModel.Support? = null, val name: String? = null)
+
+    private val _inApp = MutableStateFlow<InApp?>(null)
+    val inApp: StateFlow<InApp?> = _inApp.asStateFlow()
+    /** A page listens by itself: no card over it. */
+    @Volatile private var searches = false
+    private val declined = mutableSetOf<String>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    fun canSearch(context: Context) = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        .all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+
+    /** Listens until it is cancelled; what it finds is in [inApp]. */
+    suspend fun search(context: Context) {
+        val scanner = if (canSearch(context)) BatteryPopups.scanner(context) ?: return else return
+        val heard = CopyOnWriteArrayList<Pair<Long, BatteryPopup.Heard>>()
+        val callback = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) { heard(result)?.let { heard += SystemClock.elapsedRealtime() to it } }
+        }
+        try {
+            searches = true
+            scanner.startScan(listOf(BatteryPopups.scanFilter(Introduction.filter)),
+                ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build(), callback)
+            var last = 0L
+            while (true) {
+                delay(300)
+                val now = SystemClock.elapsedRealtime()
+                heard.removeIf { now - it.first > WINDOW_MS }
+                val shown = _inApp.value
+                if (shown != null && shown.stage != Stage.FOUND) continue
+                val found = Introduction.find(heard.map { it.second }) { it in declined || isPaired(context, it) }
+                if (found != null) last = now
+                if (found != null && found.address != shown?.found?.address) {
+                    _inApp.value = InApp(found)
+                    BatteryPopups.onOutcome?.invoke(BatteryPopups.Outcome.SHOWN)
+                } else if (found == null && shown != null && now - last > GONE_MS) _inApp.value = null
+            }
+        } catch (e: RuntimeException) { // Bluetooth switched off, permission taken away
+            if (e is CancellationException) throw e
+            Log.w(TAG, "The search did not start", e)
+        } finally {
+            searches = false
+            runCatching { scanner.stopScan(callback) }
+            // A pairing under way goes on without the page.
+            if (_inApp.value?.stage != Stage.CONNECTING) _inApp.value = null
+        }
     }
+
+    fun connect(context: Context) {
+        val shown = _inApp.value ?: return
+        if (shown.stage == Stage.CONNECTING) return
+        remember(context, shown.found.address)
+        _inApp.value = shown.copy(stage = Stage.CONNECTING)
+        scope.launch {
+            val (support, name) = check(context.applicationContext, shown.found.address)
+            // The app itself goes on with new earbuds it can work with.
+            val goesOn = testSupport?.invoke(shown.found.address) == null && (support == AppModel.Support.YES || support == AppModel.Support.READS_ONLY)
+            _inApp.value = if (goesOn) null else shown.copy(stage = Stage.RESULT, support = support, name = name)
+        }
+    }
+
+    fun dismiss(context: Context) {
+        _inApp.value?.let { declined += it.found.address; remember(context, it.found.address) }
+        _inApp.value = null
+    }
+
+    /** Title, explanation, and whether the Bluetooth settings help on (else FlyEQ itself). */
+    fun words(context: Context, support: AppModel.Support?, name: String?): Triple<String, String, Boolean> = when (support) {
+        AppModel.Support.YES -> Triple(context.getString(R.string.ne_yes, name), context.getString(R.string.ne_yes_detail), false)
+        AppModel.Support.READS_ONLY -> Triple(context.getString(R.string.ne_reads, name), context.getString(R.string.ne_reads_detail), false)
+        AppModel.Support.NO -> Triple(context.getString(R.string.ne_no), context.getString(R.string.ne_no_detail), false)
+        AppModel.Support.OTHERS_CONNECTED -> Triple(context.getString(R.string.ne_others), context.getString(R.string.ne_others_detail), false)
+        AppModel.Support.NOT_CONNECTED -> Triple(context.getString(R.string.ne_paired), context.getString(R.string.ne_paired_detail), true)
+        null -> Triple(context.getString(R.string.ne_failed), context.getString(R.string.ne_failed_detail), true)
+    }
+
+    // ---- In the background, together with the battery pop-up
 
     private val busy = Mutex()
     @Volatile private var listenedAt = 0L
@@ -76,7 +157,7 @@ object NearbyEarbuds {
 
     /** The Bluetooth chip heard short signals of earbuds that no profile knows. */
     suspend fun heard(context: Context, first: List<ScanResult>) {
-        if (!enabled(context).value || !BatteryPopups.allowed(context)) return
+        if (searches || !BatteryPopups.enabled(context).value || !BatteryPopups.allowed(context)) return
         val early = first.mapNotNull(::heard)
         // Not even one near enough: not worth a closer look.
         if (early.none { it.rssi >= Introduction.MIN_RSSI && !isKnown(context, it.signal.address!!) }) return
@@ -94,13 +175,19 @@ object NearbyEarbuds {
     private fun heard(r: ScanResult) = BatteryPopups.signal(r)?.takeIf { it.address != null }?.let { BatteryPopup.Heard(r.device.address, r.rssi, it) }
 
     private fun isKnown(context: Context, address: String): Boolean =
-        BatteryPopups.isOwn(context, address) || Introduction.wasOffered(BatteryPopups.prefs(context).getString(KEY_OFFERED, null), address, System.currentTimeMillis()) ||
-            adapter(context)?.bondedDevices.orEmpty().any { it.address.equals(address, ignoreCase = true) }
+        isPaired(context, address) || Introduction.wasOffered(BatteryPopups.prefs(context).getString(KEY_OFFERED, null), address, System.currentTimeMillis())
+
+    private fun remember(context: Context, address: String) = BatteryPopups.prefs(context).let {
+        it.edit().putString(KEY_OFFERED, Introduction.offered(it.getString(KEY_OFFERED, null), address, System.currentTimeMillis())).apply()
+    }
+
+    private fun isPaired(context: Context, address: String): Boolean =
+        BatteryPopups.isOwn(context, address) || adapter(context)?.bondedDevices.orEmpty().any { it.address.equals(address, ignoreCase = true) }
 
     private fun adapter(context: Context) = context.getSystemService(BluetoothManager::class.java)?.adapter
 
     /** The debug build's tester sends the same earbuds again and again. */
-    internal fun forget(context: Context) { BatteryPopups.prefs(context).edit().remove(KEY_OFFERED).apply(); listenedAt = 0 }
+    internal fun forget(context: Context) { BatteryPopups.prefs(context).edit().remove(KEY_OFFERED).apply(); listenedAt = 0; declined.clear() }
 
     private suspend fun listen(context: Context, early: List<BatteryPopup.Heard>): Introduction.Found? {
         val scanner = BatteryPopups.scanner(context) ?: return null
@@ -124,7 +211,7 @@ object NearbyEarbuds {
 
     private suspend fun offer(outer: Context, found: Introduction.Found): Boolean {
         val context = outer.inAppLanguage()
-        BatteryPopups.prefs(context).edit().putString(KEY_OFFERED, Introduction.offered(BatteryPopups.prefs(context).getString(KEY_OFFERED, null), found.address, System.currentTimeMillis())).apply()
+        remember(context, found.address)
         val title = context.getString(if (found.headphones) R.string.ne_title_max else R.string.ne_title)
         val detail = found.model?.let { context.getString(R.string.ne_detail, it) } ?: context.getString(R.string.ne_detail_unknown)
         val pair = BudsActionService.intent(context, BudsActionService.ACTION_PAIR).putExtra(BudsActionService.EXTRA_ADDRESS, found.address)
@@ -140,32 +227,29 @@ object NearbyEarbuds {
         val context = outer.inAppLanguage()
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
         val test = testSupport?.invoke(address)
-        val (support, name) = when {
+        val (support, name) = check(context, address)
+        // The open app shows the new earbuds by itself.
+        if (support == AppModel.Support.YES && BatteryPopups.appVisible && test == null) return
+        val (title, detail, bluetooth) = words(context, support, name)
+        val opens = if (bluetooth) Intent(Settings.ACTION_BLUETOOTH_SETTINGS) else Intent(context, MainActivity::class.java)
+        opens.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (BatteryPopups.notifies(context)) notify(context, title, detail, opens, null)
+        else card(outer, title, detail, null, false, context.getString(if (bluetooth) R.string.ne_bluetooth else R.string.ne_open)) { runCatching { outer.startActivity(opens) } }
+    }
+
+    /** Null: not paired. */
+    private suspend fun check(context: Context, address: String): Pair<AppModel.Support?, String?> {
+        val test = testSupport?.invoke(address)
+        return when {
             test != null -> { delay(3_000); test }
             !bond(context, address) -> null to null
             else -> context.flyEQ.checkSupport(address, 45_000)
-        }
-        Log.i(TAG, "New earbuds: ${support ?: "not paired"}")
-        // The open app shows the new earbuds by itself.
-        if (support == AppModel.Support.YES && BatteryPopups.appVisible && test == null) return
-        val app = Intent(context, MainActivity::class.java)
-        val bluetooth = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-        val (title, detail, opens) = when (support) {
-            AppModel.Support.YES -> Triple(context.getString(R.string.ne_yes, name), context.getString(R.string.ne_yes_detail), app)
-            AppModel.Support.READS_ONLY -> Triple(context.getString(R.string.ne_reads, name), context.getString(R.string.ne_reads_detail), app)
-            AppModel.Support.NO -> Triple(context.getString(R.string.ne_no), context.getString(R.string.ne_no_detail), app)
-            AppModel.Support.OTHERS_CONNECTED -> Triple(context.getString(R.string.ne_others), context.getString(R.string.ne_others_detail), app)
-            AppModel.Support.NOT_CONNECTED -> Triple(context.getString(R.string.ne_paired), context.getString(R.string.ne_paired_detail), bluetooth)
-            null -> Triple(context.getString(R.string.ne_failed), context.getString(R.string.ne_failed_detail), bluetooth)
-        }
-        opens.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (BatteryPopups.notifies(context)) notify(context, title, detail, opens, null)
-        else card(outer, title, detail, null, false, context.getString(if (opens === app) R.string.ne_open else R.string.ne_bluetooth)) { runCatching { outer.startActivity(opens) } }
+        }.also { Log.i(TAG, "New earbuds: ${it.first ?: "not paired"}") }
     }
 
     /** Android's own pairing, with its own question. True once they are paired. */
     private suspend fun bond(context: Context, address: String): Boolean {
-        val adapter = adapter(context)?.takeIf { it.isEnabled && BatteryPopups.allowed(context) } ?: return false
+        val adapter = adapter(context)?.takeIf { it.isEnabled && canSearch(context) } ?: return false
         val device = adapter.getRemoteDevice(address)
         if (device.bondState == BluetoothDevice.BOND_BONDED) return true
         val result = CompletableDeferred<Boolean>()
@@ -199,7 +283,7 @@ object NearbyEarbuds {
 
     private fun notify(context: Context, title: String, text: String, opens: Intent?, visibleMs: Long?, action: NotificationCompat.Action? = null) {
         val manager = NotificationManagerCompat.from(context)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.ne_switch), NotificationManager.IMPORTANCE_HIGH).apply {
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.ne_title_max), NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(null, null)
             enableVibration(false)
             setShowBadge(false)

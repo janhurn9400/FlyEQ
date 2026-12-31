@@ -1108,7 +1108,7 @@
     <string name="bf_suggest_d">The Max V3 TB holds back loud bass and pulls the whole song down with it. FlyEQ has a fix for that. It is experimental and riskier than other settings, because it changes the headphones themselves.</string>
     <string name="not_now">Not Now</string>
     <string name="show_settings">Show Settings</string>
-    <string name="no_earbuds_detail">Take them out of the case and connect them in the Bluetooth settings. FlyEQ recognises them by itself.</string>
+    <string name="no_earbuds_detail">Put them in pairing mode next to the phone, or connect them in the Bluetooth settings. FlyEQ recognises them by itself.</string>
     <string name="all_0db">All to 0 dB</string>
     <string name="gallery_all">All Earbuds</string>
     <string name="gallery_filter">Filter</string>
@@ -1128,8 +1128,8 @@
     <string name="model_hint">Turn it with two fingers. Pull it away with one to put it back.</string>
     <string name="model_close">Put Back</string>
     <string name="po_title">Do you like this pop-up?</string>
-    <string name="po_detail">It shows your battery when you open the case. Android asks for permission to find nearby devices and to send notifications. It does not work with every model.</string>
-    <string name="po_detail_max">It shows your battery when you take the headphones out of the case. Android asks for permission to find nearby devices and to send notifications. It does not work with every model.</string>
+    <string name="po_detail">It shows your battery when you open the case. It also comes when new earbuds are nearby. Android asks for permission to find nearby devices and to send notifications. It does not work with every model.</string>
+    <string name="po_detail_max">It shows your battery when you take the headphones out of the case. It also comes when new earbuds are nearby. Android asks for permission to find nearby devices and to send notifications. It does not work with every model.</string>
     <string name="po_on">Turn On</string>
     <string name="po_customize">Customize</string>
     <string name="po_example">Example values</string>
@@ -1162,12 +1162,13 @@
     <string name="pc_log">Show Signals</string>
     <string name="pc_log_hide">Hide Signals</string>
     <string name="pc_log_detail">Only signals of this kind of earbuds nearby. Addresses are masked, also when you share.</string>
-    <string name="ne_switch">New Earbuds Nearby</string>
-    <string name="ne_switch_detail">When earbuds in pairing mode are right next to the phone, a card offers to connect them. FlyEQ then checks whether it supports them. Works without having added them first, also while the app is closed.</string>
     <string name="ne_title">New Earbuds Nearby</string>
     <string name="ne_title_max">New Headphones Nearby</string>
     <string name="ne_detail">They introduce themselves as %1$s. Once they are connected, FlyEQ checks whether it supports them.</string>
     <string name="ne_detail_unknown">Once they are connected, FlyEQ checks whether it supports them.</string>
+    <string name="setup_connect_detail">Put them in pairing mode next to the phone and FlyEQ finds them. Or connect them in the Bluetooth settings. The Flycc app must not be open at the same time.</string>
+    <string name="ne_connecting">Connecting …</string>
+    <string name="ne_connecting_detail">Android may ask whether to pair them. Then FlyEQ checks whether it supports them.</string>
     <string name="ne_connect">Connect</string>
     <string name="ne_open">Open FlyEQ</string>
     <string name="ne_bluetooth">Bluetooth Settings</string>
@@ -1184,7 +1185,7 @@
     <string name="ne_failed">Not paired</string>
     <string name="ne_failed_detail">Are they still in pairing mode? Tap to try it in the Bluetooth settings.</string>
     <string name="popup_title">Battery Pop-up</string>
-    <string name="popup_detail">Shows the battery when you open the case of your earbuds, or take your headphones out of theirs. FlyEQ listens in the background for the earbuds you added and changes nothing on them unless you do it on the card. Once connected, the card briefly reads their noise mode and EQ.</string>
+    <string name="popup_detail">Shows the battery when you open the case of your earbuds, or take your headphones out of theirs, and offers to connect new ones in pairing mode next to the phone. FlyEQ listens in the background and changes nothing on your earbuds unless you do it on the card. Once connected, the card briefly reads their noise mode and EQ.</string>
     <string name="popup_refused">Allow nearby devices and notifications for FlyEQ, then switch it on again.</string>
     <string name="popup_level">%1$d %%</string>
     <string name="popup_level_charging">%1$d %%, charging</string>
