@@ -66,7 +66,7 @@ base and a lid of its own (`tools/buds-models/opencase.h`), with the same outsid
 - **Way.** Every part is a soft spring of its own and starts while the one before it still runs out. The case comes up
   from below, upright, and turns its front to the viewer on the way, the lid swings open as that runs out, the case leans towards
   the viewer and sinks out of the picture, the earbuds slide out along their leaning wells, each turn around their own axis until
-  the outer side faces the viewer, and become a drawing again. Only this scene has a real perspective (`closeness`): what comes closer gets larger.
+  the outer side faces the viewer with the stems inside, move together, and become a drawing again. Only this scene has a real perspective (`closeness`): what comes closer gets larger.
 
 ## The soft case and its guide
 

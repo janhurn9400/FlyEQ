@@ -11,7 +11,7 @@ import kotlin.math.exp
  * ever stands still and waits. The case comes up from below, upright, and turns its front to the viewer on the way; the lid swings
  * open as that runs out, the case leans towards the viewer, who looks into its wells, and sinks out of the
  * picture; the earbuds slide out along their leaning wells and, once clear, each turn around
- * their own axis to the middle, past their inner side, until the outer one faces the viewer.
+ * their own axis past their inner side until the outer one faces the viewer, stems inside, and move together.
  * Nothing is hidden: the case is hollow and the earbuds sit in it at their true size; that nothing touches on the way was checked
  * with the meshes. [light]: 0 drawn, 1 lit.
  */
@@ -41,9 +41,9 @@ internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, overrid
         val free = soft(now - FREE, 2f)
         val held = 1 - free
         val spun = soft(now - FREE - 0.1f, 1.75f)
-        val yaw = s.yaw - (s.yaw + 215) * spun
-        // The stems of the Pro 3 come close to each other halfway: they make room.
-        val apart = 70 + (if (buds == EarbudShape.PRO_3) 80 * spun * (1 - spun) else 0f)
+        val yaw = s.yaw + (s.last - s.yaw) * spun
+        // They make room for each other while they turn and move together at the end.
+        val apart = s.apart + s.room * spun * (1 - spun)
         val size = s.size * (1 + 0.3f * free)
         for (side in listOf(1f, -1f)) {
             val turned = listOf(turn(nod * held, 1f, 0f, 0f), turn(round * held, 0f, 1f, 0f), turn(s.pitch * held, 1f, 0f, 0f), turn(s.roll * side * held, 0f, 0f, 1f), turn(yaw * side, 0f, 1f, 0f))
@@ -69,7 +69,9 @@ internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, overrid
      * How the left earbud sits in the closed case: degrees, its true size next to the case, its middle in its own mesh and in the
      * case, and the axis of the lid. The same numbers as in tools/buds-models/opencase.h, which cuts the wells after them (there without the 9 the Pro 3 mesh is moved out).
      */
-    private class Seat(val yaw: Float, val pitch: Float, val roll: Float, val size: Float, val middle: FloatArray, val at: FloatArray, val hinge: FloatArray)
+    private class Seat(val yaw: Float, val pitch: Float, val roll: Float, val size: Float, val middle: FloatArray, val at: FloatArray, val hinge: FloatArray,
+        /** Where they end: turned this far, this far from the middle; and the room they make while they turn. */
+        val last: Float, val apart: Float, val room: Float)
 
     companion object {
         /** How long the whole of it takes. */
@@ -80,9 +82,9 @@ internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, overrid
         private const val FREE = 1.35f
         /** The height the picture looks at; the closed case stands a little below it, the earbuds end there. */
         private const val MIDDLE = -34f
-        private val PRO_2 = Seat(41f, 29.1f, -3.7f, 0.8202f, floatArrayOf(-65.25f, -0.89f, 42.04f), floatArrayOf(-64.2f, -14.2f, 8.8f), floatArrayOf(0f, -42.28f, -40.81f))
-        private val PRO_3 = Seat(42f, 15.4f, -9.9f, 0.8207f, floatArrayOf(-61.39f, -1.06f, 47.17f), floatArrayOf(-56.7f, -18.9f, 5.1f), floatArrayOf(0f, -44.77f, -41.1f))
-        private val OPEN = Seat(59f, -1.1f, -10.3f, 0.8218f, floatArrayOf(-49.77f, 0.05f, 26.52f), floatArrayOf(-45.6f, -19.6f, -6.2f), floatArrayOf(0f, -43.27f, -39.54f))
+        private val PRO_2 = Seat(41f, 29.1f, -3.7f, 0.8202f, floatArrayOf(-65.25f, -0.89f, 42.04f), floatArrayOf(-64.2f, -14.2f, 8.8f), floatArrayOf(0f, -42.28f, -40.81f), -177f, 64f, 80f)
+        private val PRO_3 = Seat(42f, 15.4f, -9.9f, 0.8207f, floatArrayOf(-61.39f, -1.06f, 47.17f), floatArrayOf(-56.7f, -18.9f, 5.1f), floatArrayOf(0f, -44.77f, -41.1f), -187f, 64f, 110f)
+        private val OPEN = Seat(59f, -1.1f, -10.3f, 0.8218f, floatArrayOf(-49.77f, 0.05f, 26.52f), floatArrayOf(-45.6f, -19.6f, -6.2f), floatArrayOf(0f, -43.27f, -39.54f), -181f, 53f, 80f)
         private fun seat(b: EarbudShape) = when (b) { EarbudShape.PRO_2 -> PRO_2; EarbudShape.PRO_3 -> PRO_3; EarbudShape.OPEN -> OPEN }
     }
 }
