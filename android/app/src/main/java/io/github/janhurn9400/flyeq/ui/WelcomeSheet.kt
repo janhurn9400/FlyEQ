@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.janhurn9400.flyeq.AppModel
 import io.github.janhurn9400.flyeq.R
+import io.github.janhurn9400.flyeq.popup.BatteryPopups
 import io.github.janhurn9400.flyeq.race.EarbudShape
 import io.github.janhurn9400.flyeq.race.HeadsetColor
 import io.github.janhurn9400.flyeq.ui.model.BudsCaseScene
@@ -59,9 +61,11 @@ import kotlinx.coroutines.delay
 /**
  * Earbuds FlyEQ sees for the first time, once: they come out of their case, with the name above
  * them. "Not Now" leaves the card on the overview. A pair that may be a known one gets only that card, it asks first.
+ * Once added, the same sheet goes on to the battery pop-up ([PopupOffer]), unless that is in use or was declined before;
+ * [onOpen] leads from there to a page of the settings.
  */
 @Composable
-fun WelcomeSheet(model: AppModel) {
+fun WelcomeSheet(model: AppModel, onOpen: (String) -> Unit) {
     val new by model.newEarbuds.collectAsStateWithLifecycle()
     var shown by remember { mutableStateOf<AppModel.NewEarbuds?>(null) }
     LaunchedEffect(new) { new?.let { if (it.suggestion == null && !model.wasWelcomed(it)) shown = it } }
@@ -69,15 +73,26 @@ fun WelcomeSheet(model: AppModel) {
     key(n.linkID) {
         var name by rememberSaveable { mutableStateOf(model.suggestedName(n)) }
         var add by remember { mutableStateOf(false) }
+        var offers by remember { mutableStateOf(false) }
+        var page by remember { mutableStateOf<String?>(null) }
+        val context = LocalContext.current
+        // Only the ones on the sheet: others may have connected in the meantime.
+        fun added() { if (model.newEarbuds.value?.linkID == n.linkID) model.addNewEarbuds(name) }
         TaskSheet({
             model.setWelcomed(n)
             shown = null
-            // Only the ones on the sheet: others may have connected while it closed.
-            if (add && model.newEarbuds.value?.linkID == n.linkID) model.addNewEarbuds(name)
+            if (add) added()
+            page?.let(onOpen)
         }) { _, close ->
             // Gone again, or added elsewhere.
-            LaunchedEffect(new?.linkID) { if (new?.linkID != n.linkID) close() }
-            Welcome(model, n, name, { name = it }, { add = true; close() }, close)
+            LaunchedEffect(new?.linkID) { if (!offers && new?.linkID != n.linkID) close() }
+            val motion = MaterialTheme.motionScheme
+            AnimatedContent(offers, transitionSpec = { fadeThrough(motion) }, label = "offer", contentAlignment = Alignment.BottomCenter) { on ->
+                if (on) PopupOffer(model, onCustomize = { page = "settings:POPUP"; close() }, close)
+                else Welcome(model, n, name, { name = it }, {
+                    if (BatteryPopups.wantsOffer(context)) { offers = true; added() } else { add = true; close() }
+                }, close)
+            }
         }
     }
 }

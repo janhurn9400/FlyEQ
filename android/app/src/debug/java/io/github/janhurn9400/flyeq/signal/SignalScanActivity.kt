@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import io.github.janhurn9400.flyeq.popup.Entry
+import io.github.janhurn9400.flyeq.popup.SignalScan
 import io.github.janhurn9400.flyeq.ui.ActionGroup
 import io.github.janhurn9400.flyeq.ui.BackTopBar
 import io.github.janhurn9400.flyeq.ui.Button

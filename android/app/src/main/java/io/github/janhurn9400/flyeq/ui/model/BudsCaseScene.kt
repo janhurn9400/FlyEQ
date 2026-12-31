@@ -13,21 +13,23 @@ import kotlin.math.exp
  * picture; the earbuds slide out along their leaning wells and, once clear, each turn around
  * their own axis past their inner side until the outer one faces the viewer, stems inside, and move together.
  * Nothing is hidden: the case is hollow and the earbuds sit in it at their true size; that nothing touches on the way was checked
- * with the meshes. [light]: 0 drawn, 1 lit.
+ * with the meshes. [light]: 0 drawn, 1 lit. [stays]: only the lid moves, the earbuds stay in the case ([LID_OPEN] is as far as that goes).
+ * [arrived]: the case stands in its place from the start, for playing it backwards.
  */
-internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, override val light: Float = 1f) : Scene {
-    override val frame get() = 350 - 25 * soft(way * SECONDS - OPENS - FREE, 2f)
+internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, override val light: Float = 1f, val stays: Boolean = false, val arrived: Boolean = false) : Scene {
+    override val frame get() = if (stays) 350f else 350 - 25 * soft(way * SECONDS - OPENS - FREE, 2f)
     override val closeness get() = 1 / 700f
 
     override fun pieces(): List<ModelPiece> {
         val s = seat(buds)
-        val case = BudsModel(BudsModel.Shape.CASE, buds)
         val now = way * SECONDS - OPENS
+        // Its light comes on as the lid lifts and stays on.
+        val case = BudsModel(BudsModel.Shape.CASE, buds, lamp = soft(now - 0.15f, 9f))
         // Upright until it has turned; only then it leans, so that one looks into the wells.
         val nod = -26 * soft(now - 0.35f, 1.7f)
-        val sunk = 440 * soft(now - 0.75f, 1.55f)
-        val away = 1 - soft(way * SECONDS, 2.4f)
-        val round = 180 * (1 - soft(way * SECONDS, 2.8f))
+        val sunk = if (stays) 0f else 440 * soft(now - 0.75f, 1.55f)
+        val away = if (arrived) 0f else 1 - soft(way * SECONDS, 2.4f)
+        val round = if (arrived) 0f else 180 * (1 - soft(way * SECONDS, 2.8f))
         val fall = floatArrayOf(0f, sunk + 330 * away, -0.12f * sunk)
         val own = times(turn(nod, 1f, 0f, 0f), turn(round, 0f, 1f, 0f))
         val lid = turn(118 * soft(now, 2.7f), 1f, 0f, 0f)
@@ -38,9 +40,9 @@ internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, overrid
 
         // As far along the well as the case sinks: the earbuds keep their height.
         val up = sunk / cos(nod * PI.toFloat() / 180)
-        val free = soft(now - FREE, 2f)
+        val free = if (stays) 0f else soft(now - FREE, 2f)
         val held = 1 - free
-        val spun = soft(now - FREE - 0.1f, 1.75f)
+        val spun = if (stays) 0f else soft(now - FREE - 0.1f, 1.75f)
         val yaw = s.yaw + (s.last - s.yaw) * spun
         // They make room for each other while they turn and move together at the end.
         val apart = s.apart + s.room * spun * (1 - spun)
@@ -76,6 +78,9 @@ internal data class BudsCaseScene(val buds: EarbudShape, val way: Float, overrid
     companion object {
         /** How long the whole of it takes. */
         const val SECONDS = 7.6f
+        /** [way] where the case stands closed and upright, and where its lid has come to rest. */
+        const val CLOSED = 0.255f
+        const val LID_OPEN = 0.72f
         /** When the lid begins to open, in seconds. */
         private const val OPENS = 1.95f
         /** When the earbuds are clear of the case and move on their own, in seconds after that. */

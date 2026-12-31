@@ -1173,6 +1173,7 @@ class AppModel(private val app: Application) {
      * only one ever picked.
      */
     fun myModel(): String? {
+        if (isDemo) DemoMode.model?.let { return it }
         val picked = _cloneModels.value
         val shown = _showsConnected.value
         val chip = if (shown) buds.value.chip?.name else currentProfile()?.chip ?: buds.value.chip?.name
@@ -2521,12 +2522,13 @@ class AppModel(private val app: Application) {
                 updateShown()
                 val candidates = CloneModels.candidates(chip)
                 val new = NewEarbuds(linkID, name, chip, s.chip?.shortName,
-                    detectedModel() ?: candidates.singleOrNull(), suggestion = null)
+                    DemoMode.model?.let(CloneModels::model) ?: detectedModel() ?: candidates.singleOrNull(), suggestion = null)
                 // Earbuds the phone forgot and paired again get a new address only rarely on Android, but a pair
                 // with the same name is suggested all the same; only one it may be assigned to, so "Yes" works.
                 val fitting = profilesFor(new)
                 val suggestion = (match as? ProfileMatch.Ask)?.id?.takeIf { id -> fitting.any { it.id == id } } ?: fitting.firstOrNull()?.id
-                _newEarbuds.value = new.copy(suggestion = suggestion)
+                // The test of adding earbuds always shows the sheet for new ones.
+                _newEarbuds.value = new.copy(suggestion = suggestion.takeIf { DemoMode.signals == null })
             }
         }
     }
@@ -2741,6 +2743,9 @@ object DemoMode {
     var lostReads = 0
     /** Debug: the demo buds are Max V3 TB headphones (`--ez demoMax true`). */
     var max = false
+    /** Debug: the model new demo earbuds are taken for (`--es demoModel tb-pro3-v7`), and what their signal check hears (`--es demoSignals opens|connects|nothing`). */
+    var model: String? = null
+    var signals: String? = null
     /** Debug: BES2600 earbuds (`--ez demoBES true`); `demoBESForeign`: they hold an EQ from another app. */
     var bes = false
     var besForeign = false

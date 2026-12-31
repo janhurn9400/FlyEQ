@@ -41,7 +41,8 @@ struct BudsModel: Hashable {
         let t = color.tones
         // The soft case: outside, seams, lines, lining. The suede inside is darker.
         if part == .smartCase { return [rgb(t.band), rgb(t.band) * 0.84, rgb(t.opening)] + Array(repeating: rgb(t.net) * [0.87, 0.85, 0.83], count: 6) }
-        return [0xEEF0F5, 0xEEF0F5, 0x3C3C3F, 0xB3B4B8, open ? 0x6ED985 : 0x1FDB3B, t.cup, t.cushion, t.band, t.net].map(rgb)
+        // The case's light is off: here it always stands closed. Android lights it green when the lid opens (`lamp`).
+        return [0xEEF0F5, 0xEEF0F5, 0x3C3C3F, 0xB3B4B8, 0xB9BBC1, t.cup, t.cushion, t.band, t.net].map(rgb)
     }
     var opening: SIMD3<Float> { rgb(color.tones.opening) }
 }

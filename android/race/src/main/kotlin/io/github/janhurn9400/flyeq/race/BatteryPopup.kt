@@ -37,10 +37,11 @@ object BatteryPopup {
     fun owner(address: String?, profiles: List<DeviceProfile>): DeviceProfile? =
         address?.let { a -> profiles.firstOrNull { "bt:" + a.lowercase() in it.linkIDs.map(String::lowercase) } }
 
-    /** The battery a signal carries, null when it says nothing trustworthy. */
-    fun batteries(s: ProximitySignal): ProximitySignal.Batteries? {
+    /** The battery a signal carries, null when it says nothing trustworthy. [field]: what [SignalCheck] found out about this pair. */
+    fun batteries(s: ProximitySignal, field: SignalCheck.Field? = null): ProximitySignal.Batteries? {
         // Headphones never update the 10 % steps (docs/protocol.md → "Pop-up signal").
-        val b = s.open ?: s.standard?.takeIf { !s.isHeadphones } ?: return null
+        val coarse = s.standard?.takeIf { !s.isHeadphones }
+        val b = (if (field == SignalCheck.Field.COARSE) coarse ?: s.open else s.open ?: coarse) ?: return null
         // A case that is not there or does not know its battery reports 0.
         val case = b.case?.takeIf { (it.percent ?: 0) > 0 }
         val shown = b.copy(headphones = b.headphones?.known(), left = b.left?.known(), right = b.right?.known(), case = case)
@@ -56,12 +57,12 @@ object BatteryPopup {
      * null if unknown. Null when nothing fits, or when two senders say different things: better no pop-up than
      * somebody else's battery.
      */
-    fun reading(heard: List<Heard>, headphones: Boolean?): ProximitySignal.Batteries? {
+    fun reading(heard: List<Heard>, headphones: Boolean?, field: SignalCheck.Field? = null): ProximitySignal.Batteries? {
         val latest = LinkedHashMap<String, ProximitySignal.Batteries>()
         for (h in heard) {
             if (h.signal.form != ProximitySignal.Form.STATUS || h.rssi < MIN_RSSI) continue
             if (headphones != null && h.signal.isHeadphones != headphones) continue
-            latest[h.sender] = batteries(h.signal) ?: continue
+            latest[h.sender] = batteries(h.signal, field) ?: continue
         }
         return latest.values.distinct().singleOrNull()
     }

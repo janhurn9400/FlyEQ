@@ -162,7 +162,7 @@ fun SetupScreen(model: AppModel, onRequestPermission: () -> Unit, onDone: (task:
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                             when (s) {
                                 Step.WELCOME -> Welcome(introPlayed)
-                                Step.EARBUDS -> Earbuds(model, connection, connected, onRequestPermission)
+                                Step.EARBUDS -> Earbuds(model, connection, connected, onRequestPermission) { onDone("page:$it") }
                                 Step.PERSONALIZE -> Personalize(onDone)
                             }
                         }
@@ -223,8 +223,8 @@ private fun Welcome(introPlayed: Boolean) {
 }
 
 @Composable
-private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPermission: () -> Unit) {
-    WelcomeSheet(model)
+private fun Earbuds(model: AppModel, c: Connection, buds: BudsState, onRequestPermission: () -> Unit, onOpen: (String) -> Unit) {
+    WelcomeSheet(model, onOpen)
     val ready = c is Connection.Ready
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 460.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {

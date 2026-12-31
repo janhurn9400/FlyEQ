@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds only, each with its own icon in the launcher: the page that shows the pop-up signals of earbuds nearby, and the floating pop-up tester. -->
+<!-- Debug builds only, each with its own icon in the launcher: the page that shows the pop-up signals of earbuds nearby, the floating pop-up tester, and the test of adding earbuds. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application>
         <activity
@@ -23,6 +23,20 @@
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.tester"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            tools:ignore="HardcodedText">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".signal.AddTestActivity"
+            android:exported="true"
+            android:label="FlyEQ Add Test"
+            android:launchMode="singleTask"
+            android:process=":addtest"
+            android:taskAffinity="${applicationId}.addtest"
+            android:theme="@style/Theme.FlyEQ"
             tools:ignore="HardcodedText">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

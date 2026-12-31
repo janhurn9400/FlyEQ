@@ -1,4 +1,4 @@
-package io.github.janhurn9400.flyeq.signal
+package io.github.janhurn9400.flyeq.popup
 
 import android.annotation.SuppressLint
 import android.app.Application
@@ -20,10 +20,16 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import io.github.janhurn9400.flyeq.BuildConfig
+import io.github.janhurn9400.flyeq.DemoMode
+import io.github.janhurn9400.flyeq.race.BatteryPopup
 import io.github.janhurn9400.flyeq.race.ProximitySignal
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** One line of the capture: a signal (repeats counted), a mark set by hand, or a connection coming and going. */
 data class Entry(
@@ -32,7 +38,10 @@ data class Entry(
     val count: Int = 1, val strongest: Int = 0,
 )
 
-/** Listens for pop-up signals and writes down what came when. Receives only: no connection, nothing sent to earbuds. */
+/**
+ * Listens for pop-up signals and writes down what came when. Receives only: no connection, nothing sent to earbuds. Behind the
+ * signal check of the battery pop-up (its log is for people who want to look closer) and the debug build's "FlyEQ Signals".
+ */
 @SuppressLint("MissingPermission") // The page asks before it starts.
 class SignalScan(private val app: Application) : AndroidViewModel(app) {
     /** Oldest first. */
@@ -40,6 +49,9 @@ class SignalScan(private val app: Application) : AndroidViewModel(app) {
     var running by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
+    /** Every close signal since the last mark, for [io.github.janhurn9400.flyeq.race.SignalCheck]. */
+    val sinceMark = ArrayList<BatteryPopup.Heard>()
+    private var demo: Job? = null
     /** Somebody else's earbuds in the next room stay out of the capture. */
     var closeOnly by mutableStateOf(true)
     /** The background search of the later pop-up depends on it, so it is on; off shows whether it hides signals. */
@@ -67,6 +79,7 @@ class SignalScan(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun start() {
+        if (BuildConfig.DEBUG && DemoMode.enabled) { running = true; mark("Listening (simulated)"); return }
         val scanner = adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner
         if (scanner == null) { error = "Bluetooth is off."; return }
         if (running) return
@@ -88,6 +101,7 @@ class SignalScan(private val app: Application) : AndroidViewModel(app) {
     fun stop() {
         if (!running) return
         running = false
+        demo?.cancel()
         runCatching { adapter?.bluetoothLeScanner?.stopScan(callback) }
         runCatching { app.unregisterReceiver(connections) }
         mark("Stopped")
@@ -104,13 +118,24 @@ class SignalScan(private val app: Application) : AndroidViewModel(app) {
         entries += Entry(entries.size, System.currentTimeMillis(), mark = text)
         // After a mark the same signal gets a line of its own, so it shows what was sent before and after.
         index.clear()
+        sinceMark.clear()
     }
 
-    fun clear() { entries.clear(); index.clear() }
+    /** Debug build without Bluetooth: made-up signals, as if the case had just been opened. */
+    fun simulate(signals: List<ByteArray>) {
+        demo?.cancel()
+        demo = MainScope().launch {
+            delay(2_500)
+            while (running) { signals.forEach { heard(it, "02:00:00:00:10:01", -48) }; delay(700) }
+        }
+    }
+
+    fun clear() { entries.clear(); index.clear(); sinceMark.clear() }
 
     fun heard(data: ByteArray?, sender: String, rssi: Int) {
         if (closeOnly && rssi < CLOSE) return
         val signal = ProximitySignal.parse(data) ?: return
+        sinceMark += BatteryPopup.Heard(sender, rssi, signal)
         val now = System.currentTimeMillis()
         val key = sender + signal.maskedHex() + signal.address
         val at = index[key]

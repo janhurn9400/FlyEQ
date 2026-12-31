@@ -29,8 +29,9 @@ import kotlinx.coroutines.flow.conflate
 /**
  * FlyEQ's own drawn 3D models of the earbuds, their case and the headphones. The shaders lie in
  * `assets/models`, the meshes in `shared/assets/models`, see `docs/models.md`. Units: the pair is about 280 wide.
+ * [lamp]: the case's status light, 0 off and grey as long as it is closed, 1 green once its lid is open.
  */
-data class BudsModel(val shape: Shape, val buds: EarbudShape = EarbudShape.PRO_2, val color: HeadsetColor = HeadsetColor.SILVER) {
+data class BudsModel(val shape: Shape, val buds: EarbudShape = EarbudShape.PRO_2, val color: HeadsetColor = HeadsetColor.SILVER, val lamp: Float = 0f) {
     enum class Shape { PAIR, LEFT, RIGHT, CASE, HEADPHONES, SMART_CASE }
 
     internal val mesh get() = when (shape) {
@@ -67,12 +68,14 @@ data class BudsModel(val shape: Shape, val buds: EarbudShape = EarbudShape.PRO_2
         // The soft case: outside, seams, lines, lining. The suede inside is darker.
         if (shape == Shape.SMART_CASE) (rgb(t.band) + rgb(t.band).map { it * 0.84f } + rgb(t.opening) +
             List(6) { rgb(t.net).zip(listOf(0.87f, 0.85f, 0.83f)) { c, k -> c * k } }.flatten()).toFloatArray()
-        else listOf(WHITE, WHITE, 0x3C3C3F, 0xB3B4B8, if (open) 0x6ED985 else 0x1FDB3B, t.cup, t.cushion, t.band, t.net).flatMap(::rgb).toFloatArray()
+        else (listOf(WHITE, WHITE, 0x3C3C3F, 0xB3B4B8).flatMap(::rgb) + rgb(LAMP_OFF).zip(rgb(if (open) 0x6ED985 else 0x1FDB3B)) { off, on -> off + (on - off) * lamp } +
+            listOf(t.cup, t.cushion, t.band, t.net).flatMap(::rgb)).toFloatArray()
     }
     internal val deep get() = rgb(color.tones.opening).toFloatArray()
 }
 
 private const val WHITE = 0xEEF0F5
+private const val LAMP_OFF = 0xB9BBC1
 private fun rgb(c: Int) = listOf(c shr 16 and 255, c shr 8 and 255, c and 255).map { it / 255f }
 
 private class Tones(val cup: Int, val cushion: Int, val opening: Int, val band: Int, val net: Int)

@@ -23,6 +23,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.janhurn9400.flyeq.BatteryLog
 import io.github.janhurn9400.flyeq.BuildConfig
+import io.github.janhurn9400.flyeq.DemoMode
 import io.github.janhurn9400.flyeq.MainActivity
 import io.github.janhurn9400.flyeq.ProfileStore
 import io.github.janhurn9400.flyeq.R
@@ -37,6 +38,7 @@ import io.github.janhurn9400.flyeq.race.Level
 import io.github.janhurn9400.flyeq.race.NoiseControl
 import io.github.janhurn9400.flyeq.race.PopupLayout
 import io.github.janhurn9400.flyeq.race.ProximitySignal
+import io.github.janhurn9400.flyeq.race.SignalCheck
 import io.github.janhurn9400.flyeq.ui.BatterySummary
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +78,7 @@ object BatteryPopups {
     private const val KEY_TEXT = "text"
     private const val KEY_TILES = "tiles"
     private const val KEY_DARK = "dark"
+    private const val KEY_OFFERED = "offered"
     /** How long the pop-up stays, to choose from, or anything in [OWN_SECONDS]. */
     val SECONDS = listOf(5, 10, 20)
     val OWN_SECONDS = 3..60
@@ -106,6 +109,25 @@ object BatteryPopups {
     @Synchronized
     fun enabled(context: Context): MutableStateFlow<Boolean> =
         state ?: MutableStateFlow(prefs(context).getBoolean(KEY_ON, false)).also { state = it }
+
+    /** Shown once after adding earbuds, to people who neither use the pop-up nor said no to it. */
+    fun wantsOffer(context: Context) = (BuildConfig.DEBUG && DemoMode.signals != null) || !enabled(context).value && !prefs(context).getBoolean(KEY_OFFERED, false)
+    fun setOffered(context: Context) = prefs(context).edit().putBoolean(KEY_OFFERED, true).apply()
+
+    /** The page opens with the card's editor on: "Customize" after adding earbuds. Used up by the page. */
+    @Volatile var editFirst = false
+
+    /** What listening once found out about a profile's signals, null before that. */
+    fun checked(context: Context, id: String): SignalCheck.Result? =
+        prefs(context).getString("check@$id", null)?.let { s -> SignalCheck.Result.entries.firstOrNull { it.name == s } }
+
+    fun setChecked(context: Context, id: String, finding: SignalCheck.Finding) = prefs(context).edit().putString("check@$id", finding.result.name).apply {
+        // Both fields agreeing says nothing new, so an earlier answer stays.
+        finding.field?.let { putString("field@$id", it.name) }
+    }.apply()
+
+    private fun field(context: Context, id: String): SignalCheck.Field? =
+        prefs(context).getString("field@$id", null)?.let { s -> SignalCheck.Field.entries.firstOrNull { it.name == s } }
 
     /** What the switch asks for. Location is never used. */
     val permissions: Array<String> = listOfNotNull(
@@ -228,7 +250,7 @@ object BatteryPopups {
         val (step, memory) = BatteryPopup.noticed(remembered(context, profile.id), System.currentTimeMillis())
         remember(context, profile.id, memory)
         if (step == BatteryPopup.Step.IGNORE) return Outcome.SEEN_BEFORE
-        val battery = short?.let(BatteryPopup::batteries) ?: listen(context, isHeadphones(context, profile))
+        val battery = short?.let { BatteryPopup.batteries(it) } ?: listen(context, isHeadphones(context, profile), field(context, profile.id))
         if (BuildConfig.DEBUG) Log.d(TAG, "noticed by ${if (short == null) "connection" else "signal"}, battery: $battery")
         if (battery == null) return Outcome.NO_BATTERY
         remember(context, profile.id, memory.copy(shown = true))
@@ -321,7 +343,7 @@ object BatteryPopups {
     }
 
     /** Listens a few seconds for the signal with the battery. */
-    private suspend fun listen(context: Context, headphones: Boolean?): ProximitySignal.Batteries? {
+    private suspend fun listen(context: Context, headphones: Boolean?, field: SignalCheck.Field?): ProximitySignal.Batteries? {
         val scanner = scanner(context) ?: return null
         val heard = CopyOnWriteArrayList<BatteryPopup.Heard>()
         val callback = object : ScanCallback() {
@@ -335,14 +357,14 @@ object BatteryPopups {
             val end = SystemClock.elapsedRealtime() + LISTEN_MS
             while (SystemClock.elapsedRealtime() < end) {
                 delay(200)
-                if (BatteryPopup.reading(heard, headphones) != null) { delay(SETTLE_MS); break }
+                if (BatteryPopup.reading(heard, headphones, field) != null) { delay(SETTLE_MS); break }
             }
         } catch (e: RuntimeException) { // Bluetooth switched off, permission taken away
             Log.w(TAG, "Listening failed", e)
         } finally {
             runCatching { scanner.stopScan(callback) }
         }
-        return BatteryPopup.reading(heard, headphones)
+        return BatteryPopup.reading(heard, headphones, field)
     }
 
     /** False when there was no way to show it. */

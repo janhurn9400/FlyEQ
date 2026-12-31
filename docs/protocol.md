@@ -998,6 +998,21 @@ shares everything as text with masked addresses.
   values first, switched off, and the card (app closed, touch beside it, pulled down, timed out, locked phone gets the
   notification instead). A Bluetooth restart ends the search until the app opens or the earbuds connect. **Never tried with real earbuds on a real phone.**
 
+- **Offered after adding earbuds** (`ui/PopupOffer.kt`, 2026-12-31): "Do you like this pop-up?" with the real card, once, unless it is on
+  or was declined. Turning it on goes on to the signal check, also under Settings › Battery Pop-up › Check Signals.
+- **Signal check** (`SignalCheck` in `android/race`): the earbuds go into the case, then only the lid is opened (headphones are taken out)
+  and FlyEQ listens for up to 20 s. Three outcomes: the short form named the pair's own address and there was a battery (comes when the
+  case opens); a battery without a name (comes once they connect); nothing usable. If the earbuds were connected just before, their
+  battery over RACE also tells which of the two battery fields is right; kept per profile only when exactly one of them fits, never for
+  headphones. Its log (closed until asked for) shows only these signals, addresses masked, and can be shared as text.
+- Tested on the emulator with made-up signals only ("FlyEQ Add Test" in the debug build).
+
+**Is the short form the pairing signal?** Probably, not proven. In the captures of 2026-12-28 it came once for 12 s in a row (49 times),
+which fits holding the noise button for pairing mode, and otherwise as single signals. If it comes in pairing mode only, the pop-up can
+never recognise a pair by opening the case and has to wait for the connection; the signal check will show that. It would also allow a
+card for earbuds nobody added yet ("new earbuds nearby, connect?"), since it names their address. It cannot say whether FlyEQ supports
+them: the model is the imitated one, the same on every chip, so the chip has to be read after connecting.
+
 **Open, needs real earbuds and a real phone:**
 
 - Does an Android phone receive both forms, also with the hardware filter (`07` as the first byte) and with

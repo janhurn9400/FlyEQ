@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         // Debug: `--es demoName "<name>"` names the demo buds and hides the "Demo" badge, for screenshots.
         if (BuildConfig.DEBUG) DemoMode.silent = intent.getBooleanExtra("demoSilent", false)
         if (BuildConfig.DEBUG) intent.getStringExtra("demoName")?.let { DemoMode.name = it; DemoMode.screenshots = true }
+        if (BuildConfig.DEBUG) { DemoMode.model = intent.getStringExtra("demoModel"); DemoMode.signals = intent.getStringExtra("demoSignals") }
         super.onCreate(savedInstanceState)
         // Debug: `--ez showSetup true` shows the first-launch setup again.
         val showSetup = !Setup.isDone(this) || (BuildConfig.DEBUG && intent.getBooleanExtra("showSetup", false))

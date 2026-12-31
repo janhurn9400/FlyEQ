@@ -35,12 +35,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -114,6 +116,7 @@ import io.github.janhurn9400.flyeq.race.PopupEntrance
 import io.github.janhurn9400.flyeq.race.PopupLayout
 import io.github.janhurn9400.flyeq.race.PopupLayout.Widget
 import io.github.janhurn9400.flyeq.race.ProximitySignal
+import io.github.janhurn9400.flyeq.race.SignalCheck
 import io.github.janhurn9400.flyeq.race.ProximitySignal.Level
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -237,6 +240,28 @@ private fun PopupPage(model: AppModel) {
                 colors = transparentItem(),
             ) { Text(stringResource(R.string.popup_overlay)) }
         }
+        val profile = current
+        if (on && allowed && profile != null) {
+            var checks by rememberSaveable { mutableStateOf(false) }
+            var result by remember(profile) { mutableStateOf(BatteryPopups.checked(context, profile)) }
+            Section(null) {
+                ListItem(
+                    onClick = { checks = true },
+                    leadingContent = { Icon(Icons.Rounded.Sensors, null) },
+                    supportingContent = {
+                        SwapText(stringResource(when (result) {
+                            SignalCheck.Result.OPENS -> R.string.pc_opens
+                            SignalCheck.Result.CONNECTS -> R.string.pc_connects
+                            SignalCheck.Result.NOTHING -> R.string.pc_nothing
+                            null -> R.string.pc_row_detail
+                        }), result, style = MaterialTheme.typography.bodyMedium)
+                    },
+                    trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                    colors = transparentItem(),
+                ) { Text(stringResource(R.string.pc_row)) }
+            }
+            if (checks) TaskSheet({ checks = false; result = BatteryPopups.checked(context, profile) }) { _, close -> PopupCheck(model, close) }
+        }
         Section(stringResource(R.string.popup_seconds)) {
             var own by rememberSaveable { mutableStateOf(look.seconds !in BatteryPopups.SECONDS) }
             Column(Modifier.padding(16.dp)) {
@@ -271,7 +296,7 @@ private fun PopupPage(model: AppModel) {
 
 /** The profile's own name, kind, colour, noise mode and EQ with made-up battery levels. */
 @Composable
-private fun sampleContent(model: AppModel): PopupContent {
+internal fun sampleContent(model: AppModel): PopupContent {
     val context = LocalContext.current
     val profiles by model.profiles.collectAsStateWithLifecycle()
     val current by model.currentProfileID.collectAsStateWithLifecycle()
@@ -300,7 +325,7 @@ private fun CardEditor(content: PopupContent, profile: String?, look: BatteryPop
     var before by remember { mutableStateOf<PopupLayout?>(null) }
     fun begin() { before = layout }
     // First the finished card; "Edit" turns it into the editor where it is.
-    var edit by rememberSaveable { mutableStateOf(false) }
+    var edit by rememberSaveable { mutableStateOf(BatteryPopups.editFirst.also { BatteryPopups.editFirst = false }) }
     // Comes up like the real one, once the page itself has arrived.
     var shown by remember { mutableStateOf(false) }
     // Comes up again with the new way in once that was changed.
