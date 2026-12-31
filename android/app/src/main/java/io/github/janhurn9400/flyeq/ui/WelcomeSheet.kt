@@ -114,7 +114,7 @@ private fun Welcome(model: AppModel, n: AppModel.NewEarbuds, name: String, onNam
         } else {
             val shape = EarbudShape.of(n.model)
             fun scene() = BudsCaseScene(shape, way.value, light())
-            ScenePicture(place.aspectRatio(1f).graphicsLayer { alpha = scene().shown }.fadesAtEdges { 0.12f }) { scene() }
+            ScenePicture(place.aspectRatio(1f).fadesAtEdges { 0.12f }) { scene() }
         }
         Text(stringResource(R.string.profile_new_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp).padding(bottom = 8.dp))

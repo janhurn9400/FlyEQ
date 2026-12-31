@@ -26,30 +26,35 @@ struct Seated{static constexpr double C=1.5;P3 a{-126,-100,-54};int X=88,Y=134,Z
  double operator()(double x,double y,double z)const{return at(g,x,y,z);}
  double at(const std::vector<float>&g,double x,double y,double z)const{double u=std::clamp((-std::fabs(x)-a.x)/C,1.,X-2.01),v=std::clamp((y-a.y)/C,1.,Y-2.01),w=std::clamp((z-a.z)/C,1.,Z-2.01);int i=u,j=v,k=w;u-=i;v-=j;w-=k;auto G=[&](int p,int q,int r){return double(g[((k+r)*Y+j+q)*X+i+p]);};auto L=[](double a,double b,double t){return a+(b-a)*t;};
   return L(L(L(G(0,0,0),G(1,0,0),u),L(G(0,1,0),G(1,1,0),u),v),L(L(G(0,0,1),G(1,0,1),u),L(G(0,1,1),G(1,1,1),u),v),w);}};
-static void opened(const CaseShape&s,const F&bud,const Seat&seat,const char*name){Box C(load(s.file));Seated sits(bud,seat);sits.lid(s.line-11.3,1.4-C.p[2]);const std::string own=std::string("w_")+(name+5);const Hollow well(own+"_base.txt"),bowl(own+"_lid.txt");const double L=s.line,HALF=.6,D=C.p[2];
- // The axis the lid turns around: in the back wall, above the line.
- const double AY=L-11.3,AZ=-D+1.4,LEAF=s.leaf,REACH=12.2;
+static void opened(const CaseShape&s,const F&bud,const Seat&seat,const char*name){Box C(load(s.file));Seated sits(bud,seat);sits.lid(s.line-s.pin[0],s.pin[1]-C.p[2]);const std::string own=std::string("w_")+(name+5);const Hollow well(own+"_base.txt"),bowl(own+"_lid.txt");const double L=s.line,HALF=.6,D=C.p[2];
+ // The pin the lid turns around, in the back wall, above the line; the metal's upper edge; how far the middle piece reaches around the pin, and the room it gets.
+ const double AY=L-s.pin[0],AZ=-D+s.pin[1],LEAF=s.leaf,TOP=s.hinge[0]-s.hinge[2]/2,REACH=len(TOP-AY,s.pin[1])+.6;
  auto pill=[](double x,double y,double w,double h,double R){return len(std::max(std::fabs(x)-w/2+R,0.),std::max(std::fabs(y)-h/2+R,0.))-R;};
  double up=L-s.notch[0]+s.notch[2]/2,down=s.notch[0]+s.notch[2]/2-L;
  auto dent=[&](double x,double y,double z){if(z<0||std::fabs(x)>s.notch[1]/2+6)return 0.;double u=L-y,k=1-sst(-4.2,1,pill(x,y-s.notch[0],s.notch[1]+2,s.notch[2]+2,7));return k*(u>0?2.6*(1-.72*std::min(1.,u/up)):2.*(1-std::min(1.,-u/down)));};
  auto plate=[&](double y,double z){return pill(z+3.9,y+1,18,37,9);};auto metal=[&](double x,double y){return pill(x,y-s.hinge[0],s.hinge[1],s.hinge[2],s.hinge[3]);};
  F skin=[&](double x,double y,double z){double d=C.all(x,y,z)+dent(x,y,z);if(s.tips&&x>100)d+=.9*(1-sst(-3,.3,plate(y,z)));return d;};
- auto slot=[&](double x,double y,double z){double dy=y-AY,dz=z-AZ;return std::max({len(dy,dz)-REACH,-(.5*dz+.866*dy)-5.4,std::fabs(x)-LEAF-.8});};
+ // The lid's half of the hinge lies flush in its rim, over the whole width: in front a straight edge, on the ones with a button a roof.
+ auto rim=[&](double x,double z){const double a=std::fabs(x),R=s.tips&&!s.plain?2.6:4.6,front=s.tips&&!s.plain?-27.6-.19*std::log1p(std::exp((a-14)/2))*2:-D+11.6,u=a-s.hinge[1]/2+R,v=z-front+R;return len(std::max(u,0.),std::max(v,0.))+std::min(std::max(u,v),0.)-R;};
+ // Where the middle piece turns: round about the pin, and down along the back; the lid's plate goes on under the pin.
+ auto slot=[&](double x,double y,double z){const double r=len(y-AY,z-AZ)-REACH,under=std::max(L-3.7-y,AZ+1.1-z);return std::max(std::fabs(x)-LEAF-.8,std::min(std::max(r,-under),std::max(z-AZ-1.1,AY-y)));};
  // Never less room than the earbud needs, and always a wall.
  F wells=[&](double x,double y,double z){return smin(smax(well(-std::fabs(x),y-L,z),C.all(x,y,z)+3,3),sits.out(x,y,z)-.7,12);},roof=[&](double x,double y,double z){return smax(smin(smax(bowl(-std::fabs(x),L-y,z),C.all(x,y,z)+3,3),sits.shut(x,y,z)-.7,8),2.4-smax(len(y-AY,z-AZ)-REACH,std::fabs(x)-LEAF,10),5);};
  // The middle piece of the hinge stands on the base; the lid has a slot it swings around in.
- F leaf=[&](double x,double y,double z){double b=len(std::max(AY-y,0.),z+D-2.6)-3.4;return smax(smax(smax(skin(x,y,z),b,.8),y-L-3,.8),std::fabs(x)-LEAF,1.);};
+ F leaf=[&](double x,double y,double z){double b=smin(len(y-AY,z-AZ)-4.4,z-AZ-.4,1.5);return smax(smax(smax(smax(skin(x,y,z),b,.4),TOP+.1-y,.5),y-L-3,.8),std::fabs(x)-LEAF,.5);};
  F base=[&](double x,double y,double z){double d=smax(skin(x,y,z),L+HALF-y,1.6);d=smax(d,-wells(x,y,z),2.2);if(z<-20)d=std::min(d,leaf(x,y,z));return d;};
- F lid=[&](double x,double y,double z){double d=smax(skin(x,y,z),y-L+HALF,1.6);d=smax(d,-roof(x,y,z),2.2);if(z<-20){d=smax(d,-slot(x,y,z),.8);if(z<AZ+3)d=smax(d,len(y-AY,z-AZ)>0&&y>AY?len(y-AY,z-AZ)-11.2:-9.,.8);}return d;};
+ F lid=[&](double x,double y,double z){double d=smax(skin(x,y,z),y-L+HALF,1.6);d=smax(d,-roof(x,y,z),2.2);if(z<-20){d=smax(d,-slot(x,y,z),.8);if(z<AZ+3)d=smax(d,len(y-AY,z-AZ)>0&&y>AY?len(y-AY,z-AZ)-s.pin[0]-.45:-9.,.8);}return d;};
  for(int top=0;top<2;top++){const F&f=top?lid:base;Mesh m;N n=[&](P3 p){return grad(f,p,.7);};
   P3 a{-130,top?-100.:L-20,-52},b{130,top?L+4:102,52};nets(m,f,f,n,a,b,s.cell,0);for(auto&v:m.v){for(int k=0;k<3;k++){double d=std::clamp(f(v.p.x,v.p.y,v.p.z),-.5,.5);P3 q=grad(f,v.p,.25);v.p={v.p.x-q.x*d*.8,v.p.y-q.y*d*.8,v.p.z-q.z*d*.8};}v.n=n(v.p);
    // Deep in the wells it gets darker.
    if(!top)v.ao*=1-.55*sst(4,62,v.p.y-L)*(1-sst(1,6,wells(v.p.x,v.p.y,v.p.z)));}
-  thin(m,.03,9,[&](P3 p){return std::fabs(p.y-L)<1.4&&C.all(p.x,p.y,p.z)>-7||(s.tips&&p.z<-28&&std::fabs(len(p.x,p.y-24.6)-14)<1.6)||(p.z>0&&std::fabs(pill(p.x,p.y-s.notch[0],s.notch[1]-1,s.notch[2]-1,7))<4&&C.all(p.x,p.y,p.z)>-5);});
-  // Metal is the piece in the middle and the slot it swings in; the lid has a flush plate around it, seen by its outline.
-  split(m,[&](P3 p){double x=std::fabs(p.x),back=p.z+D;if(p.z>-20||std::fabs(p.y-L)>30)return 99.;if(!top)return std::max({x-LEAF-1,back-8.5,p.y-L-3.2});
-   return std::min(std::max(metal(p.x,p.y),back-4),std::max({x-LEAF-2,p.y-L+1.8,std::fabs(slot(p.x,p.y,p.z))-1.2}));},3);
-  if(top)hair(m,[&](P3 p){return std::fabs(p.y-L)>1.3||p.z>-20?1e9:pill(p.x,p.z+D,2*LEAF+34,30,4);},.3,0,0,.55);
+  thin(m,.03,9,[&](P3 p){return (p.z<21-D&&std::fabs(p.x)<s.hinge[1]/2+3&&std::fabs(p.y-L)<(top?24:12))||std::fabs(p.y-L)<1.4&&C.all(p.x,p.y,p.z)>-7||(s.tips&&p.z<-28&&std::fabs(len(p.x,p.y-24.6)-14)<1.6)||(p.z>0&&std::fabs(pill(p.x,p.y-s.notch[0],s.notch[1]-1,s.notch[2]-1,7))<4&&C.all(p.x,p.y,p.z)>-5);});
+  // Metal is the middle piece with the strip under it, and the lid's half: the ears behind, the plate in the rim, the slot.
+  split(m,[&](P3 p){if(p.z>-20||std::fabs(p.y-L)>30)return 99.;const double flush=std::max({metal(p.x,p.y),p.z+D-4,-1.3-C.all(p.x,p.y,p.z)});if(!top)return std::min(flush,p.y-L-.3);
+   return std::min({flush,std::max(rim(p.x,p.z),L-HALF-.9-p.y),std::max(std::fabs(slot(p.x,p.y,p.z))-.25,.8-roof(p.x,p.y,p.z))});},3);
+  // Dark in the slits beside the middle piece and in the room it turns in.
+  for(auto&v:m.v){if(v.part!=3)continue;const double in=C.all(v.p.x,v.p.y,v.p.z),side=std::fabs(std::fabs(v.p.x)-LEAF);if((side<1.2&&std::fabs(v.n.x)>.6)||(top&&side>1.2&&std::fabs(slot(v.p.x,v.p.y,v.p.z))<.4&&std::fabs(v.p.x)<LEAF))v.ao*=1-.7*sst(-.1,-1.2,in);}
+  if(top)hair(m,[&](P3 p){return std::fabs(p.y-L)>1.3||p.z>-20?1e9:rim(p.x,p.z);},.2,0,0,.55);
   // The shell and what lies in it meet in a fine line on the rim.
   hair(m,[&](P3 p){return std::fabs(p.y-L)>1.3?1e9:C.all(p.x,p.y,p.z)+5;},.22,0,0,.62);
   if(s.tips&&!top){split(m,[&](P3 p){return p.x>100&&C.all(p.x,p.y,p.z)>-4?plate(p.y,p.z):99.;},3,0);if(!s.plain)hair(m,[&](P3 p){return p.z<-28?len(p.x,p.y-24.6)-14:99.;},.3,0,0,.6);}

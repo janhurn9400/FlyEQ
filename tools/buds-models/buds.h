@@ -101,7 +101,7 @@ static void openbud(){Scene S(0,load("o3.txt"));Open K{S};Mesh m;F body=[&](doub
  m.solid=m.i.size();write(m,"earbud_open",0,0);}
 static std::vector<std::pair<double,double>> pill2(double w,double h){return pill(w,h,std::min(w,h)/2,0,false);}
 // The two cases, closed. What differs between them, in the picture's units.
-struct CaseShape{const char*file,*mesh;double line;/* where the lid begins */double notch[3];/* middle, width, height of the dent for the finger */double hinge[4];/* middle, width, height, corner */double leaf;/* half the width of the hinge's middle piece */double light,cell;bool tips;bool plain=false;double letters=0;/* no button on the back */};
+struct CaseShape{const char*file,*mesh;double line;/* where the lid begins */double notch[3];/* middle, width, height of the dent for the finger */double hinge[4];/* middle, width, height, corner */double leaf;/* half the width of the hinge's middle piece */double light,cell;bool tips;bool plain=false;double letters=0;/* no button on the back */double pin[2]={8.47,4.};/* what the lid turns around: how far above the line, how far in from the back */};
 // The gap between lid and base: the strip along the line is taken out and the edges go inwards, a little rounded, to a dark bottom.
 static void gap(Mesh&m,int strip,double line,double half,const N&out){std::map<std::pair<int,int>,int> uses;std::vector<int> keep;std::vector<std::array<int,3>> gone;
  for(size_t k=0;k<m.i.size();k+=3){int a=m.i[k],b=m.i[k+1],c=m.i[k+2];if(m.v[a].part==strip){gone.push_back({a,b,c});uses[{a,b}]++;uses[{b,c}]++;uses[{c,a}]++;}else keep.insert(keep.end(),{a,b,c});}
@@ -145,7 +145,7 @@ static void closedcase(const CaseShape&s){Box C(load(s.file));Mesh m;const doubl
  patch(m,f,n,{0,s.light,0},{0,0,1},{1,0,0},{0,1,0},pill2(4.6,4.6),4,.3,30);
  lettering(m,skin,n,s.letters);
  write(m,s.mesh,0,0);}
-static const CaseShape TIPS={"ct.txt","case_tips",-33,{-34,110,14.6},{-36.9,112,23.8,7},31.5,-1.2,1.1,true,false,-16.2},PRO3={"c3.txt","case_pro3",-36.3,{-37.3,110,14.6},{-40.2,112,23.8,7},31.5,-4.5,1.1,true,true,-19.5},
+static const CaseShape TIPS={"ct.txt","case_tips",-33,{-34,110,14.6},{-36.9,112,23.8,7},31.5,-1.2,1.1,true,false,-16.2,{9.28,4.2}},PRO3={"c3.txt","case_pro3",-36.3,{-37.3,110,14.6},{-40.2,112,23.8,7},31.5,-4.5,1.1,true,true,-19.5},
  OPEN={"co.txt","case_open",-34.8,{-35,92,13.2},{-39,100,24.4,8},23.5,-16.4,1.1,false,false,-16};
 static void pro2case(){closedcase(TIPS);}
 static void pro3case(){closedcase(PRO3);}
