@@ -181,12 +181,13 @@ internal object ModelRenderer {
             if (pose.folded > 0 && model.shape == BudsModel.Shape.HEADPHONES)
                 return draw(headphones(model.color, pose.folded).map { it.moved(turn, FloatArray(9) { i -> if (i % 4 == 0) 1f else 0f }, FloatArray(3),
                     floatArrayOf(0f, mesh.middle[1], mesh.middle[2])) }, model.frame, target, line, pose.light)
-            // One earbud alone turns around its own middle, a pair around the one between them.
-            val alone = model.mirrors.size == 1
+            // One earbud alone turns around its own middle, a pair around the one between them. In the mesh they show the viewer
+            // their inner side; each is turned over in its own place, so the left one stays left at [BudsModel.rest].
+            val off = if (model.shape == BudsModel.Shape.PAIR) 2f else if (model.mirrors.size == 1) 1f else 0f
             draw(model.mirrors.flatMap { mirror ->
                 listOfNotNull(model.mesh, model.details(mirror)).map {
                     ModelPiece(model, it, ModelPiece.Range.ALL, mirror, turn,
-                        floatArrayOf(if (alone) mesh.middle[0] * mirror else 0f, mesh.middle[1], mesh.middle[2]))
+                        floatArrayOf(off * mesh.middle[0] * mirror, mesh.middle[1], mesh.middle[2]))
                 }
             }, model.frame, target, line, pose.light)
         }

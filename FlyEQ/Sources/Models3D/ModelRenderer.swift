@@ -91,9 +91,12 @@ final class ModelRenderer {
         let yaw = Float(pose.yaw * .pi / 180), pitch = Float(pose.pitch * .pi / 180)
         let (cy, sy, cp, sp) = (cos(yaw), sin(yaw), cos(pitch), sin(pitch))
         let turn = simd_float3x3([cy, sp * sy, -cp * sy], [0, cp, sp], [sy, -sp * cy, cp * cy])
+        // In the mesh the earbuds show the viewer their inner side; each is turned over in its own place, so the left one stays
+        // left at `rest`, and the pair turns around the middle between them.
+        let off = model.part == .pair ? 2 * mesh.middle.x : 0
         encode(model.mirrors.flatMap { mirror in
             [model.mesh, model.details(mirror: mirror)].compactMap(\.self).map {
-                ModelPiece(model: model, mesh: $0, mirror: mirror, turn: turn, middle: [0, mesh.middle.y, mesh.middle.z])
+                ModelPiece(model: model, mesh: $0, mirror: mirror, turn: turn, middle: [off * mirror, mesh.middle.y, mesh.middle.z])
             }
         }, frame: Float(model.frame), line: line, light: Float(pose.light), encoder)
     }

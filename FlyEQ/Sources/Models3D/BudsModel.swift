@@ -22,13 +22,12 @@ struct BudsModel: Hashable {
 
     /// How the files of these earbuds end.
     private var file: String { switch buds { case .pro2: "tips"; case .pro3: "pro3"; case .open: "open" } }
-    private var open: Bool { buds == .open }
 
     /// What only one of the two halves has: button, crown, port and slots of the headphones.
     func details(mirror: Float) -> String? { part == .headphones ? (mirror > 0 ? "headphones_left" : "headphones_right") : nil }
 
-    /// Degrees. Earbuds with tips rest with their outer side to the viewer, the tips point to each other.
-    var rest: Double { part == .pair && !open ? 180 : 0 }
+    /// Degrees. Earbuds rest as they come out of their case on Android: outer side to the viewer, left one left, stems inside.
+    var rest: Double { part == .pair ? 180 : 0 }
     /// The mesh of a pair is one half.
     var mirrors: [Float] { part == .case || part == .smartCase ? [1] : [1, -1] }
     /// What fits into the height of the place it stands in.

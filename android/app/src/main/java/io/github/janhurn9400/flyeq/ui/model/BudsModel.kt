@@ -43,16 +43,16 @@ data class BudsModel(val shape: Shape, val buds: EarbudShape = EarbudShape.PRO_2
     /** How the files of these earbuds end. */
     internal val file get() = when (buds) { EarbudShape.PRO_2 -> "tips"; EarbudShape.PRO_3 -> "pro3"; EarbudShape.OPEN -> "open" }
     private val open get() = buds == EarbudShape.OPEN
-    /** Earbuds with tips rest with their outer side to the viewer, the tips point to each other. */
-    val rest get() = if (!open && shape in listOf(Shape.PAIR, Shape.LEFT, Shape.RIGHT)) 180f else 0f
+    /** Earbuds rest as they come out of their case ([BudsCaseScene]): outer side to the viewer, left one left, stems inside. */
+    val rest get() = if (shape in listOf(Shape.PAIR, Shape.LEFT, Shape.RIGHT)) 180f else 0f
     /** What only one of the two halves has: button, crown, port and slots of the headphones. */
     internal fun details(mirror: Float) = if (shape != Shape.HEADPHONES) null else if (mirror > 0) "headphones_left" else "headphones_right"
 
-    /** The mesh is one half, which stands left before it is turned. */
+    /** The mesh is the left half. */
     internal val mirrors get() = when (shape) {
         Shape.CASE, Shape.SMART_CASE -> listOf(1f)
-        Shape.LEFT -> listOf(if (open) 1f else -1f)
-        Shape.RIGHT -> listOf(if (open) -1f else 1f)
+        Shape.LEFT -> listOf(1f)
+        Shape.RIGHT -> listOf(-1f)
         else -> listOf(1f, -1f)
     }
     /** What fits into the height of the place it stands in. */
