@@ -17,6 +17,13 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import io.github.janhurn9400.flyeq.race.DeviceName
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.SpatialAudio
@@ -298,13 +305,18 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                         if (rows.isNotEmpty()) item(key = "extra-$g") { Column {
                             Section(extraGroupTitle(g)) {
                                 rows.forEach { r ->
-                                    ListItem(
-                                        trailingContent = {
-                                            Text(extraValue(r.value), style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
-                                        },
-                                        colors = transparentItem(),
-                                    ) { Text(extraTitle(r.setting)) }
+                                    if (r.setting in ExtraSetting.TOGGLES && buds.isReady && !buds.isBES &&
+                                        buds.writeAccess != WriteAccess.READ_ONLY) {
+                                        FeatureSwitch(model, r)
+                                    } else {
+                                        ListItem(
+                                            trailingContent = {
+                                                Text(extraValue(r.value), style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+                                            },
+                                            colors = transparentItem(),
+                                        ) { Text(extraTitle(r.setting)) }
+                                    }
                                 }
                             }
                             // S705 test 2026-12-16: the stored press-and-hold bytes did not change the press while the
@@ -332,6 +344,7 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
                                 is Connection.Reconnecting -> c.name
                                 else -> null
                             })
+                            if (buds.isReady && !buds.isBES && buds.writeAccess != WriteAccess.READ_ONLY) DeviceNameRow(model)
                             // Not connected (or other earbuds are): what the profile remembers.
                             InfoRow(R.string.info_chip, buds.chip?.name ?: profile?.chip)
                             InfoRow(R.string.info_firmware, buds.chip?.firmware ?: profile?.firmware)
@@ -371,6 +384,56 @@ fun SettingsPageScreen(model: AppModel, page: SettingsPage, onBack: () -> Unit, 
             }
         }
     }
+}
+
+/** Settings › About: rename the earbuds themselves (the name they store, Flycc's rename; see DeviceName). */
+@Composable
+private fun DeviceNameRow(model: AppModel) {
+    var editing by remember { mutableStateOf(false) }
+    var current by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { current = model.session.readDeviceName() }
+    ListItem(
+        onClick = { editing = true },
+        leadingContent = { Icon(Icons.Rounded.Edit, null) },
+        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+        colors = transparentItem(),
+    ) { Text(stringResource(R.string.device_name)) }
+    if (editing) {
+        var name by remember { mutableStateOf(current ?: "") }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(stringResource(R.string.device_name)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.device_name_detail))
+                    OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.device_name)) })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { model.renameDevice(name); editing = false }, enabled = DeviceName.encode(name) != null) {
+                    Text(stringResource(R.string.profile_ok))
+                }
+            },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(android.R.string.cancel)) } },
+        )
+    }
+}
+
+/** Settings › More from the Earbuds: one of the four writable feature toggles as a switch row (the row is the control, as in OptionSwitch). */
+@Composable
+private fun FeatureSwitch(model: AppModel, reading: ExtraSetting.Reading) {
+    val on = reading.isOn
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    ListItem(
+        trailingContent = { Switch(checked = on, onCheckedChange = null) },
+        colors = transparentItem(),
+        modifier = Modifier.toggleable(value = on, role = Role.Switch) { v ->
+            haptics.performHapticFeedback(
+                if (v) androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn
+                else androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff)
+            model.setExtraFeature(reading.setting, v)
+        },
+    ) { Text(extraTitle(reading.setting)) }
 }
 
 /** Settings › Experimental Settings: headphone colour and bass fix; the warning comes before the fix's page. */

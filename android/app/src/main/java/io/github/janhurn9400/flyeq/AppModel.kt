@@ -4,6 +4,7 @@ import io.github.janhurn9400.flyeq.popup.BatteryPopups
 import io.github.janhurn9400.flyeq.popup.PopupEQ
 import io.github.janhurn9400.flyeq.ui.miniFreqs
 import io.github.janhurn9400.flyeq.race.ChipInfo
+import io.github.janhurn9400.flyeq.race.ExtraSetting
 import io.github.janhurn9400.flyeq.race.CloneModel
 import android.media.AudioPlaybackConfiguration
 import android.media.AudioManager
@@ -230,6 +231,7 @@ class AppModel(private val app: Application) {
     private val _savedOption = MutableStateFlow<BudsOption?>(null)
     val savedOption: StateFlow<BudsOption?> = _savedOption.asStateFlow()
     private var savedJob: Job? = null
+    private var extraFeatureJob: Job? = null
 
     /** The value a setting's controls show: the one being written, else what the buds report. */
     fun shownValue(option: BudsOption, s: BudsState, pending: OptionWrite?): Int? =
@@ -1134,6 +1136,19 @@ class AppModel(private val app: Application) {
         draftEQs -= id
         val trimmed = name.take(MAX_NAME_LENGTH)
         setList(_customEQs.value.map { if (it.id == id) it.copy(name = trimmed) else it })
+    }
+
+    /** Renames the connected earbuds themselves (the name they store, Flycc's rename); errors surface like other writes. */
+    fun renameDevice(name: String) {
+        viewModelScope.launch { runCatching { session.renameDevice(name) }.onFailure { report(it) } }
+    }
+
+    /** Switches one of the writable "More from the Earbuds" features; one write at a time, errors surface like other writes. */
+    fun setExtraFeature(setting: ExtraSetting, on: Boolean) {
+        if (extraFeatureJob?.isActive == true) return
+        extraFeatureJob = viewModelScope.launch {
+            runCatching { session.setExtraFeature(setting, on) }.onFailure { report(it) }
+        }
     }
 
     // Shared presets (step 5): received by link, QR code or file, shown for confirmation before anything is stored.

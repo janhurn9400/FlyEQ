@@ -171,6 +171,8 @@ object PEQSlots {
                     val ok = groups != null && groups.size in 5..9 && groups.all { g -> g.all { it.key in groupKeys } }
                     return if (ok) null else "invalid group list"
                 }
+                // Device name (Flycc rename): approved + verified with the CLI 2026-12-17 (docs/protocol.md).
+                if (key in DeviceName.KEYS) return DeviceName.checkWrite(key, data)
                 // Old layout (Max V3 TB): approved 2026-12-15 for the function test's save trial.
                 val old = OldLayoutSlots.checkWrite(key, data)
                 if (old is OldLayoutSlots.Verdict.Checked) return old.refusal

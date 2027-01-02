@@ -786,7 +786,7 @@
     <string name="extra_page">More from the Earbuds</string>
     <string name="extra_group_features">Features</string>
     <string name="extra_group_headphones">Headphones</string>
-    <string name="extra_footer">Shown as the earbuds report them. FlyEQ can\'t change these yet: each setting is tested on real earbuds first.</string>
+    <string name="extra_footer">Hey Siri, connection pop-up, case sound and head gestures are switches: FlyEQ writes them to the earbuds and reads them back. Everything else is shown as the earbuds report it.</string>
     <string name="extra_double_tap_left">Double tap left</string>
     <string name="extra_double_tap_right">Double tap right</string>
     <string name="extra_press_hold_left">Press and hold left</string>
@@ -866,6 +866,8 @@
     <string name="profile_add">Add</string>
     <string name="profile_already_added">Already Added</string>
     <string name="profile_name">Name</string>
+    <string name="device_name">Device name</string>
+    <string name="device_name_detail">The name the earbuds store themselves, as in Flycc. Android and Windows show it; an iPhone or Mac names the earbuds itself. Up to 30 characters, written to both earbuds and read back.</string>
     <string name="profile_new_detail">They get a profile of their own: own EQs and Personal Tuning, also to edit when they are not connected.</string>
     <string name="profile_ask_detail">Same chip and model as this profile. If you paired them again (e.g. after forgetting them in the Bluetooth settings), they keep their EQs.</string>
     <string name="profile_connected_switch">%1$s is connected</string>

@@ -784,7 +784,7 @@
     <string name="extra_page">Mehr von den Earbuds</string>
     <string name="extra_group_features">Funktionen</string>
     <string name="extra_group_headphones">Kopfhörer</string>
-    <string name="extra_footer">So, wie die Earbuds sie melden. Ändern kann FlyEQ sie noch nicht: Jede Einstellung wird erst an echten Earbuds getestet.</string>
+    <string name="extra_footer">Hey Siri, Verbindungs-Popup, Gehäuseklang und Kopfgesten sind Schalter: FlyEQ schreibt sie auf die Earbuds und liest sie zurück. Alles andere wird so angezeigt, wie die Earbuds es melden.</string>
     <string name="extra_double_tap_left">Doppeltippen links</string>
     <string name="extra_double_tap_right">Doppeltippen rechts</string>
     <string name="extra_press_hold_left">Gedrückt halten links</string>
@@ -864,6 +864,8 @@
     <string name="profile_add">Hinzufügen</string>
     <string name="profile_already_added">Schon hinzugefügt</string>
     <string name="profile_name">Name</string>
+    <string name="device_name">Gerätename</string>
+    <string name="device_name_detail">Der Name, den die Earbuds selbst speichern, wie in Flycc. Android und Windows zeigen ihn; ein iPhone oder Mac benennt die Earbuds selbst. Bis zu 30 Zeichen, auf beide Earbuds geschrieben und zurückgelesen.</string>
     <string name="profile_new_detail">Sie bekommen ein eigenes Profil: eigene EQs und Personal Tuning, auch ohne Verbindung bearbeitbar.</string>
     <string name="profile_ask_detail">Gleicher Chip und gleiches Modell wie dieses Profil. Hast du sie neu gekoppelt (z. B. nach „Gerät entkoppeln“), behalten sie so ihre EQs.</string>
     <string name="profile_connected_switch">%1$s ist verbunden</string>
